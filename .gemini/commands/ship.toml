@@ -1,0 +1,5 @@
+description = "Ship workflow: verify quality gates, spec tracker, commit, and push"
+prompt = """
+Read `.claude/skills/ship/SKILL.md` and execute the ship workflow. Never commit or push directly on master.
+Additional arguments: {{args}}
+"""

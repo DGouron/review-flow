@@ -1,0 +1,5 @@
+description = "Load and execute any shared skill from .claude/skills/<name>/SKILL.md"
+prompt = """
+The first token of `{{args}}` is the skill folder name under `.claude/skills/` (list `.claude/skills/` if unsure or empty).
+Read `.claude/skills/<name>/SKILL.md` and execute its instructions on the remaining arguments: {{args}}
+"""

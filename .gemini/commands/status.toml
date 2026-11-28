@@ -1,0 +1,6 @@
+description = "Full read-only project diagnostic (types, lint, tests, coverage, debt, git, harness)"
+prompt = """
+Read `.claude/commands/status.md` and execute every section in order (strictly read-only).
+In section 6, also check Gemini harness coherence (`.agents/`, `.gemini/`, `GEMINI.md`).
+Additional arguments: {{args}}
+"""

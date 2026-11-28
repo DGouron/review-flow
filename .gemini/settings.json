@@ -1,0 +1,18 @@
+{
+  "contextFileName": [
+    "GEMINI.md",
+    "CLAUDE.md"
+  ],
+  "fileFiltering": {
+    "respectGitIgnore": true,
+    "enableRecursiveFileSearch": true
+  },
+  "mcpServers": {
+    "review-progress": {
+      "command": "node",
+      "args": [
+        "dist/mcpServer.js"
+      ]
+    }
+  }
+}

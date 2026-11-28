@@ -1,0 +1,4 @@
+description = "Run the Spec-Driven Development feature implementation pipeline from a spec in docs/specs/"
+prompt = """
+Read `.claude/skills/implement-feature/SKILL.md`, `.claude/agents/feature-planner.md`, and `.claude/agents/feature-implementer.md`, then execute the SDD pipeline for: {{args}}
+"""

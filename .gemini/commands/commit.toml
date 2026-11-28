@@ -1,0 +1,5 @@
+description = "Safe conventional commit and push workflow"
+prompt = """
+Read `.claude/skills/commit/SKILL.md` and follow its verification and commit rules. Never commit or push directly on master.
+Additional arguments: {{args}}
+"""

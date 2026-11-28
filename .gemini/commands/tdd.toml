@@ -1,0 +1,4 @@
+description = "Apply ReviewFlow inside-out TDD workflow (Red-Green-Refactor)"
+prompt = """
+Read `.claude/skills/tdd/SKILL.md` and `.claude/rules/coding-standards.md`, then apply the TDD workflow strictly to: {{args}}
+"""

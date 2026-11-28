@@ -1,0 +1,5 @@
+description = "Complete read-only test verification report (results, coverage, untested files, test quality)"
+prompt = """
+Read `.claude/commands/test.md` and execute every section in order (strictly read-only).
+Additional arguments: {{args}}
+"""

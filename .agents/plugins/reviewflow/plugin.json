@@ -1,0 +1,6 @@
+{
+  "name": "reviewflow",
+  "displayName": "ReviewFlow Harness",
+  "version": "1.0.0",
+  "description": "ReviewFlow development harness for Antigravity: Clean Architecture & SDD subagents and the review-progress MCP server."
+}

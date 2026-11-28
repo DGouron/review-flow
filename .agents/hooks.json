@@ -1,0 +1,83 @@
+{
+  "reviewflow-architecture-guards": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "../scripts/hooks/agy-hook-adapter.sh no-barrel-exports.sh",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "../scripts/hooks/agy-hook-adapter.sh enforce-dependency-rule.sh",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "../scripts/hooks/agy-hook-adapter.sh enforce-gateway-port-purity.sh",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "../scripts/hooks/agy-hook-adapter.sh enforce-presenter-class.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "reviewflow-git-guards": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "../scripts/hooks/agy-hook-adapter.sh protect-main-branch.sh",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "../scripts/hooks/agy-hook-adapter.sh pre-commit-gate.sh",
+            "timeout": 120
+          },
+          {
+            "type": "command",
+            "command": "../scripts/hooks/agy-hook-adapter.sh verify-spec-updated.sh",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "../scripts/hooks/agy-hook-adapter.sh protect-main-push.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "reviewflow-spec-gate": {
+    "PreToolUse": [
+      {
+        "matcher": "invoke_subagent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "../scripts/hooks/agy-hook-adapter.sh require-spec.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "reviewflow-session-context": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "../scripts/hooks/agy-hook-adapter.sh session-context.sh",
+        "timeout": 10
+      }
+    ]
+  }
+}
