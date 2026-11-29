@@ -2,6 +2,7 @@ import type { FastifyRequest, FastifyReply } from 'fastify';
 import { vi } from 'vitest';
 
 import type { GitHubWebhookDependencies } from '@/modules/platform-integration/interface-adapters/controllers/webhook/github.controller.js';
+import type { QualityGrade } from '@/modules/shared-kernel/entities/reviewVerdict/reviewVerdict.js';
 
 import type { RepositoryConfig } from '../../../../../config/loader.js';
 
@@ -89,6 +90,10 @@ import {
   type ProcessWebhookResult,
 } from '@/modules/platform-integration/usecases/processWebhook.usecase.js';
 import type { HandleCloseResult } from '@/modules/review-execution/usecases/handleClose.usecase.js';
+import { ResolveAuditScopeUseCase } from '@/modules/review-execution/usecases/resolveAuditScope.usecase.js';
+import { TransitionStateUseCase } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
+import { StubProjectPrinciplesGateway } from '@/tests/stubs/projectPrinciples.stub.js';
+import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
 
 import { findRepositoryByRemoteUrl } from '../../../../../config/loader.js';
 import { enqueueReview } from '../../../../../frameworks/queue/pQueueAdapter.js';
@@ -103,7 +108,7 @@ function createMockDeps(): GitHubWebhookDependencies {
   const checkFollowupNeeded = { execute: vi.fn(() => false) };
   const removeWorktree = vi.fn(async () => ({ status: 'removed' as const }));
   const handlePlatformApproval = { execute: vi.fn(() => ({ kind: 'allowed' as const })) };
-  const getQualityThreshold = vi.fn((): number | null => null);
+  const getQualityThreshold = vi.fn((): QualityGrade | null => null);
   const handleClose = vi.fn(
     async (): Promise<HandleCloseResult> => ({
       status: 'cleaned',
@@ -180,12 +185,15 @@ function createMockDeps(): GitHubWebhookDependencies {
     getRepositories: vi.fn(() => []),
     removeWorktree,
     recordBypass: { execute: vi.fn(() => ({ kind: 'no-marker' })) },
+    recordSizeBlock: { execute: vi.fn(() => ({ kind: 'recorded' })) },
     noteCommentPostGateway: { postComment: vi.fn(async () => undefined) },
     handlePlatformApproval,
     approvalRevocationGateway: { revoke: vi.fn(async () => undefined) },
     getQualityThreshold,
     guardDiffSize: { execute: vi.fn(() => ({ kind: 'allowed' })) },
     getMaxDiffLines: vi.fn(() => 2000),
+    projectPrinciplesGateway: new StubProjectPrinciplesGateway(),
+    resolveAuditScope: new ResolveAuditScopeUseCase(),
     now: (): string => '2026-05-26T12:00:00.000Z',
   } as unknown as GitHubWebhookDependencies;
 }
@@ -327,6 +335,25 @@ describe('handleGitHubWebhook', () => {
       );
     });
 
+    it('tracks the pull request author separately from whoever requested the review', async () => {
+      const event = GitHubEventFactory.createReviewRequestedPr('claude-bot');
+      event.pull_request.user = { login: 'pr-author' };
+      event.sender = { login: 'reviewer-who-requested' };
+
+      const request = {
+        body: event,
+        headers: {},
+      } as unknown as FastifyRequest;
+
+      await handleGitHubWebhook(request, mockReply, logger, mockDeps);
+
+      expect(mockDeps.trackAssignment.execute).toHaveBeenCalledWith(
+        expect.objectContaining({
+          author: { username: 'pr-author', displayName: null },
+        }),
+      );
+    });
+
     it('should fallback to sender when no assignee is present', async () => {
       const event = GitHubEventFactory.createReviewRequestedPr('claude-bot');
       event.pull_request.assignees = [];
@@ -447,6 +474,28 @@ describe('handleGitHubWebhook', () => {
       expect(acceptedDeps.enforceBudget.execute).toHaveBeenCalled();
       expect(enqueueReview).toHaveBeenCalled();
       expect(acceptedDeps.broadcastBudgetExceeded).not.toHaveBeenCalled();
+    });
+
+    it('records a sizeBlock and skips enqueue when the review is blocked for size', async () => {
+      const blockedDeps = createMockDeps();
+      (blockedDeps.guardDiffSize.execute as ReturnType<typeof vi.fn>).mockReturnValue({
+        kind: 'blocked',
+        countedLines: 2600,
+        budget: 2000,
+        message: 'trop gros',
+      });
+      const event = GitHubEventFactory.createReviewRequestedPr('claude-bot');
+      const request = { body: event, headers: {} } as unknown as FastifyRequest;
+
+      await handleGitHubWebhook(request, mockReply, logger, blockedDeps);
+
+      const recordSizeBlock = (
+        blockedDeps as unknown as { recordSizeBlock: { execute: ReturnType<typeof vi.fn> } }
+      ).recordSizeBlock;
+      expect(recordSizeBlock.execute).toHaveBeenCalledWith(
+        expect.objectContaining({ countedLines: 2600, budget: 2000, message: 'trop gros' }),
+      );
+      expect(enqueueReview).not.toHaveBeenCalled();
     });
   });
 
@@ -722,6 +771,59 @@ describe('handleGitHubWebhook', () => {
 
       expect(mockReply.status).toHaveBeenCalledWith(200);
       expect(mockReply.send).toHaveBeenCalledWith(expect.objectContaining({ status: 'cleaned' }));
+    });
+  });
+
+  describe('merged PR', () => {
+    it('files a merged PR as merged, not as closed', async () => {
+      const trackingGateway = new InMemoryReviewRequestTrackingGateway();
+      trackingGateway.create(
+        '/home/user/projects/test-repo',
+        TrackedMrFactory.create({
+          id: 'github-test-owner/test-repo-123',
+          mrNumber: 123,
+          platform: 'github',
+          project: 'test-owner/test-repo',
+          state: 'pending-approval',
+        }),
+      );
+      const transitionState = new TransitionStateUseCase(trackingGateway);
+      const deps = createMockDeps();
+      deps.processWebhook = (event: WebhookEvent): Promise<ProcessWebhookResult> =>
+        processWebhook(event, {
+          handleClose: async (input) => {
+            const archived = trackingGateway.archive(
+              input.localPath,
+              `github-${input.projectPath}-${input.mergeRequestNumber}`,
+            );
+            return {
+              status: 'cleaned',
+              jobCancelled: false,
+              trackingArchived: archived,
+              contextDeleted: false,
+            };
+          },
+          transitionState,
+          recordPush: { execute: vi.fn(() => null) },
+          checkFollowupNeeded: { execute: vi.fn(() => false) },
+          removeWorktree: vi.fn(async () => ({ status: 'removed' as const })),
+          handlePlatformApproval: { execute: vi.fn(() => ({ kind: 'allowed' as const })) },
+          getQualityThreshold: () => null,
+          logger: createStubLogger(),
+        });
+      const request = {
+        body: GitHubEventFactory.createMergedPr(),
+        headers: {},
+      } as unknown as FastifyRequest;
+
+      await handleGitHubWebhook(request, mockReply, logger, deps);
+
+      const tracked = trackingGateway.getById(
+        '/home/user/projects/test-repo',
+        'github-test-owner/test-repo-123',
+      );
+      expect(tracked?.state).toBe('merged');
+      expect(tracked?.mergedAt).not.toBeNull();
     });
   });
 

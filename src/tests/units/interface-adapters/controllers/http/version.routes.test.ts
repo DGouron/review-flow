@@ -7,10 +7,13 @@ import { checkVersion } from '@/modules/cli-configuration/usecases/version/check
 import { triggerSelfUpdate } from '@/modules/cli-configuration/usecases/version/triggerSelfUpdate.usecase.js';
 import { StubInstallTypeDetector } from '@/tests/stubs/installTypeDetector.stub.js';
 import { StubPackageVersionGateway } from '@/tests/stubs/packageVersion.stub.js';
+import { StubQueueActivity } from '@/tests/stubs/queueActivity.stub.js';
 import { StubSelfUpdateCommand } from '@/tests/stubs/selfUpdate.stub.js';
+import { StubSourceCheckoutUpdate } from '@/tests/stubs/sourceCheckoutUpdate.stub.js';
 import { StubVersionCache } from '@/tests/stubs/versionCache.stub.js';
 
 const installTypeDetector = new StubInstallTypeDetector('global-npm');
+const LOCAL_ORIGIN = '127.0.0.1';
 
 describe('version routes', () => {
   let application: FastifyInstance;
@@ -19,7 +22,7 @@ describe('version routes', () => {
     beforeEach(async () => {
       const packageVersionGateway = new StubPackageVersionGateway('2.0.0');
       const versionCache = new StubVersionCache(null, true);
-      const selfUpdateCommand = new StubSelfUpdateCommand(true);
+      const selfUpdateCommand = new StubSelfUpdateCommand();
 
       application = Fastify();
       await application.register(versionRoutes, {
@@ -31,6 +34,8 @@ describe('version routes', () => {
         selfUpdateCommand,
         installTypeDetector,
         serverPort: 3000,
+        queueActivityGateway: new StubQueueActivity(0),
+        sourceCheckoutUpdateGateway: new StubSourceCheckoutUpdate(),
       });
       await application.ready();
     });
@@ -58,9 +63,11 @@ describe('version routes', () => {
         currentVersion: '1.0.0',
         packageVersionGateway: new StubPackageVersionGateway('2.0.0'),
         versionCache: new StubVersionCache(null, true),
-        selfUpdateCommand: new StubSelfUpdateCommand(true),
+        selfUpdateCommand: new StubSelfUpdateCommand(),
         installTypeDetector: sourceCheckout,
         serverPort: 3000,
+        queueActivityGateway: new StubQueueActivity(0),
+        sourceCheckoutUpdateGateway: new StubSourceCheckoutUpdate(),
       });
       await sourceApp.ready();
 
@@ -72,7 +79,7 @@ describe('version routes', () => {
 
   describe('POST /api/version/update', () => {
     it('should return started on successful update', async () => {
-      const selfUpdateCommand = new StubSelfUpdateCommand(true);
+      const selfUpdateCommand = new StubSelfUpdateCommand();
 
       application = Fastify();
       await application.register(versionRoutes, {
@@ -84,12 +91,15 @@ describe('version routes', () => {
         selfUpdateCommand,
         installTypeDetector,
         serverPort: 3000,
+        queueActivityGateway: new StubQueueActivity(0),
+        sourceCheckoutUpdateGateway: new StubSourceCheckoutUpdate(),
       });
       await application.ready();
 
       const response = await application.inject({
         method: 'POST',
         url: '/api/version/update',
+        remoteAddress: LOCAL_ORIGIN,
       });
 
       const body = JSON.parse(response.body);
@@ -98,7 +108,9 @@ describe('version routes', () => {
     });
 
     it('should return 500 on failed update', async () => {
-      const selfUpdateCommand = new StubSelfUpdateCommand(false, 'Permission denied');
+      const selfUpdateCommand = new StubSelfUpdateCommand({
+        installOutcome: { kind: 'failed', error: 'Permission denied' },
+      });
 
       application = Fastify();
       await application.register(versionRoutes, {
@@ -110,12 +122,15 @@ describe('version routes', () => {
         selfUpdateCommand,
         installTypeDetector,
         serverPort: 3000,
+        queueActivityGateway: new StubQueueActivity(0),
+        sourceCheckoutUpdateGateway: new StubSourceCheckoutUpdate(),
       });
       await application.ready();
 
       const response = await application.inject({
         method: 'POST',
         url: '/api/version/update',
+        remoteAddress: LOCAL_ORIGIN,
       });
 
       const body = JSON.parse(response.body);
@@ -125,7 +140,9 @@ describe('version routes', () => {
     });
 
     it('should return 403 with command on permission denied', async () => {
-      const selfUpdateCommand = new StubSelfUpdateCommand(false, 'EACCES', true);
+      const selfUpdateCommand = new StubSelfUpdateCommand({
+        installOutcome: { kind: 'permission-denied' },
+      });
 
       application = Fastify();
       await application.register(versionRoutes, {
@@ -137,23 +154,73 @@ describe('version routes', () => {
         selfUpdateCommand,
         installTypeDetector,
         serverPort: 3000,
+        queueActivityGateway: new StubQueueActivity(0),
+        sourceCheckoutUpdateGateway: new StubSourceCheckoutUpdate(),
       });
       await application.ready();
 
       const response = await application.inject({
         method: 'POST',
         url: '/api/version/update',
+        remoteAddress: LOCAL_ORIGIN,
       });
 
       const body = JSON.parse(response.body);
       expect(response.statusCode).toBe(403);
       expect(body.status).toBe('permission-denied');
-      expect(body.command).toBe('sudo npm update -g reviewflow');
+      expect(body.command).toBe('sudo npm install -g reviewflow@2.0.0');
     });
 
-    it('should return source-checkout status with manual command and never restart the daemon for source installs', async () => {
+    it('scenario #448: should refuse and keep the daemon running when npm did not install the new version', async () => {
       let restartCalled = false;
-      const selfUpdateCommand = new StubSelfUpdateCommand(true);
+      const selfUpdateCommand = new StubSelfUpdateCommand({
+        installedVersionAfterInstall: '1.0.0',
+      });
+      Object.defineProperty(selfUpdateCommand, 'restartDaemon', {
+        value: async () => {
+          restartCalled = true;
+        },
+        writable: true,
+        configurable: true,
+      });
+
+      application = Fastify();
+      await application.register(versionRoutes, {
+        checkVersion,
+        triggerSelfUpdate,
+        currentVersion: '1.0.0',
+        packageVersionGateway: new StubPackageVersionGateway('2.0.0'),
+        versionCache: new StubVersionCache(null, true),
+        selfUpdateCommand,
+        installTypeDetector,
+        serverPort: 3000,
+        queueActivityGateway: new StubQueueActivity(0),
+        sourceCheckoutUpdateGateway: new StubSourceCheckoutUpdate(),
+      });
+      await application.ready();
+
+      const response = await application.inject({
+        method: 'POST',
+        url: '/api/version/update',
+        remoteAddress: LOCAL_ORIGIN,
+      });
+
+      const body = JSON.parse(response.body);
+      expect(body).toEqual({
+        status: 'refused',
+        motive: {
+          kind: 'install-not-applied',
+          expectedVersion: '2.0.0',
+          installedVersion: '1.0.0',
+        },
+      });
+      await new Promise((resolve) => setTimeout(resolve, 1100));
+      expect(restartCalled).toBe(false);
+    });
+
+    it('should run the source-checkout sequence and restart the daemon on success', async () => {
+      let restartCalled = false;
+      const selfUpdateCommand = new StubSelfUpdateCommand();
       Object.defineProperty(selfUpdateCommand, 'restartDaemon', {
         value: async () => {
           restartCalled = true;
@@ -172,21 +239,49 @@ describe('version routes', () => {
         selfUpdateCommand,
         installTypeDetector: new StubInstallTypeDetector('source-checkout'),
         serverPort: 3000,
+        queueActivityGateway: new StubQueueActivity(0),
+        sourceCheckoutUpdateGateway: new StubSourceCheckoutUpdate(),
       });
       await application.ready();
 
       const response = await application.inject({
         method: 'POST',
         url: '/api/version/update',
+        remoteAddress: LOCAL_ORIGIN,
       });
 
       const body = JSON.parse(response.body);
       expect(response.statusCode).toBe(200);
-      expect(body.status).toBe('source-checkout');
-      expect(body.manualCommand).toContain('git pull');
-      expect(body.manualCommand).toContain('yarn build');
+      expect(body.status).toBe('started');
       await new Promise((resolve) => setTimeout(resolve, 1100));
-      expect(restartCalled).toBe(false);
+      expect(restartCalled).toBe(true);
+    });
+
+    it('should start the update when the request comes from another machine, such as a reverse proxy', async () => {
+      application = Fastify();
+      await application.register(versionRoutes, {
+        checkVersion,
+        triggerSelfUpdate,
+        currentVersion: '1.0.0',
+        packageVersionGateway: new StubPackageVersionGateway('2.0.0'),
+        versionCache: new StubVersionCache(null, true),
+        selfUpdateCommand: new StubSelfUpdateCommand(),
+        installTypeDetector,
+        serverPort: 3000,
+        queueActivityGateway: new StubQueueActivity(0),
+        sourceCheckoutUpdateGateway: new StubSourceCheckoutUpdate(),
+      });
+      await application.ready();
+
+      const response = await application.inject({
+        method: 'POST',
+        url: '/api/version/update',
+        remoteAddress: '203.0.113.5',
+      });
+
+      const body = JSON.parse(response.body);
+      expect(response.statusCode).toBe(200);
+      expect(body.status).toBe('started');
     });
   });
 });

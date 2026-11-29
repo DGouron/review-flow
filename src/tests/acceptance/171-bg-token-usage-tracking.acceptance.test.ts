@@ -17,6 +17,7 @@ import { StubEnvironmentGateway } from '@/tests/stubs/environment.stub.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { StubMcpCompletionBridge } from '@/tests/stubs/mcpCompletion.stub.js';
 import { StubReviewReportGateway } from '@/tests/stubs/reviewReport.stub.js';
+import { endJobWithoutRoleSessions } from '@/tests/stubs/roleSessionJob.stub.js';
 import { StubTokenUsageGateway } from '@/tests/stubs/tokenUsage.stub.js';
 
 const REVIEW_INPUT: RunClaudeReviewJobInput = {
@@ -30,6 +31,7 @@ const REVIEW_INPUT: RunClaudeReviewJobInput = {
     allowedTools: 'Read,Bash',
     disallowedTools: 'EnterPlanMode',
     permissionMode: 'auto',
+    sessionName: null,
   },
   localPath: '/tmp/project',
   mergeRequestId: 'gitlab-owner/repo-42',
@@ -79,6 +81,7 @@ function buildContext() {
       now: () => new Date('2026-05-23T12:00:00Z'),
       timeoutMs: 15 * 60_000,
       pollIntervalMs: 30_000,
+      endJobRoleSessions: endJobWithoutRoleSessions(sessionGateway),
     },
   };
 }
@@ -135,7 +138,9 @@ describe('SPEC-171 — Re-enable Token Usage Tracking in --bg Mode (acceptance)'
         reason: null,
       });
       const usageSnapshot: SessionUsageSnapshot = {
+        sessionId: 'session-1',
         model: 'claude-opus-4-7',
+        turns: 3,
         usage: {
           inputTokens: 1000,
           outputTokens: 500,
@@ -184,7 +189,9 @@ describe('SPEC-171 — Re-enable Token Usage Tracking in --bg Mode (acceptance)'
         reason: null,
       });
       ctx.sessionGateway.setSessionUsage({
+        sessionId: 'session-2',
         model: 'claude-sonnet-4-5',
+        turns: 3,
         usage: {
           inputTokens: 100,
           outputTokens: 50,
@@ -326,7 +333,9 @@ describe('SPEC-171 — Re-enable Token Usage Tracking in --bg Mode (acceptance)'
         costUsd: 0,
       });
       ctx.sessionGateway.setSessionUsage({
+        sessionId: 'session-3',
         model: 'mystery-model-x',
+        turns: 3,
         usage: {
           inputTokens: 1000,
           outputTokens: 500,

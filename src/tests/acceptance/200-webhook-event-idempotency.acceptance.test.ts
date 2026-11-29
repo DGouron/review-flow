@@ -69,12 +69,15 @@ import type {
   GateClaudeInvocationInput,
   GateClaudeInvocationResult,
 } from '@/modules/review-execution/usecases/gateClaudeInvocation.usecase.js';
+import { ResolveAuditScopeUseCase } from '@/modules/review-execution/usecases/resolveAuditScope.usecase.js';
+import type { QualityGrade } from '@/modules/shared-kernel/entities/reviewVerdict/reviewVerdict.js';
 import type { TrackedMr } from '@/modules/tracking/entities/tracking/trackedMr.js';
 import { CheckFollowupNeededUseCase } from '@/modules/tracking/usecases/tracking/checkFollowupNeeded.usecase.js';
 import { HandlePlatformApprovalUseCase } from '@/modules/tracking/usecases/tracking/handlePlatformApproval.usecase.js';
 import { RecordBypassUseCase } from '@/modules/tracking/usecases/tracking/recordBypass.usecase.js';
 import { RecordPushUseCase } from '@/modules/tracking/usecases/tracking/recordPush.usecase.js';
 import { RecordReviewCompletionUseCase } from '@/modules/tracking/usecases/tracking/recordReviewCompletion.usecase.js';
+import { RecordSizeBlockUseCase } from '@/modules/tracking/usecases/tracking/recordSizeBlock.usecase.js';
 import { SyncThreadsUseCase } from '@/modules/tracking/usecases/tracking/syncThreads.usecase.js';
 import { TrackAssignmentUseCase } from '@/modules/tracking/usecases/tracking/trackAssignment.usecase.js';
 import { TransitionStateUseCase } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
@@ -85,6 +88,7 @@ import { StubChangedFilesFetchGateway } from '@/tests/stubs/changedFilesFetch.st
 import { StubIdempotencyStore } from '@/tests/stubs/idempotencyStore.stub.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { StubNoteCommentPostGateway } from '@/tests/stubs/noteCommentPost.stub.js';
+import { StubProjectPrinciplesGateway } from '@/tests/stubs/projectPrinciples.stub.js';
 
 class StubGateClaudeInvocation {
   invocationCount = 0;
@@ -208,7 +212,7 @@ function createDeps(
         checkFollowupNeeded,
         removeWorktree,
         handlePlatformApproval: new HandlePlatformApprovalUseCase(trackingGateway),
-        getQualityThreshold: (): number | null => null,
+        getQualityThreshold: (): QualityGrade | null => null,
         logger: createStubLogger(),
       }),
     enforceBudget: createAcceptAllEnforceBudget(),
@@ -216,15 +220,18 @@ function createDeps(
     getRepositories: vi.fn(() => []),
     removeWorktree,
     recordBypass: new RecordBypassUseCase(trackingGateway),
+    recordSizeBlock: new RecordSizeBlockUseCase(trackingGateway),
     noteCommentPostGateway: new StubNoteCommentPostGateway(),
     handlePlatformApproval: new HandlePlatformApprovalUseCase(trackingGateway),
     approvalRevocationGateway: new StubApprovalRevocationGateway(),
-    getQualityThreshold: (): number | null => null,
+    getQualityThreshold: (): QualityGrade | null => null,
     guardDiffSize: new GuardDiffSizeUseCase({
       changedFilesFetchGateway: new StubChangedFilesFetchGateway(),
     }),
     getMaxDiffLines: (): number => 2000,
     now: (): string => '2026-05-26T12:00:00.000Z',
+    projectPrinciplesGateway: new StubProjectPrinciplesGateway(),
+    resolveAuditScope: new ResolveAuditScopeUseCase(),
     ...overrides,
   };
 }

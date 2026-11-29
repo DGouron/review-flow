@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
+import { setLanguage } from '@/dashboard/modules/i18n.js';
 import {
   buildSettingsViewModel,
+  renderGlobalSettingsHtml,
   renderSettingsModalHtml,
   validateExternalLink,
+  validateMaxDiffLines,
   validateQualityThreshold,
   extractFormPayload,
 } from '@/dashboard/modules/settingsModal.js';
@@ -76,6 +79,7 @@ describe('settingsModal — renderSettingsModalHtml', () => {
       externalLink: '',
       qualityThreshold: '',
       maxConcurrentReviews: '2',
+      maxDiffLines: '',
       projectName: 'A',
     });
 
@@ -92,6 +96,7 @@ describe('settingsModal — renderSettingsModalHtml', () => {
       externalLink: '',
       qualityThreshold: '',
       maxConcurrentReviews: '2',
+      maxDiffLines: '',
       projectName: 'A',
     });
 
@@ -109,6 +114,7 @@ describe('settingsModal — renderSettingsModalHtml', () => {
       externalLink: 'https://notion.so/x',
       qualityThreshold: '',
       maxConcurrentReviews: '2',
+      maxDiffLines: '',
       projectName: 'A',
     });
 
@@ -125,6 +131,7 @@ describe('settingsModal — renderSettingsModalHtml', () => {
       externalLink: '',
       qualityThreshold: '',
       maxConcurrentReviews: '2',
+      maxDiffLines: '',
       projectName: 'frontend',
     });
 
@@ -141,6 +148,7 @@ describe('settingsModal — renderSettingsModalHtml', () => {
       externalLink: '',
       qualityThreshold: '',
       maxConcurrentReviews: '2',
+      maxDiffLines: '',
       projectName: 'A',
     });
 
@@ -187,7 +195,7 @@ describe('settingsModal — extractFormPayload', () => {
       ['reviewSkill', 'review-front'],
       ['reviewFollowupSkill', 'review-followup'],
       ['externalLink', 'https://notion.so/x'],
-      ['qualityThreshold', '7'],
+      ['qualityThreshold', 'B'],
       ['agents', '[{"name":"evil"}]'],
       ['retentionDays', '999'],
     ]);
@@ -204,7 +212,7 @@ describe('settingsModal — extractFormPayload', () => {
     ]);
     expect(payload.language).toBe('en');
     expect(payload.externalLink).toBe('https://notion.so/x');
-    expect(payload.qualityThreshold).toBe('7');
+    expect(payload.qualityThreshold).toBe('B');
   });
 });
 
@@ -219,12 +227,12 @@ describe('settingsModal — buildSettingsViewModel with qualityThreshold', () =>
         reviewFollowupSkill: 'review-followup',
         language: 'fr',
         retentionDays: 14,
-        qualityThreshold: 7,
+        qualityThreshold: 'B',
       },
       projectName: 'A',
     });
 
-    expect(viewModel.qualityThreshold).toBe('7');
+    expect(viewModel.qualityThreshold).toBe('B');
   });
 
   it('exposes an empty qualityThreshold when the config has none', () => {
@@ -245,38 +253,34 @@ describe('settingsModal — buildSettingsViewModel with qualityThreshold', () =>
   });
 });
 
-describe('settingsModal — renderSettingsModalHtml renders qualityThreshold input', () => {
-  it('renders a number input for qualityThreshold pre-filled with the current value', () => {
-    const html = renderSettingsModalHtml({
-      language: 'fr',
-      defaultModel: 'sonnet',
-      reviewSkill: 'review-front',
-      reviewFollowupSkill: 'review-followup',
-      externalLink: '',
-      qualityThreshold: '7',
-      maxConcurrentReviews: '2',
-      projectName: 'A',
-    });
-
-    expect(html).toMatch(/<input[^>]+name="qualityThreshold"[^>]+type="number"/);
-    expect(html).toMatch(/<input[^>]+name="qualityThreshold"[^>]+min="0"/);
-    expect(html).toMatch(/<input[^>]+name="qualityThreshold"[^>]+max="10"/);
-    expect(html).toMatch(/<input[^>]+name="qualityThreshold"[^>]+value="7"/);
+describe('settingsModal — renderSettingsModalHtml renders qualityThreshold select', () => {
+  const viewModelWith = (qualityThreshold: string) => ({
+    language: 'fr' as const,
+    defaultModel: 'sonnet' as const,
+    reviewSkill: 'review-front',
+    reviewFollowupSkill: 'review-followup',
+    externalLink: '',
+    qualityThreshold,
+    maxConcurrentReviews: '2',
+    maxDiffLines: '',
+    projectName: 'A',
   });
 
-  it('renders an empty value when no threshold is set', () => {
-    const html = renderSettingsModalHtml({
-      language: 'fr',
-      defaultModel: 'sonnet',
-      reviewSkill: 'review-front',
-      reviewFollowupSkill: 'review-followup',
-      externalLink: '',
-      qualityThreshold: '',
-      maxConcurrentReviews: '2',
-      projectName: 'A',
-    });
+  it('offers no threshold and every grade from A to E', () => {
+    const html = renderSettingsModalHtml(viewModelWith(''));
 
-    expect(html).toMatch(/<input[^>]+name="qualityThreshold"[^>]+value=""/);
+    expect(html).toMatch(/<select[^>]+name="qualityThreshold"/);
+    for (const grade of ['A', 'B', 'C', 'D', 'E']) {
+      expect(html).toContain(`<option value="${grade}"`);
+    }
+    expect(html).toMatch(/<option value="" selected>/);
+  });
+
+  it('selects the current grade', () => {
+    const html = renderSettingsModalHtml(viewModelWith('B'));
+
+    expect(html).toMatch(/<option value="B" selected>/);
+    expect(html).not.toMatch(/<option value="" selected>/);
   });
 });
 
@@ -285,37 +289,112 @@ describe('settingsModal — validateQualityThreshold', () => {
     expect(validateQualityThreshold('')).toEqual({ ok: true });
   });
 
-  it('accepts integer values 0 through 10', () => {
-    for (const value of ['0', '1', '5', '7', '10']) {
+  it('accepts every grade from A to E', () => {
+    for (const value of ['A', 'B', 'C', 'D', 'E']) {
       expect(validateQualityThreshold(value)).toEqual({ ok: true });
     }
   });
 
-  it('rejects values above 10', () => {
-    expect(validateQualityThreshold('11')).toEqual({
+  it.each(['F', '7', 'b+'])('rejects %s', (value) => {
+    expect(validateQualityThreshold(value)).toEqual({
       ok: false,
-      message: 'Le seuil doit être un entier entre 0 et 10',
+      message: 'Le seuil doit être une lettre de A à E',
     });
   });
+});
 
-  it('rejects negative values', () => {
-    expect(validateQualityThreshold('-1')).toEqual({
-      ok: false,
-      message: 'Le seuil doit être un entier entre 0 et 10',
-    });
+describe('settingsModal — validateMaxDiffLines', () => {
+  it('accepts an empty string (means clear)', () => {
+    expect(validateMaxDiffLines('')).toEqual({ ok: true });
+  });
+
+  it('accepts positive integer values', () => {
+    for (const value of ['1', '1500', '99999']) {
+      expect(validateMaxDiffLines(value)).toEqual({ ok: true });
+    }
+  });
+
+  it('rejects zero and negative values', () => {
+    expect(validateMaxDiffLines('0').ok).toBe(false);
+    expect(validateMaxDiffLines('-5').ok).toBe(false);
   });
 
   it('rejects non-integer values', () => {
-    expect(validateQualityThreshold('7.5')).toEqual({
-      ok: false,
-      message: 'Le seuil doit être un entier entre 0 et 10',
-    });
+    expect(validateMaxDiffLines('12.5').ok).toBe(false);
   });
 
   it('rejects non-numeric strings', () => {
-    expect(validateQualityThreshold('abc')).toEqual({
-      ok: false,
-      message: 'Le seuil doit être un entier entre 0 et 10',
+    expect(validateMaxDiffLines('abc').ok).toBe(false);
+  });
+});
+
+describe('settingsModal — renderSettingsModalHtml renders maxDiffLines input', () => {
+  it('renders a number input pre-filled with the maxDiffLines value', () => {
+    const viewModel = buildSettingsViewModel({
+      config: {
+        github: false,
+        gitlab: true,
+        defaultModel: 'sonnet',
+        reviewSkill: 'review',
+        reviewFollowupSkill: 'review-followup',
+        language: 'fr',
+        retentionDays: 14,
+        maxDiffLines: 1500,
+      },
+      projectName: 'A',
     });
+
+    const html = renderSettingsModalHtml(viewModel);
+
+    expect(viewModel.maxDiffLines).toBe('1500');
+    expect(html).toContain('name="maxDiffLines"');
+    expect(html).toContain('value="1500"');
+  });
+});
+
+describe('settingsModal — renderGlobalSettingsHtml', () => {
+  const globalSettings = {
+    model: 'sonnet',
+    triggerMode: 'semi-auto',
+    reviewTimeout: { minutes: 45, min: 5, max: 480 },
+  };
+
+  it('gathers model, trigger mode and timeout, the review settings that left the header', () => {
+    const html = renderGlobalSettingsHtml(globalSettings);
+
+    expect(html).toContain('id="model-select"');
+    expect(html).toMatch(/<option value="sonnet" selected/);
+    expect(html).toContain('id="trigger-mode-select"');
+    expect(html).toMatch(/<option value="semi-auto" selected/);
+    expect(html).toContain('id="review-timeout-input"');
+    expect(html).toContain('value="45" min="5" max="480"');
+  });
+
+  it('speaks the dashboard language without "//" prefixes', () => {
+    setLanguage('fr');
+    const html = renderGlobalSettingsHtml(globalSettings);
+    setLanguage('en');
+
+    expect(html).toContain('Déclenchement');
+    expect(html).not.toContain('//');
+  });
+});
+
+describe('settingsModal — project title', () => {
+  it('titles the project section without a "//" prefix', () => {
+    const html = renderSettingsModalHtml({
+      language: 'fr',
+      defaultModel: 'sonnet',
+      reviewSkill: 'review-front',
+      reviewFollowupSkill: 'review-followup',
+      externalLink: '',
+      qualityThreshold: '',
+      maxConcurrentReviews: '2',
+      maxDiffLines: '',
+      projectName: 'frontend',
+    });
+
+    expect(html).toContain('Project: frontend');
+    expect(html).not.toContain('// SETTINGS');
   });
 });

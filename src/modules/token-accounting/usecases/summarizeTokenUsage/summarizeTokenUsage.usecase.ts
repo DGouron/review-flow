@@ -1,4 +1,6 @@
+import { medianMergeRequestCostUsd } from '@/modules/token-accounting/entities/tokenUsage/medianMergeRequestCost.js';
 import type { TokenUsageGateway } from '@/modules/token-accounting/entities/tokenUsage/tokenUsage.gateway.js';
+import type { TokenUsageRecord } from '@/modules/token-accounting/entities/tokenUsage/tokenUsage.schema.js';
 
 export type TokenUsageSummary = {
   totalInputTokens: number;
@@ -8,12 +10,19 @@ export type TokenUsageSummary = {
   totalCostUsd: number;
   recordCount: number;
   byModel: Record<string, { count: number; costUsd: number }>;
+  byJobType: Record<'review' | 'followup', { count: number; costUsd: number }>;
+  medianMergeRequestCostUsd: number | null;
 };
 
 export type SummarizeInput = {
   localPath: string;
   since?: string;
 };
+
+/** A role session works for a review already counted: it adds cost, not a session to count. */
+function isReviewSession(record: TokenUsageRecord): boolean {
+  return record.role === undefined;
+}
 
 export class SummarizeTokenUsageUseCase {
   constructor(private readonly gateway: TokenUsageGateway) {}
@@ -29,8 +38,10 @@ export class SummarizeTokenUsageUseCase {
       totalCacheRead: 0,
       totalCacheCreation: 0,
       totalCostUsd: 0,
-      recordCount: records.length,
+      recordCount: records.filter(isReviewSession).length,
       byModel: {},
+      byJobType: { review: { count: 0, costUsd: 0 }, followup: { count: 0, costUsd: 0 } },
+      medianMergeRequestCostUsd: medianMergeRequestCostUsd(records),
     };
 
     for (const record of records) {
@@ -39,6 +50,10 @@ export class SummarizeTokenUsageUseCase {
       summary.totalCacheRead += record.usage.cacheReadInputTokens;
       summary.totalCacheCreation += record.usage.cacheCreationInputTokens;
       summary.totalCostUsd += record.usage.costUsd;
+
+      const jobTypeEntry = summary.byJobType[record.jobType ?? 'review'];
+      if (isReviewSession(record)) jobTypeEntry.count += 1;
+      jobTypeEntry.costUsd += record.usage.costUsd;
 
       const modelEntry = summary.byModel[record.model];
       if (modelEntry) {

@@ -1,15 +1,22 @@
 import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance } from 'fastify';
 
+import { defaultProcessRunner } from '@/frameworks/claude/claudeInvoker.js';
 import { startClaudeInvocationTimers } from '@/frameworks/claude/timers/claudeInvocationTimers.js';
+import { startPlatformSyncScheduler } from '@/frameworks/scheduler/platformSyncScheduler.js';
 import { startSupervisorScheduler } from '@/frameworks/scheduler/supervisorScheduler.js';
 import {
   configureSettingsLogger,
   configureSettingsPath,
   getDefaultSettingsPath,
+  getReviewTimeoutMs,
   loadSettingsFromDisk,
 } from '@/frameworks/settings/runtimeSettings.js';
+import { startGitHubWebhookAllowlist } from '@/main/githubWebhookAllowlist.js';
+import { RoleSessionClaudeCliGateway } from '@/modules/claude-invocation/interface-adapters/gateways/roleSession.claude.cli.gateway.js';
+import { RoleSessionJobFileSystemGateway } from '@/modules/claude-invocation/interface-adapters/gateways/roleSessionJob.fileSystem.gateway.js';
 import { InMemorySupervisorHealthGateway } from '@/modules/claude-invocation/interface-adapters/gateways/supervisorHealth.memory.gateway.js';
+import { SweepRoleSessionsUseCase } from '@/modules/claude-invocation/usecases/sweepRoleSessions.usecase.js';
 import { defaultEgressScanConfig } from '@/modules/platform-integration/entities/egressScan/egressScan.defaults.js';
 import { createEgressScanner } from '@/modules/platform-integration/entities/egressScan/egressScan.scanner.js';
 import type { EgressTraceGateway } from '@/modules/platform-integration/entities/egressScan/egressTrace.gateway.js';
@@ -47,6 +54,8 @@ import {
 } from '@/modules/supervisor-management/interface-adapters/gateways/supervisorLock.fileSystem.gateway.js';
 import { transportTrustProxyValue } from '@/security/transportGuardConfig.js';
 import type { CommandExecutor } from '@/shared/foundation/executionGateway.base.js';
+import { WORKTREE_BASE_DIR } from '@/shared/services/daemonPaths.js';
+import { jobContextDirectory } from '@/shared/services/mcpJobContext.js';
 
 import { loadConfig, type Config } from '../config/loader.js';
 import {
@@ -58,7 +67,11 @@ import { startCleanupScheduler } from '../frameworks/scheduler/cleanupScheduler.
 import { startWorktreeSweepScheduler } from '../frameworks/scheduler/worktreeSweepScheduler.js';
 import { PID_FILE_PATH } from '../shared/services/daemonPaths.js';
 import { removePidFile } from '../shared/services/pidFileManager.js';
-import { createDependencies, type Dependencies } from './dependencies.js';
+import {
+  applyPersistedReviewTimeout,
+  createDependencies,
+  type Dependencies,
+} from './dependencies.js';
 import { registerRoutes } from './routes.js';
 import { setupWebSocketCallbacks } from './websocket.js';
 
@@ -161,7 +174,7 @@ export function buildRecoveryExecuteActions(
   };
 }
 
-async function buildServer(deps: Dependencies): Promise<FastifyInstance> {
+export async function buildServer(deps: Dependencies): Promise<FastifyInstance> {
   // trust proxy is scoped to the single loopback hop only (never true, never a
   // broad subnet) so Fastify does not inflate request attributes from client
   // headers; the accept/reject decision lives entirely in the transport guard.
@@ -181,6 +194,8 @@ export async function createServer(options: ServerOptions = {}): Promise<Fastify
   return buildServer(deps);
 }
 
+const PLATFORM_SYNC_INTERVAL_MS = 5 * 60 * 1000;
+
 export async function startServer(options: ServerOptions = {}): Promise<FastifyInstance> {
   const config = options.config ?? loadConfig();
   const deps = createDependencies(config);
@@ -188,6 +203,7 @@ export async function startServer(options: ServerOptions = {}): Promise<FastifyI
   configureSettingsPath(getDefaultSettingsPath());
   configureSettingsLogger(deps.logger);
   await loadSettingsFromDisk();
+  applyPersistedReviewTimeout(deps.claudeInvocationDeps);
 
   initQueue(deps.logger);
 
@@ -235,13 +251,26 @@ export async function startServer(options: ServerOptions = {}): Promise<FastifyI
     logger: deps.logger,
   });
 
+  const roleSessionSweep = new SweepRoleSessionsUseCase({
+    roleSessionGateway: new RoleSessionClaudeCliGateway(defaultProcessRunner()),
+    roleSessionJobGateway: new RoleSessionJobFileSystemGateway(jobContextDirectory()),
+    sessionGateway: deps.claudeInvocationDeps.sessionGateway,
+    worktreeRoot: WORKTREE_BASE_DIR,
+    reviewTimeoutMs: getReviewTimeoutMs,
+    now: () => new Date(),
+  });
+
   const worktreeSweepScheduler = startWorktreeSweepScheduler({
     worktreeGateway: deps.worktreeGateway,
     trackingGateway: deps.reviewRequestTrackingGateway,
     getRepositories: () => config.repositories,
     logger: deps.logger,
     now: () => new Date(),
+    sweepRoleSessions: () => roleSessionSweep.execute({ dryRun: false }),
   });
+
+  const githubWebhookAllowlist = await startGitHubWebhookAllowlist(deps.logger);
+  deps.githubWebhookAllowedCidrRanges = githubWebhookAllowlist.currentRanges;
 
   deps.sweepSchedulerControls = {
     getLastSweep: () => worktreeSweepScheduler.getLastSweep(),
@@ -289,6 +318,13 @@ export async function startServer(options: ServerOptions = {}): Promise<FastifyI
     host: '0.0.0.0',
   });
 
+  const platformSyncScheduler = startPlatformSyncScheduler({
+    getRepositories: () => config.repositories,
+    syncWithPlatform: deps.syncWithPlatform,
+    logger: deps.logger,
+    intervalMs: PLATFORM_SYNC_INTERVAL_MS,
+  });
+
   // Recovery runs as a non-blocking background task so the HTTP listener is
   // available immediately at boot. A long replay backlog can't delay health
   // checks or webhook reception.
@@ -317,8 +353,10 @@ export async function startServer(options: ServerOptions = {}): Promise<FastifyI
     deps.logger.info('Shutting down...');
     cleanupScheduler.stop();
     worktreeSweepScheduler.stop();
+    githubWebhookAllowlist.stop();
     stopClaudeInvocationTimers();
     supervisorScheduler.stop();
+    platformSyncScheduler.stop();
     removePidFile(PID_FILE_PATH);
     await app.close();
     process.exit(0);

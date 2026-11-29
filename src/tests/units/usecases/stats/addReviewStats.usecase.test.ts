@@ -18,12 +18,45 @@ describe('AddReviewStatsUseCase', () => {
     useCase = new AddReviewStatsUseCase(statsGateway);
   });
 
+  it('records the verdict and the grade of the review', () => {
+    const review = useCase.execute({
+      projectPath: PROJECT,
+      mrNumber: 42,
+      duration: 60000,
+      parsed: {
+        score: null,
+        blocking: 0,
+        warnings: 1,
+        suggestions: 0,
+        categoryBreakdown: null,
+        verdict: 'changes',
+        grade: 'C',
+        levels: null,
+      },
+    });
+
+    expect(review).toMatchObject({ verdict: 'changes', grade: 'C' });
+    expect(statsGateway.loadProjectStats(PROJECT)?.reviews[0]).toMatchObject({
+      verdict: 'changes',
+      grade: 'C',
+    });
+  });
+
   it('records a new review on an empty project', () => {
     const review = useCase.execute({
       projectPath: PROJECT,
       mrNumber: 42,
       duration: 60000,
-      parsed: { score: 8, blocking: 1, warnings: 2, suggestions: 3, categoryBreakdown: null },
+      parsed: {
+        score: 8,
+        blocking: 1,
+        warnings: 2,
+        suggestions: 3,
+        categoryBreakdown: null,
+        verdict: null,
+        grade: null,
+        levels: null,
+      },
     });
 
     expect(review.mrNumber).toBe(42);
@@ -31,7 +64,6 @@ describe('AddReviewStatsUseCase', () => {
 
     const stats = statsGateway.loadProjectStats(PROJECT);
     expect(stats?.totalReviews).toBe(1);
-    expect(stats?.averageScore).toBe(8);
     expect(stats?.totalBlocking).toBe(1);
     expect(stats?.totalWarnings).toBe(2);
   });
@@ -44,9 +76,6 @@ describe('AddReviewStatsUseCase', () => {
       PROJECT,
       ProjectStatsFactory.create({
         totalReviews: 100,
-        totalScoreSum: 700,
-        scoredReviewCount: 100,
-        averageScore: 7,
         reviews,
       }),
     );
@@ -69,9 +98,6 @@ describe('AddReviewStatsUseCase', () => {
       PROJECT,
       ProjectStatsFactory.create({
         totalReviews: 2,
-        totalScoreSum: 14,
-        scoredReviewCount: 2,
-        averageScore: 7,
         reviews: [
           ReviewStatsFactory.create({ id: 'r1', score: 6 }),
           ReviewStatsFactory.create({ id: 'r2', score: 8 }),
@@ -83,11 +109,19 @@ describe('AddReviewStatsUseCase', () => {
       projectPath: PROJECT,
       mrNumber: 3,
       duration: 60000,
-      parsed: { score: null, blocking: 0, warnings: 0, suggestions: 0, categoryBreakdown: null },
+      parsed: {
+        score: null,
+        blocking: 0,
+        warnings: 0,
+        suggestions: 0,
+        categoryBreakdown: null,
+        verdict: null,
+        grade: null,
+        levels: null,
+      },
     });
 
     const stats = statsGateway.loadProjectStats(PROJECT);
-    expect(stats?.averageScore).toBe(7);
     expect(stats?.totalReviews).toBe(3);
   });
 
@@ -96,15 +130,22 @@ describe('AddReviewStatsUseCase', () => {
       projectPath: PROJECT,
       mrNumber: 1,
       duration: 60000,
-      parsed: { score: null, blocking: 0, warnings: 0, suggestions: 0, categoryBreakdown: null },
+      parsed: {
+        score: null,
+        blocking: 0,
+        warnings: 0,
+        suggestions: 0,
+        categoryBreakdown: null,
+        verdict: null,
+        grade: null,
+        levels: null,
+      },
     });
 
     expect(review.score).toBeNull();
 
     const stats = statsGateway.loadProjectStats(PROJECT);
     expect(stats?.totalReviews).toBe(1);
-    expect(stats?.averageScore).toBeNull();
-    expect(stats?.scoredReviewCount).toBe(0);
   });
 
   it('aggregates diff stats and assignedBy when provided', () => {
@@ -112,7 +153,16 @@ describe('AddReviewStatsUseCase', () => {
       projectPath: PROJECT,
       mrNumber: 9,
       duration: 60000,
-      parsed: { score: 9, blocking: 0, warnings: 0, suggestions: 0, categoryBreakdown: null },
+      parsed: {
+        score: 9,
+        blocking: 0,
+        warnings: 0,
+        suggestions: 0,
+        categoryBreakdown: null,
+        verdict: null,
+        grade: null,
+        levels: null,
+      },
       assignedBy: 'reviewer',
       diffStats: DiffStatsFactory.create({ additions: 80, deletions: 12 }),
     });
@@ -196,7 +246,6 @@ describe('AddReviewStatsUseCase', () => {
         totalReviews: 2,
         totalBlocking: 1,
         totalWarnings: 3,
-        averageScore: 7,
         reviews: [
           ReviewStatsFactory.create({ id: 'r1', score: 6, blocking: 1, warnings: 2 }),
           ReviewStatsFactory.create({ id: 'r2', score: 8, blocking: 0, warnings: 1 }),
@@ -213,8 +262,6 @@ describe('AddReviewStatsUseCase', () => {
 
     const stats = statsGateway.loadProjectStats(PROJECT);
     expect(stats?.totalReviews).toBe(3);
-    expect(stats?.totalScoreSum).toBeCloseTo(6 + 8 + 7.5, 1);
-    expect(stats?.scoredReviewCount).toBe(3);
   });
 
   it('stores the captured category breakdown on the review', () => {
@@ -279,14 +326,22 @@ describe('AddReviewStatsUseCase', () => {
       projectPath: PROJECT,
       mrNumber: 7,
       duration: 60000,
-      parsed: { score: null, blocking: 0, warnings: 0, suggestions: 0, categoryBreakdown: null },
+      parsed: {
+        score: null,
+        blocking: 0,
+        warnings: 0,
+        suggestions: 0,
+        categoryBreakdown: null,
+        verdict: null,
+        grade: null,
+        levels: null,
+      },
     });
 
     expect(review.score).toBeNull();
 
     const stats = statsGateway.loadProjectStats(PROJECT);
-    expect(stats?.averageScore).toBeNull();
-    expect(stats?.scoredReviewCount).toBe(0);
+    expect(stats?.reviews.at(-1)?.score).toBeNull();
   });
 
   it('leaves assignedBy undefined when not supplied', () => {
@@ -294,7 +349,16 @@ describe('AddReviewStatsUseCase', () => {
       projectPath: PROJECT,
       mrNumber: 12,
       duration: 60000,
-      parsed: { score: null, blocking: 0, warnings: 0, suggestions: 0, categoryBreakdown: null },
+      parsed: {
+        score: null,
+        blocking: 0,
+        warnings: 0,
+        suggestions: 0,
+        categoryBreakdown: null,
+        verdict: null,
+        grade: null,
+        levels: null,
+      },
     });
 
     expect(review.assignedBy).toBeUndefined();
@@ -305,7 +369,16 @@ describe('AddReviewStatsUseCase', () => {
       projectPath: PROJECT,
       mrNumber: 11,
       duration: 60000,
-      parsed: { score: null, blocking: 0, warnings: 0, suggestions: 0, categoryBreakdown: null },
+      parsed: {
+        score: null,
+        blocking: 0,
+        warnings: 0,
+        suggestions: 0,
+        categoryBreakdown: null,
+        verdict: null,
+        grade: null,
+        levels: null,
+      },
     });
 
     const stats = statsGateway.loadProjectStats(PROJECT);

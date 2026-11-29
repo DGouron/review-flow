@@ -50,7 +50,7 @@ function settled(): {
 }
 
 function projectDirFor(projectPath: string, homeDir: string): string {
-  const slug = projectPath.replace(/\//g, '-');
+  const slug = projectPath.replace(/[^A-Za-z0-9]/g, '-');
   const dir = join(homeDir, '.claude', 'projects', slug);
   mkdirSync(dir, { recursive: true });
   return dir;
@@ -59,7 +59,7 @@ function projectDirFor(projectPath: string, homeDir: string): string {
 const FAST_OPTIONS = (homeDir: string) => ({
   homeDir,
   pollIntervalMs: 1,
-  buildMcpConfig: () => '{"mcpServers":{}}',
+  session: { buildMcpConfig: () => '{"mcpServers":{}}' },
 });
 
 describe('EmberAnswerTransportClaudeGateway (integration with real filesystem)', () => {
@@ -132,7 +132,7 @@ describe('EmberAnswerTransportClaudeGateway (integration with real filesystem)',
     const gateway = new EmberAnswerTransportClaudeGateway(sessionGateway, {
       homeDir,
       pollIntervalMs: 1,
-      buildMcpConfig: () => mcpConfig,
+      session: { buildMcpConfig: () => mcpConfig },
     });
     const { subscriber, finished } = settled();
 
@@ -140,6 +140,32 @@ describe('EmberAnswerTransportClaudeGateway (integration with real filesystem)',
     await finished;
 
     expect(sessionGateway.dispatchCalls[0].flags.mcpConfigJson).toBe(mcpConfig);
+  });
+
+  it('dispatches with the tool policy given in the options instead of the Ember default', async () => {
+    const dir = projectDirFor(homeDir, homeDir);
+    writeFileSync(
+      join(dir, 'stub-session-policy.jsonl'),
+      JSON.stringify({
+        type: 'assistant',
+        message: { content: [{ type: 'text', text: 'ok' }], stop_reason: 'end_turn' },
+      }) + '\n',
+    );
+
+    const gateway = new EmberAnswerTransportClaudeGateway(sessionGateway, {
+      ...FAST_OPTIONS(homeDir),
+      session: {
+        buildMcpConfig: () => '{"mcpServers":{}}',
+        toolPolicy: { allowedTools: 'Read,Glob,Grep', disallowedTools: 'Edit,Write,WebFetch' },
+      },
+    });
+    const { subscriber, finished } = settled();
+
+    gateway.start(startOptions(), subscriber);
+    await finished;
+
+    expect(sessionGateway.dispatchCalls[0].flags.allowedTools).toBe('Read,Glob,Grep');
+    expect(sessionGateway.dispatchCalls[0].flags.disallowedTools).toBe('Edit,Write,WebFetch');
   });
 
   it('reports ember-answer-dispatch-failed and never stops a session when dispatch fails', async () => {
@@ -155,6 +181,74 @@ describe('EmberAnswerTransportClaudeGateway (integration with real filesystem)',
     expect(subscriber.done).toBe(false);
     expect(subscriber.chunks).toEqual([]);
     expect(sessionGateway.stopCalls).toEqual([]);
+  });
+
+  it('reports ember-answer-dispatch-failed instead of crashing when dispatch rejects', async () => {
+    sessionGateway.setDispatchError(Object.assign(new Error('spawn E2BIG'), { code: 'E2BIG' }));
+
+    const gateway = new EmberAnswerTransportClaudeGateway(sessionGateway, FAST_OPTIONS(homeDir));
+    const { subscriber, finished } = settled();
+
+    gateway.start(startOptions(), subscriber);
+    await finished;
+
+    expect(subscriber.error).toBe('ember-answer-dispatch-failed');
+    expect(subscriber.done).toBe(false);
+  });
+
+  it('still completes the answer without crashing when stopping the session rejects', async () => {
+    const dir = projectDirFor(homeDir, homeDir);
+    writeFileSync(
+      join(dir, 'stub-session-stop-rejects.jsonl'),
+      JSON.stringify({
+        type: 'assistant',
+        message: { content: [{ type: 'text', text: 'ok' }], stop_reason: 'end_turn' },
+      }) + '\n',
+    );
+    sessionGateway.setStopError(Object.assign(new Error('spawn EAGAIN'), { code: 'EAGAIN' }));
+
+    const gateway = new EmberAnswerTransportClaudeGateway(sessionGateway, FAST_OPTIONS(homeDir));
+    const { subscriber, finished } = settled();
+
+    gateway.start(startOptions(), subscriber);
+    await finished;
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(subscriber.done).toBe(true);
+    expect(sessionGateway.stopCalls).toEqual(['stub-session']);
+  });
+
+  it('scenario #457: streams only the assistant answer, never the prompt or the context the transcript echoes', async () => {
+    const dir = projectDirFor(homeDir, homeDir);
+    const lines = [
+      JSON.stringify({
+        type: 'user',
+        message: {
+          content: [{ type: 'text', text: '<<<TITLE>>>\n{ "judge": true }\n<<<END TITLE>>>' }],
+        },
+      }),
+      JSON.stringify({
+        type: 'user',
+        message: { content: [{ type: 'text', text: 'SessionStart hook additional context' }] },
+      }),
+      JSON.stringify({
+        type: 'assistant',
+        message: {
+          content: [{ type: 'text', text: '{"what": "answer"}' }],
+          stop_reason: 'end_turn',
+        },
+      }),
+    ];
+    writeFileSync(join(dir, 'stub-session-echo.jsonl'), lines.join('\n') + '\n');
+
+    const gateway = new EmberAnswerTransportClaudeGateway(sessionGateway, FAST_OPTIONS(homeDir));
+    const { subscriber, finished } = settled();
+
+    gateway.start(startOptions(), subscriber);
+    await finished;
+
+    expect(subscriber.chunks).toEqual(['{"what": "answer"}']);
+    expect(subscriber.done).toBe(true);
   });
 
   it('completes on a system turn_duration marker even without assistant stop_reason', async () => {
@@ -201,6 +295,27 @@ describe('EmberAnswerTransportClaudeGateway (integration with real filesystem)',
     expect(subscriber.done).toBe(true);
   });
 
+  it('scenario #458: reads the transcript Claude writes for a project path containing a dot or an underscore', async () => {
+    const projectPath = join(homeDir, 'review.flow_checkout');
+    const dir = projectDirFor(projectPath, homeDir);
+    writeFileSync(
+      join(dir, 'stub-session-dotted.jsonl'),
+      JSON.stringify({
+        type: 'assistant',
+        message: { content: [{ type: 'text', text: 'found' }], stop_reason: 'end_turn' },
+      }) + '\n',
+    );
+
+    const gateway = new EmberAnswerTransportClaudeGateway(sessionGateway, FAST_OPTIONS(homeDir));
+    const { subscriber, finished } = settled();
+
+    gateway.start({ ...startOptions(), projectPath }, subscriber);
+    await finished;
+
+    expect(subscriber.chunks).toEqual(['found']);
+    expect(subscriber.error).toBeNull();
+  });
+
   it('times out and stops the session when no transcript ever turn-completes', async () => {
     const dir = projectDirFor(homeDir, homeDir);
     writeFileSync(
@@ -214,7 +329,7 @@ describe('EmberAnswerTransportClaudeGateway (integration with real filesystem)',
     const gateway = new EmberAnswerTransportClaudeGateway(sessionGateway, {
       homeDir,
       pollIntervalMs: 1,
-      buildMcpConfig: () => '{"mcpServers":{}}',
+      session: { buildMcpConfig: () => '{"mcpServers":{}}' },
     });
     const { subscriber, finished } = settled();
 
@@ -253,5 +368,29 @@ describe('EmberAnswerTransportClaudeGateway (integration with real filesystem)',
 
     expect(subscriber.done).toBe(false);
     expect(subscriber.error).toBeNull();
+  });
+
+  it('stops the dispatched session without tailing it when cancelled before the dispatch returns', async () => {
+    const dir = projectDirFor(homeDir, homeDir);
+    writeFileSync(
+      join(dir, 'stub-session-cancelled.jsonl'),
+      JSON.stringify({
+        type: 'assistant',
+        message: { content: [{ type: 'text', text: 'late answer' }], stop_reason: 'end_turn' },
+      }) + '\n',
+    );
+    const gateway = new EmberAnswerTransportClaudeGateway(sessionGateway, FAST_OPTIONS(homeDir));
+    const subscriber = collectingSubscriber(() => undefined);
+
+    const result = gateway.start(startOptions(), subscriber);
+    if (result.status === 'started') {
+      result.run.cancel();
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(sessionGateway.stopCalls).toEqual(['stub-session']);
+    expect(subscriber.chunks).toEqual([]);
+    expect(subscriber.done).toBe(false);
   });
 });

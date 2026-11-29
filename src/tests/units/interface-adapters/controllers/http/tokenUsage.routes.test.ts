@@ -4,7 +4,9 @@ import { describe, it, expect } from 'vitest';
 import type { TokenUsageGateway } from '@/modules/token-accounting/entities/tokenUsage/tokenUsage.gateway.js';
 import type { TokenUsageRecord } from '@/modules/token-accounting/entities/tokenUsage/tokenUsage.schema.js';
 import { tokenUsageRoutes } from '@/modules/token-accounting/interface-adapters/controllers/http/tokenUsage.routes.js';
+import { MergeRequestTokenUsagePresenter } from '@/modules/token-accounting/interface-adapters/presenters/mergeRequestTokenUsage.presenter.js';
 import { TokenUsageSummaryPresenter } from '@/modules/token-accounting/interface-adapters/presenters/tokenUsageSummary.presenter.js';
+import { GetMergeRequestTokenUsageUseCase } from '@/modules/token-accounting/usecases/getMergeRequestTokenUsage/getMergeRequestTokenUsage.usecase.js';
 import { SummarizeTokenUsageUseCase } from '@/modules/token-accounting/usecases/summarizeTokenUsage/summarizeTokenUsage.usecase.js';
 
 class StubTokenUsageGateway implements TokenUsageGateway {
@@ -43,6 +45,9 @@ async function buildAppWith(records: TokenUsageRecord[]) {
   await app.register(tokenUsageRoutes, {
     summarizeTokenUsage: new SummarizeTokenUsageUseCase(gateway),
     presenter: new TokenUsageSummaryPresenter(),
+    getMergeRequestTokenUsage: new GetMergeRequestTokenUsageUseCase(gateway),
+    mergeRequestTokenUsagePresenter: new MergeRequestTokenUsagePresenter(),
+    getLocalPaths: () => ['/path'],
   });
   return app;
 }
@@ -130,6 +135,49 @@ describe('tokenUsageRoutes', () => {
       const body = response.json() as { error: string };
       expect(body.error).toContain('projectPath');
 
+      await app.close();
+    });
+  });
+
+  describe('GET /api/token-usage/merge-request', () => {
+    it('returns the sessions of the pull request', async () => {
+      const app = await buildAppWith([
+        makeRecord({
+          projectPath: 'Practic-IO/practivizio-app',
+          mrNumber: 2094,
+          sessionId: 'pr-session',
+        }),
+        makeRecord({
+          projectPath: 'Practic-IO/practivizio-app',
+          mrNumber: 2088,
+          sessionId: 'other-pr',
+        }),
+      ]);
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/api/token-usage/merge-request?project=Practic-IO%2Fpractivizio-app&mrNumber=2094',
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json().sessions.map((row: { sessionId: string }) => row.sessionId)).toEqual([
+        'pr-session',
+      ]);
+      await app.close();
+    });
+
+    it('returns 400 without a project and a pull request number', async () => {
+      const app = await buildAppWith([]);
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/api/token-usage/merge-request?mrNumber=abc',
+      });
+
+      expect(response.statusCode).toBe(400);
+      expect(response.json()).toEqual({
+        error: 'project and mrNumber query parameters are required',
+      });
       await app.close();
     });
   });

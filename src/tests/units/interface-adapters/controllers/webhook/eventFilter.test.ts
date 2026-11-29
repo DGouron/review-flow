@@ -22,6 +22,7 @@ import {
   filterGitHubEvent,
   filterGitHubLabelEvent,
   filterGitHubPrClose,
+  filterGitHubPrMerge,
   filterGitHubPrUpdate,
   filterGitHubPullRequestReviewEvent,
   REVIEW_TRIGGER_LABEL,
@@ -347,7 +348,7 @@ describe('filterGitHubEvent', () => {
   });
 
   describe('when PR is draft', () => {
-    it('should not process draft PRs even with review requested', () => {
+    it('should process draft PRs when review is requested', () => {
       const event = GitHubEventFactory.createPullRequestEvent({
         action: 'review_requested',
         requested_reviewer: { login: 'claude-reviewer' },
@@ -356,8 +357,7 @@ describe('filterGitHubEvent', () => {
 
       const result = filterGitHubEvent(event);
 
-      expect(result.shouldProcess).toBe(false);
-      expect(result.reason).toContain('draft');
+      expect(result.shouldProcess).toBe(true);
     });
   });
 
@@ -425,6 +425,46 @@ describe('filterGitHubPrClose', () => {
       expect(result.shouldProcess).toBe(false);
     });
   });
+
+  describe('when PR was merged', () => {
+    it('should leave a merged PR to the merge filter', () => {
+      const event = GitHubEventFactory.createMergedPr();
+
+      const result = filterGitHubPrClose(event);
+
+      expect(result.shouldProcess).toBe(false);
+    });
+  });
+});
+
+describe('filterGitHubPrMerge', () => {
+  it('should detect a merged PR', () => {
+    const event = GitHubEventFactory.createMergedPr();
+
+    const result = filterGitHubPrMerge(event);
+
+    expect(result.shouldProcess).toBe(true);
+    if (result.shouldProcess) {
+      expect(result.mergeRequestNumber).toBe(123);
+      expect(result.projectPath).toBe('test-owner/test-repo');
+    }
+  });
+
+  it('should not process a PR closed without merge', () => {
+    const event = GitHubEventFactory.createClosedPr();
+
+    const result = filterGitHubPrMerge(event);
+
+    expect(result.shouldProcess).toBe(false);
+  });
+
+  it('should not process a non-closed action', () => {
+    const event = GitHubEventFactory.createPullRequestEvent({ action: 'opened' });
+
+    const result = filterGitHubPrMerge(event);
+
+    expect(result.shouldProcess).toBe(false);
+  });
 });
 
 describe('filterGitHubLabelEvent', () => {
@@ -467,14 +507,14 @@ describe('filterGitHubLabelEvent', () => {
   });
 
   describe('when PR is draft', () => {
-    it('should not process draft PRs', () => {
+    it('should process draft PRs when the needs-review label is added', () => {
       const event = GitHubEventFactory.createLabeledPr(REVIEW_TRIGGER_LABEL);
       event.pull_request.draft = true;
 
       const result = filterGitHubLabelEvent(event);
 
-      expect(result.shouldProcess).toBe(false);
-      expect(result.reason).toContain('draft');
+      expect(result.shouldProcess).toBe(true);
+      expect(result.reason).toContain(REVIEW_TRIGGER_LABEL);
     });
   });
 

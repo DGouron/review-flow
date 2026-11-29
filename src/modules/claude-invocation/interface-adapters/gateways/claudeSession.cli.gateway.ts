@@ -1,5 +1,6 @@
-import { readFileSync, existsSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { randomUUID } from 'node:crypto';
+import { readdirSync, readFileSync, existsSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { z } from 'zod';
@@ -7,6 +8,7 @@ import { z } from 'zod';
 import type {
   AgentStatusEntry,
   AgentStatusValue,
+  ClaudeDispatchFlags,
   ClaudeSessionGateway,
   CleanupResult,
   DaemonStatus,
@@ -19,12 +21,14 @@ import {
   type SessionId,
 } from '@/modules/claude-invocation/entities/claudeSession/claudeSession.schema.js';
 import type { SessionUsageSnapshot } from '@/modules/claude-invocation/entities/claudeSession/sessionUsage.schema.js';
+import { claudeProjectFolderOf } from '@/modules/claude-invocation/interface-adapters/gateways/claudeProjectFolder.js';
 import { computeCostUsd } from '@/modules/token-accounting/entities/modelPricing/modelPricing.js';
 
 export interface ClaudeProcessRunArgs {
   args: string[];
   cwd?: string;
   env?: Record<string, string>;
+  stdin?: string;
 }
 
 export interface ClaudeProcessRunResult {
@@ -41,10 +45,15 @@ export const RATE_LIMIT_DETECTION_REGEX = /\b(rate[\s-]?limit|429|throttl)/i;
 // Claude CLI (>= 2.1.x) outputs the new background session in the form:
 //   "backgrounded · <hexSessionId>"
 // followed by a multi-line "claude agents" hint block. The middle dot is
-// U+00B7 (·). The daemon spawns the CLI with a piped stdout, so no ANSI
-// colour codes wrap the id — interactive TTY output is not the dispatcher
-// path and is not handled here.
+// U+00B7 (·). Some CLI versions wrap the id in ANSI colour codes even with
+// piped, non-TTY stdout, so escape sequences are stripped before matching.
 const SESSION_ID_REGEX = /^backgrounded\s*[·]\s*([0-9a-f]+)/m;
+const ANSI_ESCAPE_SEQUENCE = String.fromCharCode(27);
+const ANSI_ESCAPE_REGEX = new RegExp(`${ANSI_ESCAPE_SEQUENCE}\\[[0-9;]*m`, 'g');
+
+function stripAnsi(value: string): string {
+  return value.replace(ANSI_ESCAPE_REGEX, '');
+}
 
 const agentEntrySchema = z.object({
   id: z.string().min(1),
@@ -55,6 +64,7 @@ const agentArraySchema = z.array(agentEntrySchema);
 const assistantUsageLineSchema = z.object({
   type: z.literal('assistant'),
   message: z.object({
+    id: z.string().optional(),
     model: z.string(),
     usage: z.object({
       input_tokens: z.number(),
@@ -72,6 +82,49 @@ function classifyAgentStatus(raw: string | undefined): AgentStatusValue {
   return 'unknown';
 }
 
+function backgroundSessionArgs(flags: ClaudeDispatchFlags, systemPromptPath: string): string[] {
+  return [
+    '--bg',
+    ...(flags.sessionName === null ? [] : ['--name', flags.sessionName]),
+    '--model',
+    flags.model,
+    '--permission-mode',
+    flags.permissionMode,
+    '--append-system-prompt-file',
+    systemPromptPath,
+    '--mcp-config',
+    flags.mcpConfigJson,
+    '--strict-mcp-config',
+    '--allowedTools',
+    flags.allowedTools,
+    '--disallowedTools',
+    flags.disallowedTools,
+    '--',
+  ];
+}
+
+export function classifyDispatchOutput(result: ClaudeProcessRunResult): DispatchResult {
+  if (
+    RATE_LIMIT_DETECTION_REGEX.test(result.stderr) ||
+    RATE_LIMIT_DETECTION_REGEX.test(result.stdout)
+  ) {
+    return { status: 'rate-limited', rawStderr: result.stderr || result.stdout };
+  }
+
+  if (result.exitCode !== 0) {
+    return { status: 'failed', rawStderr: result.stderr };
+  }
+
+  const match = stripAnsi(result.stdout).match(SESSION_ID_REGEX);
+  if (!match) {
+    return {
+      status: 'failed',
+      rawStderr: `unable to parse session id from stdout: ${result.stdout}`,
+    };
+  }
+  return { status: 'dispatched', sessionId: parseSessionId(match[1]) };
+}
+
 export interface ClaudeSessionCliGatewayOptions {
   homeDir?: string;
 }
@@ -87,59 +140,28 @@ export class ClaudeSessionCliGateway implements ClaudeSessionGateway {
   }
 
   async dispatch(input: DispatchInput): Promise<DispatchResult> {
-    const args = [
-      '--bg',
-      '--model',
-      input.flags.model,
-      '--permission-mode',
-      input.flags.permissionMode,
-      '--append-system-prompt',
-      input.flags.systemPrompt,
-      '--mcp-config',
-      input.flags.mcpConfigJson,
-      '--strict-mcp-config',
-      '--allowedTools',
-      input.flags.allowedTools,
-      '--disallowedTools',
-      input.flags.disallowedTools,
-      // `--allowedTools` and `--disallowedTools` are variadic flags that
-      // slurp every following positional arg until the next flag. Without
-      // an explicit `--` terminator, claude CLI swallows the prompt into
-      // the disallowedTools list and the session is dispatched with no
-      // prompt, leaving the background agent idle forever. Verified with
-      // `claude --print ... --allowedTools Read -- "say hi"` (responds)
-      // vs. `claude --print ... --allowedTools Read "say hi"`
-      // (fails: "Input must be provided either through stdin or as a
-      // prompt argument when using --print").
-      '--',
-      input.prompt,
-    ];
-
-    const result = await this.runner({ args, cwd: input.localPath });
-
-    if (
-      RATE_LIMIT_DETECTION_REGEX.test(result.stderr) ||
-      RATE_LIMIT_DETECTION_REGEX.test(result.stdout)
-    ) {
-      return { status: 'rate-limited', rawStderr: result.stderr || result.stdout };
-    }
-
-    if (result.exitCode !== 0) {
-      return { status: 'failed', rawStderr: result.stderr };
-    }
-
-    const match = result.stdout.match(SESSION_ID_REGEX);
-    if (!match) {
+    const systemPromptPath = join(tmpdir(), `reviewflow-system-prompt-${randomUUID()}.txt`);
+    try {
+      // Prompts stay out of argv: one argv string is capped at 128 KiB on Linux (spawn E2BIG).
+      writeFileSync(systemPromptPath, input.flags.systemPrompt, { encoding: 'utf-8', mode: 0o600 });
+      const result = await this.runner({
+        args: backgroundSessionArgs(input.flags, systemPromptPath),
+        cwd: input.localPath,
+        stdin: input.prompt,
+      });
+      return classifyDispatchOutput(result);
+    } catch (error) {
       return {
         status: 'failed',
-        rawStderr: `unable to parse session id from stdout: ${result.stdout}`,
+        rawStderr: error instanceof Error ? error.message : String(error),
       };
+    } finally {
+      rmSync(systemPromptPath, { force: true });
     }
-    return { status: 'dispatched', sessionId: parseSessionId(match[1]) };
   }
 
   async stop(sessionId: SessionId): Promise<CleanupResult> {
-    const result = await this.runner({ args: ['stop', sessionId] });
+    const result = await this.runWithoutRejecting(['stop', sessionId]);
     if (result.exitCode === 0) {
       return { success: true, warning: null };
     }
@@ -147,7 +169,7 @@ export class ClaudeSessionCliGateway implements ClaudeSessionGateway {
   }
 
   async remove(sessionId: SessionId): Promise<CleanupResult> {
-    const result = await this.runner({ args: ['rm', sessionId] });
+    const result = await this.runWithoutRejecting(['rm', sessionId]);
     if (result.exitCode === 0) {
       return { success: true, warning: null };
     }
@@ -155,7 +177,7 @@ export class ClaudeSessionCliGateway implements ClaudeSessionGateway {
   }
 
   async listAgents(): Promise<AgentStatusEntry[]> {
-    const result = await this.runner({ args: ['agents', '--json'] });
+    const result = await this.runWithoutRejecting(['agents', '--json']);
     if (result.exitCode !== 0) return [];
     try {
       const parsed: unknown = JSON.parse(result.stdout);
@@ -171,7 +193,7 @@ export class ClaudeSessionCliGateway implements ClaudeSessionGateway {
   }
 
   async daemonStatus(): Promise<DaemonStatus> {
-    const result = await this.runner({ args: ['daemon', 'status'] });
+    const result = await this.runWithoutRejecting(['daemon', 'status']);
     if (result.exitCode === 0) {
       return { reachable: true, reason: null };
     }
@@ -179,7 +201,7 @@ export class ClaudeSessionCliGateway implements ClaudeSessionGateway {
   }
 
   async usage(): Promise<UsageReport> {
-    const result = await this.runner({ args: ['usage'] });
+    const result = await this.runWithoutRejecting(['usage']);
     const raw = result.stdout || result.stderr;
     if (result.exitCode !== 0) {
       return { usesApiPool: false, raw };
@@ -188,9 +210,21 @@ export class ClaudeSessionCliGateway implements ClaudeSessionGateway {
     return { usesApiPool, raw };
   }
 
+  private async runWithoutRejecting(args: string[]): Promise<ClaudeProcessRunResult> {
+    try {
+      return await this.runner({ args });
+    } catch (error) {
+      return {
+        stdout: '',
+        stderr: error instanceof Error ? error.message : String(error),
+        exitCode: -1,
+      };
+    }
+  }
+
   async getSessionUsage(sessionId: SessionId, cwd: string): Promise<SessionUsageSnapshot | null> {
-    const slug = cwd.replace(/\//g, '-');
-    const transcriptPath = join(this.homeDir, '.claude', 'projects', slug, `${sessionId}.jsonl`);
+    const transcript = this.transcriptOf(sessionId, cwd);
+    const transcriptPath = transcript.path;
     if (!existsSync(transcriptPath)) {
       return null;
     }
@@ -202,11 +236,13 @@ export class ClaudeSessionCliGateway implements ClaudeSessionGateway {
       return null;
     }
 
-    const entries = raw
-      .split('\n')
-      .filter((line) => line.trim().length > 0)
-      .map((line) => safeParseAssistantUsage(line))
-      .filter((entry): entry is z.infer<typeof assistantUsageLineSchema> => entry !== null);
+    const entries = onePerMessage(
+      raw
+        .split('\n')
+        .filter((line) => line.trim().length > 0)
+        .map((line) => safeParseAssistantUsage(line))
+        .filter((entry): entry is z.infer<typeof assistantUsageLineSchema> => entry !== null),
+    );
 
     if (entries.length === 0) {
       return null;
@@ -235,10 +271,72 @@ export class ClaudeSessionCliGateway implements ClaudeSessionGateway {
     const costUsd = computeCostUsd(model, usageWithoutCost);
 
     return {
+      sessionId: transcript.sessionId,
       model,
+      turns: entries.length,
       usage: { ...totals, costUsd },
     };
   }
+
+  /**
+   * `claude --bg` prints a short id; the transcript is named by the full session id, which the job's
+   * state records with the session's own cwd. The state is gone once the session is removed.
+   */
+  private transcriptOf(sessionId: SessionId, cwd: string): { sessionId: string; path: string } {
+    const jobState = readBackgroundJobState(
+      join(this.homeDir, '.claude', 'jobs', sessionId, 'state.json'),
+    );
+    const projectFolder = join(
+      this.homeDir,
+      '.claude',
+      'projects',
+      claudeProjectFolderOf(jobState?.cwd ?? cwd),
+    );
+    const transcriptName =
+      jobState?.sessionId ?? fullSessionIdOf(sessionId, projectFolder) ?? sessionId;
+    return {
+      sessionId: transcriptName,
+      path: join(projectFolder, `${transcriptName}.jsonl`),
+    };
+  }
+}
+
+/** A removed session keeps its transcript, named by the full session id the short id starts. */
+function fullSessionIdOf(shortId: string, projectFolder: string): string | null {
+  let fileNames: string[];
+  try {
+    fileNames = readdirSync(projectFolder);
+  } catch {
+    return null;
+  }
+  const matches = fileNames.filter(
+    (fileName) => fileName.startsWith(`${shortId}-`) && fileName.endsWith('.jsonl'),
+  );
+  return matches.length === 1 ? matches[0].slice(0, -'.jsonl'.length) : null;
+}
+
+const backgroundJobStateSchema = z.object({ sessionId: z.string().min(1), cwd: z.string().min(1) });
+
+function readBackgroundJobState(path: string): z.infer<typeof backgroundJobStateSchema> | null {
+  try {
+    const result = backgroundJobStateSchema.safeParse(JSON.parse(readFileSync(path, 'utf-8')));
+    return result.success ? result.data : null;
+  } catch {
+    return null;
+  }
+}
+
+function onePerMessage(
+  entries: Array<z.infer<typeof assistantUsageLineSchema>>,
+): Array<z.infer<typeof assistantUsageLineSchema>> {
+  const seen = new Set<string>();
+  return entries.filter((entry) => {
+    const messageId = entry.message.id;
+    if (messageId === undefined) return true;
+    if (seen.has(messageId)) return false;
+    seen.add(messageId);
+    return true;
+  });
 }
 
 function safeParseAssistantUsage(line: string): z.infer<typeof assistantUsageLineSchema> | null {

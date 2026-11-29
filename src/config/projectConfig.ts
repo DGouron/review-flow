@@ -5,11 +5,16 @@ import { z } from 'zod';
 
 import { logWarn } from '@/frameworks/logging/logBuffer.js';
 import {
+  parseReviewOrchestrationSettings,
+  type ReviewOrchestrationSettings,
+} from '@/modules/claude-invocation/entities/roleSession/reviewOrchestration.js';
+import {
   MAX_PROJECT_CONCURRENCY_CAP,
   MIN_PROJECT_CONCURRENCY_CAP,
 } from '@/modules/cli-configuration/entities/projectConcurrencyCap/projectConcurrencyCap.valueObject.js';
 import type { RoutingPolicy } from '@/modules/review-execution/entities/modelRouting/modelRouting.schema.js';
 import type { AgentDefinition } from '@/modules/review-execution/entities/progress/agentDefinition.type.js';
+import { isCatalogPrinciple } from '@/modules/review-execution/entities/progress/principleCatalog.type.js';
 import {
   type ReviewFocus,
   REVIEW_FOCUS_VALUES,
@@ -18,6 +23,10 @@ import {
   reviewSkillForFocus,
 } from '@/modules/review-execution/entities/progress/reviewFocus.type.js';
 import type { Language } from '@/modules/shared-kernel/entities/language/language.schema.js';
+import {
+  type QualityGrade,
+  qualityThresholdOf,
+} from '@/modules/shared-kernel/entities/reviewVerdict/reviewVerdict.js';
 
 export interface ProjectConfig {
   github: boolean;
@@ -30,11 +39,13 @@ export interface ProjectConfig {
   retentionDays: number;
   agents?: AgentDefinition[];
   followupAgents?: AgentDefinition[];
+  audits?: string[];
   routingPolicy?: RoutingPolicy;
   externalLink?: string;
-  qualityThreshold?: number;
+  qualityThreshold?: QualityGrade;
   maxConcurrentReviews?: number;
   maxDiffLines?: number;
+  review?: ReviewOrchestrationSettings;
 }
 
 const projectConfigFileSchema = z.record(z.string(), z.unknown());
@@ -58,14 +69,15 @@ function parseRetentionDays(value: unknown): number {
   return DEFAULT_RETENTION_DAYS;
 }
 
-function parseQualityThreshold(value: unknown): number | undefined {
+function parseQualityThreshold(value: unknown): QualityGrade | undefined {
   if (value === undefined || value === null) {
     return undefined;
   }
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 10) {
-    throw new Error('Invalid qualityThreshold: must be an integer between 0 and 10');
+  const threshold = qualityThresholdOf(value);
+  if (threshold === null) {
+    throw new Error('Invalid qualityThreshold: must be a grade from A to E');
   }
-  return value;
+  return threshold;
 }
 
 function parseMaxDiffLines(value: unknown): number | undefined {
@@ -140,6 +152,21 @@ function parseRoutingPolicy(value: unknown): RoutingPolicy | undefined {
 
 function formatReviewFocusValues(): string {
   return REVIEW_FOCUS_VALUES.map((value) => `'${value}'`).join(', ');
+}
+
+function parsePrincipleAudits(value: unknown): string[] | undefined {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  if (!Array.isArray(value)) {
+    throw new Error('Invalid audits: must be an array of principle names');
+  }
+  for (const entry of value) {
+    if (!isCatalogPrinciple(entry)) {
+      throw new Error(`Invalid audit "${String(entry)}": not in principle catalog`);
+    }
+  }
+  return value;
 }
 
 function parseReviewFocus(value: unknown): ReviewFocus | undefined {
@@ -264,7 +291,30 @@ export function parseProjectConfig(parsed: Record<string, unknown>): ProjectConf
     config.maxDiffLines = maxDiffLines;
   }
 
+  if (parsed.review !== undefined && parsed.review !== null) {
+    config.review = parseReviewOrchestrationSettings(parsed.review);
+  }
+
+  const audits = parsePrincipleAudits(parsed.audits);
+  if (audits !== undefined) {
+    config.audits = audits;
+  }
+
   return config;
+}
+
+/**
+ * Review orchestration settings of a project, or `null` when the project has none or its config
+ * cannot be read (the role defaults then apply).
+ */
+export function loadReviewOrchestrationSettings(
+  localPath: string,
+): ReviewOrchestrationSettings | null {
+  try {
+    return loadProjectConfig(localPath)?.review ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /**

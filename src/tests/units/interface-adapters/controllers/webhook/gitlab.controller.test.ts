@@ -2,6 +2,8 @@ import type { FastifyRequest, FastifyReply } from 'fastify';
 import { vi } from 'vitest';
 
 import type { RepositoryConfig } from '@/config/loader.js';
+import type { QualityGrade } from '@/modules/shared-kernel/entities/reviewVerdict/reviewVerdict.js';
+import { ReviewEventFactory } from '@/tests/factories/reviewEvent.factory.js';
 
 const mockConfig = {
   server: { port: 3000 },
@@ -77,6 +79,7 @@ vi.mock(
       fetchThreads: vi.fn(() => []),
     })),
     defaultGitLabExecutor: vi.fn(),
+    defaultGitLabArgvExecutor: vi.fn(),
   }),
 );
 
@@ -109,16 +112,19 @@ import {
 import type { ExecuteReviewResult } from '@/modules/review-execution/usecases/executeReview.usecase.js';
 import { GateClaudeInvocationUseCase } from '@/modules/review-execution/usecases/gateClaudeInvocation.usecase.js';
 import type { HandleCloseResult } from '@/modules/review-execution/usecases/handleClose.usecase.js';
+import { ResolveAuditScopeUseCase } from '@/modules/review-execution/usecases/resolveAuditScope.usecase.js';
 import type { TrackedMr } from '@/modules/tracking/entities/tracking/trackedMr.js';
 import { CheckFollowupNeededUseCase } from '@/modules/tracking/usecases/tracking/checkFollowupNeeded.usecase.js';
 import { HandlePlatformApprovalUseCase } from '@/modules/tracking/usecases/tracking/handlePlatformApproval.usecase.js';
 import { RecordBypassUseCase } from '@/modules/tracking/usecases/tracking/recordBypass.usecase.js';
 import { RecordPushUseCase } from '@/modules/tracking/usecases/tracking/recordPush.usecase.js';
 import { RecordReviewCompletionUseCase } from '@/modules/tracking/usecases/tracking/recordReviewCompletion.usecase.js';
+import { RecordSizeBlockUseCase } from '@/modules/tracking/usecases/tracking/recordSizeBlock.usecase.js';
 import { SyncThreadsUseCase } from '@/modules/tracking/usecases/tracking/syncThreads.usecase.js';
 import { TrackAssignmentUseCase } from '@/modules/tracking/usecases/tracking/trackAssignment.usecase.js';
 import { TransitionStateUseCase } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
 import { verifyGitLabSignature, getGitLabEventType } from '@/security/verifier.js';
+import { ChangedFilesFactory } from '@/tests/factories/changedFiles.factory.js';
 import { GitLabEventFactory } from '@/tests/factories/gitLabEvent.factory.js';
 import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
 import { StubApprovalRevocationGateway } from '@/tests/stubs/approvalRevocation.stub.js';
@@ -127,6 +133,7 @@ import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { StubMemberAccessGateway } from '@/tests/stubs/memberAccess.stub.js';
 import { StubNoteCommentPostGateway } from '@/tests/stubs/noteCommentPost.stub.js';
 import { StubPendingReviewRequestGateway } from '@/tests/stubs/pendingReviewRequest.stub.js';
+import { StubProjectPrinciplesGateway } from '@/tests/stubs/projectPrinciples.stub.js';
 
 function createMockTrackingGateway() {
   const basicMr = TrackedMrFactory.create({
@@ -184,7 +191,7 @@ function createAcceptAllEnforceBudget() {
 
 function createDefaultDeps(
   trackingGateway: ReturnType<typeof createMockTrackingGateway>,
-  qualityThreshold: number | null = null,
+  qualityThreshold: QualityGrade | null = null,
 ) {
   const threadFetchGateway = { fetchThreads: vi.fn(() => []) };
   const recordPush = new RecordPushUseCase(trackingGateway);
@@ -192,7 +199,7 @@ function createDefaultDeps(
   const checkFollowupNeeded = new CheckFollowupNeededUseCase(trackingGateway);
   const removeWorktree = vi.fn(async () => ({ status: 'removed' as const }));
   const handlePlatformApproval = new HandlePlatformApprovalUseCase(trackingGateway);
-  const getQualityThreshold = (): number | null => qualityThreshold;
+  const getQualityThreshold = (): QualityGrade | null => qualityThreshold;
   const handleClose = vi.fn(
     async (): Promise<HandleCloseResult> => ({
       status: 'cleaned',
@@ -245,6 +252,7 @@ function createDefaultDeps(
     getRepositories: vi.fn(() => []),
     removeWorktree,
     recordBypass: new RecordBypassUseCase(trackingGateway),
+    recordSizeBlock: new RecordSizeBlockUseCase(trackingGateway),
     noteCommentPostGateway: new StubNoteCommentPostGateway(),
     handlePlatformApproval,
     approvalRevocationGateway: new StubApprovalRevocationGateway(),
@@ -254,6 +262,8 @@ function createDefaultDeps(
     }),
     getMaxDiffLines: (): number => 2000,
     now: (): string => '2026-05-26T12:00:00.000Z',
+    projectPrinciplesGateway: new StubProjectPrinciplesGateway(),
+    resolveAuditScope: new ResolveAuditScopeUseCase(),
   };
 }
 
@@ -597,6 +607,33 @@ describe('handleGitLabWebhook', () => {
       expect(defaultDeps.enforceBudget.execute).toHaveBeenCalled();
       expect(enqueueReview).toHaveBeenCalled();
       expect(defaultDeps.broadcastBudgetExceeded).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('review-mode size guard', () => {
+    it('persists a sizeBlock on the tracked MR when the review is blocked for size', async () => {
+      const changedFilesFetchGateway = new StubChangedFilesFetchGateway();
+      changedFilesFetchGateway.setResponse(
+        42,
+        ChangedFilesFactory.list([{ path: 'src/big.ts', additions: 2400, deletions: 200 }]),
+      );
+      const deps = {
+        ...defaultDeps,
+        guardDiffSize: new GuardDiffSizeUseCase({ changedFilesFetchGateway }),
+      };
+      const event = GitLabEventFactory.createWithReviewerAdded('claude-bot');
+      const request = { body: event, headers: {} } as unknown as FastifyRequest;
+
+      await handleGitLabWebhook(request, mockReply, logger, deps);
+
+      expect(mockGateway.update).toHaveBeenCalledWith(
+        expect.any(String),
+        'gitlab-test-org/test-project-42',
+        expect.objectContaining({
+          sizeBlock: expect.objectContaining({ countedLines: 2600, budget: 2000 }),
+        }),
+      );
+      expect(enqueueReview).not.toHaveBeenCalled();
     });
   });
 
@@ -1087,7 +1124,7 @@ describe('handleGitLabWebhook', () => {
         platform: 'gitlab',
         project: 'test-org/test-project',
         state: 'pending-review',
-        latestScore: 4,
+        reviews: [ReviewEventFactory.create({ verdict: 'changes', grade: 'C' })],
         openThreads: 0,
         bypass: null,
         ...overrides,
@@ -1100,7 +1137,7 @@ describe('handleGitLabWebhook', () => {
       const approvalRevocationGateway = new StubApprovalRevocationGateway();
       const noteCommentPostGateway = new StubNoteCommentPostGateway();
       const deps = {
-        ...createDefaultDeps(mockGateway, 8),
+        ...createDefaultDeps(mockGateway, 'B'),
         approvalRevocationGateway,
         noteCommentPostGateway,
       };
@@ -1124,7 +1161,7 @@ describe('handleGitLabWebhook', () => {
       approvalRevocationGateway.shouldThrow = true;
       const noteCommentPostGateway = new StubNoteCommentPostGateway();
       const deps = {
-        ...createDefaultDeps(mockGateway, 8),
+        ...createDefaultDeps(mockGateway, 'B'),
         approvalRevocationGateway,
         noteCommentPostGateway,
       };

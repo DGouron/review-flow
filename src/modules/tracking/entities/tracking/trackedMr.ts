@@ -13,6 +13,8 @@ export interface TrackedMr {
 
   assignment: AssignmentInfo;
 
+  author: MergeRequestAuthor | null;
+
   state: 'pending-review' | 'pending-fix' | 'pending-approval' | 'approved' | 'merged' | 'closed';
   openThreads: number;
   totalThreads: number;
@@ -31,17 +33,30 @@ export interface TrackedMr {
   totalWarnings: number;
   totalSuggestions: number;
   totalDurationMs: number;
-  latestScore: number | null;
 
   autoFollowup: boolean;
 
   bypass: BypassRecord | null;
+
+  sizeBlock: SizeBlockRecord | null;
+}
+
+export interface MergeRequestAuthor {
+  username: string;
+  displayName: string | null;
 }
 
 export interface BypassRecord {
   author: string;
   reason: string;
   recordedAt: string;
+}
+
+export interface SizeBlockRecord {
+  countedLines: number;
+  budget: number;
+  message: string;
+  blockedAt: string;
 }
 
 export function createTrackedMrId(

@@ -4,7 +4,6 @@ import type { Logger } from 'pino';
 import { findRepositoryByProjectPath, type RepositoryConfig } from '@/config/loader.js';
 import {
   loadProjectConfig,
-  getProjectAgentsOrFocusDefaults,
   getFollowupAgents,
   getProjectLanguage,
 } from '@/config/projectConfig.js';
@@ -37,9 +36,10 @@ import { processReviewRequest } from '@/modules/platform-integration/usecases/pr
 import type { ProcessWebhook } from '@/modules/platform-integration/usecases/processWebhook.usecase.js';
 import type { ReviewJob } from '@/modules/review-execution/entities/job/reviewJob.js';
 import {
-  DEFAULT_AGENTS,
   DEFAULT_FOLLOWUP_AGENTS,
+  withMetaSteps,
 } from '@/modules/review-execution/entities/progress/agentDefinition.type.js';
+import type { ProjectPrinciplesGateway } from '@/modules/review-execution/entities/progress/projectPrinciples.gateway.js';
 import type { ReviewContextGateway } from '@/modules/review-execution/entities/reviewContext/reviewContext.gateway.js';
 import type { ProcessorBuilder } from '@/modules/review-execution/services/processorRegistry.js';
 import type {
@@ -48,13 +48,17 @@ import type {
 } from '@/modules/review-execution/usecases/executeReview.usecase.js';
 import type { GateClaudeInvocationUseCase } from '@/modules/review-execution/usecases/gateClaudeInvocation.usecase.js';
 import type { HandleClose } from '@/modules/review-execution/usecases/handleClose.usecase.js';
+import type { ResolveAuditScopeUseCase } from '@/modules/review-execution/usecases/resolveAuditScope.usecase.js';
 import type { DiffStatsFetchGateway } from '@/modules/shared-kernel/entities/diffStats/diffStatsFetch.gateway.js';
+import type { QualityGrade } from '@/modules/shared-kernel/entities/reviewVerdict/reviewVerdict.js';
 import type { EnforceBudgetUseCase } from '@/modules/token-accounting/usecases/enforceBudget/enforceBudget.usecase.js';
+import { createTrackedMrId } from '@/modules/tracking/entities/tracking/trackedMr.js';
 import type { CheckFollowupNeededUseCase } from '@/modules/tracking/usecases/tracking/checkFollowupNeeded.usecase.js';
 import type { HandlePlatformApprovalUseCase } from '@/modules/tracking/usecases/tracking/handlePlatformApproval.usecase.js';
 import type { RecordBypassUseCase } from '@/modules/tracking/usecases/tracking/recordBypass.usecase.js';
 import type { RecordPushUseCase } from '@/modules/tracking/usecases/tracking/recordPush.usecase.js';
 import type { RecordReviewCompletionUseCase } from '@/modules/tracking/usecases/tracking/recordReviewCompletion.usecase.js';
+import type { RecordSizeBlockUseCase } from '@/modules/tracking/usecases/tracking/recordSizeBlock.usecase.js';
 import type { SyncThreadsUseCase } from '@/modules/tracking/usecases/tracking/syncThreads.usecase.js';
 import type { TrackAssignmentUseCase } from '@/modules/tracking/usecases/tracking/trackAssignment.usecase.js';
 import type { TransitionStateUseCase } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
@@ -119,14 +123,17 @@ export interface GitLabWebhookDependencies {
   isTrustedActor?: IsTrustedActorUseCase;
   removeWorktree: RemoveWorktreeAction;
   recordBypass: RecordBypassUseCase;
+  recordSizeBlock: RecordSizeBlockUseCase;
   noteCommentPostGateway: NoteCommentPostGateway;
   handlePlatformApproval: HandlePlatformApprovalUseCase;
   approvalRevocationGateway: ApprovalRevocationGateway;
   idempotencyStore?: IdempotencyStore;
-  getQualityThreshold: (projectPath: string) => number | null;
+  getQualityThreshold: (projectPath: string) => QualityGrade | null;
   guardDiffSize: GuardDiffSizeUseCase;
   getMaxDiffLines: (localPath: string) => number;
   now: () => string;
+  projectPrinciplesGateway: ProjectPrinciplesGateway;
+  resolveAuditScope: ResolveAuditScopeUseCase;
 }
 
 function listEnabledLocalPaths(getRepositories: () => RepositoryConfig[]): string[] {
@@ -700,6 +707,7 @@ export async function handleGitLabWebhook(
       targetBranch: filterResult.targetBranch,
     },
     assignedBy,
+    author: null,
   });
 
   logger.info(
@@ -742,6 +750,14 @@ export async function handleGitLabWebhook(
     logger,
   });
   if (reviewSizeGuard.blocked) {
+    deps.recordSizeBlock.execute({
+      projectPath: repoConfig.localPath,
+      mrId: createTrackedMrId('gitlab', filterResult.projectPath, filterResult.mergeRequestNumber),
+      countedLines: reviewSizeGuard.countedLines,
+      budget: reviewSizeGuard.budget,
+      message: reviewSizeGuard.message,
+      now: deps.now,
+    });
     reply.status(200).send({ status: 'rejected', reason: 'oversized' });
     return;
   }
@@ -795,6 +811,8 @@ type GitLabReviewProcessorDeps = Pick<
   | 'recordCompletion'
   | 'noteCommentPostGateway'
   | 'executeReview'
+  | 'projectPrinciplesGateway'
+  | 'resolveAuditScope'
 >;
 
 export function buildGitLabReviewProcessor(
@@ -807,13 +825,22 @@ export function buildGitLabReviewProcessor(
       if (!repoConfig) {
         throw new Error(`No GitLab repository configured for projectPath "${j.projectPath}"`);
       }
+      const config = loadProjectConfig(j.localPath);
+      const signals = deps.projectPrinciplesGateway.readSignals(j.localPath);
+      const scope = deps.resolveAuditScope.execute({
+        audits: config?.audits ?? null,
+        agents: config?.agents ?? null,
+        focus: config?.reviewFocus ?? null,
+        signals,
+      });
+      j.auditScope = scope;
       await runGitLabReview(deps.executeReview, {
         job: j,
         signal,
         isFollowup: false,
-        agents: getProjectAgentsOrFocusDefaults(j.localPath) ?? DEFAULT_AGENTS,
+        agents: withMetaSteps(scope),
         baseUrl: extractBaseUrl(repoConfig.remoteUrl),
-        qualityThreshold: loadProjectConfig(j.localPath)?.qualityThreshold ?? null,
+        qualityThreshold: config?.qualityThreshold ?? null,
       });
     };
 }

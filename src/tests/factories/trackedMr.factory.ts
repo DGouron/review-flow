@@ -28,9 +28,10 @@ export class TrackedMrFactory {
       totalWarnings: 0,
       totalSuggestions: 0,
       totalDurationMs: 0,
-      latestScore: null,
       autoFollowup: true,
+      author: null,
       bypass: null,
+      sizeBlock: null,
       ...overrides,
     };
   }

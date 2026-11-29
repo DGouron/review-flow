@@ -1,3 +1,6 @@
+import { monitoringTranslations } from './monitoringTranslations.js';
+import { shellTranslations } from './shellTranslations.js';
+
 /** @type {'en' | 'fr'} */
 let currentLanguage = 'en';
 
@@ -27,6 +30,7 @@ const translations = {
     'card.claudeCli': 'Claude CLI',
     'card.model': 'Model',
     'card.triggerMode': 'Trigger',
+    'card.reviewTimeout': 'Timeout (min)',
     'card.language': 'Language',
     'card.gitCli': 'Git CLI',
     'card.gitlabCli': 'GitLab CLI',
@@ -48,14 +52,13 @@ const translations = {
     'lane.owner': 'Owner: {{owner}}',
 
     // Quality score
-    'quality.kicker': 'Quality score',
-    'quality.target': 'Target {{target}}/10',
-    'quality.notAvailable': 'No score yet',
-    'quality.perfect': 'Perfect quality',
-    'quality.onTarget': 'On target',
-    'quality.belowTarget': 'Needs improvements',
-    'quality.lovableQuality': 'Lovable quality',
-    'quality.progress': 'Progress',
+    'quality.kicker': 'Review verdict',
+    'quality.target': 'Threshold {{target}}',
+    'quality.notAvailable': 'No verdict yet',
+    'verdict.ready': 'Ready',
+    'verdict.changes': 'To rework',
+    'verdict.stopped': 'Stopped',
+    'verdict.incomplete': 'Incomplete',
     'quality.trendUp': 'Improving {{delta}}',
     'quality.trendDown': 'Dropping {{delta}}',
     'quality.trendFlat': 'Stable',
@@ -160,8 +163,27 @@ const translations = {
     'section.queueLanes': 'Priority lanes',
     'section.completedReviews': 'Completed reviews',
     'section.claudeEconomics': 'Claude economics',
-    'economics.tokenUsage': '// TOKEN USAGE',
-    'economics.monthlyBudget': '// MONTHLY BUDGET',
+    'economics.tokenUsage': 'Token usage',
+    'economics.monthlyBudget': 'Monthly budget',
+
+    // Token usage
+    'sheet.tokenUsage': 'Token usage',
+    'tokenUsage.sessions': '{{count}} sessions this month',
+    'tokenUsage.medianMergeRequest': 'Median pull request: {{cost}}',
+    'tokenUsage.mergeRequest.empty': 'No session recorded for this pull request.',
+    'tokenUsage.total': 'Total',
+    'tokenUsage.jobType.review': 'Review',
+    'tokenUsage.jobType.followup': 'Follow-up',
+    'tokenUsage.column.kind': 'Kind',
+    'tokenUsage.column.role': 'Role',
+    'tokenUsage.column.model': 'Model',
+    'tokenUsage.column.duration': 'Duration',
+    'tokenUsage.column.cacheRead': 'Read (cache)',
+    'tokenUsage.column.cost': 'API-equivalent cost',
+    'tokenUsage.signal.cacheRead':
+      '{{percent}}% of the tokens are context read again from the cache.',
+    'tokenUsage.signal.projectMedian':
+      'This pull request costs {{ratio}}× the median pull request of the project.',
 
     // Queue lanes
     'queueLane.now': 'Handle now',
@@ -186,13 +208,17 @@ const translations = {
     'settings.reviewFollowupSkill': 'Review followup skill',
     'settings.externalLink': 'External link (HTTPS)',
     'settings.externalLinkPlaceholder': 'https://notion.so/team/project',
-    'settings.qualityThreshold': 'Quality threshold (0-10)',
-    'settings.qualityThresholdPlaceholder': 'e.g. 7',
+    'settings.qualityThreshold': 'Quality threshold (grade)',
+    'settings.qualityThresholdNone': 'None',
     'settings.qualityThresholdHint':
-      'Approval is reverted when score falls below this threshold. Leave empty to disable.',
+      'Approval is reverted unless the review is ready at this grade or better. None disables it.',
     'settings.maxConcurrentReviews': 'Max concurrent reviews (1-10)',
     'settings.maxConcurrentReviewsHint':
       'How many reviews of this project can run at the same time. The header capacity total is the sum across all projects.',
+    'settings.maxDiffLines': 'Max diff size (lines)',
+    'settings.maxDiffLinesPlaceholder': 'e.g. 2000',
+    'settings.maxDiffLinesHint':
+      'Merge requests larger than this line budget are blocked before review. Leave empty to use the default.',
     'settings.cancel': 'Cancel',
     'settings.save': 'Save',
     'empty.reviewsNoProject': 'Load a project to see reviews',
@@ -201,7 +227,7 @@ const translations = {
 
     // Stats labels
     'stats.reviews': 'Reviews',
-    'stats.averageScore': 'Average score',
+    'stats.readyRate': 'Reviews ready',
     'stats.totalTime': 'Total time',
     'stats.averageTime': 'Average time',
     'stats.blocking': 'Blocking',
@@ -218,9 +244,9 @@ const translations = {
     'stats.backfillProgress': '{{completed}}/{{total}} reviews',
     'stats.backfillComplete': 'Recalculation complete',
     'stats.backfillFailed': '{{failed}} errors',
-    'stats.scoreTrend': 'Score Trend',
+    'stats.scoreTrend': 'Grade Trend',
     'stats.reviewActivity': 'Review Activity',
-    'stats.scoreDistribution': 'Score Distribution',
+    'stats.scoreDistribution': 'Grade Distribution',
     'stats.noChartData': 'Not enough data',
     'stats.bugsByCategory': 'Bugs Found by Category',
     'stats.noCategoryData': 'No category data available',
@@ -285,6 +311,7 @@ const translations = {
     'modal.markMerged.back': 'Go back',
     'modal.markMerged.confirm': 'Mark as merged',
     'badge.merged': 'Merged',
+    'badge.closed': 'Closed',
     'section.mergedReviews': 'Merged',
 
     // Confirm dialogs
@@ -317,21 +344,20 @@ const translations = {
     'collapsible.showLess': 'Show less',
 
     // MR Sheet
-    'sheet.scoreTimeline': 'Score Timeline',
+    'sheet.scoreTimeline': 'Grade Timeline',
     'sheet.issuesBreakdown': 'Issues Breakdown',
     'sheet.reviewHistory': 'Review History',
     'sheet.details': 'Details',
-    'sheet.qualityScore': 'Quality Score',
+    'sheet.qualityScore': 'Verdict',
     'sheet.openThreads': 'Open Threads',
     'sheet.reviewDuration': 'Review Duration',
     'sheet.totalIssues': 'Total Issues',
     'sheet.noData': 'No data yet',
     'sheet.type': 'Type',
     'sheet.date': 'Date',
-    'sheet.score': 'Score',
+    'sheet.score': 'Verdict',
     'sheet.blocking': 'Blocking',
-    'sheet.outOf10': '/10',
-    'sheet.target': 'Target: {{target}}/10',
+    'sheet.target': 'Threshold: {{target}}',
     'sheet.approve': 'Approve',
     'sheet.commits': 'Commits',
     'sheet.additions': 'Additions',
@@ -382,10 +408,9 @@ const translations = {
     'devSheet.weaknesses': 'Areas to improve',
     'devSheet.topPriority': 'Top Priority',
     'devSheet.noTopPriority': 'No priority — great job!',
-    'devSheet.scoreTrend': 'Score Trend',
+    'devSheet.scoreTrend': 'Grade Trend',
     'devSheet.reviewCount': '{{count}} reviews analyzed',
     'devSheet.metrics': 'Key Metrics',
-    'devSheet.metrics.averageScore': 'Average score',
     'devSheet.metrics.blockingPerReview': 'Blocking per review',
     'devSheet.metrics.warningsPerReview': 'Warnings per review',
     'devSheet.metrics.averageAdditions': 'Avg additions',
@@ -393,8 +418,10 @@ const translations = {
     'devSheet.metrics.firstPassQuality': 'First-pass quality',
 
     // Insight descriptions
-    'insight.quality.highScore': 'Average score {{score}}/10 — {{percent}}% above team average',
-    'insight.quality.lowScore': 'Average score {{score}}/10 — {{percent}}% below team average',
+    'insight.quality.highReadiness':
+      'Ready at first review {{readyRate}}% — {{percent}}% above team average',
+    'insight.quality.lowReadiness':
+      'Ready at first review {{readyRate}}% — {{percent}}% below team average',
     'insight.quality.lowBlocking': 'Only {{blocking}} blocking issues per review on average',
     'insight.quality.highBlocking':
       '{{blocking}} blocking issues per review — {{percent}}% above team',
@@ -437,7 +464,6 @@ const translations = {
     'export.teamSection': 'Team Analysis',
     'export.developerSection': 'Developer Profiles',
     'export.metrics': 'Key Metrics',
-    'export.avgScore': 'Avg Score',
     'export.avgBlocking': 'Avg Blocking',
     'export.firstPassRate': 'First-Pass Quality',
     'export.avgDuration': 'Avg Duration',
@@ -454,10 +480,20 @@ const translations = {
     'version.permissionDenied': 'Permission denied. Run this command manually:',
     'version.copyCommand': 'Copy command',
     'version.commandCopied': 'Command copied!',
-    'version.sourceCheckoutTooltip':
-      'Source-checkout install. Click to see the manual update command.',
-    'version.sourceCheckoutNotice':
-      'This daemon runs from a source checkout. Run this command manually to update:',
+    'version.refusal.reviewsInProgress':
+      'review{{plural}} in progress. Try again once the reviews are done.',
+    'version.refusal.wrongBranch': 'Update is only possible from the master branch',
+    'version.refusal.dirtyCheckout': 'You have uncommitted local changes. Update is not possible.',
+    'version.refusal.missingTool': 'Command {{tool}} not found',
+    'version.refusal.fetchFailed': 'Fetching the latest changes failed',
+    'version.refusal.rebuildFailed':
+      'The build failed. The server keeps running on the previous version.',
+    'version.refusal.latestVersionUnavailable':
+      'Could not fetch the latest version from the npm registry. Try again later.',
+    'version.refusal.versionNotOnRegistry':
+      'v{{version}} is not available on the npm registry yet. Try again in a few minutes.',
+    'version.refusal.installNotApplied':
+      'npm did not install v{{expected}} (installed version: {{installed}}). The server keeps running on the current version.',
 
     // Worktree panel (SPEC-173)
     'worktree.section.title': 'Worktree pool',
@@ -500,6 +536,7 @@ const translations = {
     'card.claudeCli': 'Claude CLI',
     'card.model': 'Modèle',
     'card.triggerMode': 'Déclenchement',
+    'card.reviewTimeout': 'Timeout (min)',
     'card.language': 'Langue',
     'card.gitCli': 'Git CLI',
     'card.gitlabCli': 'GitLab CLI',
@@ -521,14 +558,13 @@ const translations = {
     'lane.owner': 'Responsable: {{owner}}',
 
     // Quality score
-    'quality.kicker': 'Score qualité',
-    'quality.target': 'Cible {{target}}/10',
-    'quality.notAvailable': 'Score indisponible',
-    'quality.perfect': 'Qualité parfaite',
-    'quality.onTarget': 'Objectif atteint',
-    'quality.belowTarget': 'Améliorations requises',
-    'quality.lovableQuality': 'Qualité lovable',
-    'quality.progress': 'Progression',
+    'quality.kicker': 'Verdict de review',
+    'quality.target': 'Seuil {{target}}',
+    'quality.notAvailable': 'Pas encore de verdict',
+    'verdict.ready': 'Prête',
+    'verdict.changes': 'À reprendre',
+    'verdict.stopped': 'Stoppée',
+    'verdict.incomplete': 'Incomplète',
     'quality.trendUp': 'En amélioration {{delta}}',
     'quality.trendDown': 'En baisse {{delta}}',
     'quality.trendFlat': 'Stable',
@@ -634,8 +670,25 @@ const translations = {
     'section.queueLanes': 'Priorité',
     'section.completedReviews': 'Reviews terminées',
     'section.claudeEconomics': 'Économie Claude',
-    'economics.tokenUsage': '// CONSOMMATION TOKENS',
-    'economics.monthlyBudget': '// BUDGET MENSUEL',
+    'economics.tokenUsage': 'Consommation de tokens',
+    'economics.monthlyBudget': 'Budget mensuel',
+
+    // Consommation de tokens
+    'sheet.tokenUsage': 'Consommation',
+    'tokenUsage.sessions': '{{count}} sessions ce mois-ci',
+    'tokenUsage.medianMergeRequest': 'PR médiane : {{cost}}',
+    'tokenUsage.mergeRequest.empty': 'Aucune session relevée pour cette PR.',
+    'tokenUsage.total': 'Total',
+    'tokenUsage.jobType.review': 'Revue',
+    'tokenUsage.jobType.followup': 'Suivi',
+    'tokenUsage.column.kind': 'Type',
+    'tokenUsage.column.role': 'Rôle',
+    'tokenUsage.column.model': 'Modèle',
+    'tokenUsage.column.duration': 'Durée',
+    'tokenUsage.column.cacheRead': 'Relu (cache)',
+    'tokenUsage.column.cost': 'Coût éq. API',
+    'tokenUsage.signal.cacheRead': '{{percent}} % des tokens sont du contexte relu en cache.',
+    'tokenUsage.signal.projectMedian': 'Cette PR coûte {{ratio}}× la PR médiane du projet.',
 
     // Queue lanes
     'queueLane.now': 'À traiter maintenant',
@@ -660,13 +713,17 @@ const translations = {
     'settings.reviewFollowupSkill': 'Skill de review followup',
     'settings.externalLink': 'Lien externe (HTTPS)',
     'settings.externalLinkPlaceholder': 'https://notion.so/team/projet',
-    'settings.qualityThreshold': 'Seuil de qualité (0-10)',
-    'settings.qualityThresholdPlaceholder': 'ex. 7',
+    'settings.qualityThreshold': 'Seuil de qualité (niveau)',
+    'settings.qualityThresholdNone': 'Aucun',
     'settings.qualityThresholdHint':
-      "L'approbation est annulée si le score passe sous ce seuil. Laisser vide pour désactiver.",
+      "L'approbation est annulée si la review n'est pas prête à ce niveau ou mieux. Aucun la désactive.",
     'settings.maxConcurrentReviews': 'Reviews en parallèle max (1-10)',
     'settings.maxConcurrentReviewsHint':
       'Nombre de reviews de ce projet pouvant tourner simultanément. La capacité totale affichée dans le header est la somme inter-projets.',
+    'settings.maxDiffLines': 'Taille de diff max (lignes)',
+    'settings.maxDiffLinesPlaceholder': 'ex. 2000',
+    'settings.maxDiffLinesHint':
+      'Les merge requests dépassant ce budget de lignes sont bloquées avant la revue. Laisser vide pour utiliser la valeur par défaut.',
     'settings.cancel': 'Annuler',
     'settings.save': 'Enregistrer',
     'empty.reviewsNoProject': 'Charger un projet pour voir les reviews',
@@ -675,7 +732,7 @@ const translations = {
 
     // Stats labels
     'stats.reviews': 'Reviews',
-    'stats.averageScore': 'Score moyen',
+    'stats.readyRate': 'Reviews prêtes',
     'stats.totalTime': 'Temps total',
     'stats.averageTime': 'Durée moyenne',
     'stats.blocking': 'Bloquants',
@@ -692,9 +749,9 @@ const translations = {
     'stats.backfillProgress': '{{completed}}/{{total}} reviews',
     'stats.backfillComplete': 'Recalcul terminé',
     'stats.backfillFailed': '{{failed}} erreurs',
-    'stats.scoreTrend': 'Tendance du score',
+    'stats.scoreTrend': 'Évolution des niveaux',
     'stats.reviewActivity': 'Activité des reviews',
-    'stats.scoreDistribution': 'Distribution des scores',
+    'stats.scoreDistribution': 'Répartition des niveaux',
     'stats.noChartData': 'Pas assez de données',
     'stats.bugsByCategory': 'Bugs trouvés par catégorie',
     'stats.noCategoryData': 'Aucune donnée de catégorie disponible',
@@ -759,6 +816,7 @@ const translations = {
     'modal.markMerged.back': 'Revenir',
     'modal.markMerged.confirm': 'Marquer comme mergée',
     'badge.merged': 'Mergée',
+    'badge.closed': 'Fermée',
     'section.mergedReviews': 'Mergées',
 
     // Confirm dialogs
@@ -787,21 +845,20 @@ const translations = {
     'error.projectNotLoaded': "Charger un projet d'abord",
 
     // MR Sheet
-    'sheet.scoreTimeline': 'Évolution du score',
+    'sheet.scoreTimeline': 'Évolution des niveaux',
     'sheet.issuesBreakdown': 'Répartition des problèmes',
     'sheet.reviewHistory': 'Historique des reviews',
     'sheet.details': 'Détails',
-    'sheet.qualityScore': 'Score qualité',
+    'sheet.qualityScore': 'Verdict',
     'sheet.openThreads': 'Threads ouverts',
     'sheet.reviewDuration': 'Durée de review',
     'sheet.totalIssues': 'Total problèmes',
     'sheet.noData': 'Pas encore de données',
     'sheet.type': 'Type',
     'sheet.date': 'Date',
-    'sheet.score': 'Score',
+    'sheet.score': 'Verdict',
     'sheet.blocking': 'Bloquants',
-    'sheet.outOf10': '/10',
-    'sheet.target': 'Cible : {{target}}/10',
+    'sheet.target': 'Seuil : {{target}}',
     'sheet.approve': 'Terminer',
     'sheet.commits': 'Commits',
     'sheet.additions': 'Ajouts',
@@ -856,10 +913,9 @@ const translations = {
     'devSheet.weaknesses': "Axes d'amélioration",
     'devSheet.topPriority': 'Priorité',
     'devSheet.noTopPriority': 'Aucune priorité — excellent travail !',
-    'devSheet.scoreTrend': 'Tendance du score',
+    'devSheet.scoreTrend': 'Évolution des niveaux',
     'devSheet.reviewCount': '{{count}} reviews analysées',
     'devSheet.metrics': 'Indicateurs clés',
-    'devSheet.metrics.averageScore': 'Score moyen',
     'devSheet.metrics.blockingPerReview': 'Bloquants par review',
     'devSheet.metrics.warningsPerReview': 'Avertissements par review',
     'devSheet.metrics.averageAdditions': 'Ajouts moyens',
@@ -867,10 +923,10 @@ const translations = {
     'devSheet.metrics.firstPassQuality': 'Qualité 1re passe',
 
     // Insight descriptions
-    'insight.quality.highScore':
-      'Score moyen {{score}}/10 — {{percent}}% au-dessus de la moyenne équipe',
-    'insight.quality.lowScore':
-      'Score moyen {{score}}/10 — {{percent}}% en-dessous de la moyenne équipe',
+    'insight.quality.highReadiness':
+      "Prête dès la première review {{readyRate}}% — {{percent}}% au-dessus de la moyenne de l'équipe",
+    'insight.quality.lowReadiness':
+      "Prête dès la première review {{readyRate}}% — {{percent}}% en dessous de la moyenne de l'équipe",
     'insight.quality.lowBlocking':
       'Seulement {{blocking}} problèmes bloquants par review en moyenne',
     'insight.quality.highBlocking':
@@ -918,7 +974,6 @@ const translations = {
     'export.teamSection': "Analyse d'\u00e9quipe",
     'export.developerSection': 'Profils d\u00e9veloppeurs',
     'export.metrics': 'M\u00e9triques cl\u00e9s',
-    'export.avgScore': 'Score moyen',
     'export.avgBlocking': 'Bloquants moyens',
     'export.firstPassRate': 'Qualit\u00e9 premi\u00e8re passe',
     'export.avgDuration': 'Dur\u00e9e moyenne',
@@ -935,10 +990,21 @@ const translations = {
     'version.permissionDenied': 'Permission refusée. Exécutez cette commande manuellement :',
     'version.copyCommand': 'Copier la commande',
     'version.commandCopied': 'Commande copiée !',
-    'version.sourceCheckoutTooltip':
-      'Installation depuis le code source. Cliquez pour voir la commande de mise à jour manuelle.',
-    'version.sourceCheckoutNotice':
-      'Ce daemon tourne depuis un checkout du code source. Exécutez cette commande manuellement pour mettre à jour :',
+    'version.refusal.reviewsInProgress':
+      'review{{plural}} en cours. Réessayez une fois les reviews terminées.',
+    'version.refusal.wrongBranch': 'Mise à jour possible uniquement depuis la branche master',
+    'version.refusal.dirtyCheckout':
+      'Des modifications locales ne sont pas validées. Mise à jour impossible.',
+    'version.refusal.missingTool': 'Commande {{tool}} introuvable',
+    'version.refusal.fetchFailed': 'La récupération des modifications a échoué',
+    'version.refusal.rebuildFailed':
+      'La compilation a échoué. Le serveur continue de tourner sur la version précédente.',
+    'version.refusal.latestVersionUnavailable':
+      'Impossible de récupérer la dernière version depuis le registre npm. Réessayez plus tard.',
+    'version.refusal.versionNotOnRegistry':
+      "La v{{version}} n'est pas encore disponible sur le registre npm. Réessayez dans quelques minutes.",
+    'version.refusal.installNotApplied':
+      "npm n'a pas installé la v{{expected}} (version installée : {{installed}}). Le serveur continue de tourner sur la version actuelle.",
 
     // Worktree panel (SPEC-173)
     'worktree.section.title': 'Pool des worktrees',
@@ -956,6 +1022,11 @@ const translations = {
     'worktree.sweep.error': 'Le nettoyage a échoué.',
   },
 };
+
+Object.assign(translations.en, shellTranslations.en);
+Object.assign(translations.fr, shellTranslations.fr);
+Object.assign(translations.en, monitoringTranslations.en);
+Object.assign(translations.fr, monitoringTranslations.fr);
 
 /** @returns {'en' | 'fr'} */
 export function getLanguage() {

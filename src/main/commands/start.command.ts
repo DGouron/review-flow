@@ -12,7 +12,9 @@ import { validateDependencies } from '@/shared/services/dependencyChecker.js';
 import type { PidFileDeps } from '@/shared/services/pidFileManager.js';
 
 export interface StartDependencies {
-  validateDependencies: () => { name: string; installUrl: string }[];
+  validateDependencies: (
+    enabledPlatforms: Array<'gitlab' | 'github'>,
+  ) => { name: string; installUrl: string }[];
   startServer: (port?: number) => Promise<unknown>;
   exit: (code: number) => void;
   error: (...args: unknown[]) => void;
@@ -45,11 +47,12 @@ export function executeStart(
   open: boolean,
   deps: StartDependencies,
 ): void {
-  const resolvedPort = port ?? deps.loadStartupInfo().defaultPort;
+  const { enabledPlatforms, defaultPort } = deps.loadStartupInfo();
+  const resolvedPort = port ?? defaultPort;
 
   if (daemon) {
     const usecase = new StartDaemonUseCase(deps.startDaemonDeps);
-    const result = usecase.execute({ daemon: true, port });
+    const result = usecase.execute({ daemon: true, port: resolvedPort });
 
     switch (result.status) {
       case 'started':
@@ -65,7 +68,7 @@ export function executeStart(
   }
 
   if (!skipDependencyCheck) {
-    const missing = deps.validateDependencies();
+    const missing = deps.validateDependencies(enabledPlatforms);
     if (missing.length > 0) {
       deps.error('Missing dependencies:');
       for (const dep of missing) {
@@ -88,6 +91,18 @@ export function executeStart(
   startForeground();
 }
 
+function loadStartupInfo(): { enabledPlatforms: Array<'gitlab' | 'github'>; defaultPort: number } {
+  try {
+    const config = loadConfig();
+    const enabledPlatforms: Array<'gitlab' | 'github'> = [
+      ...new Set(config.repositories.filter((r) => r.enabled).map((r) => r.platform)),
+    ];
+    return { enabledPlatforms, defaultPort: config.server.port };
+  } catch {
+    return { enabledPlatforms: [], defaultPort: 3000 };
+  }
+}
+
 export function createStartDependencies(pidDeps: PidFileDeps): StartDependencies {
   return {
     validateDependencies,
@@ -96,17 +111,7 @@ export function createStartDependencies(pidDeps: PidFileDeps): StartDependencies
     error: console.error,
     log: console.log,
     startDaemonDeps: { ...pidDeps, spawnDaemon },
-    loadStartupInfo: () => {
-      try {
-        const config = loadConfig();
-        const enabledPlatforms: Array<'gitlab' | 'github'> = [
-          ...new Set(config.repositories.filter((r) => r.enabled).map((r) => r.platform)),
-        ];
-        return { enabledPlatforms, defaultPort: config.server.port };
-      } catch {
-        return { enabledPlatforms: [], defaultPort: 3000 };
-      }
-    },
+    loadStartupInfo,
     openInBrowser,
   };
 }

@@ -20,12 +20,15 @@ const EDITABLE_KEYS = [
   'externalLink',
   'qualityThreshold',
   'maxConcurrentReviews',
+  'maxDiffLines',
 ];
 
 const SUPPORTED_LANGUAGES = ['fr', 'en'];
 const SUPPORTED_MODELS = ['haiku', 'sonnet', 'opus'];
 
-const QUALITY_THRESHOLD_ERROR = 'Le seuil doit être un entier entre 0 et 10';
+const QUALITY_THRESHOLD_ERROR = 'Le seuil doit être une lettre de A à E';
+const QUALITY_GRADES = ['A', 'B', 'C', 'D', 'E'];
+const MAX_DIFF_LINES_ERROR = 'Le budget de lignes doit être un entier positif';
 
 const PROJECT_CAP_REQUIRED_MESSAGE = 'La valeur est obligatoire';
 const PROJECT_CAP_NOT_INTEGER_MESSAGE = 'La valeur doit être un nombre entier';
@@ -39,8 +42,9 @@ const DEFAULT_MAX_CONCURRENT_REVIEWS = 2;
  * @property {string} reviewFollowupSkill
  * @property {'en' | 'fr'} language
  * @property {string} [externalLink]
- * @property {number} [qualityThreshold]
+ * @property {'A' | 'B' | 'C' | 'D' | 'E'} [qualityThreshold]
  * @property {number} [maxConcurrentReviews]
+ * @property {number} [maxDiffLines]
  * @property {boolean} [github]
  * @property {boolean} [gitlab]
  * @property {number} [retentionDays]
@@ -61,6 +65,7 @@ const DEFAULT_MAX_CONCURRENT_REVIEWS = 2;
  * @property {string} externalLink
  * @property {string} qualityThreshold
  * @property {string} maxConcurrentReviews
+ * @property {string} maxDiffLines
  * @property {string} projectName
  */
 
@@ -76,12 +81,12 @@ export function buildSettingsViewModel(input) {
     reviewSkill: config.reviewSkill,
     reviewFollowupSkill: config.reviewFollowupSkill,
     externalLink: typeof config.externalLink === 'string' ? config.externalLink : '',
-    qualityThreshold:
-      typeof config.qualityThreshold === 'number' ? String(config.qualityThreshold) : '',
+    qualityThreshold: typeof config.qualityThreshold === 'string' ? config.qualityThreshold : '',
     maxConcurrentReviews:
       typeof config.maxConcurrentReviews === 'number'
         ? String(config.maxConcurrentReviews)
         : String(DEFAULT_MAX_CONCURRENT_REVIEWS),
+    maxDiffLines: typeof config.maxDiffLines === 'number' ? String(config.maxDiffLines) : '',
     projectName:
       typeof input.projectName === 'string' && input.projectName.length > 0
         ? input.projectName
@@ -135,15 +140,43 @@ function renderUiLanguageSelect() {
 }
 
 /**
+ * Review settings shared by every project: they used to sit in the header.
+ *
+ * @param {{ model: string, triggerMode: string, reviewTimeout: { minutes: number, min: number, max: number } }} settings
+ * @returns {string}
+ */
+export function renderGlobalSettingsHtml(settings) {
+  const option = (value, labelKey, current) =>
+    `<option value="${escapeHtml(value)}"${value === current ? ' selected' : ''}>${escapeHtml(t(labelKey))}</option>`;
+  const timeout = settings.reviewTimeout;
+  return `
+    <fieldset class="settings-modal__field settings-modal__global">
+      <legend class="settings-modal__legend">${escapeHtml(t('settings.global.title'))}</legend>
+      <label class="settings-modal__field">
+        <span class="settings-modal__label">${escapeHtml(t('settings.global.model'))}</span>
+        <select id="model-select" class="settings-modal__select">${option('opus', 'model.opus', settings.model)}${option('sonnet', 'model.sonnet', settings.model)}</select>
+      </label>
+      <label class="settings-modal__field">
+        <span class="settings-modal__label">${escapeHtml(t('settings.global.trigger'))}</span>
+        <select id="trigger-mode-select" class="settings-modal__select">${option('full-auto', 'triggerMode.fullAuto', settings.triggerMode)}${option('semi-auto', 'triggerMode.semiAuto', settings.triggerMode)}</select>
+      </label>
+      <label class="settings-modal__field">
+        <span class="settings-modal__label">${escapeHtml(t('settings.global.timeout'))}</span>
+        <input id="review-timeout-input" class="settings-modal__input" type="number" step="5" value="${escapeHtml(String(timeout.minutes))}" min="${escapeHtml(String(timeout.min))}" max="${escapeHtml(String(timeout.max))}" />
+      </label>
+      ${renderUiLanguageSelect()}
+    </fieldset>
+  `.trim();
+}
+
+/**
  * @param {SettingsModalViewModel} viewModel
  * @returns {string}
  */
 export function renderSettingsModalHtml(viewModel) {
   return `
     <form class="settings-modal__form" method="dialog">
-      <h2 class="settings-modal__title" id="settings-modal-title">// SETTINGS — ${escapeHtml(viewModel.projectName)}</h2>
-
-      ${renderUiLanguageSelect()}
+      <h2 class="settings-modal__title" id="settings-modal-title">${escapeHtml(t('settings.project.title', { name: viewModel.projectName }))}</h2>
 
       <fieldset class="settings-modal__field">
         <legend class="settings-modal__legend">${escapeHtml(t('settings.claudePromptsLanguage'))}</legend>
@@ -174,7 +207,14 @@ export function renderSettingsModalHtml(viewModel) {
 
       <label class="settings-modal__field">
         <span class="settings-modal__label">${escapeHtml(t('settings.qualityThreshold'))}</span>
-        <input name="qualityThreshold" type="number" value="${escapeHtml(viewModel.qualityThreshold)}" min="0" max="10" step="1" placeholder="${escapeHtml(t('settings.qualityThresholdPlaceholder'))}" class="settings-modal__input" />
+        <select name="qualityThreshold" class="settings-modal__input">
+          ${['', ...QUALITY_GRADES]
+            .map(
+              (grade) =>
+                `<option value="${grade}"${grade === viewModel.qualityThreshold ? ' selected' : ''}>${escapeHtml(grade === '' ? t('settings.qualityThresholdNone') : grade)}</option>`,
+            )
+            .join('')}
+        </select>
         <span class="settings-modal__hint">${escapeHtml(t('settings.qualityThresholdHint'))}</span>
       </label>
 
@@ -182,6 +222,12 @@ export function renderSettingsModalHtml(viewModel) {
         <span class="settings-modal__label">${escapeHtml(t('settings.maxConcurrentReviews'))}</span>
         <input name="maxConcurrentReviews" type="number" value="${escapeHtml(viewModel.maxConcurrentReviews)}" min="1" max="10" step="1" class="settings-modal__input" />
         <span class="settings-modal__hint">${escapeHtml(t('settings.maxConcurrentReviewsHint'))}</span>
+      </label>
+
+      <label class="settings-modal__field">
+        <span class="settings-modal__label">${escapeHtml(t('settings.maxDiffLines'))}</span>
+        <input name="maxDiffLines" type="number" value="${escapeHtml(viewModel.maxDiffLines)}" min="1" step="1" placeholder="${escapeHtml(t('settings.maxDiffLinesPlaceholder'))}" class="settings-modal__input" />
+        <span class="settings-modal__hint">${escapeHtml(t('settings.maxDiffLinesHint'))}</span>
       </label>
 
       <p class="settings-modal__error" aria-live="polite"></p>
@@ -195,20 +241,32 @@ export function renderSettingsModalHtml(viewModel) {
 }
 
 /**
- * Validates qualityThreshold input: empty string means "clear", otherwise must
- * parse as an integer in [0, 10]. Mirrors server-side validation.
+ * Validates qualityThreshold input: empty string means "clear", otherwise a grade
+ * from A to E. Mirrors server-side validation.
  *
  * @param {string} value
  * @returns {{ ok: true } | { ok: false; message: string }}
  */
 export function validateQualityThreshold(value) {
+  if (value === '' || QUALITY_GRADES.includes(value)) return { ok: true };
+  return { ok: false, message: QUALITY_THRESHOLD_ERROR };
+}
+
+/**
+ * Validates maxDiffLines input: empty string means "clear", otherwise must parse
+ * as a positive integer. Mirrors server-side validation in updateProjectConfig.usecase.ts.
+ *
+ * @param {string} value
+ * @returns {{ ok: true } | { ok: false; message: string }}
+ */
+export function validateMaxDiffLines(value) {
   if (value === '') return { ok: true };
   if (!/^-?\d+$/.test(value)) {
-    return { ok: false, message: QUALITY_THRESHOLD_ERROR };
+    return { ok: false, message: MAX_DIFF_LINES_ERROR };
   }
   const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed < 0 || parsed > 10) {
-    return { ok: false, message: QUALITY_THRESHOLD_ERROR };
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    return { ok: false, message: MAX_DIFF_LINES_ERROR };
   }
   return { ok: true };
 }

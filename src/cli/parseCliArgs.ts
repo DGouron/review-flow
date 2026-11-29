@@ -65,6 +65,45 @@ interface HelpArgs {
   command: 'help';
 }
 
+export interface SessionLaunchArgs {
+  command: 'session';
+  action: 'launch';
+  role: string | null;
+  brief: string | null;
+  job: string | null;
+}
+
+interface UnknownSessionArgs {
+  command: 'session';
+  action: null;
+}
+
+export interface SessionEndArgs {
+  command: 'session';
+  action: 'end';
+  sessionId: string | null;
+}
+
+export interface SessionSweepArgs {
+  command: 'session';
+  action: 'sweep';
+  dryRun: boolean;
+}
+
+export interface SessionAwaitArgs {
+  command: 'session';
+  action: 'await';
+  job: string | null;
+  maxWait: string | null;
+}
+
+export type SessionArgs =
+  | SessionLaunchArgs
+  | SessionEndArgs
+  | SessionSweepArgs
+  | SessionAwaitArgs
+  | UnknownSessionArgs;
+
 export type CliArgs =
   | StartArgs
   | StopArgs
@@ -75,6 +114,7 @@ export type CliArgs =
   | ValidateArgs
   | FollowupImportantsArgs
   | SetupArgs
+  | SessionArgs
   | VersionArgs
   | HelpArgs;
 
@@ -88,6 +128,7 @@ const KNOWN_COMMANDS = [
   'validate',
   'followup-importants',
   'setup',
+  'session',
 ] as const;
 type KnownCommand = (typeof KNOWN_COMMANDS)[number];
 
@@ -214,6 +255,57 @@ function parseSetupArgs(args: string[]): SetupArgs {
   };
 }
 
+function parseSessionLaunchArgs(args: string[]): SessionLaunchArgs {
+  return {
+    command: 'session',
+    action: 'launch',
+    role: getFlagValue(args, '--role') ?? null,
+    brief: getFlagValue(args, '--brief') ?? null,
+    job: getFlagValue(args, '--job') ?? null,
+  };
+}
+
+function parseSessionAwaitArgs(args: string[]): SessionAwaitArgs {
+  return {
+    command: 'session',
+    action: 'await',
+    job: getFlagValue(args, '--job') ?? null,
+    maxWait: getFlagValue(args, '--max-wait') ?? null,
+  };
+}
+
+function parseSessionArgs(args: string[]): SessionArgs {
+  const actionIndex = args.indexOf('session') + 1;
+  const action = args[actionIndex];
+  if (action === 'end') {
+    const sessionId = args[actionIndex + 1];
+    return {
+      command: 'session',
+      action,
+      sessionId: sessionId?.startsWith('-') ? null : (sessionId ?? null),
+    };
+  }
+  if (action === 'sweep') {
+    return { command: 'session', action, dryRun: hasFlag(args, '--dry-run') };
+  }
+  if (action === 'await') return parseSessionAwaitArgs(args);
+  if (action === 'launch') return parseSessionLaunchArgs(args);
+  return { command: 'session', action: null };
+}
+
+const COMMAND_PARSERS: Record<KnownCommand, (args: string[]) => CliArgs> = {
+  start: parseStartArgs,
+  stop: parseStopArgs,
+  status: parseStatusArgs,
+  logs: parseLogsArgs,
+  init: parseInitArgs,
+  discover: parseDiscoverArgs,
+  validate: parseValidateArgs,
+  'followup-importants': parseFollowupImportantsArgs,
+  setup: parseSetupArgs,
+  session: parseSessionArgs,
+};
+
 export function parseCliArgs(args: string[]): CliArgs {
   if (hasFlag(args, '--version', '-v')) {
     return { command: 'version' };
@@ -223,26 +315,5 @@ export function parseCliArgs(args: string[]): CliArgs {
     return { command: 'help' };
   }
 
-  const command = extractCommand(args);
-
-  switch (command) {
-    case 'start':
-      return parseStartArgs(args);
-    case 'stop':
-      return parseStopArgs(args);
-    case 'status':
-      return parseStatusArgs(args);
-    case 'logs':
-      return parseLogsArgs(args);
-    case 'init':
-      return parseInitArgs(args);
-    case 'discover':
-      return parseDiscoverArgs(args);
-    case 'validate':
-      return parseValidateArgs(args);
-    case 'followup-importants':
-      return parseFollowupImportantsArgs(args);
-    case 'setup':
-      return parseSetupArgs(args);
-  }
+  return COMMAND_PARSERS[extractCommand(args)](args);
 }

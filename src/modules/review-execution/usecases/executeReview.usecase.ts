@@ -1,5 +1,8 @@
 import type { Logger } from 'pino';
 
+import type { ClearReviewInProgressUseCase } from '@/modules/platform-integration/usecases/clearReviewInProgress.usecase.js';
+import type { MarkReviewDoneUseCase } from '@/modules/platform-integration/usecases/markReviewDone.usecase.js';
+import type { MarkReviewInProgressUseCase } from '@/modules/platform-integration/usecases/markReviewInProgress.usecase.js';
 import type { ReviewJob } from '@/modules/review-execution/entities/job/reviewJob.js';
 import type { AgentDefinition } from '@/modules/review-execution/entities/progress/agentDefinition.type.js';
 import type {
@@ -17,6 +20,7 @@ import type {
 import { ReviewContextResultFactory } from '@/modules/review-execution/entities/reviewContext/reviewContextResult.factory.js';
 import type { DiffStats } from '@/modules/shared-kernel/entities/diffStats/diffStats.js';
 import type { DiffStatsFetchGateway } from '@/modules/shared-kernel/entities/diffStats/diffStatsFetch.gateway.js';
+import type { QualityGrade } from '@/modules/shared-kernel/entities/reviewVerdict/reviewVerdict.js';
 import { parseReviewOutput } from '@/modules/statistics-insights/entities/stats/reviewOutput.parser.js';
 import type { Platform } from '@/modules/tracking/entities/tracking/reviewRequestTracking.gateway.js';
 import type { RecordReviewCompletionUseCase } from '@/modules/tracking/usecases/tracking/recordReviewCompletion.usecase.js';
@@ -70,7 +74,7 @@ export interface ExecuteReviewInput {
   agents: AgentDefinition[];
   baseUrl: string | null;
   notificationPrefix: 'MR !' | 'PR #';
-  qualityThreshold: number | null;
+  qualityThreshold: QualityGrade | null;
 }
 
 export interface ExecuteReviewDependencies {
@@ -86,6 +90,9 @@ export interface ExecuteReviewDependencies {
   executeContextActions: (input: ExecuteContextActionsInput) => Promise<ActionExecutionOutcome>;
   executeFallbackActions: (input: ExecuteFallbackActionsInput) => Promise<ActionExecutionOutcome>;
   fetchDiffMetadata: (projectPath: string, mergeRequestNumber: number) => DiffMetadata;
+  markReviewInProgress: Pick<MarkReviewInProgressUseCase, 'execute'>;
+  clearReviewInProgress: Pick<ClearReviewInProgressUseCase, 'execute'>;
+  markReviewDone: Pick<MarkReviewDoneUseCase, 'execute'>;
   logger: Logger;
 }
 
@@ -155,16 +162,38 @@ function buildProgressReporter(
   };
 }
 
+/**
+ * Claude reaches the platform only by appending actions to the review context file
+ * (the MCP `add_action` tool); the prompt forbids stdout markers. An unreadable context
+ * therefore means every action Claude asked for is already lost — no thread resolved,
+ * no reply, no report. That is a failed review, not a case for the marker fallback,
+ * which would report success while publishing nothing.
+ */
+const CONTEXT_UNREADABLE_REASON =
+  'review context is unreadable after the run: every requested action was lost';
+
 async function executePostReviewActions(
   input: ExecuteReviewInput,
   deps: ExecuteReviewDependencies,
   mergeRequestId: string,
   stdout: string,
-): Promise<number> {
+): Promise<number | null> {
   const { job, platform } = input;
   const context = deps.reviewContextGateway.read(job.localPath, mergeRequestId);
 
-  if (context && context.actions.length > 0) {
+  if (!context) {
+    deps.logger.error(
+      {
+        mrNumber: job.mrNumber,
+        localPath: job.localPath,
+        contextFilePath: deps.reviewContextGateway.getFilePath(job.localPath, mergeRequestId),
+      },
+      CONTEXT_UNREADABLE_REASON,
+    );
+    return null;
+  }
+
+  if (context.actions.length > 0) {
     const outcome = await deps.executeContextActions({
       context,
       localPath: job.localPath,
@@ -207,7 +236,7 @@ function fetchDiffStatsBestEffort(
 
 export type ExecuteReview = (input: ExecuteReviewInput) => Promise<ExecuteReviewResult>;
 
-export async function executeReview(
+async function runReviewPipeline(
   input: ExecuteReviewInput,
   deps: ExecuteReviewDependencies,
 ): Promise<ExecuteReviewResult> {
@@ -242,6 +271,11 @@ export async function executeReview(
   const parsed = parseReviewOutput(result.stdout);
   const threadsClosed = await executePostReviewActions(input, deps, mergeRequestId, result.stdout);
 
+  if (threadsClosed === null) {
+    deps.sendNotification(`Review ${followupSuffix}échouée`, messageTarget);
+    return { status: 'failed', reason: CONTEXT_UNREADABLE_REASON };
+  }
+
   deps.reviewContextGateway.setResult(
     job.localPath,
     mergeRequestId,
@@ -268,6 +302,8 @@ export async function executeReview(
       threadsOpened,
       threadsClosed,
       diffStats,
+      verdict: parsed.verdict,
+      grade: parsed.grade,
     },
     qualityThreshold: input.qualityThreshold,
   });
@@ -286,4 +322,50 @@ export async function executeReview(
       durationMs: result.durationMs,
     },
   };
+}
+
+interface ReviewLabelTarget {
+  projectPath: string;
+  mrNumber: number;
+}
+
+/**
+ * `review-done` marks a run that produced a verdict (spec 222), so only the `completed`
+ * terminal state earns it — a cancelled or failed run signals nothing. Initial and
+ * follow-up runs both apply it.
+ */
+async function runAndMarkDone(
+  input: ExecuteReviewInput,
+  deps: ExecuteReviewDependencies,
+  target: ReviewLabelTarget,
+): Promise<ExecuteReviewResult> {
+  const result = await runReviewPipeline(input, deps);
+
+  if (result.status === 'completed') {
+    await deps.markReviewDone.execute(target);
+  }
+
+  return result;
+}
+
+/**
+ * Wraps the pipeline with the platform labels: `review-in-progress` is applied before
+ * Claude runs and cleared on every terminal state — the `finally` also covers an
+ * unexpected throw — while `review-done` lands on completion (spec 221 and 222).
+ * Follow-up runs share that lifecycle since spec 224, so a re-review never leaves a stale
+ * `review-done` standing while it runs. Every label use case is non-throwing, so the
+ * review outcome is never altered.
+ */
+export async function executeReview(
+  input: ExecuteReviewInput,
+  deps: ExecuteReviewDependencies,
+): Promise<ExecuteReviewResult> {
+  const target = { projectPath: input.job.projectPath, mrNumber: input.job.mrNumber };
+
+  await deps.markReviewInProgress.execute(target);
+  try {
+    return await runAndMarkDone(input, deps, target);
+  } finally {
+    await deps.clearReviewInProgress.execute(target);
+  }
 }

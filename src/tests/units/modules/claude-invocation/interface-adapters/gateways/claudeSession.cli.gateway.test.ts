@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,14 +19,18 @@ function noopRunner(): ClaudeProcessRunner {
   return async () => ({ stdout: '', stderr: '', exitCode: 0 });
 }
 
+type RecordedRun = { args: string[]; localPath: string | null; stdin: string | null };
+
+const LINUX_SINGLE_ARGUMENT_LIMIT_BYTES = 128 * 1024;
+
 function createRunner(scripted: ClaudeProcessRunResult[]): {
   runner: ClaudeProcessRunner;
-  calls: Array<{ args: string[]; localPath: string | null }>;
+  calls: RecordedRun[];
 } {
-  const calls: Array<{ args: string[]; localPath: string | null }> = [];
+  const calls: RecordedRun[] = [];
   let index = 0;
-  const runner: ClaudeProcessRunner = async ({ args, cwd }) => {
-    calls.push({ args, localPath: cwd ?? null });
+  const runner: ClaudeProcessRunner = async ({ args, cwd, stdin }) => {
+    calls.push({ args, localPath: cwd ?? null, stdin: stdin ?? null });
     const next = scripted[index] ?? { stdout: '', stderr: '', exitCode: 0 };
     index += 1;
     return next;
@@ -43,6 +47,7 @@ const baseDispatchInput = {
     allowedTools: 'Read,Bash',
     disallowedTools: 'EnterPlanMode',
     permissionMode: 'auto' as const,
+    sessionName: null,
   },
   localPath: '/tmp/project',
   jobId: 'gitlab:owner/repo:42',
@@ -74,6 +79,25 @@ describe('ClaudeSessionCliGateway.dispatch', () => {
     // must NOT be added because it is an alias for bypassPermissions,
     // which contradicts auto and triggers the disclaimer requirement.
     expect(calls[0]?.args).not.toContain('--dangerously-skip-permissions');
+  });
+
+  it('extracts the session id when the CLI wraps it in ANSI colour codes despite piped stdout', async () => {
+    const { runner } = createRunner([
+      {
+        stdout:
+          'backgrounded · [36mb252a492[39m\n[2m claude agents list sessions[22m\n[2m claude attach b252a492 open in this terminal[22m\n[2m claude logs b252a492 show recent output[22m\n[2m claude stop b252a492 stop this session[22m',
+        stderr: '',
+        exitCode: 0,
+      },
+    ]);
+    const gateway = new ClaudeSessionCliGateway(runner);
+
+    const result = await gateway.dispatch(baseDispatchInput);
+
+    expect(result.status).toBe('dispatched');
+    if (result.status === 'dispatched') {
+      expect(result.sessionId).toBe('b252a492');
+    }
   });
 
   it('returns "rate-limited" when stderr matches a rate-limit pattern', async () => {
@@ -108,6 +132,95 @@ describe('ClaudeSessionCliGateway.dispatch', () => {
     if (result.status === 'failed') {
       expect(result.rawStderr).toBe('boom');
     }
+  });
+
+  it('names the session so other sessions can address it, and leaves an unnamed one unnamed', async () => {
+    const { runner, calls } = createRunner([
+      { stdout: 'backgrounded · 7c5dcf5d', stderr: '', exitCode: 0 },
+      { stdout: 'backgrounded · 8d6edf6e', stderr: '', exitCode: 0 },
+    ]);
+    const gateway = new ClaudeSessionCliGateway(runner);
+
+    await gateway.dispatch({
+      ...baseDispatchInput,
+      flags: { ...baseDispatchInput.flags, sessionName: 'Revue #42 · greffe' },
+    });
+    await gateway.dispatch(baseDispatchInput);
+
+    const namedArgs = calls[0]?.args ?? [];
+    expect(namedArgs[namedArgs.indexOf('--name') + 1]).toBe('Revue #42 · greffe');
+    expect(namedArgs.indexOf('--name')).toBeLessThan(namedArgs.indexOf('--'));
+    expect(calls[1]?.args).not.toContain('--name');
+  });
+
+  it('sends the prompt through stdin so a prompt larger than the argv limit never reaches argv', async () => {
+    const largePrompt = 'x'.repeat(LINUX_SINGLE_ARGUMENT_LIMIT_BYTES * 2);
+    const { runner, calls } = createRunner([
+      { stdout: 'backgrounded · 7c5dcf5d', stderr: '', exitCode: 0 },
+    ]);
+    const gateway = new ClaudeSessionCliGateway(runner);
+
+    await gateway.dispatch({ ...baseDispatchInput, prompt: largePrompt });
+
+    expect(calls[0]?.stdin).toBe(largePrompt);
+    expect(calls[0]?.args).not.toContain(largePrompt);
+  });
+
+  it('passes the system prompt through a file so a large system prompt never reaches argv', async () => {
+    const largeSystemPrompt = 'y'.repeat(LINUX_SINGLE_ARGUMENT_LIMIT_BYTES * 2);
+    let systemPromptSeenByClaude: string | null = null;
+    const runner: ClaudeProcessRunner = async ({ args }) => {
+      const systemPromptPath = args[args.indexOf('--append-system-prompt-file') + 1];
+      systemPromptSeenByClaude = readFileSync(systemPromptPath, 'utf-8');
+      expect(args).not.toContain(largeSystemPrompt);
+      return { stdout: 'backgrounded · 7c5dcf5d', stderr: '', exitCode: 0 };
+    };
+    const gateway = new ClaudeSessionCliGateway(runner);
+
+    await gateway.dispatch({
+      ...baseDispatchInput,
+      flags: { ...baseDispatchInput.flags, systemPrompt: largeSystemPrompt },
+    });
+
+    expect(systemPromptSeenByClaude).toBe(largeSystemPrompt);
+  });
+
+  it('removes the system prompt file once claude --bg has returned', async () => {
+    const { runner, calls } = createRunner([
+      { stdout: 'backgrounded · 7c5dcf5d', stderr: '', exitCode: 0 },
+    ]);
+    const gateway = new ClaudeSessionCliGateway(runner);
+
+    await gateway.dispatch(baseDispatchInput);
+
+    const args = calls[0]?.args ?? [];
+    const systemPromptPath = args[args.indexOf('--append-system-prompt-file') + 1];
+    expect(existsSync(systemPromptPath)).toBe(false);
+  });
+
+  it('returns "failed" instead of rejecting when the claude process cannot be spawned', async () => {
+    const runner: ClaudeProcessRunner = async () => {
+      throw Object.assign(new Error('spawn E2BIG'), { code: 'E2BIG' });
+    };
+    const gateway = new ClaudeSessionCliGateway(runner);
+
+    const result = await gateway.dispatch(baseDispatchInput);
+
+    expect(result).toEqual({ status: 'failed', rawStderr: 'spawn E2BIG' });
+  });
+
+  it('removes the system prompt file when the claude process cannot be spawned', async () => {
+    let systemPromptPath = '';
+    const runner: ClaudeProcessRunner = async ({ args }) => {
+      systemPromptPath = args[args.indexOf('--append-system-prompt-file') + 1];
+      throw Object.assign(new Error('spawn E2BIG'), { code: 'E2BIG' });
+    };
+    const gateway = new ClaudeSessionCliGateway(runner);
+
+    await gateway.dispatch(baseDispatchInput);
+
+    expect(systemPromptPath).not.toBe('');
+    expect(existsSync(systemPromptPath)).toBe(false);
   });
 
   it('returns "failed" when stdout has no parseable session id', async () => {
@@ -390,5 +503,150 @@ describe('ClaudeSessionCliGateway.getSessionUsage', () => {
     } finally {
       rmSync(tempHome, { recursive: true, force: true });
     }
+  });
+});
+
+describe('ClaudeSessionCliGateway.getSessionUsage for a --bg session', () => {
+  const assistantLine = (id: string, usage: Record<string, number>) =>
+    JSON.stringify({ type: 'assistant', message: { id, model: 'claude-opus-5-5', usage } });
+
+  function writeBackgroundSession(
+    tempHome: string,
+    {
+      shortId,
+      sessionId,
+      cwd,
+      transcript,
+    }: { shortId: string; sessionId: string; cwd: string; transcript: string[] },
+  ): void {
+    const jobDir = join(tempHome, '.claude', 'jobs', shortId);
+    mkdirSync(jobDir, { recursive: true });
+    writeFileSync(join(jobDir, 'state.json'), JSON.stringify({ sessionId, cwd }));
+    const projectDir = join(
+      tempHome,
+      '.claude',
+      'projects',
+      '-Users-me--reviewflow-worktrees-github-org-repo-12',
+    );
+    mkdirSync(projectDir, { recursive: true });
+    writeFileSync(join(projectDir, `${sessionId}.jsonl`), `${transcript.join('\n')}\n`);
+  }
+
+  it('reads the transcript named by the job state, under the folder Claude derives from its cwd', async () => {
+    const tempHome = mkdtempSync(join(tmpdir(), 'rf-session-usage-'));
+    writeBackgroundSession(tempHome, {
+      shortId: '7f3c1a2b',
+      sessionId: '7f3c1a2b-0000-4000-8000-000000000001',
+      cwd: '/Users/me/.reviewflow/worktrees/github-org-repo-12',
+      transcript: [
+        assistantLine('msg_1', {
+          input_tokens: 5,
+          output_tokens: 40,
+          cache_read_input_tokens: 900,
+        }),
+      ],
+    });
+
+    try {
+      const gateway = new ClaudeSessionCliGateway(noopRunner(), { homeDir: tempHome });
+      const snapshot = await gateway.getSessionUsage(
+        parseSessionId('7f3c1a2b'),
+        '/Users/me/project',
+      );
+      expect(snapshot?.model).toBe('claude-opus-5-5');
+      expect(snapshot?.sessionId).toBe('7f3c1a2b-0000-4000-8000-000000000001');
+      expect(snapshot?.usage.outputTokens).toBe(40);
+      expect(snapshot?.usage.cacheReadInputTokens).toBe(900);
+    } finally {
+      rmSync(tempHome, { recursive: true, force: true });
+    }
+  });
+
+  it('counts an assistant message once when the transcript splits it over several lines', async () => {
+    const tempHome = mkdtempSync(join(tmpdir(), 'rf-session-usage-'));
+    const usage = { input_tokens: 2, output_tokens: 30, cache_read_input_tokens: 1000 };
+    writeBackgroundSession(tempHome, {
+      shortId: '9e8d7c6b',
+      sessionId: '9e8d7c6b-0000-4000-8000-000000000002',
+      cwd: '/Users/me/.reviewflow/worktrees/github-org-repo-12',
+      transcript: [
+        assistantLine('msg_1', usage),
+        assistantLine('msg_1', usage),
+        assistantLine('msg_2', usage),
+      ],
+    });
+
+    try {
+      const gateway = new ClaudeSessionCliGateway(noopRunner(), { homeDir: tempHome });
+      const snapshot = await gateway.getSessionUsage(
+        parseSessionId('9e8d7c6b'),
+        '/Users/me/project',
+      );
+      expect(snapshot?.turns).toBe(2);
+      expect(snapshot?.usage.outputTokens).toBe(60);
+      expect(snapshot?.usage.cacheReadInputTokens).toBe(2000);
+    } finally {
+      rmSync(tempHome, { recursive: true, force: true });
+    }
+  });
+
+  it('still finds the transcript of a removed session, named after its short id, in the cwd folder', async () => {
+    const tempHome = mkdtempSync(join(tmpdir(), 'rf-session-usage-'));
+    writeBackgroundSession(tempHome, {
+      shortId: 'df887045',
+      sessionId: 'df887045-c93e-4180-8109-64873e3df78e',
+      cwd: '/Users/me/.reviewflow/worktrees/github-org-repo-12',
+      transcript: [assistantLine('msg_1', { input_tokens: 3, output_tokens: 70 })],
+    });
+    rmSync(join(tempHome, '.claude', 'jobs', 'df887045'), { recursive: true, force: true });
+
+    try {
+      const gateway = new ClaudeSessionCliGateway(noopRunner(), { homeDir: tempHome });
+      const snapshot = await gateway.getSessionUsage(
+        parseSessionId('df887045'),
+        '/Users/me/.reviewflow/worktrees/github-org-repo-12',
+      );
+      expect(snapshot?.sessionId).toBe('df887045-c93e-4180-8109-64873e3df78e');
+      expect(snapshot?.usage.outputTokens).toBe(70);
+    } finally {
+      rmSync(tempHome, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('ClaudeSessionCliGateway when the claude process cannot be spawned (#459)', () => {
+  const unspawnableRunner: ClaudeProcessRunner = async () => {
+    throw Object.assign(new Error('spawn E2BIG'), { code: 'E2BIG' });
+  };
+  const sessionId = parseSessionId('abc12345');
+
+  it('stop reports a failed cleanup instead of rejecting', async () => {
+    const gateway = new ClaudeSessionCliGateway(unspawnableRunner);
+
+    expect(await gateway.stop(sessionId)).toEqual({ success: false, warning: 'spawn E2BIG' });
+  });
+
+  it('remove reports a failed cleanup instead of rejecting', async () => {
+    const gateway = new ClaudeSessionCliGateway(unspawnableRunner);
+
+    expect(await gateway.remove(sessionId)).toEqual({ success: false, warning: 'spawn E2BIG' });
+  });
+
+  it('listAgents reports no agent instead of rejecting', async () => {
+    const gateway = new ClaudeSessionCliGateway(unspawnableRunner);
+
+    expect(await gateway.listAgents()).toEqual([]);
+  });
+
+  it('daemonStatus reports the daemon unreachable instead of rejecting', async () => {
+    const gateway = new ClaudeSessionCliGateway(unspawnableRunner);
+
+    expect(await gateway.daemonStatus()).toEqual({ reachable: false, reason: 'spawn E2BIG' });
+  });
+
+  it('usage reports no API pool instead of rejecting', async () => {
+    const gateway = new ClaudeSessionCliGateway(unspawnableRunner);
+
+    expect(await gateway.usage()).toEqual({ usesApiPool: false, raw: 'spawn E2BIG' });
   });
 });

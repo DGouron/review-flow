@@ -316,11 +316,6 @@ export function filterGitHubEvent(event: GitHubPullRequestEvent): FilterResult {
     return { shouldProcess: false, reason: `PR state is ${pr.state}, not open` };
   }
 
-  // Skip draft PRs
-  if (pr.draft) {
-    return { shouldProcess: false, reason: 'PR is a draft' };
-  }
-
   // Check if I was the one requested
   // GitHub sends "requested_reviewer" in the event payload
   if (event.requested_reviewer?.login !== myUsername) {
@@ -358,9 +353,35 @@ export function filterGitHubPrClose(event: GitHubPullRequestEvent): FilterResult
     return { shouldProcess: false, reason: `State is ${pr.state}, not closed` };
   }
 
+  if (pr.merged === true) {
+    return { shouldProcess: false, reason: 'PR was merged, not closed' };
+  }
+
   return {
     shouldProcess: true,
     reason: 'PR was closed',
+    mergeRequestNumber: pr.number,
+    projectPath: event.repository.full_name,
+    mergeRequestUrl: pr.html_url,
+    sourceBranch: pr.head.ref,
+    targetBranch: pr.base.ref,
+  };
+}
+
+/**
+ * Check if a GitHub PR was merged.
+ * GitHub sends a merge as action "closed" with pull_request.merged = true.
+ */
+export function filterGitHubPrMerge(event: GitHubPullRequestEvent): FilterResult {
+  const pr = event.pull_request;
+
+  if (event.action !== 'closed' || pr.merged !== true) {
+    return { shouldProcess: false, reason: `Action is ${event.action}, PR not merged` };
+  }
+
+  return {
+    shouldProcess: true,
+    reason: 'PR was merged',
     mergeRequestNumber: pr.number,
     projectPath: event.repository.full_name,
     mergeRequestUrl: pr.html_url,
@@ -415,11 +436,6 @@ export function filterGitHubLabelEvent(event: GitHubPullRequestEvent): FilterRes
   // PR must be open
   if (pr.state !== 'open') {
     return { shouldProcess: false, reason: `PR state is ${pr.state}, not open` };
-  }
-
-  // Skip draft PRs
-  if (pr.draft) {
-    return { shouldProcess: false, reason: 'PR is a draft' };
   }
 
   // Check if the added label is our trigger label

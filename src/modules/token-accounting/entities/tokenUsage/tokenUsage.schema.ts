@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { recordedReviewRoleSchema } from '@/modules/claude-invocation/entities/roleSession/reviewRole.js';
+
 export const tokenUsageSchema = z.object({
   inputTokens: z.number(),
   outputTokens: z.number(),
@@ -17,6 +19,11 @@ export const tokenUsageRecordSchema = z.object({
   recordedAt: z.string(),
   localPath: z.string(),
   usage: tokenUsageSchema,
+  sessionId: z.string().optional(),
+  jobType: z.enum(['review', 'followup']).optional(),
+  durationMs: z.number().optional(),
+  turns: z.number().optional(),
+  role: recordedReviewRoleSchema.optional(),
 });
 
 export type TokenUsage = z.infer<typeof tokenUsageSchema>;

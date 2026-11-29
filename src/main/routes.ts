@@ -19,10 +19,12 @@ import {
 } from '@/frameworks/config/configLoader.js';
 import {
   cancelJob,
+  computeJobTimeoutMs,
   createJobId,
   getJobStatus,
   enqueueReview,
   getJobsStatus,
+  setJobTimeoutMs,
   setProjectConcurrencyCap,
   setGlobalConcurrency,
   getRunningCount,
@@ -36,7 +38,8 @@ import {
   setTriggerMode,
 } from '@/frameworks/settings/runtimeSettings.js';
 import type { Dependencies } from '@/main/dependencies.js';
-import { buildExecuteReview, buildGitHubInventoryGateway } from '@/main/executeReviewWiring.js';
+import { buildExecuteReview } from '@/main/executeReviewWiring.js';
+import { buildGitHubInventoryGateway } from '@/main/githubInventoryWiring.js';
 import { registerWebSocketRoutes } from '@/main/websocket.js';
 import {
   broadcastBudgetExceeded,
@@ -56,8 +59,10 @@ import { versionRoutes } from '@/modules/cli-configuration/interface-adapters/co
 import { InstallTypeDetectorFsGateway } from '@/modules/cli-configuration/interface-adapters/gateways/installTypeDetector.fs.gateway.js';
 import { NpmPackageVersionGateway } from '@/modules/cli-configuration/interface-adapters/gateways/packageVersion.npm.gateway.js';
 import { ProjectConfigFileSystemGateway } from '@/modules/cli-configuration/interface-adapters/gateways/projectConfig.fileSystem.gateway.js';
+import { QueueActivityPQueueGateway } from '@/modules/cli-configuration/interface-adapters/gateways/queueActivity.pQueue.gateway.js';
 import { RepositoriesListRuntimeConfigGateway } from '@/modules/cli-configuration/interface-adapters/gateways/repositoriesList.runtimeConfig.gateway.js';
 import { SelfUpdateCliGateway } from '@/modules/cli-configuration/interface-adapters/gateways/selfUpdate.cli.gateway.js';
+import { SourceCheckoutUpdateCliGateway } from '@/modules/cli-configuration/interface-adapters/gateways/sourceCheckoutUpdate.cli.gateway.js';
 import { VersionCacheMemoryGateway } from '@/modules/cli-configuration/interface-adapters/gateways/versionCache.memory.gateway.js';
 import { AddRepositoriesToConfigUseCase } from '@/modules/cli-configuration/usecases/cli/addRepositoriesToConfig.usecase.js';
 import { RemoveRepositoryFromConfigUseCase } from '@/modules/cli-configuration/usecases/cli/removeRepositoryFromConfig.usecase.js';
@@ -85,12 +90,15 @@ import {
   buildGitLabReviewProcessor,
 } from '@/modules/platform-integration/interface-adapters/controllers/webhook/gitlab.controller.js';
 import { transportGuardMiddleware } from '@/modules/platform-integration/interface-adapters/controllers/webhook/transportGuard.middleware.js';
+import { TransportRejectionLog } from '@/modules/platform-integration/interface-adapters/controllers/webhook/transportRejectionLog.js';
 import { GitHubChangedFilesFetchGateway } from '@/modules/platform-integration/interface-adapters/gateways/changedFilesFetch.github.gateway.js';
 import { GitLabChangedFilesFetchGateway } from '@/modules/platform-integration/interface-adapters/gateways/changedFilesFetch.gitlab.gateway.js';
 import { GitHubApprovalRevocationCliGateway } from '@/modules/platform-integration/interface-adapters/gateways/cli/approvalRevocation.github.cli.gateway.js';
 import { GitLabApprovalRevocationCliGateway } from '@/modules/platform-integration/interface-adapters/gateways/cli/approvalRevocation.gitlab.cli.gateway.js';
 import { GitHubNoteCommentPostCliGateway } from '@/modules/platform-integration/interface-adapters/gateways/cli/noteCommentPost.github.cli.gateway.js';
 import { GitLabNoteCommentPostCliGateway } from '@/modules/platform-integration/interface-adapters/gateways/cli/noteCommentPost.gitlab.cli.gateway.js';
+import { GitHubReviewLabelCliGateway } from '@/modules/platform-integration/interface-adapters/gateways/cli/reviewLabel.github.cli.gateway.js';
+import { GitLabReviewLabelCliGateway } from '@/modules/platform-integration/interface-adapters/gateways/cli/reviewLabel.gitlab.cli.gateway.js';
 import { GitHubDiffMetadataFetchGateway } from '@/modules/platform-integration/interface-adapters/gateways/diffMetadataFetch.github.gateway.js';
 import { GitLabDiffMetadataFetchGateway } from '@/modules/platform-integration/interface-adapters/gateways/diffMetadataFetch.gitlab.gateway.js';
 import { EgressScannedNoteCommentPostGateway } from '@/modules/platform-integration/interface-adapters/gateways/egressScanned.noteCommentPost.gateway.js';
@@ -99,18 +107,30 @@ import { LoggerEgressTraceGateway } from '@/modules/platform-integration/interfa
 import { GitLabMemberAccessCliGateway } from '@/modules/platform-integration/interface-adapters/gateways/memberAccess.gitlab.cli.gateway.js';
 import {
   GitHubThreadFetchGateway,
+  defaultGitHubArgvExecutor,
   defaultGitHubExecutor,
 } from '@/modules/platform-integration/interface-adapters/gateways/threadFetch.github.gateway.js';
 import {
   GitLabThreadFetchGateway,
+  defaultGitLabArgvExecutor,
   defaultGitLabExecutor,
 } from '@/modules/platform-integration/interface-adapters/gateways/threadFetch.gitlab.gateway.js';
 import { ForwardedForClientIpResolver } from '@/modules/platform-integration/interface-adapters/gateways/transport/clientIpResolver.forwardedFor.gateway.js';
 import { GuardDiffSizeUseCase } from '@/modules/platform-integration/usecases/guardDiffSize.usecase.js';
 import { IsTrustedActorUseCase } from '@/modules/platform-integration/usecases/isTrustedActor.usecase.js';
 import { processWebhook } from '@/modules/platform-integration/usecases/processWebhook.usecase.js';
+import { reviewBriefRoutes } from '@/modules/review-brief/interface-adapters/controllers/http/reviewBrief.routes.js';
+import { ReviewBriefCacheFileSystemGateway } from '@/modules/review-brief/interface-adapters/gateways/reviewBriefCache.fileSystem.gateway.js';
+import {
+  REVIEW_BRIEF_SESSION,
+  ReviewBriefModelEmberGateway,
+} from '@/modules/review-brief/interface-adapters/gateways/reviewBriefModel.ember.gateway.js';
+import { GitHubReviewRequestOverviewFetchGateway } from '@/modules/review-brief/interface-adapters/gateways/reviewRequestOverview.github.gateway.js';
+import { GitLabReviewRequestOverviewFetchGateway } from '@/modules/review-brief/interface-adapters/gateways/reviewRequestOverview.gitlab.gateway.js';
+import { ExplainReviewRequestUseCase } from '@/modules/review-brief/usecases/explainReviewRequest/explainReviewRequest.usecase.js';
 import { pendingReviewsRoutes } from '@/modules/review-execution/interface-adapters/controllers/http/pendingReviews.routes.js';
 import { reviewRoutes } from '@/modules/review-execution/interface-adapters/controllers/http/reviews.routes.js';
+import { ProjectPrinciplesFileSystemGateway } from '@/modules/review-execution/interface-adapters/gateways/fileSystem/projectPrinciples.fileSystem.gateway.js';
 import { PendingReviewRequestFileSystemGateway } from '@/modules/review-execution/interface-adapters/gateways/pendingReviewRequest.fileSystem.gateway.js';
 import { ReviewContextFileSystemGateway } from '@/modules/review-execution/interface-adapters/gateways/reviewContext.fileSystem.gateway.js';
 import { GitLabThreadInventoryGateway } from '@/modules/review-execution/interface-adapters/gateways/threadInventory.gitlab.gateway.js';
@@ -124,6 +144,12 @@ import {
   type HandleClose,
 } from '@/modules/review-execution/usecases/handleClose.usecase.js';
 import { ListPendingReviewsUseCase } from '@/modules/review-execution/usecases/listPendingReviews.usecase.js';
+import { ResolveAuditScopeUseCase } from '@/modules/review-execution/usecases/resolveAuditScope.usecase.js';
+import { monitoringRoutes } from '@/modules/runtime-monitoring/interface-adapters/controllers/http/monitoring.routes.js';
+import { ProcessTableProcfsGateway } from '@/modules/runtime-monitoring/interface-adapters/gateways/processTable.procfs.gateway.js';
+import { ReviewSessionListingClaudeCliGateway } from '@/modules/runtime-monitoring/interface-adapters/gateways/reviewSessionListing.claude.cli.gateway.js';
+import { ServerRuntimeNodeGateway } from '@/modules/runtime-monitoring/interface-adapters/gateways/serverRuntime.node.gateway.js';
+import { GetMonitoringSnapshotUseCase } from '@/modules/runtime-monitoring/usecases/getMonitoringSnapshot.usecase.js';
 import { setupWizardRoutes } from '@/modules/setup-wizard/interface-adapters/controllers/http/setupWizard.routes.js';
 import { GitRemoteCliGateway } from '@/modules/setup-wizard/interface-adapters/gateways/gitRemote.cli.gateway.js';
 import { SetupProcessChildProcessGateway } from '@/modules/setup-wizard/interface-adapters/gateways/setupProcess.childProcess.gateway.js';
@@ -141,18 +167,26 @@ import { tokenUsageRoutes } from '@/modules/token-accounting/interface-adapters/
 import { FilesystemBudgetGateway } from '@/modules/token-accounting/interface-adapters/gateways/budget/budget.filesystem.gateway.js';
 import { FilesystemTokenUsageGateway } from '@/modules/token-accounting/interface-adapters/gateways/tokenUsage/tokenUsage.filesystem.gateway.js';
 import { BudgetStatusPresenter } from '@/modules/token-accounting/interface-adapters/presenters/budgetStatus.presenter.js';
+import { MergeRequestTokenUsagePresenter } from '@/modules/token-accounting/interface-adapters/presenters/mergeRequestTokenUsage.presenter.js';
 import { TokenUsageSummaryPresenter } from '@/modules/token-accounting/interface-adapters/presenters/tokenUsageSummary.presenter.js';
 import { EnforceBudgetUseCase } from '@/modules/token-accounting/usecases/enforceBudget/enforceBudget.usecase.js';
 import { GetBudgetStatusUseCase } from '@/modules/token-accounting/usecases/getBudgetStatus/getBudgetStatus.usecase.js';
+import { GetMergeRequestTokenUsageUseCase } from '@/modules/token-accounting/usecases/getMergeRequestTokenUsage/getMergeRequestTokenUsage.usecase.js';
 import { SummarizeTokenUsageUseCase } from '@/modules/token-accounting/usecases/summarizeTokenUsage/summarizeTokenUsage.usecase.js';
 import { UpdateBudgetUseCase } from '@/modules/token-accounting/usecases/updateBudget/updateBudget.usecase.js';
 import { mrTrackingRoutes } from '@/modules/tracking/interface-adapters/controllers/http/mrTracking.routes.js';
 import { mrTrackingAdvancedRoutes } from '@/modules/tracking/interface-adapters/controllers/http/mrTrackingAdvanced.routes.js';
+import { nudgeAuthorsRoutes } from '@/modules/tracking/interface-adapters/controllers/http/nudgeAuthors.routes.js';
+import { sizeBlocksRoutes } from '@/modules/tracking/interface-adapters/controllers/http/sizeBlocks.routes.js';
+import { SizeBlockListPresenter } from '@/modules/tracking/interface-adapters/presenters/sizeBlockList.presenter.js';
 import { CheckFollowupNeededUseCase } from '@/modules/tracking/usecases/tracking/checkFollowupNeeded.usecase.js';
+import { ForceLaunchBlockedReviewUseCase } from '@/modules/tracking/usecases/tracking/forceLaunchBlockedReview.usecase.js';
 import { HandlePlatformApprovalUseCase } from '@/modules/tracking/usecases/tracking/handlePlatformApproval.usecase.js';
+import { NudgeAuthorsUseCase } from '@/modules/tracking/usecases/tracking/nudgeAuthors.usecase.js';
 import { RecordBypassUseCase } from '@/modules/tracking/usecases/tracking/recordBypass.usecase.js';
 import { RecordPushUseCase } from '@/modules/tracking/usecases/tracking/recordPush.usecase.js';
 import { RecordReviewCompletionUseCase } from '@/modules/tracking/usecases/tracking/recordReviewCompletion.usecase.js';
+import { RecordSizeBlockUseCase } from '@/modules/tracking/usecases/tracking/recordSizeBlock.usecase.js';
 import { SyncThreadsUseCase } from '@/modules/tracking/usecases/tracking/syncThreads.usecase.js';
 import { TrackAssignmentUseCase } from '@/modules/tracking/usecases/tracking/trackAssignment.usecase.js';
 import { TransitionStateUseCase } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
@@ -164,6 +198,7 @@ import { worktreeOverviewRoutes } from '@/modules/worktree-management/interface-
 import { detectDegradedWorktrees } from '@/modules/worktree-management/usecases/detectDegradedWorktrees.usecase.js';
 import { resolveTransportGuardConfig } from '@/security/transportGuardConfig.js';
 import { getConfigDir } from '@/shared/services/configDir.js';
+import { WORKTREE_BASE_DIR } from '@/shared/services/daemonPaths.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -179,6 +214,8 @@ const packageVersionGateway = new NpmPackageVersionGateway();
 const versionCache = new VersionCacheMemoryGateway();
 const selfUpdateCommand = new SelfUpdateCliGateway();
 const installTypeDetector = new InstallTypeDetectorFsGateway();
+const queueActivityGateway = new QueueActivityPQueueGateway();
+const sourceCheckoutUpdateGateway = new SourceCheckoutUpdateCliGateway();
 
 export async function registerRoutes(app: FastifyInstance, deps: Dependencies): Promise<void> {
   await app.register(fastifyStatic, {
@@ -192,7 +229,26 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
     supervisorStatusStore: deps.supervisorStatusStore,
   });
 
-  await app.register(settingsRoutes);
+  const runClaude = defaultProcessRunner();
+  await app.register(monitoringRoutes, {
+    getMonitoringSnapshot: new GetMonitoringSnapshotUseCase({
+      serverRuntime: new ServerRuntimeNodeGateway(),
+      processTable: new ProcessTableProcfsGateway(),
+      reviewSessionListing: new ReviewSessionListingClaudeCliGateway(
+        () => runClaude({ args: ['agents', '--json'] }),
+        WORKTREE_BASE_DIR,
+      ),
+      supervisorStatusStore: deps.supervisorStatusStore,
+      version: currentVersion,
+    }),
+  });
+
+  await app.register(settingsRoutes, {
+    applyReviewTimeoutMs: (timeoutMs) => {
+      deps.claudeInvocationDeps.timeoutMs = timeoutMs;
+      setJobTimeoutMs(computeJobTimeoutMs(timeoutMs));
+    },
+  });
 
   await app.register(reviewRoutes, {
     reviewFileGateway: deps.reviewFileGateway,
@@ -262,6 +318,7 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
     getQualityThreshold: (projectPath: string) =>
       loadProjectConfig(projectPath)?.qualityThreshold ?? null,
     statsGateway: deps.statsGateway,
+    getSyncSummary: (projectPath: string) => deps.syncSummaryGateway.get(projectPath),
     reviewContextGateway: deps.reviewContextGateway,
     cancelJob,
     buildJobId: createJobId,
@@ -273,6 +330,10 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
   await app.register(tokenUsageRoutes, {
     summarizeTokenUsage: new SummarizeTokenUsageUseCase(tokenUsageGateway),
     presenter: new TokenUsageSummaryPresenter(),
+    getMergeRequestTokenUsage: new GetMergeRequestTokenUsageUseCase(tokenUsageGateway),
+    mergeRequestTokenUsagePresenter: new MergeRequestTokenUsagePresenter(),
+    getLocalPaths: () =>
+      deps.config.repositories.filter((repo) => repo.enabled).map((repo) => repo.localPath),
   });
 
   await app.register(worktreeOverviewRoutes, {
@@ -360,8 +421,39 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
 
   const threadFetchGatewayFactory = (platform: 'gitlab' | 'github') =>
     platform === 'github'
-      ? new GitHubThreadFetchGateway(defaultGitHubExecutor)
-      : new GitLabThreadFetchGateway(defaultGitLabExecutor);
+      ? new GitHubThreadFetchGateway(defaultGitHubArgvExecutor)
+      : new GitLabThreadFetchGateway(defaultGitLabArgvExecutor);
+
+  // The single scanned egress sink per platform (SPEC-199). Built here because the
+  // manual-followup routes registered just below need it as much as the webhook path.
+  const egressScanner = createEgressScanner(defaultEgressScanConfig);
+  const egressTraceGateway = new LoggerEgressTraceGateway(deps.logger);
+  const gitLabNoteCommentPostGateway = new EgressScannedNoteCommentPostGateway(
+    new GitLabNoteCommentPostCliGateway(defaultGitLabExecutor),
+    egressScanner,
+    egressTraceGateway,
+  );
+  const gitHubNoteCommentPostGateway = new EgressScannedNoteCommentPostGateway(
+    new GitHubNoteCommentPostCliGateway(defaultGitHubExecutor),
+    egressScanner,
+    egressTraceGateway,
+  );
+  const noteCommentPostGatewayFactory = (platform: 'gitlab' | 'github') =>
+    platform === 'github' ? gitHubNoteCommentPostGateway : gitLabNoteCommentPostGateway;
+
+  // No egress scan wrapper: the in-progress label is a code-side constant, never
+  // model-authored text, so it carries nothing to scan (unlike note bodies).
+  const gitLabReviewLabelGateway = new GitLabReviewLabelCliGateway(defaultGitLabExecutor);
+  const gitHubReviewLabelGateway = new GitHubReviewLabelCliGateway(defaultGitHubExecutor);
+
+  await app.register(nudgeAuthorsRoutes, {
+    nudgeAuthors: new NudgeAuthorsUseCase(
+      deps.reviewRequestTrackingGateway,
+      noteCommentPostGatewayFactory,
+    ),
+    logger: deps.logger,
+  });
+
   await app.register(mrTrackingAdvancedRoutes, {
     getRepositories: () => deps.config.repositories,
     reviewRequestTrackingGateway: deps.reviewRequestTrackingGateway,
@@ -380,11 +472,39 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
         deps.reviewRequestTrackingGateway,
         threadFetchGatewayFactory(platform),
       ),
+    syncWithPlatform: deps.syncWithPlatform,
     recordReviewCompletion: new RecordReviewCompletionUseCase(deps.reviewRequestTrackingGateway),
     enforceBudget,
     broadcastBudgetExceeded,
+    noteCommentPostGatewayFactory,
     claudeInvokerDeps,
     gateClaudeInvocation,
+    logger: deps.logger,
+  });
+
+  const reviewBriefTransport = new EmberAnswerTransportClaudeGateway(
+    new ClaudeSessionCliGateway(defaultProcessRunner()),
+    { homeDir: homedir(), session: REVIEW_BRIEF_SESSION },
+  );
+  await app.register(reviewBriefRoutes, {
+    getRepositories: () => deps.config.repositories,
+    explainReviewRequest: new ExplainReviewRequestUseCase({
+      trackingGateway: deps.reviewRequestTrackingGateway,
+      overviewFetchFor: (platform) =>
+        platform === 'github'
+          ? new GitHubReviewRequestOverviewFetchGateway(defaultGitHubArgvExecutor)
+          : new GitLabReviewRequestOverviewFetchGateway(defaultGitLabArgvExecutor),
+      changedFilesFetchFor: (platform) =>
+        platform === 'github'
+          ? new GitHubChangedFilesFetchGateway(defaultGitHubExecutor)
+          : new GitLabChangedFilesFetchGateway(defaultGitLabExecutor),
+      threadFetchFor: threadFetchGatewayFactory,
+      reviewFileGateway: deps.reviewFileGateway,
+      modelGateway: new ReviewBriefModelEmberGateway(reviewBriefTransport),
+      cacheGateway: new ReviewBriefCacheFileSystemGateway({ homeDir: homedir() }),
+      now: () => new Date(),
+    }),
+    getLanguage: getDefaultLanguage,
     logger: deps.logger,
   });
 
@@ -404,6 +524,8 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
     selfUpdateCommand,
     installTypeDetector,
     serverPort: deps.config.server.port,
+    queueActivityGateway,
+    sourceCheckoutUpdateGateway,
   });
 
   await app.register(insightsRoutes, {
@@ -432,10 +554,7 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
   await registerWebSocketRoutes(app, deps);
 
   const trackingGw = deps.reviewRequestTrackingGateway;
-  const threadFetchGw = new GitLabThreadFetchGateway(defaultGitLabExecutor);
-
-  const egressScanner = createEgressScanner(defaultEgressScanConfig);
-  const egressTraceGateway = new LoggerEgressTraceGateway(deps.logger);
+  const threadFetchGw = new GitLabThreadFetchGateway(defaultGitLabArgvExecutor);
 
   // Confirming a parked review rebuilds the real review processor from a code-side
   // registry: the builders close over framework gateways re-created at boot, so a
@@ -444,18 +563,8 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
   // source and job type (the registry keys on platform × triggerSource × jobType).
   const processorRegistry = new ProcessorRegistry();
 
-  const gitLabThreadFetchGatewayForReview = new GitLabThreadFetchGateway(defaultGitLabExecutor);
-  const gitHubThreadFetchGatewayForReview = new GitHubThreadFetchGateway(defaultGitHubExecutor);
-  const gitLabNoteCommentPostGateway = new EgressScannedNoteCommentPostGateway(
-    new GitLabNoteCommentPostCliGateway(defaultGitLabExecutor),
-    egressScanner,
-    egressTraceGateway,
-  );
-  const gitHubNoteCommentPostGateway = new EgressScannedNoteCommentPostGateway(
-    new GitHubNoteCommentPostCliGateway(defaultGitHubExecutor),
-    egressScanner,
-    egressTraceGateway,
-  );
+  const gitLabThreadFetchGatewayForReview = new GitLabThreadFetchGateway(defaultGitLabArgvExecutor);
+  const gitHubThreadFetchGatewayForReview = new GitHubThreadFetchGateway(defaultGitHubArgvExecutor);
 
   const gitLabExecuteReview = buildExecuteReview({
     platform: 'gitlab',
@@ -465,6 +574,7 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
     diffMetadataFetchGateway: new GitLabDiffMetadataFetchGateway(defaultGitLabExecutor),
     diffStatsFetchGateway: new GitLabDiffStatsFetchGateway(defaultGitLabExecutor),
     noteCommentPostGateway: gitLabNoteCommentPostGateway,
+    reviewLabelGateway: gitLabReviewLabelGateway,
     inventoryGateway: new GitLabThreadInventoryGateway(defaultGitLabExecutor),
     recordCompletion: new RecordReviewCompletionUseCase(trackingGw),
     syncThreads: new SyncThreadsUseCase(trackingGw, gitLabThreadFetchGatewayForReview),
@@ -478,18 +588,23 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
     diffMetadataFetchGateway: new GitHubDiffMetadataFetchGateway(defaultGitHubExecutor),
     diffStatsFetchGateway: new GitHubDiffStatsFetchGateway(defaultGitHubExecutor),
     noteCommentPostGateway: gitHubNoteCommentPostGateway,
+    reviewLabelGateway: gitHubReviewLabelGateway,
     inventoryGateway: buildGitHubInventoryGateway(gitHubThreadFetchGatewayForReview),
     recordCompletion: new RecordReviewCompletionUseCase(trackingGw),
     syncThreads: new SyncThreadsUseCase(trackingGw, gitHubThreadFetchGatewayForReview),
     claudeInvokerDeps,
   });
 
+  const projectPrinciplesGateway = new ProjectPrinciplesFileSystemGateway();
+  const resolveAuditScope = new ResolveAuditScopeUseCase();
   const gitLabReviewProcessorDeps = {
     reviewContextGateway: deps.reviewContextGateway,
     diffStatsFetchGateway: new GitLabDiffStatsFetchGateway(defaultGitLabExecutor),
     recordCompletion: new RecordReviewCompletionUseCase(trackingGw),
     noteCommentPostGateway: gitLabNoteCommentPostGateway,
     executeReview: gitLabExecuteReview,
+    projectPrinciplesGateway,
+    resolveAuditScope,
   };
   const gitHubReviewProcessorDeps = {
     reviewContextGateway: deps.reviewContextGateway,
@@ -497,6 +612,8 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
     recordCompletion: new RecordReviewCompletionUseCase(trackingGw),
     noteCommentPostGateway: gitHubNoteCommentPostGateway,
     executeReview: gitHubExecuteReview,
+    projectPrinciplesGateway,
+    resolveAuditScope,
   };
   const gitLabReviewProcessorBuilder = buildGitLabReviewProcessor(
     gitLabReviewProcessorDeps,
@@ -546,6 +663,27 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
     presenter: new PendingReviewPresenter(),
   });
 
+  await app.register(sizeBlocksRoutes, {
+    getRepositories: () => deps.config.repositories,
+    reviewRequestTrackingGateway: trackingGw,
+    sizeBlockListPresenter: new SizeBlockListPresenter(),
+    forceLaunchBlockedReview: new ForceLaunchBlockedReviewUseCase({
+      reviewRequestTrackingGateway: trackingGw,
+      enqueue: enqueueReview,
+      logger: deps.logger,
+    }),
+    resolveReviewProcessor: (job) =>
+      processorRegistry.resolve({
+        pendingReviewRequestId: job.id,
+        job,
+        triggerSource: 'dashboard-manual',
+        platform: job.platform,
+        jobType: 'review',
+        createdAt: new Date().toISOString(),
+      }),
+    logger: deps.logger,
+  });
+
   // TTL must be >= the platform's maximum webhook retry window so a
   // legitimately re-delivered event past that window is reprocessed, while any
   // redelivery/replay inside it is acted upon at most once. 24h is a safe upper
@@ -555,6 +693,8 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
 
   const transportGuardConfig = resolveTransportGuardConfig();
   const clientIpResolver = new ForwardedForClientIpResolver();
+  const gitLabRejectionLog = new TransportRejectionLog({ logger: deps.logger, now: Date.now });
+  const gitHubRejectionLog = new TransportRejectionLog({ logger: deps.logger, now: Date.now });
 
   app.post('/webhooks/gitlab', async (request, reply) => {
     let proceed = false;
@@ -569,6 +709,7 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
           proceed = true;
         },
         resolver: clientIpResolver,
+        rejectionLog: gitLabRejectionLog,
       },
       transportGuardConfig,
     );
@@ -617,6 +758,7 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
       isTrustedActor,
       removeWorktree: removeWorktreeAction,
       recordBypass: new RecordBypassUseCase(trackingGw),
+      recordSizeBlock: new RecordSizeBlockUseCase(trackingGw),
       noteCommentPostGateway: new EgressScannedNoteCommentPostGateway(
         new GitLabNoteCommentPostCliGateway(defaultGitLabExecutor),
         egressScanner,
@@ -632,11 +774,13 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
       }),
       getMaxDiffLines: (localPath: string) =>
         loadProjectConfig(localPath)?.maxDiffLines ?? deps.config.maxDiffLines ?? 2000,
+      projectPrinciplesGateway,
+      resolveAuditScope,
       now: () => new Date().toISOString(),
     });
   });
 
-  const gitHubThreadFetchGw = new GitHubThreadFetchGateway(defaultGitHubExecutor);
+  const gitHubThreadFetchGw = new GitHubThreadFetchGateway(defaultGitHubArgvExecutor);
 
   app.post('/webhooks/github', async (request, reply) => {
     let proceedGitHub = false;
@@ -651,8 +795,12 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
           proceedGitHub = true;
         },
         resolver: clientIpResolver,
+        rejectionLog: gitHubRejectionLog,
       },
-      transportGuardConfig,
+      {
+        trustedHopAddress: transportGuardConfig.trustedHopAddress,
+        allowedCidrRanges: deps.githubWebhookAllowedCidrRanges(),
+      },
     );
     if (!proceedGitHub) {
       return;
@@ -698,6 +846,7 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
       gateClaudeInvocation,
       removeWorktree: removeWorktreeAction,
       recordBypass: new RecordBypassUseCase(trackingGw),
+      recordSizeBlock: new RecordSizeBlockUseCase(trackingGw),
       noteCommentPostGateway: new EgressScannedNoteCommentPostGateway(
         new GitHubNoteCommentPostCliGateway(defaultGitHubExecutor),
         egressScanner,
@@ -712,6 +861,8 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
       }),
       getMaxDiffLines: (localPath: string) =>
         loadProjectConfig(localPath)?.maxDiffLines ?? deps.config.maxDiffLines ?? 2000,
+      projectPrinciplesGateway,
+      resolveAuditScope,
       now: () => new Date().toISOString(),
     });
   });
@@ -750,7 +901,7 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
   });
   const emberAnswerTransport = new EmberAnswerTransportClaudeGateway(
     new ClaudeSessionCliGateway(defaultProcessRunner()),
-    { homeDir: homedir(), buildMcpConfig: buildMcpConfigJson },
+    { homeDir: homedir(), session: { buildMcpConfig: buildMcpConfigJson } },
   );
   const emberMemory = new EmberMemoryFileSystemGateway({ homeDir: homedir() });
 

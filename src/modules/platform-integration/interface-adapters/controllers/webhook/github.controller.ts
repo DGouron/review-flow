@@ -4,7 +4,6 @@ import type { Logger } from 'pino';
 import { findRepositoryByRemoteUrl, type RepositoryConfig } from '@/config/loader.js';
 import {
   loadProjectConfig,
-  getProjectAgentsOrFocusDefaults,
   getFollowupAgents,
   getProjectLanguage,
 } from '@/config/projectConfig.js';
@@ -23,6 +22,7 @@ import {
   filterGitHubEvent,
   filterGitHubLabelEvent,
   filterGitHubPrClose,
+  filterGitHubPrMerge,
   filterGitHubPrUpdate,
   filterGitHubIssueCommentEvent,
   filterGitHubPullRequestReviewEvent,
@@ -36,9 +36,10 @@ import { processReviewRequest } from '@/modules/platform-integration/usecases/pr
 import type { ProcessWebhook } from '@/modules/platform-integration/usecases/processWebhook.usecase.js';
 import type { ReviewJob } from '@/modules/review-execution/entities/job/reviewJob.js';
 import {
-  DEFAULT_AGENTS,
   DEFAULT_FOLLOWUP_AGENTS,
+  withMetaSteps,
 } from '@/modules/review-execution/entities/progress/agentDefinition.type.js';
+import type { ProjectPrinciplesGateway } from '@/modules/review-execution/entities/progress/projectPrinciples.gateway.js';
 import type { ReviewContextGateway } from '@/modules/review-execution/entities/reviewContext/reviewContext.gateway.js';
 import type { ProcessorBuilder } from '@/modules/review-execution/services/processorRegistry.js';
 import type {
@@ -47,13 +48,18 @@ import type {
 } from '@/modules/review-execution/usecases/executeReview.usecase.js';
 import type { GateClaudeInvocationUseCase } from '@/modules/review-execution/usecases/gateClaudeInvocation.usecase.js';
 import type { HandleClose } from '@/modules/review-execution/usecases/handleClose.usecase.js';
+import type { ResolveAuditScopeUseCase } from '@/modules/review-execution/usecases/resolveAuditScope.usecase.js';
 import type { DiffStatsFetchGateway } from '@/modules/shared-kernel/entities/diffStats/diffStatsFetch.gateway.js';
+import type { QualityGrade } from '@/modules/shared-kernel/entities/reviewVerdict/reviewVerdict.js';
 import type { EnforceBudgetUseCase } from '@/modules/token-accounting/usecases/enforceBudget/enforceBudget.usecase.js';
+import type { QualityGateRejectionReason } from '@/modules/tracking/entities/qualityGate/qualityGate.js';
+import { createTrackedMrId } from '@/modules/tracking/entities/tracking/trackedMr.js';
 import type { CheckFollowupNeededUseCase } from '@/modules/tracking/usecases/tracking/checkFollowupNeeded.usecase.js';
 import type { HandlePlatformApprovalUseCase } from '@/modules/tracking/usecases/tracking/handlePlatformApproval.usecase.js';
 import type { RecordBypassUseCase } from '@/modules/tracking/usecases/tracking/recordBypass.usecase.js';
 import type { RecordPushUseCase } from '@/modules/tracking/usecases/tracking/recordPush.usecase.js';
 import type { RecordReviewCompletionUseCase } from '@/modules/tracking/usecases/tracking/recordReviewCompletion.usecase.js';
+import type { RecordSizeBlockUseCase } from '@/modules/tracking/usecases/tracking/recordSizeBlock.usecase.js';
 import type { SyncThreadsUseCase } from '@/modules/tracking/usecases/tracking/syncThreads.usecase.js';
 import type { TrackAssignmentUseCase } from '@/modules/tracking/usecases/tracking/trackAssignment.usecase.js';
 import type { TransitionStateUseCase } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
@@ -81,13 +87,16 @@ export interface GitHubWebhookDependencies {
   gateClaudeInvocation?: GateClaudeInvocationUseCase;
   removeWorktree: RemoveWorktreeAction;
   recordBypass: RecordBypassUseCase;
+  recordSizeBlock: RecordSizeBlockUseCase;
   noteCommentPostGateway: NoteCommentPostGateway;
   handlePlatformApproval: HandlePlatformApprovalUseCase;
   approvalRevocationGateway: ApprovalRevocationGateway;
-  getQualityThreshold: (projectPath: string) => number | null;
+  getQualityThreshold: (projectPath: string) => QualityGrade | null;
   guardDiffSize: GuardDiffSizeUseCase;
   getMaxDiffLines: (localPath: string) => number;
   now: () => string;
+  projectPrinciplesGateway: ProjectPrinciplesGateway;
+  resolveAuditScope: ResolveAuditScopeUseCase;
 }
 
 function listEnabledLocalPaths(getRepositories: () => RepositoryConfig[]): string[] {
@@ -107,9 +116,15 @@ function computeSourceForkCloneUrl(pullRequest: {
   return headRepo.clone_url;
 }
 
-function shortDismissalLabel(reason: 'below-threshold' | 'blockers-present'): string {
-  if (reason === 'below-threshold') return 'Seuil qualité non atteint';
-  return 'Issues bloquantes non résolues';
+const DISMISSAL_LABELS: Record<QualityGateRejectionReason, string> = {
+  'verdict-missing': 'Aucun verdict de review',
+  'blockers-present': 'Issues bloquantes non résolues',
+  'not-ready': 'Review à reprendre',
+  'below-threshold': 'Niveau qualité non atteint',
+};
+
+function shortDismissalLabel(reason: QualityGateRejectionReason): string {
+  return DISMISSAL_LABELS[reason];
 }
 
 async function runGitHubReview(
@@ -453,6 +468,34 @@ export async function handleGitHubWebhook(
     return;
   }
 
+  const mergeResult = filterGitHubPrMerge(event);
+  if (mergeResult.shouldProcess) {
+    const repoConfig = findRepositoryByRemoteUrl(event.repository.clone_url);
+    if (repoConfig) {
+      await deps.processWebhook({
+        type: 'merge',
+        platform: 'github',
+        projectPath: mergeResult.projectPath,
+        localPath: repoConfig.localPath,
+        mergeRequestNumber: mergeResult.mergeRequestNumber,
+      });
+      logger.info({ prNumber: mergeResult.mergeRequestNumber }, 'PR marked as merged');
+      sendWebhookReply(
+        reply,
+        { kind: 'merged', mergeRequestNumber: mergeResult.mergeRequestNumber },
+        { numberKey: 'prNumber' },
+      );
+      return;
+    }
+
+    sendWebhookReply(
+      reply,
+      { kind: 'ignored', reason: 'PR merged, repo not configured' },
+      { numberKey: 'prNumber' },
+    );
+    return;
+  }
+
   // 3b. Filter for review request OR label trigger
   let filterResult = filterGitHubEvent(event);
 
@@ -660,6 +703,7 @@ export async function handleGitHubWebhook(
       targetBranch: filterResult.targetBranch,
     },
     assignedBy,
+    author: prAuthorLogin ? { username: prAuthorLogin, displayName: null } : null,
   });
 
   logger.info(
@@ -703,6 +747,14 @@ export async function handleGitHubWebhook(
     logger,
   });
   if (reviewSizeGuard.blocked) {
+    deps.recordSizeBlock.execute({
+      projectPath: repoConfig.localPath,
+      mrId: createTrackedMrId('github', filterResult.projectPath, filterResult.mergeRequestNumber),
+      countedLines: reviewSizeGuard.countedLines,
+      budget: reviewSizeGuard.budget,
+      message: reviewSizeGuard.message,
+      now: deps.now,
+    });
     reply.status(200).send({ status: 'rejected', reason: 'oversized' });
     return;
   }
@@ -755,6 +807,8 @@ type GitHubReviewProcessorDeps = Pick<
   | 'recordCompletion'
   | 'noteCommentPostGateway'
   | 'executeReview'
+  | 'projectPrinciplesGateway'
+  | 'resolveAuditScope'
 >;
 
 export function buildGitHubReviewProcessor(
@@ -763,13 +817,22 @@ export function buildGitHubReviewProcessor(
 ): ProcessorBuilder {
   return (_job: ReviewJob) =>
     async (j: ReviewJob, signal: AbortSignal): Promise<void> => {
+      const config = loadProjectConfig(j.localPath);
+      const signals = deps.projectPrinciplesGateway.readSignals(j.localPath);
+      const scope = deps.resolveAuditScope.execute({
+        audits: config?.audits ?? null,
+        agents: config?.agents ?? null,
+        focus: config?.reviewFocus ?? null,
+        signals,
+      });
+      j.auditScope = scope;
       await runGitHubReview(deps.executeReview, {
         job: j,
         signal,
         isFollowup: false,
-        agents: getProjectAgentsOrFocusDefaults(j.localPath) ?? DEFAULT_AGENTS,
+        agents: withMetaSteps(scope),
         baseUrl: null,
-        qualityThreshold: loadProjectConfig(j.localPath)?.qualityThreshold ?? null,
+        qualityThreshold: config?.qualityThreshold ?? null,
       });
     };
 }
