@@ -69,6 +69,27 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
       });
     });
 
+    it('normalizes missing nullable fields on legacy tracked merge requests to null', () => {
+      const legacyMergeRequest = TrackedMrFactory.create({ id: 'mr-legacy' });
+      Reflect.deleteProperty(legacyMergeRequest, 'sizeBlock');
+      Reflect.deleteProperty(legacyMergeRequest, 'bypass');
+      Reflect.deleteProperty(legacyMergeRequest, 'author');
+
+      writeRaw(
+        projectPath,
+        JSON.stringify({
+          mrs: [legacyMergeRequest],
+          lastUpdated: '2024-01-01T00:00:00Z',
+        }),
+      );
+
+      const result = gateway.loadTracking(projectPath);
+
+      expect(result?.mrs[0]?.sizeBlock).toBeNull();
+      expect(result?.mrs[0]?.bypass).toBeNull();
+      expect(result?.mrs[0]?.author).toBeNull();
+    });
+
     it('round-trips data written through saveTracking', () => {
       const trackedMr = TrackedMrFactory.create({ id: 'mr-roundtrip' });
       const data = MrTrackingDataFactory.withMrs([trackedMr]);

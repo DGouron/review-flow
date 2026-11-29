@@ -41,6 +41,13 @@ export class FileSystemReviewRequestTrackingGateway implements ReviewRequestTrac
 
       if (!Array.isArray(data.mrs)) {
         data.mrs = [];
+      } else {
+        data.mrs = data.mrs.map((mr) => ({
+          ...mr,
+          author: mr.author ?? null,
+          bypass: mr.bypass ?? null,
+          sizeBlock: mr.sizeBlock ?? null,
+        }));
       }
       if (!data.stats) {
         data.stats = createEmptyStats();

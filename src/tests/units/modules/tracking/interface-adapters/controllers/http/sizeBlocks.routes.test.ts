@@ -87,6 +87,19 @@ describe('sizeBlocksRoutes', () => {
 
       expect(response.json().isEmpty).toBe(true);
     });
+
+    it('returns 200 and ignores legacy merge requests whose sizeBlock field is missing', async () => {
+      const tracking = new InMemoryReviewRequestTrackingGateway();
+      const legacyMergeRequest = TrackedMrFactory.create({ id: MR_ID });
+      Reflect.deleteProperty(legacyMergeRequest, 'sizeBlock');
+      tracking.saveTracking('/repo/a', MrTrackingDataFactory.withMrs([legacyMergeRequest]));
+      const app = await buildApp(tracking);
+
+      const response = await app.inject({ method: 'GET', url: '/api/size-blocks' });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual({ blocks: [], isEmpty: true });
+    });
   });
 
   describe('POST /api/mr-tracking/force-start', () => {

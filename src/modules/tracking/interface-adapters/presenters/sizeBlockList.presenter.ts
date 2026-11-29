@@ -30,7 +30,7 @@ export interface SizeBlockListViewModel {
 
 function toViewModel(entry: SizeBlockEntry): SizeBlockViewModel | null {
   const { sizeBlock } = entry.mr;
-  if (sizeBlock === null) return null;
+  if (!sizeBlock) return null;
 
   return {
     mrId: entry.mr.id,

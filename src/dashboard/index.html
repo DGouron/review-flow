@@ -238,6 +238,7 @@
     import { formatTime, formatDuration, formatPhase, formatLogTime } from './modules/formatting.js';
     import { springIn } from './modules/animations.js';
     import { escapeHtml, markdownToHtml, sanitizeHttpUrl } from './modules/html.js';
+    import { setHtmlIfChanged } from './modules/domPatch.js';
     import { getAgentIcon, icon, refreshIcons } from './modules/icons.js';
     import { MAX_RECONNECT_ATTEMPTS, RECONNECT_DELAY, STORAGE_KEY_CURRENT, DEFAULT_TARGET_GRADE } from './modules/constants.js';
     import { buildTabBarModel, renderTabBarHtml, readActiveTab, writeActiveTab } from './modules/tabBar.js';
@@ -2621,10 +2622,15 @@
 
     function renderViewNav() {
       const nav = document.getElementById('view-nav');
-      if (!nav) return;
+      if (!nav) return false;
       const approveCount = lastQueueModel?.lanes.find((lane) => lane.key === 'approve')?.count ?? 0;
       nav.setAttribute('aria-label', t('shell.views'));
-      nav.innerHTML = renderViewNavHtml(activeView, { queue: approveCount, worktrees: worktreeHealth?.active ?? 0 }, t);
+      const changed = setHtmlIfChanged(
+        nav,
+        renderViewNavHtml(activeView, { queue: approveCount, worktrees: worktreeHealth?.active ?? 0 }, t),
+      );
+      if (changed) refreshIcons();
+      return changed;
     }
 
     function setActiveView(view) {
@@ -2633,6 +2639,7 @@
       document.querySelectorAll('.view').forEach((element) => {
         element.hidden = element.dataset.view !== activeView;
       });
+      window.scrollTo(0, 0);
       renderViewNav();
       renderSidePanel();
       if (activeView === 'worktrees') refreshWorktreeSection({ animate: true });
@@ -2650,11 +2657,15 @@
       const section = document.getElementById('monitoring-section');
       if (!section) return;
       if (lastMonitoringSnapshot === null) {
-        section.innerHTML = renderMonitoringStatusHtml(t(monitoringOffline ? 'monitoring.offline' : 'monitoring.loading'));
+        if (setHtmlIfChanged(section, renderMonitoringStatusHtml(t(monitoringOffline ? 'monitoring.offline' : 'monitoring.loading')))) {
+          refreshIcons();
+        }
         return;
       }
       const offlineNotice = monitoringOffline ? renderMonitoringStatusHtml(t('monitoring.offline')) : '';
-      section.innerHTML = offlineNotice + renderMonitoringViewHtml(buildMonitoringViewModel(lastMonitoringSnapshot, t), t);
+      if (setHtmlIfChanged(section, offlineNotice + renderMonitoringViewHtml(buildMonitoringViewModel(lastMonitoringSnapshot, t), t))) {
+        refreshIcons();
+      }
     }
 
     async function refreshMonitoringSection() {
@@ -2682,7 +2693,9 @@
     function renderLiveReviews() {
       const container = document.getElementById('live-reviews');
       if (!container) return;
-      container.innerHTML = renderLiveReviewsHtml(buildLiveReviewsModel(currentData.activeReviews, Date.now()), t);
+      if (setHtmlIfChanged(container, renderLiveReviewsHtml(buildLiveReviewsModel(currentData.activeReviews, Date.now()), t))) {
+        refreshIcons();
+      }
     }
 
     function renderReviewQueue() {
@@ -2694,6 +2707,7 @@
       if (completedSection) completedSection.hidden = isOverview;
       const overviewSection = document.getElementById('overview-section');
       if (overviewSection) overviewSection.hidden = !isOverview;
+      let queueChanged = false;
       if (isOverview) {
         lastQueueModel = null;
       } else {
@@ -2707,15 +2721,19 @@
           authorFilter,
         });
         container.setAttribute('aria-label', t('queue.lanesLabel'));
-        container.innerHTML = renderReviewQueueHtml(lastQueueModel, t, {
-          selectedId: selectedMrId,
-          armedNudge,
-          isLoading: loadingState.mrTracking > 0,
-          briefStatusById: Object.fromEntries([...briefStates].map(([mrId, state]) => [mrId, state.status])),
-        });
+        queueChanged = setHtmlIfChanged(
+          container,
+          renderReviewQueueHtml(lastQueueModel, t, {
+            selectedId: selectedMrId,
+            armedNudge,
+            isLoading: loadingState.mrTracking > 0,
+            briefStatusById: Object.fromEntries([...briefStates].map(([mrId, state]) => [mrId, state.status])),
+          }),
+        );
       }
       renderViewNav();
       renderSidePanel();
+      if (queueChanged) refreshIcons();
       if (activeView === 'team') renderTeamView();
     }
 
@@ -2731,18 +2749,26 @@
     function renderSidePanel() {
       const row = selectedQueueRow();
       const showPr = panelTab === 'pr' && row !== null;
+      let panelChanged = false;
       const tabs = document.getElementById('panel-tabs');
       if (tabs) {
         tabs.setAttribute('aria-label', t('panel.label'));
-        tabs.innerHTML = renderPanelTabsHtml({ activeTab: showPr ? 'pr' : 'ember', selection: row }, t);
+        panelChanged =
+          setHtmlIfChanged(tabs, renderPanelTabsHtml({ activeTab: showPr ? 'pr' : 'ember', selection: row }, t)) ||
+          panelChanged;
       }
       const prPanel = document.getElementById('panel-pr');
       const emberPanel = document.getElementById('ember-chat-panel');
       if (prPanel) {
         prPanel.hidden = !showPr;
-        prPanel.innerHTML = showPr ? renderPrDetailHtml(buildPrDetailModel(row, trackedMergeRequestById(row.id)), t) : '';
+        const prHtml = showPr ? renderPrDetailHtml(buildPrDetailModel(row, trackedMergeRequestById(row.id)), t) : '';
+        panelChanged = setHtmlIfChanged(prPanel, prHtml) || panelChanged;
         const briefSlot = showPr ? prPanel.querySelector('#pr-brief-slot') : null;
-        if (briefSlot) briefSlot.innerHTML = renderBriefHtml(briefStates.get(row.id) ?? { status: 'idle' }, t, getLanguage());
+        if (briefSlot) {
+          panelChanged =
+            setHtmlIfChanged(briefSlot, renderBriefHtml(briefStates.get(row.id) ?? { status: 'idle' }, t, getLanguage())) ||
+            panelChanged;
+        }
       }
       if (emberPanel) emberPanel.hidden = showPr;
       emberSelection = row ? { prefix: row.prefix, mrNumber: row.mrNumber, subject: row.subject } : null;
@@ -2751,7 +2777,7 @@
         contextChip.hidden = emberSelection === null;
         contextChip.textContent = emberSelection ? t('ember.context', { prefix: emberSelection.prefix, number: emberSelection.mrNumber }) : '';
       }
-      refreshIcons();
+      if (panelChanged) refreshIcons();
     }
 
     function selectMergeRequest(mrId) {

@@ -41,6 +41,18 @@ describe('GitHubReviewRequestStateFetchGateway', () => {
       ]);
     });
 
+    it('accepts open pull requests when gh omits or returns null for author.name', () => {
+      const { executor } = executorReturning(
+        '[{"number":1536,"author":{"login":"jdoe"}},{"number":1537,"author":{"login":"dependabot","name":null}}]',
+      );
+      const gateway = new GitHubReviewRequestStateFetchGateway(executor);
+
+      expect(gateway.listOpen('acme/app')).toEqual([
+        { number: 1536, author: { username: 'jdoe', displayName: null } },
+        { number: 1537, author: { username: 'dependabot', displayName: null } },
+      ]);
+    });
+
     it('asks gh for the open pull requests and their author without a shell', () => {
       const { executor, calls } = executorReturning('[]');
       const gateway = new GitHubReviewRequestStateFetchGateway(executor);

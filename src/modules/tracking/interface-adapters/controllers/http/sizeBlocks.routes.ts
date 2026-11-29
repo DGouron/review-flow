@@ -66,7 +66,7 @@ export const sizeBlocksRoutes: FastifyPluginAsync<SizeBlocksRoutesOptions> = asy
       const tracking = reviewRequestTrackingGateway.loadTracking(repository.localPath);
       if (!tracking) continue;
       for (const mr of tracking.mrs) {
-        if (mr.sizeBlock !== null) {
+        if (mr.sizeBlock != null) {
           entries.push({
             mr,
             projectName: repository.name,
