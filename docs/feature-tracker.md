@@ -96,3 +96,6 @@
 | Show a live Monitoring view of the server and its review sessions | [234-dashboard-monitoring-tab](specs/234-dashboard-monitoring-tab.md) — [plan](plans/234-dashboard-monitoring-tab.plan.md) — [report](reports/234-dashboard-monitoring-tab.report.md) | implemented | 2026-11-26 |
 | Launch, count and clean up the role sessions of an orchestrated review | [235-role-session-launcher](specs/235-role-session-launcher.md) | implemented | 2026-11-27 |
 | Run a review as a clerk who launches four audit lots and collects their findings | [236-orchestrated-review-mode](specs/236-orchestrated-review-mode.md) | implemented | 2026-11-27 |
+| Configure a per-project review SLA and highlight breaches in the queue | [237-configurable-review-sla](specs/237-configurable-review-sla.md) | drafted | 2026-11-29 |
+| Park or close dormant pull requests to keep the active queue clean | [238-dormant-pr-parking-policy](specs/238-dormant-pr-parking-policy.md) | drafted | 2026-11-29 |
+| Scale the review queue to 100+ pull requests per project with compact triage and on-demand drawer | [239-high-density-queue-and-triage](specs/239-high-density-queue-and-triage.md) | drafted | 2026-11-29 |
