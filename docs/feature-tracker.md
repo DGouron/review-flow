@@ -99,3 +99,5 @@
 | Configure a per-project review SLA and highlight breaches in the queue | [237-configurable-review-sla](specs/237-configurable-review-sla.md) | drafted | 2026-11-29 |
 | Park or close dormant pull requests to keep the active queue clean | [238-dormant-pr-parking-policy](specs/238-dormant-pr-parking-policy.md) | drafted | 2026-11-29 |
 | Scale the review queue to 100+ pull requests per project with compact triage and on-demand drawer | [239-high-density-queue-and-triage](specs/239-high-density-queue-and-triage.md) | drafted | 2026-11-29 |
+| Replace individual team scorecards with actionable, blameless team intelligence | [240-actionable-team-intelligence](specs/240-actionable-team-intelligence.md) | drafted | 2026-11-29 |
+| Decouple review execution and dashboard UI from a single AI vendor | [241-provider-agnostic-ai-engine](specs/241-provider-agnostic-ai-engine.md) | drafted | 2026-11-29 |
