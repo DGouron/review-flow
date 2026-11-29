@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "review-progress": {
+      "command": "node",
+      "args": [
+        "../../../dist/mcpServer.js"
+      ]
+    }
+  }
+}

@@ -1,0 +1,4 @@
+description = "Run spec-driven refactoring with contract tests and batch execution"
+prompt = """
+Read `.claude/skills/refactor-feature/SKILL.md` and execute the workflow for: {{args}}
+"""

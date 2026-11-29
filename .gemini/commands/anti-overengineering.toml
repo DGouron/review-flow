@@ -1,0 +1,4 @@
+description = "Challenge proposed designs and abstractions using YAGNI and KISS"
+prompt = """
+Read `.claude/skills/anti-overengineering/SKILL.md` and evaluate the following request or design: {{args}}
+"""

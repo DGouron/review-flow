@@ -1,0 +1,4 @@
+description = "Run a local 5-audit auto-review of modified code"
+prompt = """
+Read `.claude/skills/auto-review/SKILL.md` and execute all audits for: {{args}}
+"""

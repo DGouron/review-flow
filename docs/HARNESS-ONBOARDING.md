@@ -1,6 +1,6 @@
 # Harness Onboarding — ReviewFlow
 
-Day-1 guide for a developer or agent joining ReviewFlow and using the **Claude harness** (skills, hooks, SDD pipeline).
+Day-1 guide for a developer or agent joining ReviewFlow and using the **Claude + Gemini harness** (skills, hooks, SDD pipeline).
 
 ---
 
@@ -18,9 +18,10 @@ yarn docs:dev                          # VitePress dev server for documentation
 
 ## What the harness does for you
 
-When you run Claude Code in ReviewFlow, **7 hooks** + skills + agents are active.
+When you run **Claude Code** or **Antigravity** in ReviewFlow, **10 hooks** + skills + agents are active (single source of truth in `scripts/hooks/` and `.claude/`).
 
 - **You cannot create an `index.ts`** (barrel exports forbidden) — `no-barrel-exports.sh`
+- **You cannot violate Clean Architecture layers** — `enforce-dependency-rule.sh`, `enforce-gateway-port-purity.sh`, `enforce-presenter-class.sh`
 - **You cannot commit on `master`** — create a `feat/<issue>-description` branch — `protect-main-branch.sh`
 - **You cannot push to `master`** or force-push — `protect-main-push.sh`
 - **You cannot commit if `yarn test:ci` fails** — fix first — `pre-commit-gate.sh`
@@ -28,15 +29,23 @@ When you run Claude Code in ReviewFlow, **7 hooks** + skills + agents are active
 - **A stale spec status blocks commit** — `verify-spec-updated.sh`
 - **Session start injects feature tracker status** into context — `session-context.sh`
 
-Three additional architecture enforcers are incoming (parallel work):
+All hook scripts live in `scripts/hooks/` — Antigravity reuses them via `scripts/hooks/agy-hook-adapter.sh` (configured in `.agents/hooks.json`). Tests live in `scripts/hooks/tests/`.
 
-| Enforcer | What it blocks |
-|----------|----------------|
-| `enforce-dependency-rule.sh` | Inverted imports — outer layer importing inner |
-| `enforce-gateway-port-purity.sh` | Gateway implementation importing a use case |
-| `enforce-presenter-class.sh` | Presenter that is not a class |
+---
 
-All hook scripts live in `scripts/hooks/` — tests in `scripts/hooks/tests/run-tests.sh`.
+## Claude + Gemini Compatibility Map
+
+`.claude/` and `CLAUDE.md` remain the single source of truth. Antigravity and Gemini CLI layer thin configs on top without duplicating rules, skills, or hook logic:
+
+| Capability | Claude Code | Antigravity | Gemini CLI |
+|------------|-------------|-------------|------------|
+| Instructions | `CLAUDE.md` | `GEMINI.md` (inlines `CLAUDE.md`) | `GEMINI.md` + `CLAUDE.md` via `.gemini/settings.json` |
+| Universal rules | `.claude/rules/*.md` | `.agents/rules/project-rules.md` (inlines `.claude/rules/`) | Referenced from `GEMINI.md` |
+| Skills | `.claude/skills/*/SKILL.md` | `.agents/skills.json` → `.claude/skills` | `.gemini/commands/*.toml` + `/skill <name>` |
+| Commands (`/status`, `/test`) | `.claude/commands/*.md` | `.agents/skills/{status,test}/SKILL.md` | `.gemini/commands/{status,test}.toml` |
+| Subagents | `.claude/agents/*.md` | `.agents/plugins/reviewflow/agents/*.md` | Execute protocols directly |
+| Hooks | `.claude/settings.json` | `.agents/hooks.json` → `agy-hook-adapter.sh` | Manual (see `GEMINI.md`) |
+| MCP (`review-progress`) | `.mcp.json` | `.agents/plugins/reviewflow/mcp_config.json` | `.gemini/settings.json` |
 
 ---
 
@@ -80,8 +89,10 @@ Feature tracker: `docs/feature-tracker.md` — statuses: `drafted` → `planned`
 # 1. Verify quality gates pass
 yarn verify
 
-# 2. Run hook test suite
+# 2. Run hook test suites (Claude + Architecture + Antigravity)
 bash scripts/hooks/tests/run-tests.sh
+bash scripts/hooks/tests/test-architecture-hooks.sh
+bash scripts/hooks/tests/test-agy-hooks.sh
 
 # 3. Confirm feature tracker is loaded
 cat docs/feature-tracker.md | head -5

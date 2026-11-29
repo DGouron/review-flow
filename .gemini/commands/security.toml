@@ -1,0 +1,4 @@
+description = "Scan changes for secrets, tokens, and API keys before committing"
+prompt = """
+Read `.claude/skills/security/SKILL.md` and run the security scan for: {{args}}
+"""

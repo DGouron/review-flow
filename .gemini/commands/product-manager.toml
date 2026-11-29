@@ -1,0 +1,4 @@
+description = "Specify features, challenge scope, validate INVEST, and produce docs/specs/ files"
+prompt = """
+Read `.claude/skills/product-manager/SKILL.md` and `.claude/roles/specifier.md`, then execute the workflow for: {{args}}
+"""

@@ -1,0 +1,4 @@
+description = "Apply ReviewFlow Clean Architecture tactical guide"
+prompt = """
+Read `.claude/skills/clean-architecture/SKILL.md` and apply its architectural guidelines to: {{args}}
+"""
