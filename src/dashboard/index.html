@@ -38,6 +38,8 @@
       <span class="separator" aria-hidden="true"></span>
       <nav id="view-nav" class="view-nav" aria-label="Views"></nav>
       <div class="grow"></div>
+      <span id="language-toggle-slot"></span>
+      <span id="text-size-toggle-slot"></span>
       <div class="health">
         <button type="button" id="health-pill" class="pill" data-action="toggle-health" aria-expanded="false" aria-controls="health-popover"></button>
         <div id="health-popover" class="popover" role="dialog" aria-labelledby="health-popover-title" hidden>
@@ -50,10 +52,14 @@
           <div id="version-manual-update-container"></div>
         </div>
       </div>
-      <span id="header-capacity-badge-slot"></span>
+      <div class="capacity-popover-wrap">
+        <span id="header-capacity-badge-slot"></span>
+        <div id="capacity-popover" class="popover" role="dialog" hidden></div>
+      </div>
       <button type="button" id="toggle-logs-btn" class="btn btn-icon" onclick="toggleLogs()"><i data-lucide="scroll-text"></i></button>
       <button type="button" id="open-economics-sheet-btn" class="btn btn-icon" onclick="openEconomicsSheet()"><i data-lucide="circuit-board"></i></button>
       <button type="button" id="open-settings-modal-btn" class="btn btn-icon"><i data-lucide="sliders-horizontal"></i></button>
+      <button type="button" id="open-ember-drawer-btn" class="btn btn-ember" data-action="open-ember"><i data-lucide="gem"></i><span>Ember</span></button>
     </div>
   </header>
 
@@ -124,8 +130,12 @@
         </div>
       </main>
 
-      <aside class="card side-panel" id="side-panel" aria-label="Side panel">
-        <div id="panel-tabs" class="segments" role="tablist"></div>
+      <div id="side-drawer-overlay" class="side-drawer-overlay" data-action="close-drawer" hidden></div>
+      <aside class="card side-panel" id="side-panel" data-drawer="true" aria-label="Side panel" aria-hidden="true">
+        <div class="side-drawer-head">
+          <div id="panel-tabs" class="segments" role="tablist"></div>
+          <button type="button" class="btn btn-ghost btn-icon side-drawer-close" data-action="close-drawer" aria-label="Close"><i data-lucide="x"></i></button>
+        </div>
         <div id="panel-pr" class="panel-pr" role="tabpanel"></div>
         <section id="ember-chat-panel" class="ember-chat-panel" role="tabpanel" aria-label="Ember" hidden>
           <div class="ember-chat-panel__header">
@@ -303,11 +313,34 @@
     } from './modules/sizeBlockPanel.js';
     import {
       buildHeaderCapacityViewModel,
+      renderCapacityPopoverHtml,
       renderHeaderCapacityBadgeHtml,
     } from './modules/headerCapacityBadge.js';
     import { connectEmberStream, contextualQuestion, shouldSendQuestion } from './modules/emberChat.js';
     import { buildReviewQueueModel, parseConventionalTitle, projectSlugOf } from './modules/reviewQueue.js';
-    import { renderReviewQueueHtml } from './modules/reviewQueueView.js';
+    import {
+      renderQueueBulkBarHtml,
+      renderQueueConcentrationBannersHtml,
+      renderQueueContextHtml,
+      renderQueuePaginationHtml,
+      renderQueueTableHtml,
+      renderQueueTabsHtml,
+      renderQueueToolbarHtml,
+      renderReviewQueueHtml,
+    } from './modules/reviewQueueView.js';
+    import { resolveQueueShortcut } from './modules/queueKeyboard.js';
+    import {
+      nextTextSize,
+      readLanguage,
+      readQueueDensity,
+      readTextSize,
+      renderLanguageToggleHtml,
+      renderTextSizeToggleHtml,
+      toggleLanguageValue,
+      writeLanguage,
+      writeQueueDensity,
+      writeTextSize,
+    } from './modules/shellPreferences.js';
     import {
       buildDormantCloseModalModel,
       renderDormantCloseModalHtml,
@@ -1866,9 +1899,16 @@
       const overviewSection = document.getElementById('overview-section');
       if (overviewSection) overviewSection.classList.add('hidden');
       selectedMrId = null;
+      cursorMrId = null;
       authorFilter = null;
+      queueSearch = '';
+      queuePage = 1;
       slaBreachOnly = false;
+      drawerOpen = false;
+      selectedMrIds.clear();
       briefStates.clear();
+      const searchInput = document.getElementById('queue-search-input');
+      if (searchInput instanceof HTMLInputElement) searchInput.value = '';
       renderDashboardTabs();
       renderReviewQueue();
       loadProjectConfigFromPath(projectPath);
@@ -2056,7 +2096,9 @@
             running: viewModel.runningCount ?? 0,
             max: viewModel.totalCapacity ?? 0,
           });
+      lastHeaderCapacityVm = safeViewModel;
       slot.innerHTML = renderHeaderCapacityBadgeHtml(safeViewModel);
+      renderCapacityPopover();
     }
 
     async function refreshHeaderCapacityBadge() {
@@ -2632,26 +2674,67 @@
     }
 
     document.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape') return;
-      closeMrSheet();
-      closeDevSheet();
-      closeEconomicsSheet();
-      closePopovers();
+      const settingsDialog = document.getElementById('settings-modal');
+      const dormantDialog = document.getElementById('dormant-close-modal');
+      const modalOpen = Boolean(settingsDialog?.open || dormantDialog?.open);
+      const pageRows = lastQueueModel?.pageRows ?? [];
+      const command = resolveQueueShortcut(event, {
+        activeView,
+        activeTabId,
+        modalOpen,
+        drawerOpen,
+        popoverOpen: healthOpen || projectSwitcherOpen || capacityPopoverOpen,
+        pageRowIds: pageRows.map((row) => row.id),
+        selectableRowIds: pageRows.filter((row) => row.lane !== 'review').map((row) => row.id),
+        cursorId: cursorMrId,
+      });
+      if (!command) return;
+      if (command.type === 'close-overlays') {
+        closeMrSheet();
+        closeDevSheet();
+        closeEconomicsSheet();
+        closePopovers();
+        closeSideDrawer();
+        if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+        return;
+      }
+      event.preventDefault();
+      if (command.type === 'focus-search') {
+        const searchInput = document.getElementById('queue-search-input');
+        if (searchInput instanceof HTMLInputElement) searchInput.focus();
+      } else if (command.type === 'move-cursor') {
+        cursorMrId = command.mrId;
+        renderReviewQueue();
+      } else if (command.type === 'toggle-select') {
+        if (selectedMrIds.has(command.mrId)) selectedMrIds.delete(command.mrId);
+        else selectedMrIds.add(command.mrId);
+        renderReviewQueue();
+      } else if (command.type === 'open-drawer') {
+        selectMergeRequest(command.mrId);
+      }
     });
 
-    // SPEC-230 — redesigned shell: views, review queue by actor, side panel.
+    // SPEC-230 + SPEC-239 — redesigned shell: views, high-density queue, on-demand drawer.
     const briefStates = new Map();
     let activeView = readActiveView();
     let activeLane = 'approve';
     let authorFilter = null;
     let queueSort = 'sla-urgency';
     let slaBreachOnly = false;
+    let queueSearch = '';
+    let queueDensity = readQueueDensity();
+    let queuePage = 1;
+    let cursorMrId = null;
+    let drawerOpen = false;
+    let textSize = readTextSize();
     let selectedMrId = null;
     let panelTab = 'ember';
     let armedNudge = null;
     let armedNudgeTimer = null;
     let healthOpen = false;
     let projectSwitcherOpen = false;
+    let capacityPopoverOpen = false;
+    let lastHeaderCapacityVm = buildHeaderCapacityViewModel({ running: 0, max: 2 });
     let connectionState = 'polling';
     let claudeHealth = { state: 'checking', detail: null };
     let platformHealth = { kind: null, state: 'checking', detail: null };
@@ -2689,11 +2772,50 @@
       if (label) label.textContent = activeTabId === 'overview' ? t('shell.project.all') : resolveActiveProjectName();
     }
 
+    function applyTextSize(size) {
+      textSize = size;
+      writeTextSize(size);
+      document.documentElement.dataset.textSize = size;
+      renderShellPreferenceToggles();
+    }
+
+    function renderShellPreferenceToggles() {
+      const langSlot = document.getElementById('language-toggle-slot');
+      if (langSlot) setHtmlIfChanged(langSlot, renderLanguageToggleHtml(getLanguage(), t));
+      const sizeSlot = document.getElementById('text-size-toggle-slot');
+      if (sizeSlot) setHtmlIfChanged(sizeSlot, renderTextSizeToggleHtml(textSize, t));
+    }
+
+    function renderCapacityPopover() {
+      const popover = document.getElementById('capacity-popover');
+      const badge = document.getElementById('header-capacity-badge');
+      if (badge) badge.setAttribute('aria-expanded', capacityPopoverOpen ? 'true' : 'false');
+      if (!popover) return;
+      popover.hidden = !capacityPopoverOpen;
+      if (capacityPopoverOpen) {
+        setHtmlIfChanged(popover, renderCapacityPopoverHtml(lastHeaderCapacityVm, currentData.activeReviews, t));
+      }
+    }
+
+    function openSideDrawer(tab) {
+      drawerOpen = true;
+      if (tab) panelTab = tab;
+      renderSidePanel();
+    }
+
+    function closeSideDrawer() {
+      if (!drawerOpen) return;
+      drawerOpen = false;
+      renderSidePanel();
+    }
+
     function closePopovers() {
       healthOpen = false;
       projectSwitcherOpen = false;
+      capacityPopoverOpen = false;
       renderHealth();
       renderProjectSwitcher();
+      renderCapacityPopover();
     }
 
     function renderViewNav() {
@@ -2800,19 +2922,50 @@
           reviewSla: currentData.reviewSla,
           sortBy: queueSort,
           slaBreachOnly,
+          searchQuery: queueSearch,
+          density: queueDensity,
+          page: queuePage,
         });
+        queuePage = lastQueueModel.page;
         container.setAttribute('aria-label', t('queue.lanesLabel'));
-        queueChanged = setHtmlIfChanged(
-          container,
-          renderReviewQueueHtml(lastQueueModel, t, {
-            selectedId: selectedMrId,
-            selectedIds: [...selectedMrIds],
-            armedNudge,
-            isLoading: loadingState.mrTracking > 0,
-            briefStatusById: Object.fromEntries([...briefStates].map(([mrId, state]) => [mrId, state.status])),
-          }),
-        );
+        const renderOptions = {
+          selectedId: selectedMrId,
+          selectedIds: [...selectedMrIds],
+          cursorId: cursorMrId,
+          armedNudge,
+          isLoading: loadingState.mrTracking > 0,
+          briefStatusById: Object.fromEntries([...briefStates].map(([mrId, state]) => [mrId, state.status])),
+        };
+        if (!container.querySelector('#queue-table-slot')) {
+          container.innerHTML =
+            '<div id="queue-tabs-slot"></div>' +
+            '<div id="queue-context-slot"></div>' +
+            '<div id="queue-toolbar-slot"></div>' +
+            '<div id="queue-concentration-slot"></div>' +
+            '<div id="queue-table-slot"></div>' +
+            '<div id="queue-pagination-slot"></div>' +
+            '<div id="queue-bulk-slot"></div>';
+          queueChanged = true;
+        }
+        const tabsSlot = container.querySelector('#queue-tabs-slot');
+        const contextSlot = container.querySelector('#queue-context-slot');
+        const toolbarSlot = container.querySelector('#queue-toolbar-slot');
+        const concentrationSlot = container.querySelector('#queue-concentration-slot');
+        const tableSlot = container.querySelector('#queue-table-slot');
+        const paginationSlot = container.querySelector('#queue-pagination-slot');
+        const bulkSlot = container.querySelector('#queue-bulk-slot');
+        if (tabsSlot) queueChanged = setHtmlIfChanged(tabsSlot, renderQueueTabsHtml(lastQueueModel, t)) || queueChanged;
+        if (contextSlot) queueChanged = setHtmlIfChanged(contextSlot, renderQueueContextHtml(lastQueueModel, t, renderOptions)) || queueChanged;
+        const searchFocused = document.activeElement?.id === 'queue-search-input';
+        if (toolbarSlot && !searchFocused) {
+          queueChanged = setHtmlIfChanged(toolbarSlot, renderQueueToolbarHtml(lastQueueModel, t)) || queueChanged;
+        }
+        if (concentrationSlot) queueChanged = setHtmlIfChanged(concentrationSlot, renderQueueConcentrationBannersHtml(lastQueueModel, t)) || queueChanged;
+        if (tableSlot) queueChanged = setHtmlIfChanged(tableSlot, renderQueueTableHtml(lastQueueModel, t, renderOptions)) || queueChanged;
+        if (paginationSlot) queueChanged = setHtmlIfChanged(paginationSlot, renderQueuePaginationHtml(lastQueueModel, t)) || queueChanged;
+        if (bulkSlot) queueChanged = setHtmlIfChanged(bulkSlot, renderQueueBulkBarHtml(lastQueueModel, t, renderOptions)) || queueChanged;
       }
+      renderShellPreferenceToggles();
       renderViewNav();
       renderSidePanel();
       if (queueChanged) refreshIcons();
@@ -2829,6 +2982,13 @@
     }
 
     function renderSidePanel() {
+      const sidePanel = document.getElementById('side-panel');
+      const overlay = document.getElementById('side-drawer-overlay');
+      if (sidePanel) {
+        sidePanel.classList.toggle('is-open', drawerOpen);
+        sidePanel.setAttribute('aria-hidden', drawerOpen ? 'false' : 'true');
+      }
+      if (overlay) overlay.hidden = !drawerOpen;
       const row = selectedQueueRow();
       const showPr = panelTab === 'pr' && row !== null;
       let panelChanged = false;
@@ -2864,7 +3024,9 @@
 
     function selectMergeRequest(mrId) {
       selectedMrId = mrId;
+      cursorMrId = mrId;
       panelTab = 'pr';
+      drawerOpen = true;
       renderReviewQueue();
     }
 
@@ -3045,7 +3207,9 @@
       const row = lastQueueModel?.allRows.find((candidate) => candidate.id === mrId);
       if (!row || !currentProjectPath) return;
       selectedMrId = mrId;
+      cursorMrId = mrId;
       panelTab = 'pr';
+      drawerOpen = true;
       const current = briefStates.get(mrId);
       if (!refresh && (current?.status === 'ready' || current?.status === 'loading')) {
         renderReviewQueue();
@@ -3075,6 +3239,9 @@
     function digIntoBrief(mrId) {
       const state = briefStates.get(mrId);
       if (state?.status !== 'ready') return;
+      drawerOpen = true;
+      panelTab = 'ember';
+      renderSidePanel();
       askEmber(digDeeperQuestion(state.brief, t));
     }
 
@@ -3086,21 +3253,79 @@
           return true;
         case 'lane':
           activeLane = element.dataset.lane;
+          queuePage = 1;
+          cursorMrId = null;
           disarmNudge();
           renderReviewQueue();
           return true;
         case 'author':
           authorFilter = element.dataset.author || null;
+          queuePage = 1;
+          cursorMrId = null;
           renderReviewQueue();
           return true;
         case 'select':
           selectMergeRequest(mrId);
           return true;
         case 'close-detail':
-          selectedMrId = null;
-          panelTab = 'ember';
+        case 'close-drawer':
+          drawerOpen = false;
           renderReviewQueue();
           return true;
+        case 'open-ember':
+          openSideDrawer('ember');
+          return true;
+        case 'toggle-language': {
+          const nextLang = toggleLanguageValue(getLanguage());
+          writeLanguage(nextLang);
+          changeLanguage(nextLang);
+          renderShellPreferenceToggles();
+          return true;
+        }
+        case 'cycle-text-size':
+          applyTextSize(nextTextSize(textSize));
+          return true;
+        case 'toggle-capacity':
+          capacityPopoverOpen = !capacityPopoverOpen;
+          healthOpen = false;
+          projectSwitcherOpen = false;
+          renderHealth();
+          renderProjectSwitcher();
+          renderCapacityPopover();
+          return true;
+        case 'queue-density':
+          queueDensity = queueDensity === 'compact' ? 'comfortable' : 'compact';
+          writeQueueDensity(queueDensity);
+          queuePage = 1;
+          cursorMrId = null;
+          renderReviewQueue();
+          return true;
+        case 'page-prev':
+          queuePage = Math.max(1, queuePage - 1);
+          cursorMrId = null;
+          renderReviewQueue();
+          return true;
+        case 'page-next':
+          queuePage = Math.min(lastQueueModel?.totalPages ?? 1, queuePage + 1);
+          cursorMrId = null;
+          renderReviewQueue();
+          return true;
+        case 'bulk-followup': {
+          const visibleIds = new Set((lastQueueModel?.rows ?? []).map((row) => row.id));
+          const targets = [...selectedMrIds].filter((id) => visibleIds.has(id));
+          targets.forEach((id) => triggerFollowup(encodeURIComponent(id)));
+          selectedMrIds.clear();
+          renderReviewQueue();
+          return true;
+        }
+        case 'bulk-nudge': {
+          const visibleIds = new Set((lastQueueModel?.rows ?? []).map((row) => row.id));
+          const targets = [...selectedMrIds].filter((id) => visibleIds.has(id));
+          if (targets.length > 0) nudgeAuthors(targets);
+          selectedMrIds.clear();
+          renderReviewQueue();
+          return true;
+        }
         case 'panel-tab':
           panelTab = element.dataset.tab === 'pr' ? 'pr' : 'ember';
           renderSidePanel();
@@ -3229,17 +3454,40 @@
     function bindShellEvents() {
       document.addEventListener('click', (event) => {
         const origin = event.target instanceof Element ? event.target : null;
-        if (origin && !origin.closest('.health') && !origin.closest('.project-switcher') && (healthOpen || projectSwitcherOpen)) {
+        if (
+          origin &&
+          !origin.closest('.health') &&
+          !origin.closest('.project-switcher') &&
+          !origin.closest('.capacity-popover-wrap') &&
+          (healthOpen || projectSwitcherOpen || capacityPopoverOpen)
+        ) {
           closePopovers();
         }
         const actionElement = origin?.closest('[data-action]');
-        if (!actionElement || actionElement.tagName === 'INPUT') return;
+        if (!actionElement || actionElement.tagName === 'INPUT' || actionElement.tagName === 'SELECT') return;
         handleShellAction(actionElement.dataset.action, actionElement);
+      });
+      document.addEventListener('input', (event) => {
+        const target = event.target;
+        if (target instanceof HTMLInputElement && target.dataset.action === 'queue-search') {
+          queueSearch = target.value;
+          queuePage = 1;
+          cursorMrId = null;
+          renderReviewQueue();
+        }
       });
       document.addEventListener('change', (event) => {
         const target = event.target;
         if (target instanceof HTMLSelectElement && target.dataset.action === 'queue-sort') {
           queueSort = target.value;
+          queuePage = 1;
+          renderReviewQueue();
+          return;
+        }
+        if (target instanceof HTMLSelectElement && target.dataset.action === 'queue-author') {
+          authorFilter = target.value || null;
+          queuePage = 1;
+          cursorMrId = null;
           renderReviewQueue();
           return;
         }
@@ -3253,6 +3501,15 @@
           if (!id) return;
           if (target.checked) selectedMrIds.add(id);
           else selectedMrIds.delete(id);
+          renderReviewQueue();
+          return;
+        }
+        if (target.dataset.action === 'toggle-select-page') {
+          const selectable = (lastQueueModel?.pageRows ?? []).filter((row) => row.lane !== 'review');
+          for (const row of selectable) {
+            if (target.checked) selectedMrIds.add(row.id);
+            else selectedMrIds.delete(row.id);
+          }
           renderReviewQueue();
         }
       });
@@ -3368,9 +3625,13 @@
     if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
       Notification.requestPermission().catch(() => {});
     }
+    const storedLanguage = readLanguage();
+    if (storedLanguage) setLanguage(storedLanguage);
+    applyTextSize(textSize);
     bindShellEvents();
     setActiveView(activeView);
     renderStaticLabels();
+    renderShellPreferenceToggles();
     renderHealth();
     renderEmberSuggestions();
     updateSessionMetricsUI();

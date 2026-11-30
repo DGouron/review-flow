@@ -23,7 +23,7 @@ describe('renderViewNavHtml', () => {
     setLanguage('fr');
     const html = renderViewNavHtml('worktrees', { queue: 11, team: 0, worktrees: 2 }, t);
 
-    expect(html).toContain('File de review<span class="count">11</span>');
+    expect(html).toContain('Reviews<span class="count">11</span>');
     expect(html).toContain('Équipe</button>');
     expect(html).toContain('data-view="worktrees" aria-current="page"');
   });

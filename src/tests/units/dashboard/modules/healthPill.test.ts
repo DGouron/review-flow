@@ -98,7 +98,7 @@ describe('renderHealthLinesHtml', () => {
     setLanguage('fr');
     const html = renderHealthLinesHtml(buildHealthModel(healthyInput()), t);
 
-    expect(html).toContain('Claude CLI');
+    expect(html).toContain('Moteur IA');
     expect(html).toContain('@octocat');
     expect(html).toContain('2 actifs · 745 MB');
     expect(html).toContain('En direct (WebSocket)');
