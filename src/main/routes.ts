@@ -53,6 +53,8 @@ import {
 import { broadcastBackfillProgress } from '@/main/websocket.js';
 import { ClaudeSessionCliGateway } from '@/modules/claude-invocation/interface-adapters/gateways/claudeSession.cli.gateway.js';
 import { ProcessEnvironmentGateway } from '@/modules/claude-invocation/interface-adapters/gateways/environment.process.gateway.js';
+import { RoleSessionClaudeCliGateway } from '@/modules/claude-invocation/interface-adapters/gateways/roleSession.claude.cli.gateway.js';
+import { RoleSessionJobFileSystemGateway } from '@/modules/claude-invocation/interface-adapters/gateways/roleSessionJob.fileSystem.gateway.js';
 import { aiEngineStatusRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/aiEngineStatus.routes.js';
 import { cliStatusRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/cliStatus.routes.js';
 import { healthRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/health.routes.js';
@@ -210,6 +212,11 @@ import { SyncThreadsUseCase } from '@/modules/tracking/usecases/tracking/syncThr
 import { TrackAssignmentUseCase } from '@/modules/tracking/usecases/tracking/trackAssignment.usecase.js';
 import { TransitionStateUseCase } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
 import { UnparkMergeRequestsUseCase } from '@/modules/tracking/usecases/tracking/unparkMergeRequests.usecase.js';
+import { tribunalRoutes } from '@/modules/tribunal/interface-adapters/controllers/http/tribunal.routes.js';
+import { TribunalJobSourceCompositeGateway } from '@/modules/tribunal/interface-adapters/gateways/tribunalJobSource.composite.gateway.js';
+import { TribunalTranscriptFileSystemGateway } from '@/modules/tribunal/interface-adapters/gateways/tribunalTranscript.fileSystem.gateway.js';
+import { GetTribunalHearingUseCase } from '@/modules/tribunal/usecases/getTribunalHearing.usecase.js';
+import { ListProjectTribunalHearingsUseCase } from '@/modules/tribunal/usecases/listProjectTribunalHearings.usecase.js';
 import type {
   RemoveResult,
   WorktreeIdentity,
@@ -219,6 +226,7 @@ import { detectDegradedWorktrees } from '@/modules/worktree-management/usecases/
 import { resolveTransportGuardConfig } from '@/security/transportGuardConfig.js';
 import { getConfigDir } from '@/shared/services/configDir.js';
 import { WORKTREE_BASE_DIR } from '@/shared/services/daemonPaths.js';
+import { jobContextDirectory } from '@/shared/services/mcpJobContext.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -349,6 +357,55 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
   });
 
   const tokenUsageGateway = new FilesystemTokenUsageGateway();
+  const mapQueueJobForTribunal = (
+    job: ReturnType<typeof getJobsStatus>['active'][number] & { completedAt?: string },
+  ) => {
+    const matchedRepo = deps.config.repositories.find(
+      (repo) =>
+        repo.name === job.project ||
+        repo.localPath === job.project ||
+        repo.localPath.endsWith(`/${job.project}`),
+    );
+    const platform: 'gitlab' | 'github' = job.id.startsWith('gitlab') ? 'gitlab' : 'github';
+    return {
+      id: job.id,
+      platform,
+      projectPath: job.project,
+      localPath: matchedRepo?.localPath ?? '',
+      mrNumber: job.mrNumber,
+      title: job.title,
+      mrUrl: job.mrUrl,
+      status: job.status,
+      jobType: job.jobType,
+      startedAt: job.startedAt,
+      completedAt: job.completedAt,
+    };
+  };
+  const tribunalJobSourceGateway = new TribunalJobSourceCompositeGateway({
+    getJobsStatus: () => {
+      const status = getJobsStatus();
+      return {
+        active: status.active.map(mapQueueJobForTribunal),
+        recent: status.recent.map(mapQueueJobForTribunal),
+      };
+    },
+    roleSessionJobGateway: new RoleSessionJobFileSystemGateway(jobContextDirectory()),
+    tokenUsageGateway,
+    trackingGateway: deps.reviewRequestTrackingGateway,
+    getRepositories: () => deps.config.repositories,
+  });
+  await app.register(tribunalRoutes, {
+    listProjectTribunalHearings: new ListProjectTribunalHearingsUseCase({
+      jobSourceGateway: tribunalJobSourceGateway,
+    }),
+    getTribunalHearing: new GetTribunalHearingUseCase({
+      jobSourceGateway: tribunalJobSourceGateway,
+      roleSessionGateway: new RoleSessionClaudeCliGateway(runClaude),
+      tokenUsageGateway,
+      transcriptGateway: new TribunalTranscriptFileSystemGateway(),
+    }),
+    getRepositories: () => deps.config.repositories,
+  });
   await app.register(tokenUsageRoutes, {
     summarizeTokenUsage: new SummarizeTokenUsageUseCase(tokenUsageGateway),
     presenter: new TokenUsageSummaryPresenter(),

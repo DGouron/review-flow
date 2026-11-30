@@ -166,7 +166,10 @@ function renderRowAction(row, t, options) {
   if (row.lane === 'review') {
     const status =
       row.jobStatus === 'queued' ? t('queue.status.queued') : t('queue.status.running');
-    return `<span class="queue-running"><span class="dot dot-live" aria-hidden="true"></span>${escapeHtml(status)}</span><button type="button" class="btn btn-ghost" data-action="cancel" data-job-id="${escapeHtml(row.jobId ?? '')}" data-mr-number="${row.mrNumber}">${escapeHtml(t('queue.action.cancel'))}</button>`;
+    const tribunalBtn = row.jobId
+      ? `<button type="button" class="btn btn-ghost" data-action="open-tribunal" data-job-id="${escapeHtml(row.jobId)}" data-mr-number="${row.mrNumber}">${escapeHtml(t('tribunal.cta'))}</button>`
+      : '';
+    return `<span class="queue-running"><span class="dot dot-live" aria-hidden="true"></span>${escapeHtml(status)}</span>${tribunalBtn}<button type="button" class="btn btn-ghost" data-action="cancel" data-job-id="${escapeHtml(row.jobId ?? '')}" data-mr-number="${row.mrNumber}">${escapeHtml(t('queue.action.cancel'))}</button>`;
   }
   if (row.lane === 'parked') {
     return `<button type="button" class="btn" data-action="unpark" data-mr-id="${mrId}">${escapeHtml(t('queue.action.unpark'))}</button>`;

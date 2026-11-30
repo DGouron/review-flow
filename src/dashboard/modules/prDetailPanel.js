@@ -116,6 +116,11 @@ function renderActions(model, t) {
       `<button type="button" class="btn btn-ghost" data-action="open-history" data-mr-id="${mrId}">${icon('history')}${escapeHtml(t('panel.history'))}</button>`,
     );
   }
+  if (model.jobId || model.isTracked) {
+    actions.push(
+      `<button type="button" class="btn btn-ghost" data-action="open-tribunal" data-job-id="${escapeHtml(model.jobId ?? '')}" data-mr-number="${model.mrNumber}">${escapeHtml(t('tribunal.cta'))}</button>`,
+    );
+  }
   actions.push(
     `<a class="btn btn-ghost" href="${sanitizeHttpUrl(model.url)}" target="_blank" rel="noopener noreferrer">${icon('external-link')}${escapeHtml(t('queue.action.open'))}</a>`,
   );

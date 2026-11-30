@@ -1,5 +1,6 @@
 import { monitoringTranslations } from './monitoringTranslations.js';
 import { shellTranslations } from './shellTranslations.js';
+import { tribunalTranslations } from './tribunalTranslations.js';
 
 /** @type {'en' | 'fr'} */
 let currentLanguage = 'en';
@@ -1063,6 +1064,8 @@ Object.assign(translations.en, shellTranslations.en);
 Object.assign(translations.fr, shellTranslations.fr);
 Object.assign(translations.en, monitoringTranslations.en);
 Object.assign(translations.fr, monitoringTranslations.fr);
+Object.assign(translations.en, tribunalTranslations.en);
+Object.assign(translations.fr, tribunalTranslations.fr);
 
 /** @returns {'en' | 'fr'} */
 export function getLanguage() {

@@ -1645,3 +1645,293 @@ body.shell .pattern-modal-snippet {
   font-size: 12px;
   line-height: 1.5;
 }
+
+
+/* SPEC-242: Live 3D Tribunal Courtroom */
+body.shell .tribunal-live-dot {
+  margin-right: 6px;
+}
+
+body.shell .tribunal-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+body.shell .tribunal-header,
+body.shell .tribunal-controls-bar,
+body.shell .tribunal-camera-toolbar,
+body.shell .tribunal-single-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+body.shell .tribunal-header-left,
+body.shell .tribunal-header-right,
+body.shell .tribunal-mode-switch,
+body.shell .tribunal-stepper,
+body.shell .tribunal-playback,
+body.shell .tribunal-camera-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+body.shell .tribunal-pr-select {
+  min-width: 260px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+}
+
+body.shell .tribunal-phase-btn {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+body.shell .tribunal-phase-btn.is-active {
+  border-color: var(--accent, #f4a93d);
+  color: var(--text);
+  background: rgba(244, 169, 61, 0.14);
+}
+
+body.shell .tribunal-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+  gap: 14px;
+  align-items: start;
+}
+
+@media (max-width: 1080px) {
+  body.shell .tribunal-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+body.shell .tribunal-main-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+body.shell .tribunal-stage-wrap {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+body.shell .tribunal-canvas {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 960 / 520;
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.08), rgba(11, 14, 23, 0.96));
+  cursor: grab;
+  display: block;
+}
+
+body.shell .tribunal-canvas:active {
+  cursor: grabbing;
+}
+
+body.shell .tribunal-voice-dock {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+}
+
+body.shell .tribunal-voice-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+body.shell .tribunal-voice-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+body.shell .tribunal-voice-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent, #f4a93d);
+}
+
+body.shell .tribunal-voice-quote {
+  margin: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+body.shell .tribunal-voice-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+body.shell .tribunal-tag-badge,
+body.shell .tribunal-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+}
+
+body.shell .tribunal-status-pill.is-running {
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+body.shell .tribunal-status-pill.is-done {
+  color: #34d399;
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+body.shell .tribunal-status-pill.is-timeout {
+  color: #f59e0b;
+  border-color: rgba(245, 158, 11, 0.5);
+}
+
+body.shell .tribunal-status-pill.is-failed {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.5);
+}
+
+body.shell .tribunal-schematic-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+body.shell .tribunal-schematic-card {
+  text-align: left;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+body.shell .tribunal-schematic-card.is-selected {
+  border-color: var(--accent, #f4a93d);
+}
+
+body.shell .tribunal-schematic-head,
+body.shell .tribunal-dossier-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+body.shell .tribunal-side-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+
+body.shell .tribunal-side-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+body.shell .tribunal-transcript-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+body.shell .tribunal-transcript-btn {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+body.shell .tribunal-transcript-item.is-active .tribunal-transcript-btn {
+  border-color: var(--accent, #f4a93d);
+  background: rgba(244, 169, 61, 0.08);
+}
+
+body.shell .tribunal-transcript-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+body.shell .tribunal-transcript-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+body.shell .tribunal-transcript-text {
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+body.shell .tribunal-dossier-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+body.shell .tribunal-dossier-grid dt {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+body.shell .tribunal-dossier-grid dd {
+  margin: 2px 0 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+body.shell .tribunal-dossier-statements {
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}

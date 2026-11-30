@@ -91,6 +91,7 @@ export function renderLiveReviewsHtml(model, t) {
   </div>
   ${renderSteps(banner.steps, t)}
   <span class="live-elapsed mono" data-elapsed-for="${escapeHtml(banner.jobId)}">${escapeHtml(banner.elapsed)}</span>
+  ${banner.jobType === 'review' ? `<button type="button" class="btn btn-ghost" data-action="open-tribunal" data-job-id="${escapeHtml(banner.jobId)}" data-mr-number="${banner.mrNumber}">${escapeHtml(t('tribunal.cta'))}</button>` : ''}
   <button type="button" class="btn btn-ghost" data-action="cancel" data-job-id="${escapeHtml(banner.jobId)}" data-mr-number="${banner.mrNumber}" data-job-type="${banner.jobType}">${escapeHtml(t('live.cancel'))}</button>
 </section>`,
     )
