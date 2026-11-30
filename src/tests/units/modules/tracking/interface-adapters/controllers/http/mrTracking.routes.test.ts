@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 
 import type { QualityGrade } from '@/modules/shared-kernel/entities/reviewVerdict/reviewVerdict.js';
 import type { ReviewEvent } from '@/modules/tracking/entities/tracking/reviewEvent.js';
+import type { ReviewSlaConfig } from '@/modules/tracking/entities/tracking/reviewSla.js';
 import { mrTrackingRoutes } from '@/modules/tracking/interface-adapters/controllers/http/mrTracking.routes.js';
 import type { RemoveResult } from '@/modules/worktree-management/entities/worktree/worktree.schema.js';
 import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
@@ -18,6 +19,7 @@ interface BuildAppOptions {
   qualityThreshold: QualityGrade | null;
   statsGateway?: InMemoryStatsGateway;
   dormantThresholdDays?: 14 | 30 | 45 | 60;
+  reviewSla?: ReviewSlaConfig;
 }
 
 async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
@@ -27,6 +29,9 @@ async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
     getQualityThreshold: () => options.qualityThreshold,
     ...(options.dormantThresholdDays !== undefined
       ? { getDormantThresholdDays: () => options.dormantThresholdDays ?? 30 }
+      : {}),
+    ...(options.reviewSla !== undefined
+      ? { getReviewSla: () => options.reviewSla ?? { targetHours: 24, warningPercent: 75 } }
       : {}),
     statsGateway: options.statsGateway,
     reviewContextGateway: new StubReviewContextGateway(),
@@ -371,5 +376,36 @@ describe('mrTrackingRoutes — GET /api/mr-tracking parked separation and dorman
       'parked-fix',
     ]);
     expect(body.dormantThresholdDays).toBe(14);
+  });
+});
+
+describe('mrTrackingRoutes — GET /api/mr-tracking reviewSla', () => {
+  it('returns default reviewSla { targetHours: 24, warningPercent: 75 } when getReviewSla is not wired', async () => {
+    const app = await buildApp({
+      gateway: new InMemoryReviewRequestTrackingGateway(),
+      qualityThreshold: null,
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/api/mr-tracking?path=${encodeURIComponent('/repo/project')}`,
+    });
+
+    expect(response.json().reviewSla).toEqual({ targetHours: 24, warningPercent: 75 });
+  });
+
+  it('returns project-specific reviewSla when getReviewSla is wired', async () => {
+    const app = await buildApp({
+      gateway: new InMemoryReviewRequestTrackingGateway(),
+      qualityThreshold: null,
+      reviewSla: { targetHours: 48, warningPercent: 80 },
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/api/mr-tracking?path=${encodeURIComponent('/repo/project')}`,
+    });
+
+    expect(response.json().reviewSla).toEqual({ targetHours: 48, warningPercent: 80 });
   });
 });

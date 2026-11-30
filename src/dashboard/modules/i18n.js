@@ -228,6 +228,12 @@ const translations = {
     'settings.dormantThresholdDaysOption': '{{days}} days',
     'settings.dormantThresholdDaysHint':
       'Open pull requests with no activity beyond this threshold move to the Dormant lane.',
+    'settings.reviewSlaHours': 'Review SLA target (hours)',
+    'settings.reviewSlaHoursHint':
+      'Target review turnaround in wall-clock hours (4 to 120, default 24).',
+    'settings.reviewSlaWarningPercent': 'SLA warning threshold (%)',
+    'settings.reviewSlaWarningPercentHint':
+      'Percentage of SLA elapsed before amber warning (50 to 90, default 75).',
     'settings.cancel': 'Cancel',
     'settings.save': 'Save',
     'empty.reviewsNoProject': 'Load a project to see reviews',
@@ -742,6 +748,12 @@ const translations = {
     'settings.dormantThresholdDaysOption': '{{days}} jours',
     'settings.dormantThresholdDaysHint':
       "Les PR ouvertes sans activité au-delà de ce seuil basculent dans l'onglet Dormantes.",
+    'settings.reviewSlaHours': 'Délai cible SLA (heures)',
+    'settings.reviewSlaHoursHint':
+      'Délai cible de review en heures (entre 4 et 120, 24 par défaut).',
+    'settings.reviewSlaWarningPercent': "Seuil d'alerte SLA (%)",
+    'settings.reviewSlaWarningPercentHint':
+      'Pourcentage du délai avant passage en alerte ambre (entre 50 et 90, 75 par défaut).',
     'settings.cancel': 'Annuler',
     'settings.save': 'Enregistrer',
     'empty.reviewsNoProject': 'Charger un projet pour voir les reviews',

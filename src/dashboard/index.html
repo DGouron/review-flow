@@ -291,6 +291,8 @@
       validateQualityThreshold,
       validateMaxConcurrentReviews,
       validateMaxDiffLines,
+      validateReviewSlaHours,
+      validateReviewSlaWarningPercent,
       extractFormPayload,
     } from './modules/settingsModal.js';
     import {
@@ -325,7 +327,7 @@
     let reconnectAttempts = 0;
     let logsVisible = false;
 
-    let currentData = { activeReviews: [], recentReviews: [], logs: [], reviewFiles: [], pendingFix: [], pendingApproval: [], parked: [], merged: [], closed: [], pendingReviews: [], dormantThresholdDays: 30 };
+    let currentData = { activeReviews: [], recentReviews: [], logs: [], reviewFiles: [], pendingFix: [], pendingApproval: [], parked: [], merged: [], closed: [], pendingReviews: [], dormantThresholdDays: 30, reviewSla: { targetHours: 24, warningPercent: 75 } };
     const selectedMrIds = new Set();
     const mrDataStore = new Map();
     let loadedReviews = {};
@@ -1279,6 +1281,7 @@
         currentData.merged = [];
         currentData.closed = [];
         currentData.dormantThresholdDays = 30;
+        currentData.reviewSla = { targetHours: 24, warningPercent: 75 };
         selectedMrIds.clear();
         setLoadingFlag('mrTracking', false);
         updateMrTrackingUI();
@@ -1296,6 +1299,10 @@
           currentData.closed = data.closed || [];
           currentData.dormantThresholdDays =
             typeof data.dormantThresholdDays === 'number' ? data.dormantThresholdDays : 30;
+          currentData.reviewSla =
+            data.reviewSla && typeof data.reviewSla.targetHours === 'number'
+              ? data.reviewSla
+              : { targetHours: 24, warningPercent: 75 };
         }
       } catch (error) {
         console.error('Error fetching MR tracking:', error);
@@ -1860,6 +1867,7 @@
       if (overviewSection) overviewSection.classList.add('hidden');
       selectedMrId = null;
       authorFilter = null;
+      slaBreachOnly = false;
       briefStates.clear();
       renderDashboardTabs();
       renderReviewQueue();
@@ -1965,12 +1973,27 @@
           if (errorEl) errorEl.textContent = dormantThresholdValidation.message;
           return;
         }
+        const reviewSlaHoursRaw = payload.reviewSlaHours ?? '';
+        const reviewSlaHoursValidation = validateReviewSlaHours(reviewSlaHoursRaw);
+        if (!reviewSlaHoursValidation.ok) {
+          if (errorEl) errorEl.textContent = reviewSlaHoursValidation.message;
+          return;
+        }
+        const reviewSlaWarningRaw = payload.reviewSlaWarningPercent ?? '';
+        const reviewSlaWarningValidation = validateReviewSlaWarningPercent(reviewSlaWarningRaw);
+        if (!reviewSlaWarningValidation.ok) {
+          if (errorEl) errorEl.textContent = reviewSlaWarningValidation.message;
+          return;
+        }
         const { reviewMode, ...editableFields } = payload;
         const requestBody = { ...editableFields, review: { mode: reviewMode } };
         requestBody.qualityThreshold = thresholdRaw === '' ? null : thresholdRaw;
         requestBody.maxConcurrentReviews = Number(capRaw);
         requestBody.maxDiffLines = maxDiffLinesRaw === '' ? null : Number(maxDiffLinesRaw);
         requestBody.dormantThresholdDays = Number(dormantThresholdRaw);
+        requestBody.reviewSlaHours = reviewSlaHoursRaw === '' ? null : Number(reviewSlaHoursRaw);
+        requestBody.reviewSlaWarningPercent =
+          reviewSlaWarningRaw === '' ? null : Number(reviewSlaWarningRaw);
         try {
           const response = await fetch(
             `${API_URL}/api/project-config?path=${encodeURIComponent(activeTabId)}`,
@@ -1989,9 +2012,15 @@
           if (updated?.config) {
             currentProjectConfig = updated.config;
             currentData.dormantThresholdDays = updated.config.dormantThresholdDays ?? 30;
+            currentData.reviewSla = {
+              targetHours: updated.config.reviewSlaHours ?? 24,
+              warningPercent: updated.config.reviewSlaWarningPercent ?? 75,
+            };
           }
           closeSettingsModal();
           renderReviewQueue();
+          await fetchAvailableRepositories();
+          renderDashboardTabs();
           refreshOverviewSection();
           refreshHeaderCapacityBadge();
         } catch {
@@ -2615,6 +2644,8 @@
     let activeView = readActiveView();
     let activeLane = 'approve';
     let authorFilter = null;
+    let queueSort = 'sla-urgency';
+    let slaBreachOnly = false;
     let selectedMrId = null;
     let panelTab = 'ember';
     let armedNudge = null;
@@ -2766,6 +2797,9 @@
           activeLane,
           authorFilter,
           dormantThresholdDays: currentData.dormantThresholdDays,
+          reviewSla: currentData.reviewSla,
+          sortBy: queueSort,
+          slaBreachOnly,
         });
         container.setAttribute('aria-label', t('queue.lanesLabel'));
         queueChanged = setHtmlIfChanged(
@@ -3180,6 +3214,10 @@
           if (purgeArmed) purgeOldReports();
           else armPurge();
           return true;
+        case 'toggle-sla-breach':
+          slaBreachOnly = !slaBreachOnly;
+          renderReviewQueue();
+          return true;
         case 'ember-suggestion':
           askEmber(element.dataset.question ?? element.textContent ?? '');
           return true;
@@ -3199,16 +3237,21 @@
         handleShellAction(actionElement.dataset.action, actionElement);
       });
       document.addEventListener('change', (event) => {
-        const input = event.target;
-        if (!(input instanceof HTMLInputElement)) return;
-        if (input.dataset.action === 'toggle-auto-followup') {
-          toggleAutoFollowup(encodeURIComponent(input.dataset.mrId ?? ''), input.checked);
+        const target = event.target;
+        if (target instanceof HTMLSelectElement && target.dataset.action === 'queue-sort') {
+          queueSort = target.value;
+          renderReviewQueue();
           return;
         }
-        if (input.dataset.action === 'toggle-select') {
-          const id = input.dataset.mrId ?? '';
+        if (!(target instanceof HTMLInputElement)) return;
+        if (target.dataset.action === 'toggle-auto-followup') {
+          toggleAutoFollowup(encodeURIComponent(target.dataset.mrId ?? ''), target.checked);
+          return;
+        }
+        if (target.dataset.action === 'toggle-select') {
+          const id = target.dataset.mrId ?? '';
           if (!id) return;
-          if (input.checked) selectedMrIds.add(id);
+          if (target.checked) selectedMrIds.add(id);
           else selectedMrIds.delete(id);
           renderReviewQueue();
         }

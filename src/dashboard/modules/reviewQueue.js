@@ -7,10 +7,14 @@
  */
 
 import { latestOutcomeOf } from './quality.js';
+import { compareBySlaUrgency, evaluateRowSla, normalizeReviewSlaConfig } from './reviewSla.js';
 
 export const DORMANT_AFTER_DAYS = 30;
 export const DORMANT_CONCENTRATION_THRESHOLD = 5;
 export const QUEUE_LANES = ['approve', 'fix', 'review', 'dormant', 'parked'];
+export const QUEUE_SORT_OPTIONS = ['sla-urgency', 'oldest', 'newest'];
+export const DEFAULT_QUEUE_SORT = 'sla-urgency';
+const ACTIVE_SLA_LANES = new Set(['approve', 'fix', 'review']);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ACTIVITY_FIELDS = ['createdAt', 'lastPushAt', 'lastReviewAt', 'approvedAt'];
@@ -142,11 +146,19 @@ function resolveDormantThresholdDays(value) {
     : DORMANT_AFTER_DAYS;
 }
 
-function trackedRow(mergeRequest, sourceLane, nowMs, dormantThresholdDays) {
+function trackedRow(mergeRequest, sourceLane, nowMs, dormantThresholdDays, reviewSla) {
   const lastActivity = lastActivityOf(mergeRequest);
   const idleDays = idleDaysOf(lastActivity, nowMs);
   const isParked = sourceLane === 'parked' || isParkedMergeRequest(mergeRequest);
   const lane = isParked ? 'parked' : idleDays > dormantThresholdDays ? 'dormant' : sourceLane;
+  const sla = ACTIVE_SLA_LANES.has(lane)
+    ? evaluateRowSla({
+        lastActivityAt: lastActivity,
+        nowMs,
+        targetHours: reviewSla.targetHours,
+        warningPercent: reviewSla.warningPercent,
+      })
+    : null;
   return {
     ...baseRow(mergeRequest, mergeRequest.title, mergeRequest.url),
     id: String(mergeRequest.id),
@@ -157,6 +169,7 @@ function trackedRow(mergeRequest, sourceLane, nowMs, dormantThresholdDays) {
     threads: threadsOf(mergeRequest),
     lastActivity,
     idleDays,
+    sla,
     parkedAt: isParked ? (mergeRequest.parkedAt ?? null) : null,
     outcome: latestOutcomeOf(mergeRequest),
     jobId: null,
@@ -164,11 +177,19 @@ function trackedRow(mergeRequest, sourceLane, nowMs, dormantThresholdDays) {
   };
 }
 
-function jobRow(job, tracked, nowMs, dormantThresholdDays) {
+function jobRow(job, tracked, nowMs, dormantThresholdDays, reviewSla) {
   const base = tracked
-    ? trackedRow(tracked, tracked.sourceLane, nowMs, dormantThresholdDays)
+    ? trackedRow(tracked, tracked.sourceLane, nowMs, dormantThresholdDays, reviewSla)
     : null;
   const jobAuthor = String(job.id).startsWith('github') ? toAuthor(job.author) : null;
+  const fallbackActivity = typeof job.startedAt === 'string' ? job.startedAt : null;
+  const lastActivity = base ? base.lastActivity : fallbackActivity;
+  const sla = evaluateRowSla({
+    lastActivityAt: lastActivity,
+    nowMs,
+    targetHours: reviewSla.targetHours,
+    warningPercent: reviewSla.warningPercent,
+  });
   return {
     ...baseRow(job, base ? tracked.title : job.title, job.mrUrl),
     id: base ? base.id : String(job.id),
@@ -177,8 +198,9 @@ function jobRow(job, tracked, nowMs, dormantThresholdDays) {
     author: base ? base.author : jobAuthor,
     reason: jobReason(job),
     threads: base ? base.threads : { open: 0, total: 0, tone: 'none' },
-    lastActivity: base ? base.lastActivity : null,
+    lastActivity,
     idleDays: 0,
+    sla,
     parkedAt: null,
     outcome: base ? base.outcome : { verdict: null, grade: null },
     jobId: String(job.id),
@@ -186,7 +208,7 @@ function jobRow(job, tracked, nowMs, dormantThresholdDays) {
   };
 }
 
-function collectRows(input, dormantThresholdDays) {
+function collectRows(input, dormantThresholdDays, reviewSla) {
   const tracked = [
     ...(input.pendingApproval ?? []).map((mergeRequest) => ({
       ...mergeRequest,
@@ -216,16 +238,49 @@ function collectRows(input, dormantThresholdDays) {
         (mergeRequest) => !underReview.has(keyOf(mergeRequest.project, mergeRequest.mrNumber)),
       )
       .map((mergeRequest) =>
-        trackedRow(mergeRequest, mergeRequest.sourceLane, input.nowMs, dormantThresholdDays),
+        trackedRow(
+          mergeRequest,
+          mergeRequest.sourceLane,
+          input.nowMs,
+          dormantThresholdDays,
+          reviewSla,
+        ),
       ),
-    ...jobs.map((job) => jobRow(job, findTracked(job), input.nowMs, dormantThresholdDays)),
+    ...jobs.map((job) =>
+      jobRow(job, findTracked(job), input.nowMs, dormantThresholdDays, reviewSla),
+    ),
   ];
 }
 
-function compareRows(lane) {
+function elapsedMsOf(row, nowMs) {
+  if (row.sla) return row.sla.elapsedMs;
+  if (typeof row.lastActivity === 'string') {
+    const parsed = Date.parse(row.lastActivity);
+    if (!Number.isNaN(parsed)) return Math.max(0, nowMs - parsed);
+  }
+  return (row.idleDays ?? 0) * DAY_MS;
+}
+
+function compareRows(lane, sortBy, nowMs) {
   if (lane === 'review') {
-    return (left, right) =>
-      (left.jobStatus === 'running' ? 0 : 1) - (right.jobStatus === 'running' ? 0 : 1);
+    return (left, right) => {
+      const runningDiff =
+        (left.jobStatus === 'running' ? 0 : 1) - (right.jobStatus === 'running' ? 0 : 1);
+      if (runningDiff !== 0) return runningDiff;
+      return compareBySlaUrgency(left, right);
+    };
+  }
+  if (ACTIVE_SLA_LANES.has(lane)) {
+    if (sortBy === 'oldest') {
+      return (left, right) => elapsedMsOf(right, nowMs) - elapsedMsOf(left, nowMs);
+    }
+    if (sortBy === 'newest') {
+      return (left, right) => elapsedMsOf(left, nowMs) - elapsedMsOf(right, nowMs);
+    }
+    return compareBySlaUrgency;
+  }
+  if (sortBy === 'newest') {
+    return (left, right) => elapsedMsOf(left, nowMs) - elapsedMsOf(right, nowMs);
   }
   return (left, right) => (right.idleDays ?? 0) - (left.idleDays ?? 0);
 }
@@ -271,22 +326,38 @@ function dormantConcentrationsOf(rows) {
  *   activeLane: string,
  *   authorFilter: string | null,
  *   dormantThresholdDays?: number,
+ *   reviewSla?: { targetHours?: number, warningPercent?: number } | null,
+ *   sortBy?: string,
+ *   slaBreachOnly?: boolean,
  * }} input
  */
 export function buildReviewQueueModel(input) {
   const dormantThresholdDays = resolveDormantThresholdDays(input.dormantThresholdDays);
+  const reviewSla = normalizeReviewSlaConfig(input.reviewSla);
+  const sortBy = QUEUE_SORT_OPTIONS.includes(input.sortBy) ? input.sortBy : DEFAULT_QUEUE_SORT;
+  const slaBreachOnly = input.slaBreachOnly === true;
   const activeLane = QUEUE_LANES.includes(input.activeLane) ? input.activeLane : 'approve';
-  const allRows = collectRows(input, dormantThresholdDays);
+  const allRows = collectRows(input, dormantThresholdDays, reviewSla);
   const visibleRows = input.authorFilter
     ? allRows.filter((row) => row.author?.username === input.authorFilter)
     : allRows;
-  const rows = visibleRows
-    .filter((row) => row.lane === activeLane)
-    .toSorted(compareRows(activeLane));
+  const isBreach = (row) => ACTIVE_SLA_LANES.has(row.lane) && row.sla?.state === 'breach';
+  const slaBreachCount = visibleRows.filter(isBreach).length;
+  const totalSlaBreachCount = allRows.filter(isBreach).length;
+  const laneRows = visibleRows.filter((row) => row.lane === activeLane);
+  const filteredLaneRows = slaBreachOnly
+    ? laneRows.filter((row) => row.sla?.state === 'breach')
+    : laneRows;
+  const rows = filteredLaneRows.toSorted(compareRows(activeLane, sortBy, input.nowMs));
   return {
     activeLane,
     authorFilter: input.authorFilter ?? null,
     dormantThresholdDays,
+    reviewSla,
+    sortBy,
+    slaBreachOnly,
+    slaBreachCount,
+    totalSlaBreachCount,
     lanes: QUEUE_LANES.map((key) => ({
       key,
       count: visibleRows.filter((row) => row.lane === key).length,

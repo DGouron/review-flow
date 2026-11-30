@@ -14,6 +14,12 @@ import {
   ALLOWED_DORMANT_THRESHOLD_DAYS,
   isDormantThresholdDays,
 } from '@/modules/tracking/entities/tracking/dormantPolicy.js';
+import {
+  isValidReviewSlaHours,
+  isValidReviewSlaWarningPercent,
+  validateReviewSlaHours,
+  validateReviewSlaWarningPercent,
+} from '@/modules/tracking/entities/tracking/reviewSla.js';
 import type { UseCase } from '@/shared/foundation/usecase.base.js';
 
 export const EDITABLE_PROJECT_CONFIG_KEYS = [
@@ -27,6 +33,8 @@ export const EDITABLE_PROJECT_CONFIG_KEYS = [
   'maxDiffLines',
   'review',
   'dormantThresholdDays',
+  'reviewSlaHours',
+  'reviewSlaWarningPercent',
 ] as const;
 
 export const EXTERNAL_LINK_PATTERN = /^https:\/\/.+/;
@@ -49,6 +57,8 @@ export type ProjectConfigPatch = Partial<
   maxDiffLines?: number | null;
   review?: { mode: unknown };
   dormantThresholdDays?: number | null;
+  reviewSlaHours?: number | null;
+  reviewSlaWarningPercent?: number | null;
 };
 
 export interface UpdateProjectConfigInput {
@@ -178,6 +188,22 @@ function mergeConfig(current: ProjectConfig, patch: ProjectConfigPatch): Project
       merged.dormantThresholdDays = patch.dormantThresholdDays;
     }
   }
+  if (Object.prototype.hasOwnProperty.call(patch, 'reviewSlaHours')) {
+    if (patch.reviewSlaHours === null || patch.reviewSlaHours === undefined) {
+      const { reviewSlaHours: _omitted, ...withoutSlaHours } = merged;
+      merged = withoutSlaHours;
+    } else if (isValidReviewSlaHours(patch.reviewSlaHours)) {
+      merged.reviewSlaHours = patch.reviewSlaHours;
+    }
+  }
+  if (Object.prototype.hasOwnProperty.call(patch, 'reviewSlaWarningPercent')) {
+    if (patch.reviewSlaWarningPercent === null || patch.reviewSlaWarningPercent === undefined) {
+      const { reviewSlaWarningPercent: _omitted, ...withoutSlaWarning } = merged;
+      merged = withoutSlaWarning;
+    } else if (isValidReviewSlaWarningPercent(patch.reviewSlaWarningPercent)) {
+      merged.reviewSlaWarningPercent = patch.reviewSlaWarningPercent;
+    }
+  }
   return merged;
 }
 
@@ -236,6 +262,24 @@ export class UpdateProjectConfigUseCase implements UseCase<
       const rawDormantThreshold = sanitized.dormantThresholdDays;
       if (rawDormantThreshold !== null && !isDormantThresholdDays(rawDormantThreshold)) {
         return { status: 'invalid', reason: DORMANT_THRESHOLD_INVALID_MESSAGE };
+      }
+    }
+    if (Object.prototype.hasOwnProperty.call(sanitized, 'reviewSlaHours')) {
+      const rawSlaHours = sanitized.reviewSlaHours;
+      if (rawSlaHours !== null) {
+        const slaHoursValidation = validateReviewSlaHours(rawSlaHours);
+        if (!slaHoursValidation.ok) {
+          return { status: 'invalid', reason: slaHoursValidation.reason };
+        }
+      }
+    }
+    if (Object.prototype.hasOwnProperty.call(sanitized, 'reviewSlaWarningPercent')) {
+      const rawSlaWarningPercent = sanitized.reviewSlaWarningPercent;
+      if (rawSlaWarningPercent !== null) {
+        const slaWarningValidation = validateReviewSlaWarningPercent(rawSlaWarningPercent);
+        if (!slaWarningValidation.ok) {
+          return { status: 'invalid', reason: slaWarningValidation.reason };
+        }
       }
     }
 

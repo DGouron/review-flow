@@ -8,7 +8,8 @@
 
 import { escapeHtml, sanitizeHttpUrl } from './html.js';
 import { icon } from './icons.js';
-import { DORMANT_AFTER_DAYS } from './reviewQueue.js';
+import { DEFAULT_QUEUE_SORT, DORMANT_AFTER_DAYS, QUEUE_SORT_OPTIONS } from './reviewQueue.js';
+import { renderSlaCompactIndicator } from './reviewSla.js';
 
 /** @typedef {(key: string, params?: Record<string, string | number>) => string} Translate */
 
@@ -64,6 +65,19 @@ function renderLaneTabs(model, t) {
   return `<nav class="queue-tabs" aria-label="${escapeHtml(t('queue.lanesLabel'))}">${tabs}</nav>`;
 }
 
+function renderSlaControls(model, t) {
+  const breachCount = typeof model.slaBreachCount === 'number' ? model.slaBreachCount : 0;
+  const slaBreachOnly = model.slaBreachOnly === true;
+  const sortBy = QUEUE_SORT_OPTIONS.includes(model.sortBy) ? model.sortBy : DEFAULT_QUEUE_SORT;
+  const breachPill = `<button type="button" class="btn btn-ghost sla-filter-pill${slaBreachOnly ? ' is-active' : ''}${breachCount > 0 ? ' has-breaches' : ''}" data-action="toggle-sla-breach" aria-pressed="${slaBreachOnly ? 'true' : 'false'}">${icon('alert-circle')}${escapeHtml(t('queue.sla.filterBreach'))}<span class="count mono">${breachCount}</span></button>`;
+  const sortOptions = QUEUE_SORT_OPTIONS.map(
+    (option) =>
+      `<option value="${option}"${option === sortBy ? ' selected' : ''}>${escapeHtml(t(`queue.sort.${option}`))}</option>`,
+  ).join('');
+  const sortSelect = `<label class="queue-sort"><span class="visually-hidden">${escapeHtml(t('queue.sort.label'))}</span><select class="queue-sort-select" data-action="queue-sort" aria-label="${escapeHtml(t('queue.sort.label'))}">${sortOptions}</select></label>`;
+  return `<div class="queue-sla-controls">${breachPill}${sortSelect}</div>`;
+}
+
 function renderLaneContext(model, t, options) {
   const days = thresholdDaysOf(model);
   const isDormant = model.activeLane === 'dormant' && model.dormantIds.length > 0;
@@ -76,7 +90,7 @@ function renderLaneContext(model, t, options) {
     : '';
   const syncLabel = t('queue.action.syncThreads');
   const syncButton = `<button type="button" class="btn btn-ghost btn-icon" data-action="sync-threads" aria-label="${escapeHtml(syncLabel)}" title="${escapeHtml(syncLabel)}">${icon('refresh-cw')}</button>`;
-  return `<div class="queue-context"><span class="queue-context-text">${escapeHtml(t(`queue.context.${model.activeLane}`, { days }))}</span>${nudgeButton}${syncButton}</div>`;
+  return `<div class="queue-context"><span class="queue-context-text">${escapeHtml(t(`queue.context.${model.activeLane}`, { days }))}</span>${renderSlaControls(model, t)}${nudgeButton}${syncButton}</div>`;
 }
 
 function renderConcentrationBanners(model, t) {
@@ -186,7 +200,8 @@ function renderRowMeta(row, t, thresholdDays = DORMANT_AFTER_DAYS) {
     row.lane === 'review'
       ? ''
       : `<span class="meta-item${row.idleDays > thresholdDays ? ' tone-warn' : ''}" title="${escapeHtml(t('queue.age.title'))}">${icon('clock')}${escapeHtml(formatIdleAge(row.idleDays, t))}</span>`;
-  return `<div class="queue-meta">${reason}${scope}${breaking}${author}${threads}${age}</div>`;
+  const slaIndicator = row.sla ? renderSlaCompactIndicator(row.sla, t) : '';
+  return `<div class="queue-meta">${reason}${scope}${breaking}${author}${threads}${age}${slaIndicator}</div>`;
 }
 
 function renderExplainButton(row, t, options) {

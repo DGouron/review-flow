@@ -34,6 +34,8 @@ const patchBodySchema = z
     maxDiffLines: z.unknown().optional(),
     review: z.unknown().optional(),
     dormantThresholdDays: z.unknown().optional(),
+    reviewSlaHours: z.unknown().optional(),
+    reviewSlaWarningPercent: z.unknown().optional(),
   })
   .passthrough();
 
@@ -58,6 +60,31 @@ function getErrorMessage(error: unknown): string {
     return error.message;
   }
   return String(error);
+}
+
+function assignNullableIntegerField(
+  body: Record<string, unknown>,
+  patch: ProjectConfigPatch,
+  field: 'dormantThresholdDays' | 'reviewSlaHours' | 'reviewSlaWarningPercent',
+): void {
+  if (!(field in body)) return;
+  const raw = body[field];
+  if (raw === null) {
+    patch[field] = null;
+  } else if (typeof raw === 'number') {
+    patch[field] = raw;
+  } else if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (trimmed === '') {
+      patch[field] = null;
+    } else if (/^-?\d+$/.test(trimmed)) {
+      patch[field] = Number(trimmed);
+    } else {
+      Object.assign(patch, { [field]: raw });
+    }
+  } else {
+    Object.assign(patch, { [field]: raw });
+  }
 }
 
 function extractPatch(body: Record<string, unknown>): ProjectConfigPatch {
@@ -138,25 +165,9 @@ function extractPatch(body: Record<string, unknown>): ProjectConfigPatch {
   if ('review' in body && isPlainObject(body.review) && 'mode' in body.review) {
     patch.review = { mode: body.review.mode };
   }
-  if ('dormantThresholdDays' in body) {
-    const raw = body.dormantThresholdDays;
-    if (raw === null) {
-      patch.dormantThresholdDays = null;
-    } else if (typeof raw === 'number') {
-      patch.dormantThresholdDays = raw;
-    } else if (typeof raw === 'string') {
-      const trimmed = raw.trim();
-      if (trimmed === '') {
-        patch.dormantThresholdDays = null;
-      } else if (/^-?\d+$/.test(trimmed)) {
-        patch.dormantThresholdDays = Number(trimmed);
-      } else {
-        Object.assign(patch, { dormantThresholdDays: raw });
-      }
-    } else {
-      Object.assign(patch, { dormantThresholdDays: raw });
-    }
-  }
+  assignNullableIntegerField(body, patch, 'dormantThresholdDays');
+  assignNullableIntegerField(body, patch, 'reviewSlaHours');
+  assignNullableIntegerField(body, patch, 'reviewSlaWarningPercent');
   return patch;
 }
 

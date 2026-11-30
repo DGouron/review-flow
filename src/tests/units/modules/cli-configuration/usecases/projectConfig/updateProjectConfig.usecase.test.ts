@@ -561,4 +561,69 @@ describe('UpdateProjectConfigUseCase', () => {
     expect(result.status).toBe('success');
     expect(gateway.get('/repo/A')?.dormantThresholdDays).toBeUndefined();
   });
+
+  describe('review SLA configuration', () => {
+    it('merges valid reviewSlaHours and reviewSlaWarningPercent without affecting other projects', () => {
+      const gateway = new StubProjectConfigGateway();
+      gateway.set('/repo/A', base({ reviewSlaHours: 48, reviewSlaWarningPercent: 80 }));
+      gateway.set('/repo/B', base({ reviewSlaHours: 48, reviewSlaWarningPercent: 80 }));
+      const usecase = new UpdateProjectConfigUseCase(gateway);
+
+      const result = usecase.execute({
+        path: '/repo/A',
+        patch: { reviewSlaHours: 24 },
+      });
+
+      expect(result.status).toBe('success');
+      if (result.status === 'success') {
+        expect(result.config.reviewSlaHours).toBe(24);
+        expect(result.config.reviewSlaWarningPercent).toBe(80);
+      }
+      expect(gateway.get('/repo/B')?.reviewSlaHours).toBe(48);
+      expect(gateway.get('/repo/B')?.reviewSlaWarningPercent).toBe(80);
+    });
+
+    it('rejects out-of-range or non-integer reviewSlaHours with exact French error', () => {
+      const gateway = new StubProjectConfigGateway();
+      gateway.set('/repo/A', base());
+      const usecase = new UpdateProjectConfigUseCase(gateway);
+
+      for (const invalid of [2, 3, 121, 200, 12.5]) {
+        expect(usecase.execute({ path: '/repo/A', patch: { reviewSlaHours: invalid } })).toEqual({
+          status: 'invalid',
+          reason: 'Le délai SLA doit être compris entre 4 et 120 heures',
+        });
+      }
+    });
+
+    it('rejects out-of-range or non-integer reviewSlaWarningPercent with exact French error', () => {
+      const gateway = new StubProjectConfigGateway();
+      gateway.set('/repo/A', base());
+      const usecase = new UpdateProjectConfigUseCase(gateway);
+
+      for (const invalid of [20, 49, 91, 95, 75.5]) {
+        expect(
+          usecase.execute({ path: '/repo/A', patch: { reviewSlaWarningPercent: invalid } }),
+        ).toEqual({
+          status: 'invalid',
+          reason: "Le seuil d'alerte doit être compris entre 50 % et 90 %",
+        });
+      }
+    });
+
+    it('removes reviewSlaHours and reviewSlaWarningPercent when patched with null', () => {
+      const gateway = new StubProjectConfigGateway();
+      gateway.set('/repo/A', base({ reviewSlaHours: 48, reviewSlaWarningPercent: 80 }));
+      const usecase = new UpdateProjectConfigUseCase(gateway);
+
+      const result = usecase.execute({
+        path: '/repo/A',
+        patch: { reviewSlaHours: null, reviewSlaWarningPercent: null },
+      });
+
+      expect(result.status).toBe('success');
+      expect(gateway.get('/repo/A')?.reviewSlaHours).toBeUndefined();
+      expect(gateway.get('/repo/A')?.reviewSlaWarningPercent).toBeUndefined();
+    });
+  });
 });

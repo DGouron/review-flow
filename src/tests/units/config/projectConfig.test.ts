@@ -7,6 +7,7 @@ import {
   getProjectLanguage,
   getProjectRetentionDays,
   getProjectDormantThresholdDays,
+  getProjectReviewSla,
   getProjectAgentsOrFocusDefaults,
   parseProjectConfig,
 } from '@/config/projectConfig.js';
@@ -773,5 +774,76 @@ describe('parseProjectConfig & getProjectDormantThresholdDays', () => {
 
     vi.mocked(fs.existsSync).mockReturnValue(false);
     expect(getProjectDormantThresholdDays('/missing/path')).toBe(30);
+  });
+});
+
+describe('parseProjectConfig & getProjectReviewSla', () => {
+  const baseConfig = {
+    github: true,
+    gitlab: false,
+    defaultModel: 'sonnet',
+    reviewSkill: 'review-back',
+    reviewFollowupSkill: 'review-followup',
+  };
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('leaves reviewSlaHours and reviewSlaWarningPercent undefined when absent', () => {
+    const config = parseProjectConfig({ ...baseConfig });
+    expect(config.reviewSlaHours).toBeUndefined();
+    expect(config.reviewSlaWarningPercent).toBeUndefined();
+  });
+
+  it('parses valid reviewSlaHours and reviewSlaWarningPercent values', () => {
+    const config = parseProjectConfig({
+      ...baseConfig,
+      reviewSlaHours: 48,
+      reviewSlaWarningPercent: 80,
+    });
+    expect(config.reviewSlaHours).toBe(48);
+    expect(config.reviewSlaWarningPercent).toBe(80);
+  });
+
+  it('throws exact French errors on out-of-range SLA values', () => {
+    expect(() => parseProjectConfig({ ...baseConfig, reviewSlaHours: 2 })).toThrow(
+      'Le délai SLA doit être compris entre 4 et 120 heures',
+    );
+    expect(() => parseProjectConfig({ ...baseConfig, reviewSlaHours: 200 })).toThrow(
+      'Le délai SLA doit être compris entre 4 et 120 heures',
+    );
+    expect(() => parseProjectConfig({ ...baseConfig, reviewSlaWarningPercent: 20 })).toThrow(
+      "Le seuil d'alerte doit être compris entre 50 % et 90 %",
+    );
+    expect(() => parseProjectConfig({ ...baseConfig, reviewSlaWarningPercent: 95 })).toThrow(
+      "Le seuil d'alerte doit être compris entre 50 % et 90 %",
+    );
+  });
+
+  it('returns merged SLA overrides or defaults { targetHours: 24, warningPercent: 75 } when missing/unreadable', () => {
+    vi.mocked(fs.existsSync).mockReturnValue(true);
+    vi.mocked(fs.readFileSync).mockReturnValue(
+      JSON.stringify({ ...baseConfig, reviewSlaHours: 48 }),
+    );
+    expect(getProjectReviewSla('/fake/path')).toEqual({ targetHours: 48, warningPercent: 75 });
+
+    vi.mocked(fs.existsSync).mockReturnValue(true);
+    vi.mocked(fs.readFileSync).mockReturnValue(
+      JSON.stringify({ ...baseConfig, reviewSlaHours: 12, reviewSlaWarningPercent: 60 }),
+    );
+    expect(getProjectReviewSla('/fake/path')).toEqual({ targetHours: 12, warningPercent: 60 });
+
+    vi.mocked(fs.existsSync).mockReturnValue(false);
+    expect(getProjectReviewSla('/missing/path')).toEqual({ targetHours: 24, warningPercent: 75 });
+
+    vi.mocked(fs.existsSync).mockReturnValue(true);
+    vi.mocked(fs.readFileSync).mockImplementation(() => {
+      throw new Error('EACCES');
+    });
+    expect(getProjectReviewSla('/unreadable/path')).toEqual({
+      targetHours: 24,
+      warningPercent: 75,
+    });
   });
 });
