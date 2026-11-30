@@ -31,6 +31,7 @@ describe('tokenUsageRecordOf', () => {
       jobType: 'followup',
       session,
       durationMs: 240_000,
+      orchestrated: false,
       recordedAt: '2026-11-25T14:48:20.000Z',
     });
 
@@ -43,7 +44,34 @@ describe('tokenUsageRecordOf', () => {
       turns: 21,
       model: 'claude-opus-5-5',
     });
+    expect(record.role).toBeUndefined();
     expect(tokenUsageRecordSchema.safeParse(record).success).toBe(true);
+  });
+
+  it('records the review session of an orchestrated review as the clerk', () => {
+    const record = tokenUsageRecordOf({
+      job,
+      jobType: 'review',
+      session,
+      durationMs: 406_939,
+      orchestrated: true,
+      recordedAt: '2026-11-30T09:00:00.000Z',
+    });
+
+    expect(record.role).toBe('greffe');
+  });
+
+  it('records how long a role session worked', () => {
+    const record = roleTokenUsageRecordOf({
+      job,
+      jobType: 'review',
+      session,
+      role: 'lot:bugs',
+      durationMs: 312_000,
+      recordedAt: '2026-11-30T09:00:00.000Z',
+    });
+
+    expect(record.durationMs).toBe(312_000);
   });
 
   it('records the role of a role session, without a duration it cannot know', () => {
@@ -52,6 +80,7 @@ describe('tokenUsageRecordOf', () => {
       jobType: 'review',
       session,
       role: 'lot:tests',
+      durationMs: null,
       recordedAt: '2026-11-27T12:00:00.000Z',
     });
 

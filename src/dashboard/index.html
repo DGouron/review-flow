@@ -1936,7 +1936,8 @@
           if (errorEl) errorEl.textContent = maxDiffLinesValidation.message;
           return;
         }
-        const requestBody = { ...payload };
+        const { reviewMode, ...editableFields } = payload;
+        const requestBody = { ...editableFields, review: { mode: reviewMode } };
         requestBody.qualityThreshold = thresholdRaw === '' ? null : thresholdRaw;
         requestBody.maxConcurrentReviews = Number(capRaw);
         requestBody.maxDiffLines = maxDiffLinesRaw === '' ? null : Number(maxDiffLinesRaw);

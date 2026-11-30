@@ -64,11 +64,16 @@ const REVIEW_INPUT: RunClaudeReviewJobInput = {
   attempt: 0,
 };
 
-function usageOf(sessionId: string, costUsd: number): SessionUsageSnapshot {
+function usageOf(
+  sessionId: string,
+  costUsd: number,
+  durationMs: number | null = null,
+): SessionUsageSnapshot {
   return {
     sessionId: `${sessionId}-full-uuid`,
     model: 'claude-opus-4-7',
     turns: 4,
+    durationMs,
     usage: {
       inputTokens: 100,
       outputTokens: 50,
@@ -111,8 +116,8 @@ describe('SPEC-235 lot C — the review job ends its role sessions', () => {
       ),
     );
     sessionGateway.setSessionUsageFor('greffe01', usageOf('greffe01', 0.4));
-    sessionGateway.setSessionUsageFor('bugs0001', usageOf('bugs0001', 1.1));
-    sessionGateway.setSessionUsageFor('bugs0002', usageOf('bugs0002', 1.5));
+    sessionGateway.setSessionUsageFor('bugs0001', usageOf('bugs0001', 1.1, 312_000));
+    sessionGateway.setSessionUsageFor('bugs0002', usageOf('bugs0002', 1.5, 600_000));
   });
 
   afterEach(() => {
@@ -202,6 +207,19 @@ describe('SPEC-235 lot C — the review job ends its role sessions', () => {
     const viewModel = new MergeRequestTokenUsagePresenter().present(usage);
 
     expect(viewModel.sessions.map((row) => row.role)).toEqual(['greffe', 'lot bugs', 'lot bugs']);
+  });
+
+  it('shows how long each role session worked, as its transcript tells', async () => {
+    await runJob('completed');
+
+    const usage = await new GetMergeRequestTokenUsageUseCase(tokenUsageGateway).execute({
+      localPaths: [job.localPath],
+      project: 'acme/app',
+      mrNumber: 2111,
+    });
+    const viewModel = new MergeRequestTokenUsagePresenter().present(usage);
+
+    expect(viewModel.sessions.map((row) => row.durationMinutes)).toEqual([null, 5, 10]);
   });
 
   it('never lets a failing cleanup change the result of the review', async () => {

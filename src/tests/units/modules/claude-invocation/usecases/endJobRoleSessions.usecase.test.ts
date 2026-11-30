@@ -15,7 +15,13 @@ const jobId = 'github:acme/app:2111';
 const cwd = '/home/ai/.reviewflow/worktrees/github-acme-app-2111';
 
 function snapshotOf(sessionId: string): SessionUsageSnapshot {
-  return { sessionId, model: 'claude-opus-4-7', turns: 3, usage: TokenUsageFactory.create() };
+  return {
+    sessionId,
+    model: 'claude-opus-4-7',
+    turns: 3,
+    durationMs: null,
+    usage: TokenUsageFactory.create(),
+  };
 }
 
 describe('EndJobRoleSessionsUseCase', () => {

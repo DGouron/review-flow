@@ -32,6 +32,7 @@ const patchBodySchema = z
     qualityThreshold: z.unknown().optional(),
     maxConcurrentReviews: z.unknown().optional(),
     maxDiffLines: z.unknown().optional(),
+    review: z.unknown().optional(),
   })
   .passthrough();
 
@@ -132,6 +133,9 @@ function extractPatch(body: Record<string, unknown>): ProjectConfigPatch {
     } else {
       Object.assign(patch, { maxDiffLines: raw });
     }
+  }
+  if ('review' in body && isPlainObject(body.review) && 'mode' in body.review) {
+    patch.review = { mode: body.review.mode };
   }
   return patch;
 }
