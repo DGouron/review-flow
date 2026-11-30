@@ -287,6 +287,7 @@ describe('runClaudeReviewJob orchestrator', () => {
         sessionId: 'session-1',
         model: 'claude-opus-4-7',
         turns: 3,
+        durationMs: null,
         usage: {
           inputTokens: 100,
           outputTokens: 50,

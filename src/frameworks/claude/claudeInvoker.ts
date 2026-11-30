@@ -628,6 +628,7 @@ export async function invokeClaudeReview(
       signal,
       sessionName: plan.sessionName,
       timeoutMs: plan.timeoutMs,
+      orchestrated: plan.orchestrated,
     },
     logger,
     onProgress,
@@ -646,6 +647,7 @@ interface BackgroundDispatchContext {
   signal?: AbortSignal;
   sessionName: string | null;
   timeoutMs: number;
+  orchestrated: boolean;
 }
 
 function deriveMrSourceFromJob(job: ReviewJob): MrSource {
@@ -827,6 +829,7 @@ async function invokeViaBackgroundSession(
           jobType,
           session: result.usage,
           durationMs,
+          orchestrated: context.orchestrated,
           recordedAt: new Date().toISOString(),
         });
         await deps.trackTokenUsage.execute(tokenUsageRecord);

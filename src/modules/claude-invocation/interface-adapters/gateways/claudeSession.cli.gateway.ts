@@ -236,10 +236,9 @@ export class ClaudeSessionCliGateway implements ClaudeSessionGateway {
       return null;
     }
 
+    const lines = raw.split('\n').filter((line) => line.trim().length > 0);
     const entries = onePerMessage(
-      raw
-        .split('\n')
-        .filter((line) => line.trim().length > 0)
+      lines
         .map((line) => safeParseAssistantUsage(line))
         .filter((entry): entry is z.infer<typeof assistantUsageLineSchema> => entry !== null),
     );
@@ -274,6 +273,7 @@ export class ClaudeSessionCliGateway implements ClaudeSessionGateway {
       sessionId: transcript.sessionId,
       model,
       turns: entries.length,
+      durationMs: workedDurationOf(lines),
       usage: { ...totals, costUsd },
     };
   }
@@ -337,6 +337,29 @@ function onePerMessage(
     seen.add(messageId);
     return true;
   });
+}
+
+const timestampedLineSchema = z.object({ type: z.string(), timestamp: z.string() });
+
+function timestampedLineOf(line: string): { type: string; at: number } | null {
+  try {
+    const result = timestampedLineSchema.safeParse(JSON.parse(line));
+    if (!result.success) return null;
+    const at = Date.parse(result.data.timestamp);
+    return Number.isNaN(at) ? null : { type: result.data.type, at };
+  } catch {
+    return null;
+  }
+}
+
+/** From the transcript's first entry to the session's last answer: an idle session adds nothing. */
+function workedDurationOf(lines: string[]): number | null {
+  const timestamped = lines
+    .map(timestampedLineOf)
+    .filter((entry): entry is { type: string; at: number } => entry !== null);
+  const answers = timestamped.filter((entry) => entry.type === 'assistant');
+  if (answers.length === 0) return null;
+  return Math.max(0, answers[answers.length - 1].at - timestamped[0].at);
 }
 
 function safeParseAssistantUsage(line: string): z.infer<typeof assistantUsageLineSchema> | null {
