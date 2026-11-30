@@ -74,6 +74,7 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
       Reflect.deleteProperty(legacyMergeRequest, 'sizeBlock');
       Reflect.deleteProperty(legacyMergeRequest, 'bypass');
       Reflect.deleteProperty(legacyMergeRequest, 'author');
+      Reflect.deleteProperty(legacyMergeRequest, 'parkedAt');
 
       writeRaw(
         projectPath,
@@ -88,6 +89,7 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
       expect(result?.mrs[0]?.sizeBlock).toBeNull();
       expect(result?.mrs[0]?.bypass).toBeNull();
       expect(result?.mrs[0]?.author).toBeNull();
+      expect(result?.mrs[0]?.parkedAt).toBeNull();
     });
 
     it('round-trips data written through saveTracking', () => {
@@ -282,6 +284,21 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
       gateway.archive(projectPath, 'mr-archive');
 
       expect(gateway.getByState(projectPath, 'closed').map((mr) => mr.id)).toEqual(['mr-archive']);
+    });
+
+    it('clears parkedAt when archiving a parked MR', () => {
+      gateway.create(
+        projectPath,
+        TrackedMrFactory.create({
+          id: 'mr-parked-archive',
+          state: 'pending-approval',
+          parkedAt: '2026-11-01T10:00:00Z',
+        }),
+      );
+
+      gateway.archive(projectPath, 'mr-parked-archive');
+
+      expect(gateway.getById(projectPath, 'mr-parked-archive')?.parkedAt).toBeNull();
     });
   });
 

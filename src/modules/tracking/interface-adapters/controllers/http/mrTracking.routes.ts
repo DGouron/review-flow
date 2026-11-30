@@ -7,6 +7,10 @@ import type { QualityGrade } from '@/modules/shared-kernel/entities/reviewVerdic
 import type { StatsGateway } from '@/modules/statistics-insights/entities/stats/stats.gateway.js';
 import type { SyncSummary } from '@/modules/tracking/entities/platformSync/syncSummary.js';
 import { evaluateQualityGate } from '@/modules/tracking/entities/qualityGate/qualityGate.js';
+import {
+  DEFAULT_DORMANT_THRESHOLD_DAYS,
+  type DormantThresholdDays,
+} from '@/modules/tracking/entities/tracking/dormantPolicy.js';
 import { latestReviewOutcomeOf } from '@/modules/tracking/entities/tracking/latestReviewOutcome.js';
 import type {
   Platform,
@@ -20,6 +24,7 @@ import type { RemoveWorktreeAction } from '@/modules/worktree-management/entitie
 interface MrTrackingRoutesOptions {
   reviewRequestTrackingGateway: ReviewRequestTrackingGateway;
   getQualityThreshold?: (projectPath: string) => QualityGrade | null;
+  getDormantThresholdDays?: (projectPath: string) => DormantThresholdDays;
   statsGateway?: StatsGateway;
   getSyncSummary?: (projectPath: string) => SyncSummary | null;
   reviewContextGateway: ReviewContextGateway;
@@ -51,6 +56,7 @@ export const mrTrackingRoutes: FastifyPluginAsync<MrTrackingRoutesOptions> = asy
   const {
     reviewRequestTrackingGateway,
     getQualityThreshold,
+    getDormantThresholdDays,
     statsGateway,
     getSyncSummary,
     reviewContextGateway,
@@ -70,11 +76,15 @@ export const mrTrackingRoutes: FastifyPluginAsync<MrTrackingRoutesOptions> = asy
     }
 
     try {
-      const pendingFix = reviewRequestTrackingGateway.getByState(validation.path, 'pending-fix');
-      const pendingApproval = reviewRequestTrackingGateway.getByState(
-        validation.path,
-        'pending-approval',
-      );
+      const pendingFix = reviewRequestTrackingGateway
+        .getByState(validation.path, 'pending-fix')
+        .filter((mr) => mr.parkedAt === null);
+      const pendingApproval = reviewRequestTrackingGateway
+        .getByState(validation.path, 'pending-approval')
+        .filter((mr) => mr.parkedAt === null);
+      const parked = reviewRequestTrackingGateway
+        .getActiveMrs(validation.path)
+        .filter((mr) => mr.parkedAt !== null);
       const merged = reviewRequestTrackingGateway.getByState(validation.path, 'merged');
       const closed = reviewRequestTrackingGateway.getByState(validation.path, 'closed');
       const stats = statsGateway?.loadProjectStats(validation.path) ?? null;
@@ -82,8 +92,11 @@ export const mrTrackingRoutes: FastifyPluginAsync<MrTrackingRoutesOptions> = asy
         success: true,
         pendingFix: mrDiffStatsPresenter.present(pendingFix, stats),
         pendingApproval: mrDiffStatsPresenter.present(pendingApproval, stats),
+        parked: mrDiffStatsPresenter.present(parked, stats),
         merged: mrDiffStatsPresenter.present(merged, stats),
         closed: mrDiffStatsPresenter.present(closed, stats),
+        dormantThresholdDays:
+          getDormantThresholdDays?.(validation.path) ?? DEFAULT_DORMANT_THRESHOLD_DAYS,
         sync: getSyncSummary?.(validation.path) ?? null,
       };
     } catch (error) {

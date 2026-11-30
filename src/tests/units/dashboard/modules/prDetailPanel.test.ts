@@ -151,6 +151,33 @@ describe('renderPrDetailHtml', () => {
   it('shows an empty state without a selection', () => {
     expect(renderPrDetailHtml(null, t)).toContain('Select a pull request');
   });
+
+  it('renders parked next step and unpark action for parked rows, and park action for active tracked rows', () => {
+    setLanguage('fr');
+    const mergeRequest = trackedMr({ parkedAt: new Date(NOW - DAY).toISOString() });
+    const parkedModel = buildReviewQueueModel({
+      pendingFix: [],
+      pendingApproval: [],
+      parked: [mergeRequest],
+      activeJobs: [],
+      projectAliases: ['org/app'],
+      nowMs: NOW,
+      activeLane: 'parked',
+      authorFilter: null,
+    });
+    const detail = buildPrDetailModel(parkedModel.rows[0], mergeRequest);
+    expect(detail.nextKey).toBe('panel.next.parked');
+
+    const parkedHtml = renderPrDetailHtml(detail, t);
+    expect(parkedHtml).toContain('data-action="unpark"');
+
+    const activeMergeRequest = trackedMr();
+    const activeHtml = renderPrDetailHtml(
+      buildPrDetailModel(rowFor(activeMergeRequest, 'fix'), activeMergeRequest),
+      t,
+    );
+    expect(activeHtml).toContain('data-action="park"');
+  });
 });
 
 describe('renderPanelTabsHtml', () => {

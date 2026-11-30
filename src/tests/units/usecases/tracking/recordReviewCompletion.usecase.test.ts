@@ -325,4 +325,23 @@ describe('RecordReviewCompletionUseCase', () => {
 
     expect(result?.state).toBe('pending-approval');
   });
+
+  it('should automatically unpark a parked MR when a review or followup completes', () => {
+    const gateway = new InMemoryReviewRequestTrackingGateway();
+    const mr = TrackedMrFactory.create({
+      id: 'mr-1',
+      state: 'pending-fix',
+      parkedAt: '2026-11-10T10:00:00Z',
+    });
+    gateway.create('/project', mr);
+    const useCase = new RecordReviewCompletionUseCase(gateway);
+
+    const result = useCase.execute({
+      projectPath: '/project',
+      mrId: 'mr-1',
+      reviewData: { ...reviewData, blocking: 0, threadsOpened: 0, verdict: 'ready', grade: 'A' },
+    });
+
+    expect(result?.parkedAt).toBeNull();
+  });
 });

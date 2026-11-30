@@ -22,6 +22,7 @@ const EDITABLE_KEYS = [
   'maxConcurrentReviews',
   'maxDiffLines',
   'reviewMode',
+  'dormantThresholdDays',
 ];
 
 const SUPPORTED_LANGUAGES = ['fr', 'en'];
@@ -34,6 +35,9 @@ const REVIEW_MODES = [
   { value: 'orchestrated', labelKey: 'settings.reviewModeOrchestrated' },
 ];
 const MAX_DIFF_LINES_ERROR = 'Le budget de lignes doit être un entier positif';
+const DORMANT_THRESHOLD_OPTIONS = ['14', '30', '45', '60'];
+const DEFAULT_DORMANT_THRESHOLD_DAYS = '30';
+const DORMANT_THRESHOLD_ERROR = 'Le seuil doit être 14, 30, 45 ou 60 jours';
 
 const PROJECT_CAP_REQUIRED_MESSAGE = 'La valeur est obligatoire';
 const PROJECT_CAP_NOT_INTEGER_MESSAGE = 'La valeur doit être un nombre entier';
@@ -51,6 +55,7 @@ const DEFAULT_MAX_CONCURRENT_REVIEWS = 2;
  * @property {number} [maxConcurrentReviews]
  * @property {number} [maxDiffLines]
  * @property {{ mode?: 'single' | 'orchestrated' | null }} [review]
+ * @property {14 | 30 | 45 | 60} [dormantThresholdDays]
  * @property {boolean} [github]
  * @property {boolean} [gitlab]
  * @property {number} [retentionDays]
@@ -73,6 +78,7 @@ const DEFAULT_MAX_CONCURRENT_REVIEWS = 2;
  * @property {string} maxConcurrentReviews
  * @property {string} maxDiffLines
  * @property {'single' | 'orchestrated'} [reviewMode]
+ * @property {string} [dormantThresholdDays]
  * @property {string} projectName
  */
 
@@ -82,6 +88,10 @@ const DEFAULT_MAX_CONCURRENT_REVIEWS = 2;
  */
 export function buildSettingsViewModel(input) {
   const config = input.config;
+  const rawDormantThreshold =
+    typeof config.dormantThresholdDays === 'number'
+      ? String(config.dormantThresholdDays)
+      : DEFAULT_DORMANT_THRESHOLD_DAYS;
   return {
     language: config.language,
     defaultModel: config.defaultModel,
@@ -95,6 +105,9 @@ export function buildSettingsViewModel(input) {
         : String(DEFAULT_MAX_CONCURRENT_REVIEWS),
     maxDiffLines: typeof config.maxDiffLines === 'number' ? String(config.maxDiffLines) : '',
     reviewMode: config.review?.mode === 'orchestrated' ? 'orchestrated' : 'single',
+    dormantThresholdDays: DORMANT_THRESHOLD_OPTIONS.includes(rawDormantThreshold)
+      ? rawDormantThreshold
+      : DEFAULT_DORMANT_THRESHOLD_DAYS,
     projectName:
       typeof input.projectName === 'string' && input.projectName.length > 0
         ? input.projectName
@@ -249,6 +262,17 @@ export function renderSettingsModalHtml(viewModel) {
         <span class="settings-modal__hint">${escapeHtml(t('settings.maxDiffLinesHint'))}</span>
       </label>
 
+      <label class="settings-modal__field">
+        <span class="settings-modal__label">${escapeHtml(t('settings.dormantThresholdDays'))}</span>
+        <select name="dormantThresholdDays" class="settings-modal__select">
+          ${DORMANT_THRESHOLD_OPTIONS.map(
+            (days) =>
+              `<option value="${days}"${days === (viewModel.dormantThresholdDays ?? DEFAULT_DORMANT_THRESHOLD_DAYS) ? ' selected' : ''}>${escapeHtml(t('settings.dormantThresholdDaysOption', { days }))}</option>`,
+          ).join('')}
+        </select>
+        <span class="settings-modal__hint">${escapeHtml(t('settings.dormantThresholdDaysHint'))}</span>
+      </label>
+
       <p class="settings-modal__error" aria-live="polite"></p>
 
       <div class="settings-modal__actions">
@@ -257,6 +281,11 @@ export function renderSettingsModalHtml(viewModel) {
       </div>
     </form>
   `.trim();
+}
+
+export function validateDormantThresholdDays(value) {
+  if (DORMANT_THRESHOLD_OPTIONS.includes(String(value))) return { ok: true };
+  return { ok: false, message: DORMANT_THRESHOLD_ERROR };
 }
 
 /**

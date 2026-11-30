@@ -706,6 +706,31 @@ describe('mrTrackingAdvancedRoutes POST /api/mr-tracking/followup-importants', (
 
     await app.close();
   });
+
+  it('excludes parked MRs from followup-importants batch candidates', async () => {
+    const parkedCandidate = TrackedMrFactory.create({
+      id: 'gitlab-test-org/test-project-55',
+      mrNumber: 55,
+      totalWarnings: 3,
+      parkedAt: '2026-11-10T10:00:00Z',
+    });
+    const { app } = await buildApp({
+      enforceBudgetAccepted: true,
+      tracking: { getByState: vi.fn(() => [parkedCandidate]) },
+      trackedMr: parkedCandidate,
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/mr-tracking/followup-importants',
+      payload: {},
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ success: true, triggered: 0, candidates: [], failed: [] });
+
+    await app.close();
+  });
 });
 
 describe('mrTrackingAdvancedRoutes POST /api/mr-tracking/sync', () => {

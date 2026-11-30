@@ -160,4 +160,26 @@ describe('TrackAssignmentUseCase', () => {
 
     expect(result.author).toEqual({ username: 'carol', displayName: 'Carol' });
   });
+
+  it('initializes parkedAt as null for new assignments and unparks existing parked MRs on reassignment', () => {
+    const gateway = new InMemoryReviewRequestTrackingGateway();
+    const useCase = new TrackAssignmentUseCase(gateway);
+
+    const created = useCase.execute({
+      projectPath: '/my/project',
+      mrInfo,
+      assignedBy,
+      author: { username: 'carol', displayName: 'Carol' },
+    });
+    expect(created.parkedAt).toBeNull();
+
+    gateway.update('/my/project', created.id, { parkedAt: '2026-11-10T10:00:00Z' });
+    const reopened = useCase.execute({
+      projectPath: '/my/project',
+      mrInfo,
+      assignedBy,
+      author: { username: 'carol', displayName: 'Carol' },
+    });
+    expect(reopened.parkedAt).toBeNull();
+  });
 });

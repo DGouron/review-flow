@@ -224,6 +224,10 @@ const translations = {
     'settings.maxDiffLinesPlaceholder': 'e.g. 2000',
     'settings.maxDiffLinesHint':
       'Merge requests larger than this line budget are blocked before review. Leave empty to use the default.',
+    'settings.dormantThresholdDays': 'Dormant inactivity threshold',
+    'settings.dormantThresholdDaysOption': '{{days}} days',
+    'settings.dormantThresholdDaysHint':
+      'Open pull requests with no activity beyond this threshold move to the Dormant lane.',
     'settings.cancel': 'Cancel',
     'settings.save': 'Save',
     'empty.reviewsNoProject': 'Load a project to see reviews',
@@ -734,6 +738,10 @@ const translations = {
     'settings.maxDiffLinesPlaceholder': 'ex. 2000',
     'settings.maxDiffLinesHint':
       'Les merge requests dépassant ce budget de lignes sont bloquées avant la revue. Laisser vide pour utiliser la valeur par défaut.',
+    'settings.dormantThresholdDays': "Seuil d'inactivité (dormantes)",
+    'settings.dormantThresholdDaysOption': '{{days}} jours',
+    'settings.dormantThresholdDaysHint':
+      "Les PR ouvertes sans activité au-delà de ce seuil basculent dans l'onglet Dormantes.",
     'settings.cancel': 'Annuler',
     'settings.save': 'Enregistrer',
     'empty.reviewsNoProject': 'Charger un projet pour voir les reviews',

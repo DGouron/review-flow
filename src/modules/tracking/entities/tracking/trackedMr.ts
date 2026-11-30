@@ -39,6 +39,8 @@ export interface TrackedMr {
   bypass: BypassRecord | null;
 
   sizeBlock: SizeBlockRecord | null;
+
+  parkedAt: string | null;
 }
 
 export interface MergeRequestAuthor {

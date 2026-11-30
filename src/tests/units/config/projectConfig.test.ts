@@ -6,6 +6,7 @@ import {
   loadProjectConfig,
   getProjectLanguage,
   getProjectRetentionDays,
+  getProjectDormantThresholdDays,
   getProjectAgentsOrFocusDefaults,
   parseProjectConfig,
 } from '@/config/projectConfig.js';
@@ -727,5 +728,50 @@ describe('parseProjectConfig — review orchestration', () => {
     expect(() =>
       parseProjectConfig({ ...baseConfig, review: { roles: { 'lot:perf': { model: 'opus' } } } }),
     ).toThrow(/review\.roles/);
+  });
+});
+
+describe('parseProjectConfig & getProjectDormantThresholdDays', () => {
+  const baseConfig = {
+    github: true,
+    gitlab: false,
+    defaultModel: 'sonnet',
+    reviewSkill: 'review-back',
+    reviewFollowupSkill: 'review-followup',
+  };
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('leaves dormantThresholdDays undefined when absent in config', () => {
+    const config = parseProjectConfig({ ...baseConfig });
+    expect(config.dormantThresholdDays).toBeUndefined();
+  });
+
+  it('parses allowed dormantThresholdDays values (14, 30, 45, 60)', () => {
+    expect(
+      parseProjectConfig({ ...baseConfig, dormantThresholdDays: 14 }).dormantThresholdDays,
+    ).toBe(14);
+    expect(
+      parseProjectConfig({ ...baseConfig, dormantThresholdDays: 60 }).dormantThresholdDays,
+    ).toBe(60);
+  });
+
+  it('throws on disallowed dormantThresholdDays values', () => {
+    expect(() => parseProjectConfig({ ...baseConfig, dormantThresholdDays: 21 })).toThrow(
+      /dormantThresholdDays/,
+    );
+  });
+
+  it('returns configured dormantThresholdDays or defaults to 30 when missing/unreadable', () => {
+    vi.mocked(fs.existsSync).mockReturnValue(true);
+    vi.mocked(fs.readFileSync).mockReturnValue(
+      JSON.stringify({ ...baseConfig, dormantThresholdDays: 14 }),
+    );
+    expect(getProjectDormantThresholdDays('/fake/path')).toBe(14);
+
+    vi.mocked(fs.existsSync).mockReturnValue(false);
+    expect(getProjectDormantThresholdDays('/missing/path')).toBe(30);
   });
 });

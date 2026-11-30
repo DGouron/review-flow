@@ -7,7 +7,7 @@ import fastifyStatic from '@fastify/static';
 import type { FastifyInstance } from 'fastify';
 
 import { findRepositoryByProjectPath } from '@/config/loader.js';
-import { loadProjectConfig } from '@/config/projectConfig.js';
+import { getProjectDormantThresholdDays, loadProjectConfig } from '@/config/projectConfig.js';
 import { defaultProcessRunner, buildMcpConfigJson } from '@/frameworks/claude/claudeInvoker.js';
 import {
   createDefaultClaudeInvokerDependencies,
@@ -99,6 +99,8 @@ import { GitHubNoteCommentPostCliGateway } from '@/modules/platform-integration/
 import { GitLabNoteCommentPostCliGateway } from '@/modules/platform-integration/interface-adapters/gateways/cli/noteCommentPost.gitlab.cli.gateway.js';
 import { GitHubReviewLabelCliGateway } from '@/modules/platform-integration/interface-adapters/gateways/cli/reviewLabel.github.cli.gateway.js';
 import { GitLabReviewLabelCliGateway } from '@/modules/platform-integration/interface-adapters/gateways/cli/reviewLabel.gitlab.cli.gateway.js';
+import { GitHubReviewRequestCloseCliGateway } from '@/modules/platform-integration/interface-adapters/gateways/cli/reviewRequestClose.github.cli.gateway.js';
+import { GitLabReviewRequestCloseCliGateway } from '@/modules/platform-integration/interface-adapters/gateways/cli/reviewRequestClose.gitlab.cli.gateway.js';
 import { GitHubDiffMetadataFetchGateway } from '@/modules/platform-integration/interface-adapters/gateways/diffMetadataFetch.github.gateway.js';
 import { GitLabDiffMetadataFetchGateway } from '@/modules/platform-integration/interface-adapters/gateways/diffMetadataFetch.gitlab.gateway.js';
 import { EgressScannedNoteCommentPostGateway } from '@/modules/platform-integration/interface-adapters/gateways/egressScanned.noteCommentPost.gateway.js';
@@ -174,15 +176,18 @@ import { GetBudgetStatusUseCase } from '@/modules/token-accounting/usecases/getB
 import { GetMergeRequestTokenUsageUseCase } from '@/modules/token-accounting/usecases/getMergeRequestTokenUsage/getMergeRequestTokenUsage.usecase.js';
 import { SummarizeTokenUsageUseCase } from '@/modules/token-accounting/usecases/summarizeTokenUsage/summarizeTokenUsage.usecase.js';
 import { UpdateBudgetUseCase } from '@/modules/token-accounting/usecases/updateBudget/updateBudget.usecase.js';
+import { dormantPolicyRoutes } from '@/modules/tracking/interface-adapters/controllers/http/dormantPolicy.routes.js';
 import { mrTrackingRoutes } from '@/modules/tracking/interface-adapters/controllers/http/mrTracking.routes.js';
 import { mrTrackingAdvancedRoutes } from '@/modules/tracking/interface-adapters/controllers/http/mrTrackingAdvanced.routes.js';
 import { nudgeAuthorsRoutes } from '@/modules/tracking/interface-adapters/controllers/http/nudgeAuthors.routes.js';
 import { sizeBlocksRoutes } from '@/modules/tracking/interface-adapters/controllers/http/sizeBlocks.routes.js';
 import { SizeBlockListPresenter } from '@/modules/tracking/interface-adapters/presenters/sizeBlockList.presenter.js';
 import { CheckFollowupNeededUseCase } from '@/modules/tracking/usecases/tracking/checkFollowupNeeded.usecase.js';
+import { CloseDormantMergeRequestsUseCase } from '@/modules/tracking/usecases/tracking/closeDormantMergeRequests.usecase.js';
 import { ForceLaunchBlockedReviewUseCase } from '@/modules/tracking/usecases/tracking/forceLaunchBlockedReview.usecase.js';
 import { HandlePlatformApprovalUseCase } from '@/modules/tracking/usecases/tracking/handlePlatformApproval.usecase.js';
 import { NudgeAuthorsUseCase } from '@/modules/tracking/usecases/tracking/nudgeAuthors.usecase.js';
+import { ParkMergeRequestsUseCase } from '@/modules/tracking/usecases/tracking/parkMergeRequests.usecase.js';
 import { RecordBypassUseCase } from '@/modules/tracking/usecases/tracking/recordBypass.usecase.js';
 import { RecordPushUseCase } from '@/modules/tracking/usecases/tracking/recordPush.usecase.js';
 import { RecordReviewCompletionUseCase } from '@/modules/tracking/usecases/tracking/recordReviewCompletion.usecase.js';
@@ -190,6 +195,7 @@ import { RecordSizeBlockUseCase } from '@/modules/tracking/usecases/tracking/rec
 import { SyncThreadsUseCase } from '@/modules/tracking/usecases/tracking/syncThreads.usecase.js';
 import { TrackAssignmentUseCase } from '@/modules/tracking/usecases/tracking/trackAssignment.usecase.js';
 import { TransitionStateUseCase } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
+import { UnparkMergeRequestsUseCase } from '@/modules/tracking/usecases/tracking/unparkMergeRequests.usecase.js';
 import type {
   RemoveResult,
   WorktreeIdentity,
@@ -317,6 +323,7 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
     reviewRequestTrackingGateway: deps.reviewRequestTrackingGateway,
     getQualityThreshold: (projectPath: string) =>
       loadProjectConfig(projectPath)?.qualityThreshold ?? null,
+    getDormantThresholdDays: (projectPath: string) => getProjectDormantThresholdDays(projectPath),
     statsGateway: deps.statsGateway,
     getSyncSummary: (projectPath: string) => deps.syncSummaryGateway.get(projectPath),
     reviewContextGateway: deps.reviewContextGateway,
@@ -440,6 +447,26 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
   );
   const noteCommentPostGatewayFactory = (platform: 'gitlab' | 'github') =>
     platform === 'github' ? gitHubNoteCommentPostGateway : gitLabNoteCommentPostGateway;
+
+  const gitHubReviewRequestCloseGateway = new GitHubReviewRequestCloseCliGateway(
+    defaultGitHubArgvExecutor,
+  );
+  const gitLabReviewRequestCloseGateway = new GitLabReviewRequestCloseCliGateway(
+    defaultGitLabArgvExecutor,
+  );
+  const reviewRequestCloseGatewayFactory = (platform: 'gitlab' | 'github') =>
+    platform === 'github' ? gitHubReviewRequestCloseGateway : gitLabReviewRequestCloseGateway;
+
+  await app.register(dormantPolicyRoutes, {
+    parkMergeRequests: new ParkMergeRequestsUseCase(deps.reviewRequestTrackingGateway),
+    unparkMergeRequests: new UnparkMergeRequestsUseCase(deps.reviewRequestTrackingGateway),
+    closeDormantMergeRequests: new CloseDormantMergeRequestsUseCase(
+      deps.reviewRequestTrackingGateway,
+      noteCommentPostGatewayFactory,
+      reviewRequestCloseGatewayFactory,
+    ),
+    logger: deps.logger,
+  });
 
   // No egress scan wrapper: the in-progress label is a code-side constant, never
   // model-authored text, so it carries nothing to scan (unlike note bodies).

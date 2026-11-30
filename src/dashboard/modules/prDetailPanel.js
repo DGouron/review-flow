@@ -11,6 +11,7 @@ import { formatIdleAge } from './reviewQueueView.js';
 
 function nextKeyOf(row, mergeRequest) {
   if (row.lane === 'review') return 'panel.next.review';
+  if (row.lane === 'parked') return 'panel.next.parked';
   if (row.lane === 'dormant') return 'panel.next.dormant';
   if (row.lane === 'fix') {
     return mergeRequest?.autoFollowup === false ? 'panel.next.fixManual' : 'panel.next.fix';
@@ -97,6 +98,15 @@ function renderActions(model, t) {
     );
   }
   if (model.isTracked) {
+    if (model.lane === 'parked') {
+      actions.push(
+        `<button type="button" class="btn" data-action="unpark" data-mr-id="${mrId}">${escapeHtml(t('queue.action.unpark'))}</button>`,
+      );
+    } else if (model.lane !== 'review') {
+      actions.push(
+        `<button type="button" class="btn btn-ghost" data-action="park" data-mr-id="${mrId}">${escapeHtml(t('queue.action.park'))}</button>`,
+      );
+    }
     actions.push(
       `<button type="button" class="btn btn-ghost" data-action="mark-merged" data-mr-id="${mrId}" data-mr-number="${model.mrNumber}">${escapeHtml(t('panel.markMerged'))}</button>`,
     );

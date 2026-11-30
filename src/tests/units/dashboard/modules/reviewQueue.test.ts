@@ -124,6 +124,7 @@ describe('buildReviewQueueModel', () => {
       { key: 'fix', count: 1 },
       { key: 'review', count: 1 },
       { key: 'dormant', count: 0 },
+      { key: 'parked', count: 0 },
     ]);
   });
 
@@ -246,5 +247,99 @@ describe('buildReviewQueueModel', () => {
 
   it('falls back to the approval lane when the requested lane is unknown', () => {
     expect(build({ activeLane: 'nope' }).activeLane).toBe('approve');
+  });
+
+  it('uses configurable dormantThresholdDays instead of hardcoded 30 days', () => {
+    const model = build({
+      activeLane: 'dormant',
+      dormantThresholdDays: 14,
+      pendingApproval: [
+        trackedMr({
+          id: 'idle-18',
+          mrNumber: 18,
+          createdAt: daysAgo(20),
+          lastReviewAt: daysAgo(18),
+        }),
+        trackedMr({
+          id: 'idle-10',
+          mrNumber: 10,
+          createdAt: daysAgo(15),
+          lastReviewAt: daysAgo(10),
+        }),
+      ],
+    });
+
+    expect(model.dormantThresholdDays).toBe(14);
+    expect(model.rows.map((row) => row.id)).toEqual(['idle-18']);
+    expect(model.lanes.find((lane) => lane.key === 'approve')?.count).toBe(1);
+    expect(model.lanes.find((lane) => lane.key === 'dormant')?.count).toBe(1);
+  });
+
+  it('routes parked MRs into the parked lane and excludes them from active lanes', () => {
+    const model = build({
+      activeLane: 'parked',
+      pendingApproval: [
+        trackedMr({
+          id: 'defensive-parked',
+          mrNumber: 50,
+          createdAt: daysAgo(60),
+          lastReviewAt: daysAgo(45),
+          parkedAt: daysAgo(1),
+        }),
+      ],
+      parked: [
+        trackedMr({
+          id: 'explicit-parked',
+          mrNumber: 51,
+          createdAt: daysAgo(60),
+          lastReviewAt: daysAgo(45),
+          parkedAt: daysAgo(2),
+        }),
+      ],
+    });
+
+    expect(model.lanes.find((lane) => lane.key === 'dormant')?.count).toBe(0);
+    expect(model.lanes.find((lane) => lane.key === 'parked')?.count).toBe(2);
+    expect(model.rows.map((row) => row.id).sort()).toEqual(['defensive-parked', 'explicit-parked']);
+  });
+
+  it('computes dormantConcentrations only for authors with 5 or more dormant PRs, sorted descending', () => {
+    const thomasMrs = Array.from({ length: 6 }, (_, index) =>
+      trackedMr({
+        id: `t-${index}`,
+        mrNumber: 100 + index,
+        author: { username: 'thomas', displayName: 'Thomas' },
+        createdAt: daysAgo(60),
+        lastReviewAt: daysAgo(45),
+      }),
+    );
+    const bobMrs = Array.from({ length: 8 }, (_, index) =>
+      trackedMr({
+        id: `b-${index}`,
+        mrNumber: 200 + index,
+        author: { username: 'bob', displayName: 'Bob' },
+        createdAt: daysAgo(60),
+        lastReviewAt: daysAgo(45),
+      }),
+    );
+    const aliceMrs = Array.from({ length: 4 }, (_, index) =>
+      trackedMr({
+        id: `a-${index}`,
+        mrNumber: 300 + index,
+        author: { username: 'alice', displayName: 'Alice' },
+        createdAt: daysAgo(60),
+        lastReviewAt: daysAgo(45),
+      }),
+    );
+
+    const model = build({
+      activeLane: 'dormant',
+      pendingApproval: [...thomasMrs, ...bobMrs, ...aliceMrs],
+    });
+
+    expect(model.dormantConcentrations).toHaveLength(2);
+    expect(model.dormantConcentrations[0]).toMatchObject({ author: 'bob', count: 8 });
+    expect(model.dormantConcentrations[1]).toMatchObject({ author: 'thomas', count: 6 });
+    expect(model.dormantConcentrations[0].mrIds).toHaveLength(8);
   });
 });

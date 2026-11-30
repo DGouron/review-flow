@@ -32,6 +32,7 @@ export class TrackedMrFactory {
       author: null,
       bypass: null,
       sizeBlock: null,
+      parkedAt: null,
       ...overrides,
     };
   }

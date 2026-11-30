@@ -83,6 +83,7 @@ export class RecordReviewCompletionUseCase implements UseCase<
       totalThreads,
       state: nextState,
       bypass: null,
+      parkedAt: null,
     });
 
     return this.trackingGateway.getById(projectPath, mrId);

@@ -144,8 +144,9 @@ function renderHealth(model, t) {
 function renderMemberCard(member, t) {
   const initials = member.name.slice(0, 2).toUpperCase();
   const title = member.aiTitle ?? t(member.titleKey);
-  const chip = (count, key) =>
-    `<span class="chip${count > 0 && key !== 'approve' ? ' chip-warn' : ''}">${escapeHtml(t(`team.member.${key}`, { count }))}</span>`;
+  const author = escapeHtml(member.name);
+  const waitingButton = (count, key) =>
+    `<button type="button" class="chip chip-action${count > 0 && key !== 'approve' ? ' chip-warn' : ''}" data-action="filter-member" data-author="${author}" data-lane="${key}">${escapeHtml(t(`team.member.${key}`, { count }))}</button>`;
   const cell = (key, value) =>
     `<div class="member-cell"><div class="metric-label">${escapeHtml(t(`team.member.${key}`))}</div><div class="member-cell-value mono">${escapeHtml(String(value))}</div></div>`;
   const levels = member.levels
@@ -158,14 +159,14 @@ function renderMemberCard(member, t) {
     ? `<div class="member-priority">${escapeHtml(t('team.member.priority', { category: t(`category.${member.priority}`).toLowerCase() }))}</div>`
     : '';
   return `<article class="member-card">
-  <button type="button" class="member-main" data-action="filter-member" data-author="${escapeHtml(member.name)}" data-lane="${member.firstLane}" title="${escapeHtml(t('team.member.showQueue'))}">
-    <span class="member-head"><span class="avatar avatar-xl" aria-hidden="true">${escapeHtml(initials)}</span><span><span class="member-name">${escapeHtml(member.name)}</span><span class="member-sub">${escapeHtml(title)} · ${escapeHtml(t('team.member.reviewCount', { count: member.reviewCount }))}</span></span></span>
-    <span class="member-waiting">${chip(member.waiting.fix, 'fix')}${chip(member.waiting.approve, 'approve')}${chip(member.waiting.dormant, 'dormant')}</span>
+  <button type="button" class="member-main" data-action="filter-member" data-author="${author}" data-lane="${member.firstLane}" title="${escapeHtml(t('team.member.showQueue'))}">
+    <span class="member-head"><span class="avatar avatar-xl" aria-hidden="true">${escapeHtml(initials)}</span><span><span class="member-name">${author}</span><span class="member-sub">${escapeHtml(title)} · ${escapeHtml(t('team.member.reviewCount', { count: member.reviewCount }))}</span></span></span>
     <span class="member-grid">${cell('firstPass', `${member.firstPassRate} %`)}${cell('blocking', member.blockingPerReview)}${cell('size', `+${member.averageAdditions}`)}${cell('reviews', member.reviewCount)}</span>
     <span class="member-levels">${levels}</span>
     ${priority}
   </button>
-  <button type="button" class="btn btn-ghost member-sheet" data-action="open-developer" data-developer="${escapeHtml(member.name)}">${icon('user-round')}${escapeHtml(t('team.member.sheet'))}</button>
+  <div class="member-waiting">${waitingButton(member.waiting.fix, 'fix')}${waitingButton(member.waiting.approve, 'approve')}${waitingButton(member.waiting.dormant, 'dormant')}</div>
+  <button type="button" class="btn btn-ghost member-sheet" data-action="open-developer" data-developer="${author}">${icon('user-round')}${escapeHtml(t('team.member.sheet'))}</button>
 </article>`;
 }
 

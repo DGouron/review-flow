@@ -10,6 +10,10 @@ import {
   type QualityGrade,
   qualityThresholdOf,
 } from '@/modules/shared-kernel/entities/reviewVerdict/reviewVerdict.js';
+import {
+  ALLOWED_DORMANT_THRESHOLD_DAYS,
+  isDormantThresholdDays,
+} from '@/modules/tracking/entities/tracking/dormantPolicy.js';
 import type { UseCase } from '@/shared/foundation/usecase.base.js';
 
 export const EDITABLE_PROJECT_CONFIG_KEYS = [
@@ -22,12 +26,14 @@ export const EDITABLE_PROJECT_CONFIG_KEYS = [
   'maxConcurrentReviews',
   'maxDiffLines',
   'review',
+  'dormantThresholdDays',
 ] as const;
 
 export const EXTERNAL_LINK_PATTERN = /^https:\/\/.+/;
 const FORBIDDEN_SCHEME_PATTERN = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
 const QUALITY_THRESHOLD_INVALID_MESSAGE = 'qualityThreshold must be a grade from A to E';
 const MAX_DIFF_LINES_INVALID_MESSAGE = 'maxDiffLines must be a positive integer';
+const DORMANT_THRESHOLD_INVALID_MESSAGE = `dormantThresholdDays must be one of ${ALLOWED_DORMANT_THRESHOLD_DAYS.join(', ')}`;
 
 const SUPPORTED_LANGUAGES: readonly Language[] = ['en', 'fr'];
 const SUPPORTED_MODELS: readonly ProjectConfig['defaultModel'][] = ['haiku', 'sonnet', 'opus'];
@@ -42,6 +48,7 @@ export type ProjectConfigPatch = Partial<
   maxConcurrentReviews?: number | null;
   maxDiffLines?: number | null;
   review?: { mode: unknown };
+  dormantThresholdDays?: number | null;
 };
 
 export interface UpdateProjectConfigInput {
@@ -163,6 +170,14 @@ function mergeConfig(current: ProjectConfig, patch: ProjectConfigPatch): Project
       merged.review = { ...(merged.review ?? requested), mode: requested.mode };
     }
   }
+  if (Object.prototype.hasOwnProperty.call(patch, 'dormantThresholdDays')) {
+    if (patch.dormantThresholdDays === null || patch.dormantThresholdDays === undefined) {
+      const { dormantThresholdDays: _omitted, ...withoutDormantThreshold } = merged;
+      merged = withoutDormantThreshold;
+    } else if (isDormantThresholdDays(patch.dormantThresholdDays)) {
+      merged.dormantThresholdDays = patch.dormantThresholdDays;
+    }
+  }
   return merged;
 }
 
@@ -215,6 +230,12 @@ export class UpdateProjectConfigUseCase implements UseCase<
       const reviewModeValidation = validateReviewMode(sanitized.review.mode);
       if (!reviewModeValidation.ok) {
         return { status: 'invalid', reason: reviewModeValidation.reason };
+      }
+    }
+    if (Object.prototype.hasOwnProperty.call(sanitized, 'dormantThresholdDays')) {
+      const rawDormantThreshold = sanitized.dormantThresholdDays;
+      if (rawDormantThreshold !== null && !isDormantThresholdDays(rawDormantThreshold)) {
+        return { status: 'invalid', reason: DORMANT_THRESHOLD_INVALID_MESSAGE };
       }
     }
 

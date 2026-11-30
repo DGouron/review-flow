@@ -107,7 +107,7 @@ export class InMemoryReviewRequestTrackingGateway implements ReviewRequestTracki
     const index = data.mrs.findIndex((mr) => mr.id === reviewRequestId);
     if (index === -1) return false;
 
-    data.mrs[index] = { ...data.mrs[index], state: 'closed' };
+    data.mrs[index] = { ...data.mrs[index], state: 'closed', parkedAt: null };
     data.lastUpdated = new Date().toISOString();
     this.storage.set(projectPath, data);
     return true;

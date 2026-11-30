@@ -17,7 +17,18 @@ const LANE_ACTOR_KEY = {
   fix: 'queue.lane.fix.actor',
   review: 'queue.lane.review.actor',
   dormant: 'queue.lane.dormant.actor',
+  parked: 'queue.lane.parked.actor',
 };
+
+function platformLabelOf(platform) {
+  return platform === 'gitlab' ? 'GitLab' : 'GitHub';
+}
+
+function thresholdDaysOf(model) {
+  return typeof model.dormantThresholdDays === 'number'
+    ? model.dormantThresholdDays
+    : DORMANT_AFTER_DAYS;
+}
 
 /**
  * @param {number} idleDays
@@ -43,16 +54,18 @@ export function approvalUrlOf(url, prefix) {
 }
 
 function renderLaneTabs(model, t) {
+  const days = thresholdDaysOf(model);
   const tabs = model.lanes
     .map((lane) => {
       const isActive = lane.key === model.activeLane;
-      return `<button type="button" class="queue-tab${isActive ? ' is-active' : ''}" data-action="lane" data-lane="${lane.key}" aria-current="${isActive ? 'page' : 'false'}">${escapeHtml(t(`queue.lane.${lane.key}`))}<span class="count">${lane.count}</span><span class="queue-tab-actor">${escapeHtml(t(LANE_ACTOR_KEY[lane.key], { days: DORMANT_AFTER_DAYS }))}</span></button>`;
+      return `<button type="button" class="queue-tab${isActive ? ' is-active' : ''}" data-action="lane" data-lane="${lane.key}" aria-current="${isActive ? 'page' : 'false'}">${escapeHtml(t(`queue.lane.${lane.key}`))}<span class="count">${lane.count}</span><span class="queue-tab-actor">${escapeHtml(t(LANE_ACTOR_KEY[lane.key], { days }))}</span></button>`;
     })
     .join('');
   return `<nav class="queue-tabs" aria-label="${escapeHtml(t('queue.lanesLabel'))}">${tabs}</nav>`;
 }
 
 function renderLaneContext(model, t, options) {
+  const days = thresholdDaysOf(model);
   const isDormant = model.activeLane === 'dormant' && model.dormantIds.length > 0;
   const nudgeLabel =
     options.armedNudge === 'all'
@@ -63,7 +76,42 @@ function renderLaneContext(model, t, options) {
     : '';
   const syncLabel = t('queue.action.syncThreads');
   const syncButton = `<button type="button" class="btn btn-ghost btn-icon" data-action="sync-threads" aria-label="${escapeHtml(syncLabel)}" title="${escapeHtml(syncLabel)}">${icon('refresh-cw')}</button>`;
-  return `<div class="queue-context"><span class="queue-context-text">${escapeHtml(t(`queue.context.${model.activeLane}`, { days: DORMANT_AFTER_DAYS }))}</span>${nudgeButton}${syncButton}</div>`;
+  return `<div class="queue-context"><span class="queue-context-text">${escapeHtml(t(`queue.context.${model.activeLane}`, { days }))}</span>${nudgeButton}${syncButton}</div>`;
+}
+
+function renderConcentrationBanners(model, t) {
+  const concentrations = model.dormantConcentrations ?? [];
+  if (model.activeLane !== 'dormant' || concentrations.length === 0) return '';
+  return concentrations
+    .map((entry) => {
+      const author = escapeHtml(entry.author);
+      const platform = platformLabelOf(entry.platform);
+      return `<div class="queue-concentration-banner" data-author="${author}">
+        <span class="queue-concentration-text">${escapeHtml(t('queue.concentration.summary', { author: entry.author, count: entry.count }))}</span>
+        <div class="queue-concentration-actions">
+          <button type="button" class="btn btn-ghost" data-action="author" data-author="${author}">${escapeHtml(t('queue.action.filterAuthor', { author: entry.author }))}</button>
+          <button type="button" class="btn" data-action="park-author" data-author="${author}">${escapeHtml(t('queue.action.parkAuthor', { count: entry.count }))}</button>
+          <button type="button" class="btn btn-ghost" data-action="open-close-dormant" data-author="${author}">${escapeHtml(t('queue.action.closeOnPlatform', { platform }))}</button>
+        </div>
+      </div>`;
+    })
+    .join('');
+}
+
+function renderBulkSelectionBar(model, t, options) {
+  const visibleIds = new Set(model.rows.map((row) => row.id));
+  const selectedInLane = (options.selectedIds ?? []).filter((id) => visibleIds.has(id));
+  if (selectedInLane.length === 0) return '';
+  const platform = platformLabelOf(model.rows[0]?.platform);
+  const actions =
+    model.activeLane === 'parked'
+      ? `<button type="button" class="btn btn-primary" data-action="bulk-unpark">${escapeHtml(t('queue.action.unpark'))}</button>`
+      : `<button type="button" class="btn btn-primary" data-action="bulk-park">${escapeHtml(t('queue.action.park'))}</button>${
+          model.activeLane === 'dormant'
+            ? `<button type="button" class="btn" data-action="open-close-selected">${escapeHtml(t('queue.action.closeOnPlatform', { platform }))}</button>`
+            : ''
+        }`;
+  return `<div class="queue-bulk-bar"><span class="queue-bulk-count">${escapeHtml(t('queue.bulk.selected', { count: selectedInLane.length }))}</span><div class="queue-bulk-actions">${actions}<button type="button" class="btn btn-ghost" data-action="clear-selection">${escapeHtml(t('queue.action.clearSelection'))}</button></div></div>`;
 }
 
 function renderAuthorChip(author, isActive) {
@@ -99,22 +147,26 @@ function renderGrade(row, t) {
 
 function renderRowAction(row, t, options) {
   const mrId = escapeHtml(row.id);
+  const parkButton = `<button type="button" class="btn btn-ghost" data-action="park" data-mr-id="${mrId}">${escapeHtml(t('queue.action.park'))}</button>`;
   if (row.lane === 'approve') {
-    return `<a class="btn btn-primary" href="${approvalUrlOf(row.url, row.prefix)}" target="_blank" rel="noopener noreferrer" data-action="approve" title="${escapeHtml(t('queue.action.approveTitle'))}">${escapeHtml(t('queue.action.approve'))}</a>`;
+    return `<a class="btn btn-primary" href="${approvalUrlOf(row.url, row.prefix)}" target="_blank" rel="noopener noreferrer" data-action="approve" title="${escapeHtml(t('queue.action.approveTitle'))}">${escapeHtml(t('queue.action.approve'))}</a>${parkButton}`;
   }
   if (row.lane === 'fix') {
-    return `<button type="button" class="btn" data-action="followup" data-mr-id="${mrId}">${escapeHtml(t('queue.action.followup'))}</button>`;
+    return `<button type="button" class="btn" data-action="followup" data-mr-id="${mrId}">${escapeHtml(t('queue.action.followup'))}</button>${parkButton}`;
   }
   if (row.lane === 'review') {
     const status =
       row.jobStatus === 'queued' ? t('queue.status.queued') : t('queue.status.running');
     return `<span class="queue-running"><span class="dot dot-live" aria-hidden="true"></span>${escapeHtml(status)}</span><button type="button" class="btn btn-ghost" data-action="cancel" data-job-id="${escapeHtml(row.jobId ?? '')}" data-mr-number="${row.mrNumber}">${escapeHtml(t('queue.action.cancel'))}</button>`;
   }
+  if (row.lane === 'parked') {
+    return `<button type="button" class="btn" data-action="unpark" data-mr-id="${mrId}">${escapeHtml(t('queue.action.unpark'))}</button>`;
+  }
   const armed = options.armedNudge === row.id;
-  return `<button type="button" class="btn${armed ? ' btn-primary' : ''}" data-action="nudge" data-mr-id="${mrId}">${escapeHtml(armed ? t('queue.action.confirmNudge') : t('queue.action.nudge'))}</button>`;
+  return `<button type="button" class="btn${armed ? ' btn-primary' : ''}" data-action="nudge" data-mr-id="${mrId}">${escapeHtml(armed ? t('queue.action.confirmNudge') : t('queue.action.nudge'))}</button>${parkButton}`;
 }
 
-function renderRowMeta(row, t) {
+function renderRowMeta(row, t, thresholdDays = DORMANT_AFTER_DAYS) {
   const reason = `<span class="queue-reason tone-${row.reason.tone}">${escapeHtml(t(row.reason.key, row.reason.params))}</span>`;
   const scope = row.scope ? `<span class="chip chip-mono">${escapeHtml(row.scope)}</span>` : '';
   const breaking = row.breaking
@@ -133,7 +185,7 @@ function renderRowMeta(row, t) {
   const age =
     row.lane === 'review'
       ? ''
-      : `<span class="meta-item${row.idleDays > DORMANT_AFTER_DAYS ? ' tone-warn' : ''}" title="${escapeHtml(t('queue.age.title'))}">${icon('clock')}${escapeHtml(formatIdleAge(row.idleDays, t))}</span>`;
+      : `<span class="meta-item${row.idleDays > thresholdDays ? ' tone-warn' : ''}" title="${escapeHtml(t('queue.age.title'))}">${icon('clock')}${escapeHtml(formatIdleAge(row.idleDays, t))}</span>`;
   return `<div class="queue-meta">${reason}${scope}${breaking}${author}${threads}${age}</div>`;
 }
 
@@ -143,13 +195,21 @@ function renderExplainButton(row, t, options) {
   return `<button type="button" class="btn btn-ask" data-action="explain" data-mr-id="${escapeHtml(row.id)}" aria-label="${escapeHtml(label)}"${isLoading ? ' aria-busy="true"' : ''}>${icon(isLoading ? 'loader-circle' : 'circle-help', isLoading ? 'spinning' : '')}${escapeHtml(t('brief.explain'))}</button>`;
 }
 
+function renderRowCheckbox(row, t, options) {
+  if (row.lane === 'review') return '';
+  const checked = (options.selectedIds ?? []).includes(row.id) ? ' checked' : '';
+  const label = t('queue.action.selectRow', { number: `${row.prefix}${row.mrNumber}` });
+  return `<input type="checkbox" class="queue-row-checkbox" data-action="toggle-select" data-mr-id="${escapeHtml(row.id)}" aria-label="${escapeHtml(label)}"${checked}>`;
+}
+
 function renderRow(row, t, options) {
   const isSelected = row.id === options.selectedId;
   const openLabel = t('queue.action.open');
   return `<div class="queue-row${isSelected ? ' is-selected' : ''}" data-mr-id="${escapeHtml(row.id)}">
+    ${renderRowCheckbox(row, t, options)}
     <div class="queue-row-main">
       <button type="button" class="queue-row-title" data-action="select" data-mr-id="${escapeHtml(row.id)}"><span class="mr-number">${escapeHtml(row.prefix)}${row.mrNumber}</span>${escapeHtml(row.subject)}</button>
-      ${renderRowMeta(row, t)}
+      ${renderRowMeta(row, t, options.thresholdDays)}
     </div>
     <div class="queue-row-side">
       ${renderGrade(row, t)}
@@ -163,15 +223,17 @@ function renderRow(row, t, options) {
 /**
  * @param {ReturnType<typeof import('./reviewQueue.js').buildReviewQueueModel>} model
  * @param {Translate} t
- * @param {{ selectedId?: string | null, armedNudge?: string | null, isLoading?: boolean, briefStatusById?: Record<string, string> }} [options]
+ * @param {{ selectedId?: string | null, selectedIds?: string[], armedNudge?: string | null, isLoading?: boolean, briefStatusById?: Record<string, string> }} [options]
  * @returns {string}
  */
 export function renderReviewQueueHtml(model, t, options = {}) {
   const safeOptions = {
     selectedId: null,
+    selectedIds: [],
     armedNudge: null,
     isLoading: false,
     briefStatusById: {},
+    thresholdDays: thresholdDaysOf(model),
     ...options,
   };
   const emptyKey = safeOptions.isLoading ? 'queue.loading' : 'queue.empty';
@@ -179,5 +241,5 @@ export function renderReviewQueueHtml(model, t, options = {}) {
     model.rows.length === 0
       ? `<div class="queue-empty">${escapeHtml(t(emptyKey))}</div>`
       : model.rows.map((row) => renderRow(row, t, safeOptions)).join('');
-  return `${renderLaneTabs(model, t)}${renderLaneContext(model, t, safeOptions)}${renderAuthorFilter(model, t)}<div class="queue-rows">${rows}</div>`;
+  return `${renderLaneTabs(model, t)}${renderLaneContext(model, t, safeOptions)}${renderConcentrationBanners(model, t)}${renderAuthorFilter(model, t)}${renderBulkSelectionBar(model, t, safeOptions)}<div class="queue-rows">${rows}</div>`;
 }

@@ -51,6 +51,7 @@ function buildTrackedMr(overrides: Partial<TrackedMr>): TrackedMr {
     bypass: null,
     author: null,
     sizeBlock: null,
+    parkedAt: null,
   };
 }
 

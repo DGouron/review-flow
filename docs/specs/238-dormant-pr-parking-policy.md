@@ -1,6 +1,6 @@
 # Park or close dormant pull requests to keep the active queue clean
 
-## Status: drafted
+## Status: implemented
 
 ## Context
 
@@ -60,3 +60,11 @@ In active teams, individual developers sometimes keep 20 to 30 old pull requests
 | parked (parquée) | A tracked pull request hidden locally from active lanes and SLA tracking without altering its state on GitHub or GitLab |
 | dormant concentration | Five or more dormant pull requests belonging to the same author within a single project |
 | polite close | Closing an inactive pull request on the platform with an explanatory comment while preserving its Git branch |
+
+## Implementation
+
+- **Plan**: [238-dormant-pr-parking-policy.plan.md](../plans/238-dormant-pr-parking-policy.plan.md)
+- **Report**: [238-dormant-pr-parking-policy.report.md](../reports/238-dormant-pr-parking-policy.report.md)
+- **Acceptance test**: `src/tests/acceptance/238-dormant-pr-parking-policy.acceptance.test.ts` (10 scenarios)
+- **Endpoints**: `POST /api/mr-tracking/park`, `POST /api/mr-tracking/unpark`, `POST /api/mr-tracking/close-dormant`, extended `GET /api/mr-tracking` (`parked[]`, `dormantThresholdDays`) & `PATCH /api/project-config` (`dormantThresholdDays`)
+- **Decisions**: `parkedAt: string | null` on `TrackedMr` preserves lossless unpark/auto-unpark; segregated `ReviewRequestCloseGateway` (`gh pr close` without `--delete-branch`, `glab mr close`) reuses egress-scanned `NoteCommentPostGateway`.
