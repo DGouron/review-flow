@@ -238,6 +238,7 @@
 
   <dialog id="settings-modal" class="settings-modal" aria-labelledby="settings-modal-title"></dialog>
   <dialog id="dormant-close-modal" class="settings-modal dormant-close-modal"></dialog>
+  <dialog id="pattern-action-modal" class="settings-modal pattern-modal"></dialog>
 
   <select id="language-select" style="display:none" aria-hidden="true" onchange="changeLanguage(this.value)">
     <option value="en">English</option>
@@ -267,6 +268,7 @@
     import { drawGradeTrendChart } from './modules/statsCharts.js';
     import { renderKeyInsightsHtml } from './modules/keyInsights.js';
     import { buildTeamViewModel, renderTeamViewHtml } from './modules/teamView.js';
+    import { buildTeamActionPlanMarkdown, renderPreventiveActionModalHtml } from './modules/teamIntelligence.js';
     import { renderWorktreeViewHtml } from './modules/worktreeView.js';
     import { createMonitoringPoller, fetchMonitoringSnapshot } from './modules/monitoringPolling.js';
     import { buildMonitoringViewModel, renderMonitoringStatusHtml, renderMonitoringViewHtml } from './modules/monitoringView.js';
@@ -949,7 +951,7 @@
       }
 
       try {
-        const response = await fetch(`${API_URL}/api/insights?path=${encodeURIComponent(currentProjectPath)}`);
+        const response = await fetch(`${API_URL}/api/team-intelligence?path=${encodeURIComponent(currentProjectPath)}`);
         const data = await response.json();
         currentInsightsData = data;
         renderTeamView();
@@ -1883,6 +1885,7 @@
       fetchMrTracking();
       const teamContent = document.getElementById('team-tab-content');
       currentInsightsData = null;
+      activeTeamTab = 'flow';
       if (teamContent) teamContent.innerHTML = `<div class="card team-empty">${escapeHtml(t('team.noData'))}</div>`;
       const statsSheetButton = document.getElementById('open-stats-sheet-btn');
       if (statsSheetButton) {
@@ -3426,6 +3429,65 @@
           closeDevSheet();
           showMemberQueue(element.dataset.author, element.dataset.lane);
           return true;
+        case 'filter-member-sla':
+          authorFilter = element.dataset.author || null;
+          slaBreachOnly = true;
+          queuePage = 1;
+          setActiveView('queue');
+          renderReviewQueue();
+          return true;
+        case 'switch-team-tab':
+          activeTeamTab = element.dataset.teamTab === 'support' ? 'support' : 'flow';
+          renderTeamView();
+          return true;
+        case 'jump-sla-breach':
+          slaBreachOnly = true;
+          queuePage = 1;
+          setActiveView('queue');
+          renderReviewQueue();
+          return true;
+        case 'jump-dormant-lane':
+          activeLane = 'dormant';
+          queuePage = 1;
+          setActiveView('queue');
+          renderReviewQueue();
+          return true;
+        case 'jump-scope':
+          queueSearch = element.dataset.scope ?? '';
+          queuePage = 1;
+          setActiveView('queue');
+          renderReviewQueue();
+          return true;
+        case 'open-pattern-modal':
+          openPreventiveActionModal(element.dataset.patternId ?? '');
+          return true;
+        case 'close-pattern-modal':
+          closePreventiveActionModal();
+          return true;
+        case 'copy-pattern-snippet':
+          copyPatternSnippet(element.dataset.patternId ?? '');
+          return true;
+        case 'confirm-apply-pattern':
+          applySnippetPreventiveAction(
+            element.dataset.patternId ?? '',
+            element.dataset.targetPath ?? '',
+          );
+          return true;
+        case 'apply-budget-pattern':
+          applyBudgetPreventiveAction(
+            element.dataset.patternId ?? 'oversized-pr',
+            Number(element.dataset.maxDiffLines) || 600,
+          );
+          return true;
+        case 'toggle-co-reviewer':
+          toggleTeamCoReviewer(
+            element.dataset.scope ?? '',
+            element.dataset.coReviewer ? element.dataset.coReviewer : null,
+          );
+          return true;
+        case 'export-action-plan':
+          exportTeamActionPlan();
+          return true;
         case 'open-developer':
           openDevSheet(encodeURIComponent(element.dataset.developer ?? ''));
           return true;
@@ -3530,12 +3592,139 @@
     let purgeArmed = false;
     let purgeArmedTimer = null;
 
+    let activeTeamTab = 'flow';
+
     function renderTeamView() {
       const container = document.getElementById('team-tab-content');
       if (!container || !currentInsightsData) return;
-      const model = buildTeamViewModel(currentInsightsData, lastQueueModel?.allRows ?? [], Date.now());
+      const model = buildTeamViewModel(currentInsightsData, lastQueueModel?.allRows ?? [], Date.now(), {
+        activeTab: activeTeamTab,
+      });
       container.innerHTML = renderTeamViewHtml(model, t);
       refreshIcons();
+    }
+
+    function findDefectPattern(patternId) {
+      return (currentInsightsData?.defectPatterns ?? []).find((item) => item.id === patternId) ?? null;
+    }
+
+    function openPreventiveActionModal(patternId) {
+      const dialog = document.getElementById('pattern-action-modal');
+      const pattern = findDefectPattern(patternId);
+      if (!dialog || !pattern) return;
+      dialog.innerHTML = renderPreventiveActionModalHtml(pattern, t);
+      if (typeof dialog.showModal === 'function' && !dialog.open) dialog.showModal();
+    }
+
+    function closePreventiveActionModal() {
+      const dialog = document.getElementById('pattern-action-modal');
+      if (dialog && typeof dialog.close === 'function' && dialog.open) dialog.close();
+    }
+
+    async function copyPatternSnippet(patternId) {
+      const pattern = findDefectPattern(patternId);
+      const snippet = pattern?.preventiveAction?.snippet ?? '';
+      if (!snippet) return;
+      try {
+        await navigator.clipboard?.writeText(snippet);
+        showToast(t('brief.copied'), 'success');
+      } catch {
+        // clipboard unavailable
+      }
+    }
+
+    async function applySnippetPreventiveAction(patternId, targetRelativePath) {
+      if (!currentProjectPath) return;
+      const pattern = findDefectPattern(patternId);
+      const content = pattern?.preventiveAction?.snippet ?? '';
+      if (!content) return;
+      try {
+        const response = await fetch(`${API_URL}/api/team-intelligence/actions/apply`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            path: currentProjectPath,
+            patternId,
+            actionType: 'snippet',
+            targetRelativePath,
+            content,
+          }),
+        });
+        const result = await response.json();
+        if (response.ok && result.success) {
+          closePreventiveActionModal();
+          showToast(t('teamIntel.patterns.applied'), 'success');
+          await fetchTeamInsights();
+        } else {
+          showToast(result.error ?? 'Error', 'error');
+        }
+      } catch (error) {
+        console.error('Error applying snippet action:', error);
+      }
+    }
+
+    async function applyBudgetPreventiveAction(patternId, maxDiffLines) {
+      if (!currentProjectPath) return;
+      try {
+        const response = await fetch(`${API_URL}/api/team-intelligence/actions/apply`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            path: currentProjectPath,
+            patternId,
+            actionType: 'config-budget',
+            maxDiffLines,
+          }),
+        });
+        const result = await response.json();
+        if (response.ok && result.success) {
+          showToast(t('teamIntel.patterns.applied'), 'success');
+          await fetchTeamInsights();
+        } else {
+          showToast(result.error ?? 'Error', 'error');
+        }
+      } catch (error) {
+        console.error('Error applying budget action:', error);
+      }
+    }
+
+    async function toggleTeamCoReviewer(scope, coReviewer) {
+      if (!currentProjectPath || !scope) return;
+      try {
+        const response = await fetch(`${API_URL}/api/team-intelligence/pairings`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: currentProjectPath, scope, coReviewer }),
+        });
+        if (response.ok) {
+          await fetchTeamInsights();
+        }
+      } catch (error) {
+        console.error('Error toggling co-reviewer pairing:', error);
+      }
+    }
+
+    async function exportTeamActionPlan() {
+      if (!currentInsightsData) return;
+      const model = buildTeamViewModel(currentInsightsData, lastQueueModel?.allRows ?? [], Date.now(), {
+        activeTab: activeTeamTab,
+      });
+      const markdown = buildTeamActionPlanMarkdown(model, t);
+      try {
+        await navigator.clipboard?.writeText(markdown);
+      } catch {
+        // clipboard optional
+      }
+      const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'team-action-plan.md';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      showToast(t('teamIntel.exportCopied'), 'success');
     }
 
     function worktreeTitleOf(projectPath, mrNumber) {
