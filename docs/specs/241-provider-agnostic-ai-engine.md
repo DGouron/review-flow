@@ -34,7 +34,7 @@ ReviewFlow currently hardcodes a single AI provider name across its dashboard la
 - invalid provider rejected: {config submission with provider `unknown-vendor`} → rejected with `Fournisseur IA non supporté`
 - mismatched model rejected: {config submission with provider `openai` and model `gemini-2.5-pro`} → rejected with `Modèle IA invalide pour le fournisseur sélectionné`
 - provider health failure: {project uses `openai`, credentials missing} → health popover shows `Moteur IA indisponible pour OpenAI`
-- vendor-neutral dashboard copy: {user opens `File`, `Équipe`, `Monitoring`, `Workers IA`, `Budget IA`, and `Settings`} → zero hardcoded single-vendor brand names appear outside dynamic provider values
+- vendor-neutral dashboard copy: {user opens `Reviews`, `Équipe`, `Monitoring`, `Workers IA`, `Budget IA`, and `Settings`} → zero hardcoded single-vendor brand names appear outside dynamic provider values
 
 ## Out of Scope
 

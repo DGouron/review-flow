@@ -45,7 +45,7 @@ In active teams, individual developers sometimes keep 20 to 30 old pull requests
 - bulk park by author: {`@thomas` has 12 dormant PRs, reviewer clicks `Parquer ses 12 PR`} → all 12 moved to `Parquées`, 0 platform calls, undo available
 - polite batch close: {reviewer confirms closing 2 dormant PRs with custom message} → comment posted and both PRs closed on platform, branches untouched
 - partial close failure: {2 PRs selected for close, platform rejects 1} → 1 closed, 1 kept in `Dormantes`, displays `Impossible de fermer certaines pull requests sur la plateforme`
-- team dormant jump: {`@thomas` card in `Équipe` shows `12 dormantes`, reviewer clicks it} → switches to `File` view, `Dormantes` lane, filtered by `@thomas`
+- team dormant jump: {`@thomas` card in `Équipe` shows `12 dormantes`, reviewer clicks it} → switches to `Reviews` view, `Dormantes` lane, filtered by `@thomas`
 
 ## Out of Scope
 

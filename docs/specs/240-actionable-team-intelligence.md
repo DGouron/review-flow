@@ -23,7 +23,7 @@ Individual developer scorecards (numeric ratings out of 10, gamified nicknames, 
 ### Recurring blocking defect patterns
 
 - ReviewFlow aggregates recurring blocking findings from the last 30 days of completed reviews into ranked defect patterns, each showing its title, occurrence count, share of total blocking findings, trend, affected scopes, and delivery impact
-- clicking a scope badge on a pattern jumps directly to the `File` view filtered on that scope
+- clicking a scope badge on a pattern jumps directly to the `Reviews` view filtered on that scope
 - each pattern offers an immediate preventive action tailored to the pattern type:
   - preview and copy/apply a generated PR checklist, audit rule, lint rule, or 15-minute team workshop brief in a confirmation modal
   - or apply a direct project configuration adjustment (such as lowering the oversized pull request line budget)
@@ -38,14 +38,14 @@ Individual developer scorecards (numeric ratings out of 10, gamified nicknames, 
 
 ### Constructive contributor support (`Entraide & Charge`)
 
-- each contributor card displays their active domains, 7-day review load, clickable counters into the `File` view (`corrections`, `prêtes`, `hors SLA`, `dormantes`), and one factual support suggestion (`Piste d'entraide`) focused on unblocking flow or lightening review overload
+- each contributor card displays their active domains, 7-day review load, clickable counters into the `Reviews` view (`corrections`, `prêtes`, `hors SLA`, `dormantes`), and one factual support suggestion (`Piste d'entraide`) focused on unblocking flow or lightening review overload
 
 ## Scenarios
 
 - blameless default view: {user opens `Équipe` on project with 20 completed reviews} → `Flux & Blocages` active, cycle-time breakdown and top patterns shown, zero `/10` individual scores or nicknames
 - insufficient history: {project has only 2 completed reviews in last 30 days} → shows `Pas assez de pull requests terminées sur les 30 derniers jours pour analyser le cycle`
 - bottleneck identification: {average wait 18h, fix rounds 14h, final approval 9h} → `Attente 1re review` highlighted as `Goulot n°1` (44%) with link to hors-SLA queue
-- pattern scope jump: {user clicks scope `checkout` on top pattern} → switches to `File` view filtered on `checkout`
+- pattern scope jump: {user clicks scope `checkout` on top pattern} → switches to `Reviews` view filtered on `checkout`
 - pattern preventive action: {user clicks `Générer checklist PR + règle d’audit` on a pattern} → confirmation modal opens with generated Markdown snippet and `Appliquer au dépôt` action
 - budget quick-apply pattern: {user clicks `Fixer le seuil projet à 600 lignes` on oversized-PR pattern} → project max diff line budget updates to 600 and pattern marked applied
 - knowledge silo detection: {scope `checkout` has 9 of 10 reviews done by `@claire`} → flagged `Bus factor 1` with co-reviewer pairing button

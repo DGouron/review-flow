@@ -19,8 +19,9 @@ The current dashboard renders multi-line cards alongside a permanently open righ
 
 ### On-demand side drawer and layout stability
 
-- the right-hand PR detail and Ember drawer is closed by default, giving the queue table full viewport width; clicking a row, `? Expliquer`, or the header `Ember` button opens it on demand
-- switching between the 4 main views (`File`, `Équipe`, `Worktrees`, `Monitoring`) resets vertical scroll to the top
+- the right-hand PR detail and Ember drawer is closed by default, giving the queue table full viewport width; clicking a row or `? Expliquer` opens the `Détail PR` tab on demand, while the header `Ember` button opens the `Ember` tab
+- clicking `? Expliquer` preserves the full structured AI brief flow inside the `Détail PR` tab (busy state on the row button, loading skeleton, five-section structured brief: what it does, problem solved, risky parts, what to check by hand, size and areas, plus `Creuser avec Ember`, `Copier`, and `Régénérer`)
+- switching between the 4 main views (`Reviews`, `Équipe` / `Team`, `Worktrees`, `Monitoring`) resets vertical scroll to the top — the queue tab avoids the ambiguous French label `File`
 - row exit animations and hover highlights never cause a horizontal scrollbar to appear on the table container or page viewport
 - background polling updates only changed sections without wiping focus, text inputs, or in-progress clicks
 
@@ -33,7 +34,7 @@ The current dashboard renders multi-line cards alongside a permanently open righ
 
 ### Preserved ReviewFlow shell capabilities
 
-- the header retains the project switcher, 4 views, System Health & self-update pill, live AI Workers capacity popover, Budget sheet trigger, Server Logs trigger, Settings modal trigger, Ember trigger, and an `a/A` accessibility text-size toggle (`Normal`, `Grand`, `Très grand`, persisted locally)
+- the header retains the project switcher, 4 views (`Reviews`, `Équipe`/`Team`, `Worktrees`, `Monitoring`), System Health & self-update pill, live AI Workers capacity popover, Budget sheet trigger, Server Logs trigger, Settings modal trigger, Ember trigger, an `FR / EN` language toggle (persisted locally, translating the entire dashboard live), and an `a/A` accessibility text-size toggle (`Normal`, `Grand`, `Très grand`, persisted locally)
 - a persistent compact status footer displays live WebSocket connection status, active repository path, platform, configured AI provider and model, active review skills, and session triage metrics
 
 ## Scenarios
@@ -41,7 +42,7 @@ The current dashboard renders multi-line cards alongside a permanently open righ
 - full-width default layout: {user opens dashboard on project with 120 PRs} → side drawer closed, queue table uses full width, 18 rows shown on page 1 with `1–18 / ...` pagination
 - search narrowing: {120 PRs in project, user types `auth` in search} → only PRs whose number, title, or scope matches `auth` remain, pagination resets to page 1
 - density toggle: {queue in `Compact` mode, user clicks density toggle} → switches to `Confort` mode with increased row padding and adjusted page size
-- on-demand drawer: {drawer closed, user clicks `? Expliquer` on PR #4912} → drawer opens on Ember tab with PR #4912 brief context
+- on-demand drawer: {drawer closed, user clicks `? Expliquer` on PR #4912} → drawer opens on `Détail PR` tab, row button shows busy state, and the 5-section structured AI brief loads with `Creuser avec Ember`, `Copier`, and `Régénérer`
 - bulk selection bar: {user checks 3 rows} → floating bottom bar appears showing `3 sélectionnées` with lane-appropriate bulk actions and `Annuler`
 - keyboard triage: {queue focused, user presses `j`, `x`, `Enter`, `Escape`} → cursor advances, row is checked, PR drawer opens, drawer closes
 - search shortcut safety: {user is typing `j` inside search input} → letter `j` is typed in input, row cursor does not move
