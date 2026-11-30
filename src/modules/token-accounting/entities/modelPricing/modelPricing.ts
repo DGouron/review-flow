@@ -1,3 +1,7 @@
+import {
+  inferProviderFromModel,
+  type AiProviderId,
+} from '@/modules/shared-kernel/entities/aiProvider/aiProvider.js';
 import type { TokenUsage } from '@/modules/token-accounting/entities/tokenUsage/tokenUsage.schema.js';
 
 interface ModelRates {
@@ -62,6 +66,36 @@ export const MODEL_PRICING_USD_PER_MILLION: Record<string, ModelRates> = {
     cacheCreationPerMillion: 1.25,
     cacheReadPerMillion: 0.1,
   },
+  'gpt-5': {
+    inputPerMillion: 2.5,
+    outputPerMillion: 10,
+    cacheCreationPerMillion: 2.5,
+    cacheReadPerMillion: 0.625,
+  },
+  'gpt-5-mini': {
+    inputPerMillion: 0.25,
+    outputPerMillion: 2,
+    cacheCreationPerMillion: 0.25,
+    cacheReadPerMillion: 0.06,
+  },
+  o3: {
+    inputPerMillion: 2,
+    outputPerMillion: 8,
+    cacheCreationPerMillion: 2,
+    cacheReadPerMillion: 0.5,
+  },
+  'gemini-2.5-pro': {
+    inputPerMillion: 1.25,
+    outputPerMillion: 10,
+    cacheCreationPerMillion: 1.25,
+    cacheReadPerMillion: 0.31,
+  },
+  'gemini-2.5-flash': {
+    inputPerMillion: 0.15,
+    outputPerMillion: 0.6,
+    cacheCreationPerMillion: 0.15,
+    cacheReadPerMillion: 0.04,
+  },
 };
 
 const FALLBACK_RATES: ModelRates = MODEL_PRICING_USD_PER_MILLION['claude-opus-4'];
@@ -75,7 +109,11 @@ function resolveRates(model: string): ModelRates {
     : FALLBACK_RATES;
 }
 
-export function computeCostUsd(model: string, tokens: TokenUsage): number {
+export function computeCostUsd(model: string, tokens: TokenUsage, provider?: AiProviderId): number {
+  const effectiveProvider = provider ?? inferProviderFromModel(model);
+  if (effectiveProvider === 'ollama') {
+    return 0;
+  }
   const rates = resolveRates(model);
   const million = 1_000_000;
   const inputCost = (tokens.inputTokens / million) * rates.inputPerMillion;

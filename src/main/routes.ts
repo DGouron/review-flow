@@ -53,6 +53,7 @@ import {
 import { broadcastBackfillProgress } from '@/main/websocket.js';
 import { ClaudeSessionCliGateway } from '@/modules/claude-invocation/interface-adapters/gateways/claudeSession.cli.gateway.js';
 import { ProcessEnvironmentGateway } from '@/modules/claude-invocation/interface-adapters/gateways/environment.process.gateway.js';
+import { aiEngineStatusRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/aiEngineStatus.routes.js';
 import { cliStatusRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/cliStatus.routes.js';
 import { healthRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/health.routes.js';
 import { logsRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/logs.routes.js';
@@ -60,6 +61,7 @@ import { projectConfigRoutes } from '@/modules/cli-configuration/interface-adapt
 import { repositoriesRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/repositories.routes.js';
 import { settingsRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/settings.routes.js';
 import { versionRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/version.routes.js';
+import { RuntimeAiEngineHealthGateway } from '@/modules/cli-configuration/interface-adapters/gateways/aiEngineHealth.runtime.gateway.js';
 import { InstallTypeDetectorFsGateway } from '@/modules/cli-configuration/interface-adapters/gateways/installTypeDetector.fs.gateway.js';
 import { NpmPackageVersionGateway } from '@/modules/cli-configuration/interface-adapters/gateways/packageVersion.npm.gateway.js';
 import { ProjectConfigFileSystemGateway } from '@/modules/cli-configuration/interface-adapters/gateways/projectConfig.fileSystem.gateway.js';
@@ -68,6 +70,7 @@ import { RepositoriesListRuntimeConfigGateway } from '@/modules/cli-configuratio
 import { SelfUpdateCliGateway } from '@/modules/cli-configuration/interface-adapters/gateways/selfUpdate.cli.gateway.js';
 import { SourceCheckoutUpdateCliGateway } from '@/modules/cli-configuration/interface-adapters/gateways/sourceCheckoutUpdate.cli.gateway.js';
 import { VersionCacheMemoryGateway } from '@/modules/cli-configuration/interface-adapters/gateways/versionCache.memory.gateway.js';
+import { CheckAiEngineHealthUseCase } from '@/modules/cli-configuration/usecases/aiEngineHealth/checkAiEngineHealth.usecase.js';
 import { AddRepositoriesToConfigUseCase } from '@/modules/cli-configuration/usecases/cli/addRepositoriesToConfig.usecase.js';
 import { RemoveRepositoryFromConfigUseCase } from '@/modules/cli-configuration/usecases/cli/removeRepositoryFromConfig.usecase.js';
 import { ToggleRepositoryEnabledUseCase } from '@/modules/cli-configuration/usecases/cli/toggleRepositoryEnabled.usecase.js';
@@ -618,6 +621,12 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
 
   await app.register(logsRoutes);
   await app.register(cliStatusRoutes);
+  await app.register(aiEngineStatusRoutes, {
+    checkAiEngineHealth: new CheckAiEngineHealthUseCase({
+      healthGateway: new RuntimeAiEngineHealthGateway(),
+      projectConfigGateway,
+    }),
+  });
   await app.register(projectConfigRoutes, {
     updateProjectConfig,
     onSaved: () => {

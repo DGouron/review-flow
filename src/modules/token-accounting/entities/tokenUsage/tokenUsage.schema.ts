@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { recordedReviewRoleSchema } from '@/modules/claude-invocation/entities/roleSession/reviewRole.js';
+import { aiProviderIdSchema } from '@/modules/shared-kernel/entities/aiProvider/aiProvider.schema.js';
 
 export const tokenUsageSchema = z.object({
   inputTokens: z.number(),
@@ -16,6 +17,7 @@ export const tokenUsageRecordSchema = z.object({
   platform: z.enum(['gitlab', 'github']),
   projectPath: z.string(),
   model: z.string(),
+  provider: aiProviderIdSchema.optional(),
   recordedAt: z.string(),
   localPath: z.string(),
   usage: tokenUsageSchema,

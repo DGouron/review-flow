@@ -150,7 +150,7 @@ function renderError(state, t) {
   return `<div class="brief brief-error" role="alert"><div class="brief-section"><p>${escapeHtml(t(state.errorKey))}</p>${detail}</div><div class="brief-foot"><button type="button" class="btn btn-ask" data-action="explain">${escapeHtml(t('brief.retry'))}</button></div></div>`;
 }
 
-function renderReady(brief, t, locale) {
+function renderReady(brief, t, locale, engineLabel = null) {
   const section = (key, content, extraClass = '') =>
     `<div class="brief-section${extraClass}"><div class="brief-label">${escapeHtml(t(`brief.section.${key}`))}</div>${content}</div>`;
   const paragraph = (text) => `<p>${escapeHtml(text)}</p>`;
@@ -160,8 +160,11 @@ function renderReady(brief, t, locale) {
     brief.areas.length > 0
       ? `<div class="brief-areas">${brief.areas.map((area) => `<span class="chip chip-mono">${escapeHtml(area)}</span>`).join('')}</div>`
       : '';
+  const engineChip = engineLabel
+    ? `<span class="brief-engine mono">${escapeHtml(engineLabel)}</span>`
+    : '';
   return `<div class="brief">
-  <div class="brief-head">${escapeHtml(t('brief.title'))}<span class="brief-size mono">${escapeHtml(formatBriefSize(brief.size, t, locale))}</span></div>
+  <div class="brief-head">${escapeHtml(t('brief.title'))}${engineChip}<span class="brief-size mono">${escapeHtml(formatBriefSize(brief.size, t, locale))}</span></div>
   ${section('what', paragraph(brief.what))}
   ${section('problem', paragraph(brief.problem))}
   ${section('risks', list(brief.risks), ' brief-risks')}
@@ -177,9 +180,9 @@ function renderReady(brief, t, locale) {
  * @param {string} locale
  * @returns {string}
  */
-export function renderBriefHtml(state, t, locale) {
+export function renderBriefHtml(state, t, locale, engineLabel = null) {
   if (state.status === 'loading') return renderLoading(t);
-  if (state.status === 'ready') return renderReady(state.brief, t, locale);
+  if (state.status === 'ready') return renderReady(state.brief, t, locale, engineLabel);
   if (state.status === 'error') return renderError(state, t);
   return renderIdle(t);
 }

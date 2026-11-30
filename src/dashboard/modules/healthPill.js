@@ -90,7 +90,8 @@ function overallTone(lines) {
 
 /**
  * @param {{
- *   claude: { state: string, detail: string | null },
+ *   aiEngine?: { state: string, detail: string | null },
+ *   claude?: { state: string, detail: string | null },
  *   platform: { kind: string | null, state: string, detail: string | null },
  *   connection: string,
  *   worktrees: { active: number, disk: string, failed: number } | null,
@@ -98,13 +99,14 @@ function overallTone(lines) {
  * }} input
  */
 export function buildHealthModel(input) {
+  const aiEngine = input.aiEngine ?? input.claude ?? { state: 'checking', detail: null };
   const lines = [
     {
-      key: 'claude',
+      key: 'aiEngine',
       labelKey: 'health.claude',
-      tone: serviceTone(input.claude.state),
+      tone: serviceTone(aiEngine.state),
       valueKey: null,
-      value: input.claude.detail,
+      value: aiEngine.detail,
     },
     platformLine(input.platform),
     updatesLine(input.connection),

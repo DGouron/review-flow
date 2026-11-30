@@ -62,7 +62,7 @@ function sessionNotice(sessions, t) {
   return null;
 }
 
-function buildServer(server, t) {
+function buildServer(server, t, activeEngineLabel = null) {
   return {
     tone: server.status === 'degraded' ? 'error' : 'ok',
     status: t(`monitoring.server.status.${server.status}`),
@@ -70,6 +70,7 @@ function buildServer(server, t) {
     version: server.version,
     supervisor: t(`monitoring.supervisor.${server.supervisor.state}`),
     supervisorReason: server.supervisor.reason,
+    activeEngineLabel,
   };
 }
 
@@ -98,10 +99,10 @@ function buildHost(host) {
  * @param {Record<string, any>} snapshot body of GET /api/monitoring
  * @param {Translate} t
  */
-export function buildMonitoringViewModel(snapshot, t) {
+export function buildMonitoringViewModel(snapshot, t, options = {}) {
   const { sessions } = snapshot;
   return {
-    server: buildServer(snapshot.server, t),
+    server: buildServer(snapshot.server, t, options.activeEngineLabel ?? null),
     process: buildProcess(snapshot.process, t),
     host: buildHost(snapshot.host),
     sessions: {
@@ -125,14 +126,18 @@ function renderServer(server, t) {
   const supervisor = server.supervisorReason
     ? `${escapeHtml(server.supervisor)} · ${escapeHtml(server.supervisorReason)}`
     : escapeHtml(server.supervisor);
+  const cells = [
+    metricCell(t('monitoring.server.status'), status),
+    metricCell(t('monitoring.server.uptime'), escapeHtml(server.uptime)),
+    metricCell(t('monitoring.server.version'), escapeHtml(server.version)),
+    metricCell(t('monitoring.server.supervisor'), supervisor, server.supervisorReason),
+  ];
+  if (server.activeEngineLabel) {
+    cells.push(metricCell(t('monitoring.server.aiEngine'), escapeHtml(server.activeEngineLabel)));
+  }
   return card(
     t('monitoring.server.title'),
-    `<div class="metric-grid metric-grid-4">${[
-      metricCell(t('monitoring.server.status'), status),
-      metricCell(t('monitoring.server.uptime'), escapeHtml(server.uptime)),
-      metricCell(t('monitoring.server.version'), escapeHtml(server.version)),
-      metricCell(t('monitoring.server.supervisor'), supervisor, server.supervisorReason),
-    ].join('')}</div>`,
+    `<div class="metric-grid metric-grid-4">${cells.join('')}</div>`,
   );
 }
 

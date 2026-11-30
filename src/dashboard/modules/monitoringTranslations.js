@@ -16,6 +16,7 @@ export const monitoringTranslations = {
     'monitoring.server.uptime': 'Uptime',
     'monitoring.server.version': 'Version',
     'monitoring.server.supervisor': 'Supervisor',
+    'monitoring.server.aiEngine': 'AI Engine',
     'monitoring.supervisor.up': 'Up',
     'monitoring.supervisor.down': 'Down',
     'monitoring.supervisor.unknown': 'Unknown',
@@ -28,10 +29,10 @@ export const monitoringTranslations = {
     'monitoring.host.loadAverage': 'Load average (1 · 5 · 15 min)',
     'monitoring.host.freeMemory': 'Free memory',
     'monitoring.host.totalMemory': 'Total memory',
-    'monitoring.sessions.title': 'Review sessions',
+    'monitoring.sessions.title': 'Active AI sessions',
     'monitoring.sessions.empty': 'No active review session',
     'monitoring.sessions.unavailable':
-      'Review sessions unavailable: the Claude session list could not be read.',
+      'Review sessions unavailable: the AI session list could not be read.',
     'monitoring.sessions.resourcesUnavailable':
       'Per-process measures are unavailable on this machine (Linux only).',
     'monitoring.column.worktree': 'Worktree',
@@ -59,6 +60,7 @@ export const monitoringTranslations = {
     'monitoring.server.uptime': 'En service depuis',
     'monitoring.server.version': 'Version',
     'monitoring.server.supervisor': 'Superviseur',
+    'monitoring.server.aiEngine': 'Moteur IA',
     'monitoring.supervisor.up': 'Actif',
     'monitoring.supervisor.down': 'Arrêté',
     'monitoring.supervisor.unknown': 'Inconnu',
@@ -71,10 +73,10 @@ export const monitoringTranslations = {
     'monitoring.host.loadAverage': 'Charge moyenne (1 · 5 · 15 min)',
     'monitoring.host.freeMemory': 'Mémoire libre',
     'monitoring.host.totalMemory': 'Mémoire totale',
-    'monitoring.sessions.title': 'Sessions de revue',
+    'monitoring.sessions.title': 'Sessions IA actives',
     'monitoring.sessions.empty': 'Aucune session de revue active',
     'monitoring.sessions.unavailable':
-      "Sessions indisponibles : la liste des sessions Claude n'a pas pu être lue.",
+      "Sessions indisponibles : la liste des sessions IA n'a pas pu être lue.",
     'monitoring.sessions.resourcesUnavailable':
       'Mesures par processus indisponibles sur cette machine (Linux uniquement).',
     'monitoring.column.worktree': 'Worktree',

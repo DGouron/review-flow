@@ -19,7 +19,7 @@ const translations = {
     'phase.completed': 'Completed',
 
     // Header
-    'header.checkClaude': 'Check Claude',
+    'header.checkClaude': 'Check AI engine',
     'header.logs': 'Logs',
     'header.hideLogs': 'Hide Logs',
 
@@ -27,7 +27,7 @@ const translations = {
     'card.running': 'Running',
     'card.queued': 'Queued',
     'card.completed': 'Completed',
-    'card.claudeCli': 'Claude CLI',
+    'card.claudeCli': 'AI Engine',
     'card.model': 'Model',
     'card.triggerMode': 'Trigger',
     'card.reviewTimeout': 'Timeout (min)',
@@ -136,8 +136,8 @@ const translations = {
     'project.noProjectSelected': 'No project selected',
 
     // Login / Auth
-    'login.claude.title': 'Claude is not authenticated',
-    'login.claude.instruction': 'Run this command in a terminal:',
+    'login.claude.title': 'AI engine is unavailable',
+    'login.claude.instruction': 'Check credentials or run:',
     'login.claude.reload': 'Then reload this page.',
     'login.git.title': 'CLI not authenticated',
     'login.gitlab.title': 'GitLab CLI not authenticated',
@@ -162,9 +162,10 @@ const translations = {
     'section.pendingApproval': 'Pending approval',
     'section.queueLanes': 'Priority lanes',
     'section.completedReviews': 'Completed reviews',
-    'section.claudeEconomics': 'Claude economics',
+    'section.claudeEconomics': 'AI Economics & Budget',
     'economics.tokenUsage': 'Token usage',
     'economics.monthlyBudget': 'Monthly budget',
+    'economics.byProvider': 'By AI provider',
 
     // Token usage
     'sheet.tokenUsage': 'Token usage',
@@ -202,7 +203,9 @@ const translations = {
     'empty.pendingApproval': 'No MR pending approval',
     'empty.reviewFiles': 'No review files',
     'settings.uiLanguage': 'UI language',
-    'settings.claudePromptsLanguage': 'Claude prompts language',
+    'settings.claudePromptsLanguage': 'AI prompts language',
+    'settings.aiProvider': 'AI provider',
+    'settings.aiModel': 'AI model',
     'settings.defaultModel': 'Default model',
     'settings.reviewSkill': 'Review skill',
     'settings.reviewFollowupSkill': 'Review followup skill',
@@ -540,7 +543,7 @@ const translations = {
     'phase.completed': 'Terminé',
 
     // Header
-    'header.checkClaude': 'Vérifier Claude',
+    'header.checkClaude': 'Vérifier le moteur IA',
     'header.logs': 'Logs',
     'header.hideLogs': 'Masquer Logs',
 
@@ -548,7 +551,7 @@ const translations = {
     'card.running': 'En cours',
     'card.queued': 'En attente',
     'card.completed': 'Terminées',
-    'card.claudeCli': 'Claude CLI',
+    'card.claudeCli': 'Moteur IA',
     'card.model': 'Modèle',
     'card.triggerMode': 'Déclenchement',
     'card.reviewTimeout': 'Timeout (min)',
@@ -658,8 +661,8 @@ const translations = {
     'project.noProjectSelected': 'Aucun projet sélectionné',
 
     // Login / Auth
-    'login.claude.title': "Claude n'est pas authentifié",
-    'login.claude.instruction': 'Exécutez cette commande dans un terminal :',
+    'login.claude.title': 'Moteur IA indisponible',
+    'login.claude.instruction': 'Vérifiez vos identifiants ou exécutez :',
     'login.claude.reload': 'Puis rechargez cette page.',
     'login.git.title': 'CLI non authentifié',
     'login.gitlab.title': 'GitLab CLI non authentifié',
@@ -684,9 +687,10 @@ const translations = {
     'section.pendingApproval': "En attente d'approbation",
     'section.queueLanes': 'Priorité',
     'section.completedReviews': 'Reviews terminées',
-    'section.claudeEconomics': 'Économie Claude',
+    'section.claudeEconomics': 'Économie & Budget IA',
     'economics.tokenUsage': 'Consommation de tokens',
     'economics.monthlyBudget': 'Budget mensuel',
+    'economics.byProvider': 'Par fournisseur IA',
 
     // Consommation de tokens
     'sheet.tokenUsage': 'Consommation',
@@ -722,7 +726,9 @@ const translations = {
     'empty.pendingApproval': "Aucune MR en attente d'approbation",
     'empty.reviewFiles': 'Aucun fichier de review',
     'settings.uiLanguage': "Langue de l'interface",
-    'settings.claudePromptsLanguage': 'Langue des prompts Claude',
+    'settings.claudePromptsLanguage': 'Langue des prompts IA',
+    'settings.aiProvider': 'Fournisseur IA',
+    'settings.aiModel': 'Modèle IA',
     'settings.defaultModel': 'Modèle par défaut',
     'settings.reviewSkill': 'Skill de review',
     'settings.reviewFollowupSkill': 'Skill de review followup',
