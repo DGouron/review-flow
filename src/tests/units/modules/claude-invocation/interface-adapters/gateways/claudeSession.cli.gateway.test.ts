@@ -391,6 +391,7 @@ describe('ClaudeSessionCliGateway.getSessionUsage', () => {
     expect(snapshot).not.toBeNull();
     if (snapshot === null) return;
     expect(snapshot.model).toBe('claude-opus-4-7');
+    expect(snapshot.durationMs).toBeNull();
     expect(snapshot.usage.inputTokens).toBe(3000);
     expect(snapshot.usage.outputTokens).toBe(550);
     expect(snapshot.usage.cacheCreationInputTokens).toBe(50);
@@ -585,6 +586,34 @@ describe('ClaudeSessionCliGateway.getSessionUsage for a --bg session', () => {
       expect(snapshot?.turns).toBe(2);
       expect(snapshot?.usage.outputTokens).toBe(60);
       expect(snapshot?.usage.cacheReadInputTokens).toBe(2000);
+    } finally {
+      rmSync(tempHome, { recursive: true, force: true });
+    }
+  });
+
+  it('measures how long the session worked, from its first entry to its last answer', async () => {
+    const tempHome = mkdtempSync(join(tmpdir(), 'rf-session-usage-'));
+    const usage = { input_tokens: 2, output_tokens: 30 };
+    const answerAt = (id: string, timestamp: string) =>
+      JSON.stringify({ ...JSON.parse(assistantLine(id, usage)), timestamp });
+    writeBackgroundSession(tempHome, {
+      shortId: '4b5c6d7e',
+      sessionId: '4b5c6d7e-0000-4000-8000-000000000003',
+      cwd: '/Users/me/.reviewflow/worktrees/github-org-repo-12',
+      transcript: [
+        JSON.stringify({ type: 'user', timestamp: '2026-11-30T09:00:00.000Z' }),
+        answerAt('msg_1', '2026-11-30T09:01:00.000Z'),
+        answerAt('msg_2', '2026-11-30T09:05:12.000Z'),
+      ],
+    });
+
+    try {
+      const gateway = new ClaudeSessionCliGateway(noopRunner(), { homeDir: tempHome });
+      const snapshot = await gateway.getSessionUsage(
+        parseSessionId('4b5c6d7e'),
+        '/Users/me/project',
+      );
+      expect(snapshot?.durationMs).toBe(312_000);
     } finally {
       rmSync(tempHome, { recursive: true, force: true });
     }

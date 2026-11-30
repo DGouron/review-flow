@@ -4,6 +4,7 @@ export const sessionUsageSnapshotSchema = z.object({
   sessionId: z.string(),
   model: z.string(),
   turns: z.number(),
+  durationMs: z.number().nullable(),
   usage: z.object({
     inputTokens: z.number(),
     outputTokens: z.number(),

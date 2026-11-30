@@ -22,6 +22,7 @@ export function createRoleSessionUsageRecorder(
         jobType,
         session: snapshot,
         role,
+        durationMs: snapshot.durationMs,
         recordedAt: now().toISOString(),
       }),
     );
