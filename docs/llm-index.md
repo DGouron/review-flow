@@ -14,7 +14,8 @@ Centralized navigation for all Reviewflow documentation.
 | Document | Scope | Description |
 |----------|-------|-------------|
 | [Quick Start](./guide/quick-start.md) | guide | Get up and running in minutes |
-| [Configuration Reference](./reference/config.md) | reference | Server and project config schema |
+| [Dashboard & Command Center](./guide/dashboard.md) | guide | High-density queue, SLA, dormant policy, blameless Team intelligence, Live 3D Tribunal |
+| [Configuration Reference](./reference/config.md) | reference | Server and project config schema (AI providers, SLA, dormant policy, Tribunal personas) |
 | [Deployment Guide](./deployment/index.md) | guide | Production deployment with systemd, tunnels |
 | [Troubleshooting](./guide/troubleshooting.md) | guide | Common issues and solutions |
 | [Review Skills Guide](./guide/review-skills.md) | guide | How to create and customize review skills |
