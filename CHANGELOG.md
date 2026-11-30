@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.62.0](https://github.com/DGouron/review-flow/compare/reviewflow-v3.61.0...reviewflow-v3.62.0) (2026-11-30)
+
+
+### Added
+
+* **dashboard:** switch the review mode from the project settings modal ([#479](https://github.com/DGouron/review-flow/issues/479)) ([d269c2f](https://github.com/DGouron/review-flow/commit/d269c2f626cafd829ddfa338b5a47483e9bc1204))
+
 ## [3.61.0](https://github.com/DGouron/review-flow/compare/reviewflow-v3.60.0...reviewflow-v3.61.0) (2026-11-30)
 
 
