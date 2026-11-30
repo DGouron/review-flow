@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.61.0](https://github.com/DGouron/review-flow/compare/reviewflow-v3.60.0...reviewflow-v3.61.0) (2026-11-30)
+
+
+### Added
+
+* **harness:** add Antigravity and Gemini CLI compatibility alongside Claude ([#473](https://github.com/DGouron/review-flow/issues/473)) ([8eeebe2](https://github.com/DGouron/review-flow/commit/8eeebe296563ea079494b50181735699e584da08))
+
+
+### Fixed
+
+* [#475](https://github.com/DGouron/review-flow/issues/475) orchestrated review usage records carry the clerk role and each lot's duration ([#476](https://github.com/DGouron/review-flow/issues/476)) ([2ab6229](https://github.com/DGouron/review-flow/commit/2ab6229c6a0dd20e3dd8e6ca58c80f11edc9cf7d))
+
 ## [3.60.0](https://github.com/DGouron/review-flow/compare/reviewflow-v3.59.0...reviewflow-v3.60.0) (2026-11-27)
 
 
