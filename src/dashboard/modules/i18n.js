@@ -212,6 +212,11 @@ const translations = {
     'settings.qualityThresholdNone': 'None',
     'settings.qualityThresholdHint':
       'Approval is reverted unless the review is ready at this grade or better. None disables it.',
+    'settings.reviewMode': 'Review mode',
+    'settings.reviewModeSingle': 'Single-session review',
+    'settings.reviewModeOrchestrated': 'Orchestrated review (batches)',
+    'settings.reviewModeHint':
+      'Applies from the next review job. Follow-ups always run in a single session.',
     'settings.maxConcurrentReviews': 'Max concurrent reviews (1-10)',
     'settings.maxConcurrentReviewsHint':
       'How many reviews of this project can run at the same time. The header capacity total is the sum across all projects.',
@@ -717,6 +722,11 @@ const translations = {
     'settings.qualityThresholdNone': 'Aucun',
     'settings.qualityThresholdHint':
       "L'approbation est annulée si la review n'est pas prête à ce niveau ou mieux. Aucun la désactive.",
+    'settings.reviewMode': 'Mode de revue',
+    'settings.reviewModeSingle': 'Revue en une session',
+    'settings.reviewModeOrchestrated': 'Revue orchestrée (lots)',
+    'settings.reviewModeHint':
+      "S'applique à partir de la prochaine revue. Les suivis restent en une session.",
     'settings.maxConcurrentReviews': 'Reviews en parallèle max (1-10)',
     'settings.maxConcurrentReviewsHint':
       'Nombre de reviews de ce projet pouvant tourner simultanément. La capacité totale affichée dans le header est la somme inter-projets.',

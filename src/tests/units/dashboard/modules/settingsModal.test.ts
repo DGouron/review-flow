@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { setLanguage } from '@/dashboard/modules/i18n.js';
 import {
@@ -396,5 +396,58 @@ describe('settingsModal — project title', () => {
 
     expect(html).toContain('Project: frontend');
     expect(html).not.toContain('// SETTINGS');
+  });
+});
+
+describe('settingsModal — review mode', () => {
+  afterEach(() => {
+    setLanguage('en');
+  });
+
+  const projectConfig = {
+    github: false,
+    gitlab: true,
+    defaultModel: 'sonnet' as const,
+    reviewSkill: 'review-front',
+    reviewFollowupSkill: 'review-followup',
+    language: 'fr' as const,
+    retentionDays: 14,
+  };
+
+  it('exposes the configured review mode', () => {
+    const viewModel = buildSettingsViewModel({
+      config: { ...projectConfig, review: { mode: 'orchestrated' } },
+      projectName: 'A',
+    });
+
+    expect(viewModel.reviewMode).toBe('orchestrated');
+  });
+
+  it('shows a project without review mode as a single-session review', () => {
+    const viewModel = buildSettingsViewModel({ config: projectConfig, projectName: 'A' });
+
+    expect(viewModel.reviewMode).toBe('single');
+  });
+
+  it('renders the two review modes with the current one selected', () => {
+    setLanguage('fr');
+    const viewModel = buildSettingsViewModel({
+      config: { ...projectConfig, review: { mode: 'orchestrated' } },
+      projectName: 'A',
+    });
+
+    const html = renderSettingsModalHtml(viewModel);
+
+    expect(html).toMatch(/<select[^>]+name="reviewMode"/);
+    expect(html).toContain('<option value="single">Revue en une session</option>');
+    expect(html).toContain(
+      '<option value="orchestrated" selected>Revue orchestrée (lots)</option>',
+    );
+  });
+
+  it('extracts the chosen review mode from the form', () => {
+    const payload = extractFormPayload(new Map([['reviewMode', 'orchestrated']]));
+
+    expect(payload.reviewMode).toBe('orchestrated');
   });
 });

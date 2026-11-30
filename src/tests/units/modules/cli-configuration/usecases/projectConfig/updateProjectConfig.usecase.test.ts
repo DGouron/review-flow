@@ -410,4 +410,121 @@ describe('UpdateProjectConfigUseCase', () => {
     const persisted = gateway.get('/repo/A');
     expect(persisted?.maxConcurrentReviews).toBeUndefined();
   });
+
+  describe('review mode', () => {
+    it('switches review.mode to orchestrated and keeps the other review settings', () => {
+      const gateway = new StubProjectConfigGateway();
+      gateway.set(
+        '/repo/A',
+        base({
+          qualityThreshold: 'B',
+          review: {
+            mode: 'single',
+            orchestratedTimeoutMinutes: 60,
+            roleTimeoutMinutes: 20,
+            roles: { 'lot:bugs': { model: 'sonnet' } },
+          },
+        }),
+      );
+      const usecase = new UpdateProjectConfigUseCase(gateway);
+
+      const result = usecase.execute({
+        path: '/repo/A',
+        patch: { review: { mode: 'orchestrated' } },
+      });
+
+      expect(result.status).toBe('success');
+      const persisted = gateway.get('/repo/A');
+      expect(persisted?.review).toEqual({
+        mode: 'orchestrated',
+        orchestratedTimeoutMinutes: 60,
+        roleTimeoutMinutes: 20,
+        roles: { 'lot:bugs': { model: 'sonnet' } },
+      });
+      expect(persisted?.qualityThreshold).toBe('B');
+    });
+
+    it('switches a project without review settings to orchestrated', () => {
+      const gateway = new StubProjectConfigGateway();
+      gateway.set('/repo/A', base());
+      const usecase = new UpdateProjectConfigUseCase(gateway);
+
+      const result = usecase.execute({
+        path: '/repo/A',
+        patch: { review: { mode: 'orchestrated' } },
+      });
+
+      expect(result.status).toBe('success');
+      expect(gateway.get('/repo/A')?.review?.mode).toBe('orchestrated');
+    });
+
+    it('refuses an unknown review.mode, naming the key and the accepted modes, and leaves the config untouched', () => {
+      const gateway = new StubProjectConfigGateway();
+      gateway.set(
+        '/repo/A',
+        base({
+          review: {
+            mode: 'single',
+            orchestratedTimeoutMinutes: null,
+            roleTimeoutMinutes: null,
+            roles: {},
+          },
+        }),
+      );
+      const usecase = new UpdateProjectConfigUseCase(gateway);
+
+      const result = usecase.execute({ path: '/repo/A', patch: { review: { mode: 'parallel' } } });
+
+      expect(result.status).toBe('invalid');
+      if (result.status === 'invalid') {
+        expect(result.reason).toMatch(/review\.mode.*"single".*"orchestrated"/);
+      }
+      expect(gateway.get('/repo/A')?.review?.mode).toBe('single');
+    });
+
+    it('leaves a project without review settings untouched when single is saved, absent already meaning single', () => {
+      const gateway = new StubProjectConfigGateway();
+      gateway.set('/repo/A', base());
+      const usecase = new UpdateProjectConfigUseCase(gateway);
+
+      const result = usecase.execute({ path: '/repo/A', patch: { review: { mode: 'single' } } });
+
+      expect(result.status).toBe('success');
+      expect(gateway.get('/repo/A')?.review).toBeUndefined();
+    });
+
+    it('only edits review.mode, ignoring any other review setting sent in the patch', () => {
+      const gateway = new StubProjectConfigGateway();
+      gateway.set(
+        '/repo/A',
+        base({
+          review: {
+            mode: null,
+            orchestratedTimeoutMinutes: 60,
+            roleTimeoutMinutes: null,
+            roles: {},
+          },
+        }),
+      );
+      const usecase = new UpdateProjectConfigUseCase(gateway);
+
+      usecase.execute({
+        path: '/repo/A',
+        patch: {
+          review: {
+            mode: 'orchestrated',
+            orchestratedTimeoutMinutes: 5,
+            roles: { arbitre: { model: 'haiku' } },
+          },
+        } as never,
+      });
+
+      expect(gateway.get('/repo/A')?.review).toEqual({
+        mode: 'orchestrated',
+        orchestratedTimeoutMinutes: 60,
+        roleTimeoutMinutes: null,
+        roles: {},
+      });
+    });
+  });
 });
