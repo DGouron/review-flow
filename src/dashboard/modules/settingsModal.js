@@ -21,6 +21,7 @@ const EDITABLE_KEYS = [
   'qualityThreshold',
   'maxConcurrentReviews',
   'maxDiffLines',
+  'reviewMode',
 ];
 
 const SUPPORTED_LANGUAGES = ['fr', 'en'];
@@ -28,6 +29,10 @@ const SUPPORTED_MODELS = ['haiku', 'sonnet', 'opus'];
 
 const QUALITY_THRESHOLD_ERROR = 'Le seuil doit être une lettre de A à E';
 const QUALITY_GRADES = ['A', 'B', 'C', 'D', 'E'];
+const REVIEW_MODES = [
+  { value: 'single', labelKey: 'settings.reviewModeSingle' },
+  { value: 'orchestrated', labelKey: 'settings.reviewModeOrchestrated' },
+];
 const MAX_DIFF_LINES_ERROR = 'Le budget de lignes doit être un entier positif';
 
 const PROJECT_CAP_REQUIRED_MESSAGE = 'La valeur est obligatoire';
@@ -45,6 +50,7 @@ const DEFAULT_MAX_CONCURRENT_REVIEWS = 2;
  * @property {'A' | 'B' | 'C' | 'D' | 'E'} [qualityThreshold]
  * @property {number} [maxConcurrentReviews]
  * @property {number} [maxDiffLines]
+ * @property {{ mode?: 'single' | 'orchestrated' | null }} [review]
  * @property {boolean} [github]
  * @property {boolean} [gitlab]
  * @property {number} [retentionDays]
@@ -66,6 +72,7 @@ const DEFAULT_MAX_CONCURRENT_REVIEWS = 2;
  * @property {string} qualityThreshold
  * @property {string} maxConcurrentReviews
  * @property {string} maxDiffLines
+ * @property {'single' | 'orchestrated'} [reviewMode]
  * @property {string} projectName
  */
 
@@ -87,6 +94,7 @@ export function buildSettingsViewModel(input) {
         ? String(config.maxConcurrentReviews)
         : String(DEFAULT_MAX_CONCURRENT_REVIEWS),
     maxDiffLines: typeof config.maxDiffLines === 'number' ? String(config.maxDiffLines) : '',
+    reviewMode: config.review?.mode === 'orchestrated' ? 'orchestrated' : 'single',
     projectName:
       typeof input.projectName === 'string' && input.projectName.length > 0
         ? input.projectName
@@ -216,6 +224,17 @@ export function renderSettingsModalHtml(viewModel) {
             .join('')}
         </select>
         <span class="settings-modal__hint">${escapeHtml(t('settings.qualityThresholdHint'))}</span>
+      </label>
+
+      <label class="settings-modal__field">
+        <span class="settings-modal__label">${escapeHtml(t('settings.reviewMode'))}</span>
+        <select name="reviewMode" class="settings-modal__input">
+          ${REVIEW_MODES.map(
+            (mode) =>
+              `<option value="${mode.value}"${mode.value === viewModel.reviewMode ? ' selected' : ''}>${escapeHtml(t(mode.labelKey))}</option>`,
+          ).join('')}
+        </select>
+        <span class="settings-modal__hint">${escapeHtml(t('settings.reviewModeHint'))}</span>
       </label>
 
       <label class="settings-modal__field">

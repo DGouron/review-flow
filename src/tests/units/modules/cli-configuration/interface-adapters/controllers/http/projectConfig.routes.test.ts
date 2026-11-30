@@ -799,4 +799,36 @@ describe('projectConfigRoutes — PATCH /api/project-config', () => {
     expect(onSaved).toHaveBeenCalledWith('/repo/A');
     await app.close();
   });
+
+  it('switches the review mode sent as review.mode in the patch body', async () => {
+    const gateway = new StubProjectConfigGateway();
+    gateway.set('/repo/A', baseConfig());
+    const app = await buildAppWithPatch(gateway);
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/api/project-config?path=' + encodeURIComponent('/repo/A'),
+      payload: { review: { mode: 'orchestrated' } },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(gateway.get('/repo/A')?.review?.mode).toBe('orchestrated');
+    await app.close();
+  });
+
+  it('returns 400 naming review.mode when the review mode is unknown', async () => {
+    const gateway = new StubProjectConfigGateway();
+    gateway.set('/repo/A', baseConfig());
+    const app = await buildAppWithPatch(gateway);
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/api/project-config?path=' + encodeURIComponent('/repo/A'),
+      payload: { review: { mode: 'parallel' } },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json().error).toMatch(/review\.mode/);
+    await app.close();
+  });
 });

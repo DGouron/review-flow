@@ -1,4 +1,8 @@
 import type { ProjectConfig } from '@/config/projectConfig.js';
+import {
+  parseReviewOrchestrationSettings,
+  reviewModeOf,
+} from '@/modules/claude-invocation/entities/roleSession/reviewOrchestration.js';
 import { validateProjectConcurrencyCap } from '@/modules/cli-configuration/entities/projectConcurrencyCap/projectConcurrencyCap.valueObject.js';
 import type { ProjectConfigGateway } from '@/modules/cli-configuration/entities/projectConfig/projectConfig.gateway.js';
 import type { Language } from '@/modules/shared-kernel/entities/language/language.schema.js';
@@ -17,6 +21,7 @@ export const EDITABLE_PROJECT_CONFIG_KEYS = [
   'qualityThreshold',
   'maxConcurrentReviews',
   'maxDiffLines',
+  'review',
 ] as const;
 
 export const EXTERNAL_LINK_PATTERN = /^https:\/\/.+/;
@@ -36,6 +41,7 @@ export type ProjectConfigPatch = Partial<
   qualityThreshold?: QualityGrade | number | string | null;
   maxConcurrentReviews?: number | null;
   maxDiffLines?: number | null;
+  review?: { mode: unknown };
 };
 
 export interface UpdateProjectConfigInput {
@@ -69,6 +75,15 @@ function validateMaxDiffLines(value: number): { ok: true } | { ok: false; reason
     return { ok: false, reason: MAX_DIFF_LINES_INVALID_MESSAGE };
   }
   return { ok: true };
+}
+
+function validateReviewMode(mode: unknown): { ok: true } | { ok: false; reason: string } {
+  try {
+    parseReviewOrchestrationSettings({ mode });
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+  }
 }
 
 function pickWhitelisted(patch: ProjectConfigPatch): ProjectConfigPatch {
@@ -142,6 +157,12 @@ function mergeConfig(current: ProjectConfig, patch: ProjectConfigPatch): Project
       merged.maxDiffLines = patch.maxDiffLines;
     }
   }
+  if (patch.review !== undefined) {
+    const requested = parseReviewOrchestrationSettings({ mode: patch.review.mode });
+    if (reviewModeOf(merged.review ?? null) !== reviewModeOf(requested)) {
+      merged.review = { ...(merged.review ?? requested), mode: requested.mode };
+    }
+  }
   return merged;
 }
 
@@ -187,6 +208,13 @@ export class UpdateProjectConfigUseCase implements UseCase<
       const maxDiffLinesValidation = validateMaxDiffLines(sanitized.maxDiffLines);
       if (!maxDiffLinesValidation.ok) {
         return { status: 'invalid', reason: maxDiffLinesValidation.reason };
+      }
+    }
+
+    if (sanitized.review !== undefined) {
+      const reviewModeValidation = validateReviewMode(sanitized.review.mode);
+      if (!reviewModeValidation.ok) {
+        return { status: 'invalid', reason: reviewModeValidation.reason };
       }
     }
 
