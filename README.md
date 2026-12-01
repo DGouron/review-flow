@@ -58,6 +58,8 @@ GitLab/GitHub webhook ──► Review server receives event
 
 Each review runs a configurable set of specialized audit agents — Clean Architecture, SOLID, Testing, DDD, Code Quality, and more. Define your own agents per project to match your team's standards.
 
+Every review ends with a **verdict** (`ready` or `changes`) and **`A`–`E` grades** per dimension, recorded through the `record_verdict` MCP tool. Set `qualityThreshold` in the project config to block approval below a grade. For high-stakes repositories, `review.mode: "orchestrated"` runs a 7-role hearing (clerk, four review lots, contradiction, arbiter) you can watch live in the Tribunal view.
+
 ```json
 {
   "agents": [
@@ -79,6 +81,8 @@ A built-in [Model Context Protocol](https://modelcontextprotocol.io/) server giv
 | `set_phase` | Advance review phases |
 | `get_threads` | Fetch MR/PR discussion threads |
 | `add_action` | Queue thread actions (resolve, reply, comment) |
+| `record_verdict` | Rule the findings and get the verdict, `A`–`E` grades and stats marker |
+| `record_insight` | Store a recurring finding in Ember's per-project memory |
 
 ### Smart Queue
 
@@ -98,29 +102,11 @@ Choose the best AI engine per repository without vendor lock-in:
 - **Zero-cost local reviews**: Ollama runs record token usage under `Local (Ollama)` with `$0.00` estimated spend.
 - **Dynamic health probing**: `/api/ai-engine/status` probes the active project's configured provider and surfaces actionable remediation when credentials or local endpoints are missing.
 
-### High-Density Command Center Dashboard
+### Command Center Dashboard
 
-A real-time dashboard built to scale to 100+ pull requests per project across 5 views (**Reviews**, **Courtroom / Tribunal**, **Team**, **Worktrees**, **Monitoring**):
+A real-time dashboard built for 100+ pull requests per project, across 5 views: **Reviews** (high-density queue with keyboard triage, review SLA and dormant PR parking), **Tribunal** (live 3D hearing of orchestrated reviews), **Team** (blameless flow diagnostics, no individual scorecards), **Worktrees** and **Monitoring**. An on-demand drawer holds the PR brief and **Ember**, the review assistant; a dedicated stats page charts activity, grades and findings per project. `FR / EN` and text-size toggles included.
 
-- **High-density triage table**: 5-column queue (`Compact` 18 rows/page, `Comfort` 11 rows/page), instant search (`/`), author dropdown, SLA breach pill, sort selector, floating bulk-action bar, and keyboard navigation (`j`, `k`, `x`, `Enter`, `/`, `Escape`).
-- **On-demand right drawer**: closed by default for full-width scanning; opens on demand with the 5-section structured **PR Brief** (`? Explain`) and **Ember** conversational assistant.
-- **Configurable Review SLA & Dormant PR Hygiene**: per-project turnaround SLA (`4–120h`, warning `50–90%`), per-project dormant inactivity thresholds (`14/30/45/60` days), local **Parking** (with auto-wake on new activity and Undo), and explicit opt-in polite platform closing (never deletes remote branches).
-- **Accessibility & i18n**: instant `FR / EN` language toggle and `a/A` text-size scaling (`100% / 115% / 130%`) with zero horizontal overflow.
-
-### Live 3D Tribunal Courtroom
-
-When a project runs in orchestrated review mode (`review.mode: "orchestrated"`), watch all 7 specialized `ReviewRole` personas (`greffe`, `lot:bugs`, `lot:architecture`, `lot:lisibilite`, `lot:tests`, `contradiction`, `arbitre`) deliberate live on a target pull request:
-
-- **Zero-dependency 3D wireframe stage**: custom offline neon line-art character bust medallions (configurable per project, e.g. `Dave` and `Zaz`) framed by counter-rotating 3D gyroscopic rings on a 2D Canvas, with curved 3D `SendMessage` particle arcs and automatic nameplate collision avoidance.
-- **Zero-occlusion voice dock & 2-tab side panel**: dedicated below-stage `Now speaking` / `À la parole` dock bar, `Court Transcript` timeline, `Agent Dossier` inspector, 4-phase replay stepper (`Play/Pause`, `1×/2×`, `Replay`), plus an accessible `2D Schematic` fallback and `prefers-reduced-motion` pause.
-- **Secret-safe transcripts**: defense-in-depth redaction strips tokens, Bearer headers, PEM keys, env secrets, and raw tool stdout before any statement reaches the browser.
-
-### Actionable, Blameless Team Intelligence
-
-The **Team** view replaces individual `/10` scorecards and gamified developer nicknames with collective, blameless workflow diagnostics strictly scoped per project (1 repository = 1 project):
-
-- **Flow & Bottlenecks** (default tab): rolling 30-day 3-phase cycle-time breakdown vs project SLA (`Bottleneck #1`), recurring blocking defect patterns with one-click preventive actions (confirmation modal for repo checklists/rules/workshops or 600-line budget quick-apply), bus-factor-1 knowledge silos with co-reviewer pairing, 7-day review-load overload flags, dormant hygiene callout, and one-click Markdown action plan export.
-- **Support & Load**: alphabetical contributor cards showing active domains, 7-day load, clickable queue counters (`to fix`, `to approve`, `over SLA`, `dormant`), and a factual support tip.
+See the **[Dashboard guide](https://dgouron.github.io/review-flow/guide/dashboard)** for every view.
 
 ### Follow-Up Reviews
 
@@ -129,7 +115,7 @@ When a developer pushes fixes after a review, Claude automatically:
 1. Re-reads the discussion threads
 2. Checks if blocking issues are resolved
 3. Resolves threads on GitLab/GitHub
-4. Posts a follow-up summary with updated score
+4. Posts a follow-up summary with the updated verdict and grade
 
 This creates an iterative review loop, not just a one-shot check.
 
@@ -232,12 +218,18 @@ For detailed setup, see the **[Quick Start Guide](https://dgouron.github.io/revi
 
 | Command | Description |
 |---------|-------------|
-| `reviewflow init` | Interactive setup wizard |
+| `reviewflow setup` | Guided end-to-end setup: dependencies, Claude sign-in, daemon, project |
+| `reviewflow init` | Interactive setup wizard (configuration only) |
 | `reviewflow start` | Start the review server |
 | `reviewflow stop` | Stop the running daemon |
 | `reviewflow status` | Show server status |
 | `reviewflow logs` | Show daemon logs |
 | `reviewflow validate` | Validate configuration |
+| `reviewflow discover` | Scan and add repositories to the existing config (`--scan-path`, `--max-depth`) |
+| `reviewflow followup-importants` | Trigger follow-ups for pending-approval MRs with Important issues |
+| `reviewflow version` | Print the installed version |
+
+`reviewflow session launch | end | sweep | await` drives the role sessions of an orchestrated review; Reviewflow calls it itself.
 
 | Init Flag | Description |
 |-----------|-------------|

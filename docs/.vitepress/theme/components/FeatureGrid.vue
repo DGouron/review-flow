@@ -10,37 +10,37 @@ const features: Feature[] = [
 		icon: "🤖",
 		title: "Multi-Agent Reviews",
 		description:
-			"Specialized audit agents analyze code per project — security, performance, architecture.",
+			"Specialized audit agents per project, or a 7-role orchestrated hearing you watch live in the 3D Tribunal.",
+	},
+	{
+		icon: "⚖️",
+		title: "Verdicts, Not Scores",
+		description:
+			"Every review ends with a ready or changes verdict and A–E grades per dimension. An optional quality gate blocks approval.",
+	},
+	{
+		icon: "🧠",
+		title: "Provider-Agnostic Engine",
+		description:
+			"Anthropic, OpenAI, Gemini or local Ollama, chosen per repository, with live health probing.",
 	},
 	{
 		icon: "📡",
-		title: "Real-Time Dashboard",
+		title: "Command Center Dashboard",
 		description:
-			"WebSocket-powered live progress tracking for every review in flight.",
+			"High-density review queue with keyboard triage, review SLA, dormant PR parking, PR briefs and the Ember assistant.",
+	},
+	{
+		icon: "🤝",
+		title: "Blameless Team Intelligence",
+		description:
+			"Cycle-time bottlenecks, recurring defect patterns, knowledge silos and review load — no individual scorecards.",
 	},
 	{
 		icon: "🔄",
 		title: "Automated Follow-Ups",
 		description:
-			"Iterative review loop with thread resolution — no manual back-and-forth.",
-	},
-	{
-		icon: "🔧",
-		title: "MCP Integration",
-		description:
-			"Structured MCP tools for progress reporting, thread management, and actions.",
-	},
-	{
-		icon: "⚡",
-		title: "Smart Queue",
-		description:
-			"Concurrency control, deduplication, and memory guards keep reviews reliable.",
-	},
-	{
-		icon: "🌐",
-		title: "Multi-Platform",
-		description:
-			"Works with GitLab and GitHub out of the box — zero API tokens needed.",
+			"On GitLab and GitHub, each push re-reads the threads, resolves the fixed ones and grades the review again.",
 	},
 ];
 </script>

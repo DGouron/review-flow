@@ -170,6 +170,7 @@ The change takes effect immediately, without a daemon restart: it is applied to 
 | `reviewSlaWarningPercent` | number (50–90) | No | `75` | Elapsed SLA percentage that triggers amber warning |
 | `dormantThresholdDays` | `14` \| `30` \| `45` \| `60` | No | `30` | Days of inactivity before a PR moves to the Dormant lane |
 | `maxDiffLines` | number (≥1) | No | `2000` | Maximum diff line budget before size guard blocks review |
+| `qualityThreshold` | `"A"`–`"E"` | No | None (gate off) | Worst grade a review may get and still be approvable. When set, approval also requires the `ready` verdict and no open blocker. A legacy `/10` number is converted (`8` → `B`) |
 | `tribunal.personas` | `Record<ReviewRole, PersonaOverride>` | No | Built-in roster | Optional display names (`Dave`, `Zaz`, etc.) and voice taglines for the 3D Tribunal |
 | `agents` | `AgentDefinition[]` | No | See below | Custom agents for progress tracking |
 | `followupAgents` | `AgentDefinition[]` | No | See below | Custom agents for follow-up reviews |

@@ -96,6 +96,7 @@ Create a config file at `.claude/reviews/config.json` in your project:
 | `reviewSlaWarningPercent` | number | No | SLA amber warning threshold (`50`–`90`, default `75`) |
 | `dormantThresholdDays` | number | No | Inactivity days before PRs move to the Dormant lane (`14`, `30`, `45`, or `60`; default `30`) |
 | `maxDiffLines` | number | No | Optional diff size guard budget (positive integer) |
+| `qualityThreshold` | string | No | Approval gate: worst grade (`A`–`E`) still approvable; also requires the `ready` verdict. Off when absent |
 | `tribunal.personas` | object | No | Optional per-role display name/tagline overrides for the 3D Tribunal courtroom |
 
 **Note**: Set either `github: true` or `gitlab: true`, not both.

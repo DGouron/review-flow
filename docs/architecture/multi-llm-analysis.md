@@ -1,6 +1,17 @@
+---
+title: Multi-LLM Support — Analysis
+scope: architecture
+status: historical
+last-updated: 2026-12-01
+---
+
 # Multi-LLM Support — Analysis
 
 > Architectural analysis of what would need to change to support multiple LLM providers (OpenAI, Copilot, Ollama, etc.) instead of Claude only.
+
+::: info Historical
+This analysis predates [SPEC-241](../specs/241-provider-agnostic-ai-engine.md), which shipped the provider-agnostic AI engine (Anthropic, OpenAI, Gemini, Ollama). For the current setup, see `provider` and `model` in the [Configuration Reference](../reference/config.md).
+:::
 
 ## Current State: Claude Coupling Points
 
@@ -9,7 +20,6 @@
 | File | Coupling |
 |------|----------|
 | `src/frameworks/claude/claudeInvoker.ts` | `spawn()` of `claude` binary with specific flags (`--model`, `--append-system-prompt`, `--mcp-config`) |
-| `src/frameworks/claude/claudeInsightsInvoker.ts` | Same pattern for insights generation |
 | `src/shared/services/claudePathResolver.ts` | Hardcoded resolution of the `claude` binary path |
 
 ### 2. Claude-Specific Prompt Format
@@ -25,14 +35,14 @@
 | File | Nature |
 |------|--------|
 | `src/frameworks/claude/progressParser.ts` | Regex on stdout to capture `[PROGRESS:...]`, `[PHASE:...]` |
-| `src/services/threadActionsParser.ts` | Text marker parsing `[THREAD_RESOLVE:...]`, `[POST_COMMENT:...]` |
+| `src/modules/review-execution/services/threadActionsParser.ts` | Text marker parsing `[THREAD_RESOLVE:...]`, `[POST_COMMENT:...]` |
 
 ### 4. Model & Configuration
 
 | File | Nature |
 |------|--------|
 | `src/frameworks/settings/runtimeSettings.ts` | `ClaudeModel = 'sonnet' \| 'opus'` — closed type |
-| `src/interface-adapters/controllers/http/settings.routes.ts` | Endpoint `/api/settings/model` |
+| `src/modules/cli-configuration/interface-adapters/controllers/http/settings.routes.ts` | Endpoint `/api/settings/model` |
 
 ### 5. MCP (Model Context Protocol)
 
