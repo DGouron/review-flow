@@ -122,14 +122,15 @@ describe('renderReviewQueueHtml', () => {
     );
   });
 
-  it('lists the authors as filter chips and marks the active one', () => {
+  it('lists the authors in the toolbar select and marks the active one', () => {
     const html = renderReviewQueueHtml(
       modelFor({ pendingApproval: [trackedMr()], authorFilter: 'carol' }),
       t,
     );
 
-    expect(html).toContain('data-author="carol" aria-pressed="true"');
-    expect(html).toContain('data-author="" aria-pressed="false"');
+    expect(html).toContain('data-action="queue-author"');
+    expect(html).toContain('<option value="carol" selected>');
+    expect(html).toContain('<option value="">Everyone</option>');
   });
 
   it('keeps the thread synchronisation at hand above the rows', () => {

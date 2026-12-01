@@ -1,6 +1,6 @@
 # Scale the review queue to 100+ pull requests per project with compact triage and on-demand drawer
 
-## Status: drafted
+## Status: implemented
 
 ## Context
 
@@ -63,3 +63,10 @@ The current dashboard renders multi-line cards alongside a permanently open righ
 | on-demand drawer | Collapsible right-hand panel for PR details, Ember chat, budget, logs, or developer profile |
 | density mode | Row spacing preference (`Compact` vs `Confort`) controlling visible rows per page |
 | row cursor | Currently highlighted queue row targeted by keyboard shortcuts (`j`, `k`, `x`, `Enter`) |
+
+## Implementation
+
+- **Plan**: [239-high-density-queue-and-triage.plan.md](../plans/239-high-density-queue-and-triage.plan.md)
+- **Report**: [239-high-density-queue-and-triage.report.md](../reports/239-high-density-queue-and-triage.report.md)
+- **Acceptance test**: `src/tests/acceptance/239-high-density-queue-and-triage.acceptance.test.ts`
+- **Modules**: `shellPreferences.js`, `queueKeyboard.js`, extended `reviewQueue.js`, `reviewQueueView.js` (5-column table, toolbar, pagination, floating bulk bar), `headerCapacityBadge.js` (AI Workers popover), `shellTranslations.js` (`Reviews` tab, provider-agnostic copy), `index.html`, `shell.css`.

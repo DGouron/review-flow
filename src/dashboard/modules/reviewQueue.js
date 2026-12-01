@@ -8,12 +8,17 @@
 
 import { latestOutcomeOf } from './quality.js';
 import { compareBySlaUrgency, evaluateRowSla, normalizeReviewSlaConfig } from './reviewSla.js';
+import { DEFAULT_QUEUE_DENSITY, normalizeQueueDensity } from './shellPreferences.js';
 
 export const DORMANT_AFTER_DAYS = 30;
 export const DORMANT_CONCENTRATION_THRESHOLD = 5;
 export const QUEUE_LANES = ['approve', 'fix', 'review', 'dormant', 'parked'];
 export const QUEUE_SORT_OPTIONS = ['sla-urgency', 'oldest', 'newest'];
 export const DEFAULT_QUEUE_SORT = 'sla-urgency';
+export const PAGE_SIZE_BY_DENSITY = Object.freeze({
+  compact: 18,
+  comfortable: 11,
+});
 const ACTIVE_SLA_LANES = new Set(['approve', 'fix', 'review']);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -129,6 +134,7 @@ function baseRow(source, title, url) {
     mrNumber: source.mrNumber,
     platform,
     prefix: platform === 'gitlab' ? '!' : '#',
+    rawTitle: String(title ?? ''),
     subject: parsedTitle.subject,
     scope: parsedTitle.scope,
     breaking: parsedTitle.breaking,
@@ -316,6 +322,27 @@ function dormantConcentrationsOf(rows) {
 }
 
 /**
+ * @param {Record<string, unknown>} row
+ * @param {string} normalizedQuery
+ * @returns {boolean}
+ */
+export function matchesSearchQuery(row, normalizedQuery) {
+  if (!normalizedQuery) return true;
+  const numberPlain = String(row.mrNumber ?? '');
+  const numberPrefixed = `${row.prefix ?? ''}${numberPlain}`;
+  const haystack = [
+    numberPlain,
+    numberPrefixed,
+    String(row.subject ?? ''),
+    String(row.rawTitle ?? ''),
+    String(row.scope ?? ''),
+  ]
+    .join(' ')
+    .toLowerCase();
+  return haystack.includes(normalizedQuery);
+}
+
+/**
  * @param {{
  *   pendingFix: Array<Record<string, unknown>>,
  *   pendingApproval: Array<Record<string, unknown>>,
@@ -329,6 +356,10 @@ function dormantConcentrationsOf(rows) {
  *   reviewSla?: { targetHours?: number, warningPercent?: number } | null,
  *   sortBy?: string,
  *   slaBreachOnly?: boolean,
+ *   searchQuery?: string,
+ *   density?: string,
+ *   page?: number,
+ *   pageSize?: number,
  * }} input
  */
 export function buildReviewQueueModel(input) {
@@ -336,11 +367,21 @@ export function buildReviewQueueModel(input) {
   const reviewSla = normalizeReviewSlaConfig(input.reviewSla);
   const sortBy = QUEUE_SORT_OPTIONS.includes(input.sortBy) ? input.sortBy : DEFAULT_QUEUE_SORT;
   const slaBreachOnly = input.slaBreachOnly === true;
+  const searchQuery = typeof input.searchQuery === 'string' ? input.searchQuery : '';
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const density = normalizeQueueDensity(input.density ?? DEFAULT_QUEUE_DENSITY);
+  const pageSize =
+    typeof input.pageSize === 'number' && Number.isInteger(input.pageSize) && input.pageSize > 0
+      ? input.pageSize
+      : PAGE_SIZE_BY_DENSITY[density];
   const activeLane = QUEUE_LANES.includes(input.activeLane) ? input.activeLane : 'approve';
   const allRows = collectRows(input, dormantThresholdDays, reviewSla);
-  const visibleRows = input.authorFilter
+  const authorScopedRows = input.authorFilter
     ? allRows.filter((row) => row.author?.username === input.authorFilter)
     : allRows;
+  const visibleRows = normalizedQuery
+    ? authorScopedRows.filter((row) => matchesSearchQuery(row, normalizedQuery))
+    : authorScopedRows;
   const isBreach = (row) => ACTIVE_SLA_LANES.has(row.lane) && row.sla?.state === 'breach';
   const slaBreachCount = visibleRows.filter(isBreach).length;
   const totalSlaBreachCount = allRows.filter(isBreach).length;
@@ -349,6 +390,14 @@ export function buildReviewQueueModel(input) {
     ? laneRows.filter((row) => row.sla?.state === 'breach')
     : laneRows;
   const rows = filteredLaneRows.toSorted(compareRows(activeLane, sortBy, input.nowMs));
+  const totalRows = rows.length;
+  const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
+  const requestedPage =
+    typeof input.page === 'number' && Number.isInteger(input.page) ? input.page : 1;
+  const page = Math.max(1, Math.min(totalPages, requestedPage));
+  const pageStart = totalRows === 0 ? 0 : (page - 1) * pageSize + 1;
+  const pageEnd = totalRows === 0 ? 0 : Math.min(totalRows, page * pageSize);
+  const pageRows = totalRows === 0 ? [] : rows.slice(pageStart - 1, pageEnd);
   return {
     activeLane,
     authorFilter: input.authorFilter ?? null,
@@ -358,6 +407,15 @@ export function buildReviewQueueModel(input) {
     slaBreachOnly,
     slaBreachCount,
     totalSlaBreachCount,
+    searchQuery,
+    density,
+    page,
+    pageSize,
+    totalRows,
+    totalPages,
+    pageStart,
+    pageEnd,
+    pageRows,
     lanes: QUEUE_LANES.map((key) => ({
       key,
       count: visibleRows.filter((row) => row.lane === key).length,
