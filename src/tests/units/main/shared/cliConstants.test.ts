@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { printHelp } from '@/main/shared/cliConstants.js';
 
 function capturedHelp(): string {
@@ -24,7 +25,14 @@ describe('printHelp', () => {
     const help = capturedHelp();
 
     expect(help).toContain('Setup options:');
-    for (const option of ['--path <dir>', '--json', '--force', '--ai', '-y, --yes', '--show-secrets']) {
+    for (const option of [
+      '--path <dir>',
+      '--json',
+      '--force',
+      '--ai',
+      '-y, --yes',
+      '--show-secrets',
+    ]) {
       expect(help).toContain(option);
     }
   });

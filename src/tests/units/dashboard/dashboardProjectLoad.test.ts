@@ -1,11 +1,15 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+
 import { extractFunctionBody, readDashboardPage } from '@/tests/helpers/inlineScript.js';
 
 describe('dashboard project load', () => {
   let loadProjectConfig: string;
 
   beforeAll(() => {
-    loadProjectConfig = extractFunctionBody(readDashboardPage('index.html'), 'loadProjectConfigFromPath');
+    loadProjectConfig = extractFunctionBody(
+      readDashboardPage('index.html'),
+      'loadProjectConfigFromPath',
+    );
   });
 
   it('finds the project load function', () => {
@@ -17,6 +21,8 @@ describe('dashboard project load', () => {
   });
 
   it('restarts the Courtroom poller once the project is known, so a reload on that view is not blank', () => {
-    expect(loadProjectConfig).toMatch(/if \(activeView === 'tribunal'\) tribunalPoller\.start\(\);/);
+    expect(loadProjectConfig).toMatch(
+      /if \(activeView === 'tribunal'\) tribunalPoller\.start\(\);/,
+    );
   });
 });
