@@ -1,18 +1,20 @@
 <script setup lang="ts">
+import { withBase } from "vitepress";
 import { VPButton } from "vitepress/theme";
 </script>
 
 <template>
 	<section class="hero-section">
 		<div class="hero-content">
+			<p class="hero-kicker">// REVIEWFLOW</p>
 			<h1 class="hero-title">
-				<span class="gradient-text">AI-Powered</span>
+				Assign a reviewer.
 				<br />
-				Code Review Automation
+				<span class="gradient-text">Get a verdict.</span>
 			</h1>
 			<p class="hero-tagline">
-				Assign a reviewer — your AI engine reviews the code, rules a verdict,
-				follows up.
+				Claude Code reviews your GitLab merge requests and GitHub pull requests,
+				posts the threads, and follows up on every push.
 			</p>
 			<div class="hero-actions">
 				<VPButton
@@ -31,74 +33,87 @@ import { VPButton } from "vitepress/theme";
 				/>
 			</div>
 		</div>
+		<img
+			class="hero-pipeline"
+			:src="withBase('/media/review-pipeline.svg')"
+			alt="Review pipeline: PR assigned, queued, checked out in a worktree, reviewed, given a verdict and posted; after a fix, the follow-up rules it ready."
+			width="960"
+			height="236"
+		/>
 	</section>
 </template>
 
 <style scoped>
 .hero-section {
-	position: relative;
-	padding: 6rem 1.5rem 4rem;
+	padding: 5rem 1.5rem 2rem;
 	text-align: center;
-	overflow: hidden;
-	background: radial-gradient(
-			ellipse at 20% 50%,
-			rgba(6, 182, 212, 0.15) 0%,
-			transparent 50%
-		),
-		radial-gradient(
-			ellipse at 80% 20%,
-			rgba(20, 184, 166, 0.1) 0%,
-			transparent 50%
-		),
-		radial-gradient(
-			ellipse at 50% 80%,
-			rgba(6, 182, 212, 0.08) 0%,
-			transparent 50%
-		);
+	background:
+		radial-gradient(ellipse at 20% 30%, rgba(244, 169, 61, 0.12) 0%, transparent 55%),
+		radial-gradient(ellipse at 85% 10%, rgba(52, 211, 153, 0.07) 0%, transparent 50%);
 }
 
 .hero-content {
-	max-width: 800px;
+	max-width: 780px;
 	margin: 0 auto;
 }
 
+.hero-kicker {
+	margin-bottom: 1rem;
+	color: var(--vp-c-brand-1);
+	font-family: var(--vp-font-family-mono);
+	font-size: 0.85rem;
+	letter-spacing: 0.12em;
+}
+
 .hero-title {
-	font-size: 3.5rem;
-	font-weight: 700;
-	line-height: 1.1;
-	letter-spacing: -0.02em;
-	margin-bottom: 1.5rem;
+	margin-bottom: 1.25rem;
 	color: var(--vp-c-text-1);
+	font-size: 3.4rem;
+	font-weight: 700;
+	line-height: 1.08;
+	letter-spacing: -0.02em;
 }
 
 .hero-tagline {
-	font-size: 1.25rem;
-	color: var(--vp-c-text-2);
-	margin-bottom: 2.5rem;
 	max-width: 560px;
-	margin-left: auto;
-	margin-right: auto;
+	margin: 0 auto 2.25rem;
+	color: var(--vp-c-text-2);
+	font-size: 1.2rem;
 	line-height: 1.6;
 }
 
 .hero-actions {
 	display: flex;
-	gap: 1rem;
 	justify-content: center;
+	gap: 1rem;
 	flex-wrap: wrap;
+}
+
+.hero-pipeline {
+	display: block;
+	width: 100%;
+	max-width: 960px;
+	height: auto;
+	margin: 3.5rem auto 0;
+	border-radius: 14px;
+	box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.55);
 }
 
 @media (max-width: 768px) {
 	.hero-section {
-		padding: 4rem 1rem 3rem;
+		padding: 3.5rem 1rem 1.5rem;
 	}
 
 	.hero-title {
-		font-size: 2.25rem;
+		font-size: 2.3rem;
 	}
 
 	.hero-tagline {
-		font-size: 1.1rem;
+		font-size: 1.05rem;
+	}
+
+	.hero-pipeline {
+		margin-top: 2.5rem;
 	}
 }
 </style>

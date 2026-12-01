@@ -1,46 +1,41 @@
 <script setup lang="ts">
 interface Feature {
-	icon: string;
+	tag: string;
 	title: string;
 	description: string;
 }
 
 const features: Feature[] = [
 	{
-		icon: "🤖",
-		title: "Multi-Agent Reviews",
-		description:
-			"Specialized audit agents per project, or a 7-role orchestrated hearing you watch live in the 3D Tribunal.",
+		tag: "AGENTS",
+		title: "Multi-agent reviews",
+		description: "Your own audit agents, or a 7-role orchestrated hearing.",
 	},
 	{
-		icon: "⚖️",
-		title: "Verdicts, Not Scores",
-		description:
-			"Every review ends with a ready or changes verdict and A–E grades per dimension. An optional quality gate blocks approval.",
+		tag: "VERDICT",
+		title: "Verdicts, not scores",
+		description: "ready or changes, graded A–E per dimension. Optional quality gate.",
 	},
 	{
-		icon: "🧠",
-		title: "Provider-Agnostic Engine",
-		description:
-			"Anthropic, OpenAI, Gemini or local Ollama, chosen per repository, with live health probing.",
+		tag: "FOLLOW-UP",
+		title: "Automatic follow-ups",
+		description: "Each push re-reads the threads, resolves the fixed ones, grades again.",
 	},
 	{
-		icon: "📡",
-		title: "Command Center Dashboard",
-		description:
-			"High-density review queue with keyboard triage, review SLA, dormant PR parking, PR briefs and the Ember assistant.",
+		tag: "QUEUE",
+		title: "Command center",
+		description: "Keyboard triage, review SLA, dormant parking, PR brief, Ember.",
 	},
 	{
-		icon: "🤝",
-		title: "Blameless Team Intelligence",
-		description:
-			"Cycle-time bottlenecks, recurring defect patterns, knowledge silos and review load — no individual scorecards.",
+		tag: "TEAM",
+		title: "Blameless team view",
+		description: "Bottlenecks, recurring defects and silos. No individual scorecards.",
 	},
 	{
-		icon: "🔄",
-		title: "Automated Follow-Ups",
+		tag: "ENGINE",
+		title: "Claude Code inside",
 		description:
-			"On GitLab and GitHub, each push re-reads the threads, resolves the fixed ones and grades the review again.",
+			"Reviews run on Anthropic. OpenAI, Gemini and Ollama are selectable and health-checked, not executable yet.",
 	},
 ];
 </script>
@@ -48,12 +43,8 @@ const features: Feature[] = [
 <template>
 	<section class="feature-section">
 		<div class="feature-grid">
-			<article
-				v-for="feature in features"
-				:key="feature.title"
-				class="feature-card"
-			>
-				<span class="feature-icon">{{ feature.icon }}</span>
+			<article v-for="feature in features" :key="feature.tag" class="feature-card">
+				<span class="feature-tag">// {{ feature.tag }}</span>
 				<h3 class="feature-title">{{ feature.title }}</h3>
 				<p class="feature-description">{{ feature.description }}</p>
 			</article>
@@ -63,37 +54,46 @@ const features: Feature[] = [
 
 <style scoped>
 .feature-section {
-	padding: 4rem 1.5rem;
-	max-width: 1200px;
+	max-width: 1100px;
 	margin: 0 auto;
+	padding: 3rem 1.5rem;
 }
 
 .feature-grid {
 	display: grid;
 	grid-template-columns: repeat(3, 1fr);
-	gap: 1.5rem;
+	gap: 1rem;
 }
 
-.feature-icon {
-	font-size: 1.75rem;
+.feature-tag {
 	display: block;
-	margin-bottom: 0.75rem;
+	margin-bottom: 0.6rem;
+	color: var(--vp-c-brand-1);
+	font-family: var(--vp-font-family-mono);
+	font-size: 0.72rem;
+	letter-spacing: 0.1em;
 }
 
 .feature-title {
-	font-size: 1.1rem;
-	font-weight: 600;
-	margin-bottom: 0.5rem;
+	margin-bottom: 0.4rem;
 	color: var(--vp-c-text-1);
+	font-size: 1.05rem;
+	font-weight: 600;
 }
 
 .feature-description {
-	font-size: 0.95rem;
 	color: var(--vp-c-text-2);
-	line-height: 1.6;
+	font-size: 0.92rem;
+	line-height: 1.55;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 900px) {
+	.feature-grid {
+		grid-template-columns: repeat(2, 1fr);
+	}
+}
+
+@media (max-width: 600px) {
 	.feature-grid {
 		grid-template-columns: 1fr;
 	}

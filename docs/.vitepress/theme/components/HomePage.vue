@@ -3,13 +3,17 @@ import FeatureGrid from "./FeatureGrid.vue";
 import HeroSection from "./HeroSection.vue";
 import PlatformBadges from "./PlatformBadges.vue";
 import QuickStart from "./QuickStart.vue";
+import VerdictSection from "./VerdictSection.vue";
+import ViewShowcase from "./ViewShowcase.vue";
 </script>
 
 <template>
 	<div class="home-page">
 		<HeroSection />
-		<FeatureGrid />
+		<ViewShowcase />
+		<VerdictSection />
 		<QuickStart />
+		<FeatureGrid />
 		<PlatformBadges />
 	</div>
 </template>
