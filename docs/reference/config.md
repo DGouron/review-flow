@@ -159,9 +159,18 @@ The change takes effect immediately, without a daemon restart: it is applied to 
 |-------|------|----------|---------|-------------|
 | `github` | boolean | Yes | - | Enable GitHub integration |
 | `gitlab` | boolean | Yes | - | Enable GitLab integration |
-| `defaultModel` | `"sonnet"` \| `"opus"` | No | `"sonnet"` | Claude model for reviews |
+| `provider` | `"anthropic"` \| `"openai"` \| `"gemini"` \| `"ollama"` | No | `"anthropic"` | AI provider for reviews and briefs |
+| `model` | string | No | Provider default | Model identifier validated against the selected provider's catalog |
+| `defaultModel` | `"haiku"` \| `"sonnet"` \| `"opus"` | No | `"sonnet"` | Legacy Anthropic model tier (kept synchronized with `model`) |
 | `reviewSkill` | string | Yes | - | Skill name for initial reviews |
 | `reviewFollowupSkill` | string | No | - | Skill name for follow-up reviews |
+| `review.mode` | `"single"` \| `"orchestrated"` | No | `"single"` | Single-session review vs 7-role orchestrated Tribunal review |
+| `review.roleTimeoutMinutes` | number (1–480) | No | `15` | Per-role timeout in orchestrated mode |
+| `reviewSlaHours` | number (4–120) | No | `24` | Target turnaround SLA in wall-clock hours |
+| `reviewSlaWarningPercent` | number (50–90) | No | `75` | Elapsed SLA percentage that triggers amber warning |
+| `dormantThresholdDays` | `14` \| `30` \| `45` \| `60` | No | `30` | Days of inactivity before a PR moves to the Dormant lane |
+| `maxDiffLines` | number (≥1) | No | `2000` | Maximum diff line budget before size guard blocks review |
+| `tribunal.personas` | `Record<ReviewRole, PersonaOverride>` | No | Built-in roster | Optional display names (`Dave`, `Zaz`, etc.) and voice taglines for the 3D Tribunal |
 | `agents` | `AgentDefinition[]` | No | See below | Custom agents for progress tracking |
 | `followupAgents` | `AgentDefinition[]` | No | See below | Custom agents for follow-up reviews |
 
@@ -191,8 +200,9 @@ The automation server creates these files in `.claude/reviews/`:
 | File | Description | Key Fields |
 |------|-------------|------------|
 | `stats.json` | Review statistics history per project | `totalReviews`, `averageScore`, `reviews[]` (last 100), cumulative counters (`totalScoreSum`, `scoredReviewCount`, `diffStatsReviewCount`) |
-| `tracking.json` | MR/PR lifecycle tracking | `state`, `openThreads`, `reviews[]` (with type, score, duration) |
-| `insights.json` | Computed developer & team insights | `developerMetrics`, `teamInsight`, `aiInsights` (AI-generated narrative), `processedReviewIds` |
+| `tracking.json` | MR/PR lifecycle tracking | `state`, `openThreads`, `parkedAt`, `reviews[]` (with type, verdict, grade, duration) |
+| `team-intelligence.json` | Persisted per-project blameless team intelligence state | `coReviewerPairings`, `appliedPatternIds`, `updatedAt` |
+| `insights.json` | Legacy computed insights archive | `developerMetrics`, `teamInsight`, `aiInsights`, `processedReviewIds` |
 
 **Note on `stats.json`**: The `reviews[]` array is capped at 100 entries for storage. Aggregate fields (`totalReviews`, `totalBlocking`, `averageScore`, etc.) reflect the full history thanks to cumulative counters that persist independently of the array.
 
