@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" width="960" height="300" role="img" aria-labelledby="title description">
+<title id="title">How Reviewflow turns findings into a verdict</title>
+<desc id="description">Four findings are ruled. The withdrawn blocker is dropped. The retained important finding grades Tests C, the boy-scout suggestion grades Readability B, the note keeps Reliability at A. The overall grade is the worst dimension, C, and the verdict is changes because an important finding is retained.</desc>
+<style>
+text{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
+.tag{fill:#f4a93d;font-size:12px;letter-spacing:.08em}
+.head{fill:#8b93a7;font-size:10px;letter-spacing:.1em}
+.chip{fill:#e6e9f0;font-size:13px}
+.ruling{font-size:12px}
+.key{fill:#e6e9f0;font-size:11px}
+.caption{fill:#8b93a7;font-size:9.5px}
+.letter{font-size:40px;font-weight:700}
+.rule{fill:#8b93a7;font-size:11px}
+@media (prefers-reduced-motion: reduce){.dot{display:none}.initial{opacity:0!important}.final{opacity:1!important}.dimmed{opacity:.4!important}}
+</style>
+<rect width="960" height="300" rx="14" fill="#0b0d12"/>
+<rect x=".5" y=".5" width="959" height="299" rx="14" fill="none" stroke="#252b3b"/>
+<text class="tag" x="24" y="38">// VERDICT</text>
+<text class="head" x="24" y="58">FINDING · SEVERITY</text>
+<text class="head" x="324" y="58" text-anchor="end">RULING</text>
+<text class="head" x="352" y="58">DIMENSION GRADES</text>
+<text class="head" x="834" y="58">OVERALL</text>
+<g class="final dimmed" opacity="0"><animate attributeName="opacity" dur="12.0s" repeatCount="indefinite" keyTimes="0;0.033;0.063;0.117;0.147;0.985;1" values="0;0;1;1;0.4;0.4;0"/><rect x="24" y="66" width="300" height="36" rx="7" fill="#12151e" stroke="#2f374b"/><text class="chip" x="38" y="88.5">securite · <tspan fill="#f87171">blocking</tspan></text></g>
+<text class="ruling final" x="310" y="88.0" text-anchor="end" fill="#8b93a7" opacity="0">withdrawn<animate attributeName="opacity" dur="12.0s" repeatCount="indefinite" keyTimes="0;0.092;0.122;0.985;1" values="0;0;1;1;0"/></text>
+<line class="final" x1="34" x2="192" y1="84.0" y2="84.0" stroke="#f87171" stroke-width="1.5" opacity="0"><animate attributeName="opacity" dur="12.0s" repeatCount="indefinite" keyTimes="0;0.117;0.147;0.985;1" values="0;0;1;1;0"/></line>
+<g class="final" opacity="0"><animate attributeName="opacity" dur="12.0s" repeatCount="indefinite" keyTimes="0;0.217;0.247;0.985;1" values="0;0;1;1;0"/><rect x="24" y="112" width="300" height="36" rx="7" fill="#12151e" stroke="#2f374b"/><text class="chip" x="38" y="134.5">tests · <tspan fill="#fbbf24">important</tspan></text></g>
+<text class="ruling final" x="310" y="134.0" text-anchor="end" fill="#e6e9f0" opacity="0">maintained<animate attributeName="opacity" dur="12.0s" repeatCount="indefinite" keyTimes="0;0.275;0.305;0.985;1" values="0;0;1;1;0"/></text>
+<circle class="dot" r="4.5" fill="#fbbf24" opacity="0"><animateMotion dur="12.0s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.300;0.367;1" path="M324 130.0 C354 130.0 700.0 40 700.0 84"/><animate attributeName="opacity" dur="12.0s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.300;0.367" values="0;1;0"/></circle>
+<g class="final" opacity="0"><animate attributeName="opacity" dur="12.0s" repeatCount="indefinite" keyTimes="0;0.400;0.430;0.985;1" values="0;0;1;1;0"/><rect x="24" y="158" width="300" height="36" rx="7" fill="#12151e" stroke="#2f374b"/><text class="chip" x="38" y="180.5">lisibilite · <tspan fill="#34d399">suggestion</tspan></text></g>
+<text class="ruling final" x="310" y="180.0" text-anchor="end" fill="#f4a93d" opacity="0">boy-scout<animate attributeName="opacity" dur="12.0s" repeatCount="indefinite" keyTimes="0;0.458;0.488;0.985;1" values="0;0;1;1;0"/></text>
+<circle class="dot" r="4.5" fill="#34d399" opacity="0"><animateMotion dur="12.0s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.483;0.550;1" path="M324 176.0 C354 176.0 622.0 40 622.0 84"/><animate attributeName="opacity" dur="12.0s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.483;0.550" values="0;1;0"/></circle>
+<g class="final" opacity="0"><animate attributeName="opacity" dur="12.0s" repeatCount="indefinite" keyTimes="0;0.583;0.613;0.985;1" values="0;0;1;1;0"/><rect x="24" y="204" width="300" height="36" rx="7" fill="#12151e" stroke="#2f374b"/><text class="chip" x="38" y="226.5">fiabilite · <tspan fill="#34d399">note</tspan></text></g>
+<text class="ruling final" x="310" y="226.0" text-anchor="end" fill="#e6e9f0" opacity="0">maintained<animate attributeName="opacity" dur="12.0s" repeatCount="indefinite" keyTimes="0;0.642;0.672;0.985;1" values="0;0;1;1;0"/></text>
+<circle class="dot" r="4.5" fill="#34d399" opacity="0"><animateMotion dur="12.0s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.667;0.733;1" path="M324 222.0 C354 222.0 388.0 40 388.0 84"/><animate attributeName="opacity" dur="12.0s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.667;0.733" values="0;1;0"/></circle>
+<rect x="352" y="66" width="72" height="166" rx="8" fill="#12151e" stroke="#2f374b" stroke-width="1.5"><animate attributeName="stroke" dur="12.0s" repeatCount="indefinite" keyTimes="0;0.723;0.733;0.803;1" values="#2f374b;#2f374b;#f4a93d;#2f374b;#2f374b"/></rect>
+<text class="key" x="388.0" y="88" text-anchor="middle">fiabilite</text>
+<text class="caption" x="388.0" y="103" text-anchor="middle">Reliability</text>
+<text class="letter" x="388.0" y="182" text-anchor="middle" fill="#34d399">A</text>
+<rect x="430" y="66" width="72" height="166" rx="8" fill="#12151e" stroke="#2f374b" stroke-width="1.5"></rect>
+<text class="key" x="466.0" y="88" text-anchor="middle">securite</text>
+<text class="caption" x="466.0" y="103" text-anchor="middle">Security</text>
+<text class="letter" x="466.0" y="182" text-anchor="middle" fill="#34d399">A</text>
+<rect x="508" y="66" width="72" height="166" rx="8" fill="#12151e" stroke="#2f374b" stroke-width="1.5"></rect>
+<text class="key" x="544.0" y="88" text-anchor="middle">conception</text>
+<text class="caption" x="544.0" y="103" text-anchor="middle">Design</text>
+<text class="letter" x="544.0" y="182" text-anchor="middle" fill="#34d399">A</text>
+<rect x="586" y="66" width="72" height="166" rx="8" fill="#12151e" stroke="#2f374b" stroke-width="1.5"><animate attributeName="stroke" dur="12.0s" repeatCount="indefinite" keyTimes="0;0.540;0.550;0.620;1" values="#2f374b;#2f374b;#f4a93d;#2f374b;#2f374b"/></rect>
+<text class="key" x="622.0" y="88" text-anchor="middle">lisibilite</text>
+<text class="caption" x="622.0" y="103" text-anchor="middle">Readability</text>
+<text class="letter initial" x="622.0" y="182" text-anchor="middle" fill="#34d399">A<animate attributeName="opacity" dur="12.0s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.550;0.985" values="1;0;1"/></text>
+<text class="letter final" x="622.0" y="182" text-anchor="middle" fill="#34d399" opacity="0">B<animate attributeName="opacity" dur="12.0s" repeatCount="indefinite" keyTimes="0;0.550;0.580;0.985;1" values="0;0;1;1;0"/></text>
+<rect x="664" y="66" width="72" height="166" rx="8" fill="#12151e" stroke="#2f374b" stroke-width="1.5"><animate attributeName="stroke" dur="12.0s" repeatCount="indefinite" keyTimes="0;0.357;0.367;0.437;1" values="#2f374b;#2f374b;#f4a93d;#2f374b;#2f374b"/></rect>
+<text class="key" x="700.0" y="88" text-anchor="middle">tests</text>
+<text class="caption" x="700.0" y="103" text-anchor="middle">Tests</text>
+<text class="letter initial" x="700.0" y="182" text-anchor="middle" fill="#34d399">A<animate attributeName="opacity" dur="12.0s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.367;0.985" values="1;0;1"/></text>
+<text class="letter final" x="700.0" y="182" text-anchor="middle" fill="#fbbf24" opacity="0">C<animate attributeName="opacity" dur="12.0s" repeatCount="indefinite" keyTimes="0;0.367;0.397;0.985;1" values="0;0;1;1;0"/></text>
+<rect x="742" y="66" width="72" height="166" rx="8" fill="#12151e" stroke="#2f374b" stroke-width="1.5"></rect>
+<text class="key" x="778.0" y="88" text-anchor="middle">sante</text>
+<text class="caption" x="778.0" y="103" text-anchor="middle">Health</text>
+<text class="letter" x="778.0" y="182" text-anchor="middle" fill="#34d399">A</text>
+<rect x="834" y="66" width="102" height="166" rx="8" fill="#12151e" stroke="#2f374b" stroke-width="1.5"><animate attributeName="stroke" dur="12.0s" repeatCount="indefinite" keyTimes="0;0.773;0.783;0.853;1" values="#2f374b;#2f374b;#f4a93d;#2f374b;#2f374b"/></rect>
+<text class="key" x="885.0" y="88" text-anchor="middle">grade</text>
+<text class="caption" x="885.0" y="103" text-anchor="middle">worst dimension</text>
+<text class="letter final" x="885.0" y="182" text-anchor="middle" fill="#fbbf24" opacity="0">C<animate attributeName="opacity" dur="12.0s" repeatCount="indefinite" keyTimes="0;0.783;0.813;0.985;1" values="0;0;1;1;0"/></text>
+<text class="chip final" x="885.0" y="214" text-anchor="middle" style="fill:#f87171" opacity="0">changes<animate attributeName="opacity" dur="12.0s" repeatCount="indefinite" keyTimes="0;0.825;0.855;0.985;1" values="0;0;1;1;0"/></text>
+<text class="rule" x="24" y="272">retained = maintained | boy-scout  ▸  dimension = worst retained  ▸  grade = worst dimension  ▸  changes if blocking or important retained</text>
+</svg>

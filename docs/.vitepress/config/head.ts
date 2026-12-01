@@ -7,7 +7,7 @@ const description =
 
 export const head: HeadConfig[] = [
 	["link", { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" }],
-	["meta", { name: "theme-color", content: "#06b6d4" }],
+	["meta", { name: "theme-color", content: "#f4a93d" }],
 
 	// Open Graph
 	["meta", { property: "og:type", content: "website" }],

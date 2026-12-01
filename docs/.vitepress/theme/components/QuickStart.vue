@@ -28,7 +28,7 @@ const steps: Step[] = [
 
 <template>
 	<section class="quickstart-section">
-		<h2 class="quickstart-heading">Get Up and Running in Minutes</h2>
+		<h2 class="quickstart-heading">Up in three commands</h2>
 		<div class="steps-grid">
 			<div v-for="step in steps" :key="step.number" class="step">
 				<span class="step-number">{{ step.number }}</span>
@@ -84,8 +84,8 @@ const steps: Step[] = [
 	width: 48px;
 	height: 48px;
 	border-radius: 50%;
-	background: var(--brand-primary, #06b6d4);
-	color: white;
+	background: var(--brand-primary, #f4a93d);
+	color: #0b0d12;
 	font-size: 1.25rem;
 	font-weight: 700;
 }
