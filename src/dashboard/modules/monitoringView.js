@@ -62,7 +62,7 @@ function sessionNotice(sessions, t) {
   return null;
 }
 
-function buildServer(server, t, activeEngineLabel = null) {
+function buildServer(server, t) {
   return {
     tone: server.status === 'degraded' ? 'error' : 'ok',
     status: t(`monitoring.server.status.${server.status}`),
@@ -70,7 +70,6 @@ function buildServer(server, t, activeEngineLabel = null) {
     version: server.version,
     supervisor: t(`monitoring.supervisor.${server.supervisor.state}`),
     supervisorReason: server.supervisor.reason,
-    activeEngineLabel,
   };
 }
 
@@ -95,72 +94,111 @@ function buildHost(host) {
   };
 }
 
+function clampPercent(used, total) {
+  if (!Number.isFinite(used) || !Number.isFinite(total) || total <= 0) return 0;
+  return Math.max(0, Math.min(100, Math.round((used / total) * 100)));
+}
+
+function gaugeTone(percent) {
+  if (percent >= 85) return 'danger';
+  if (percent >= 65) return 'warn';
+  return 'ok';
+}
+
+function renderGauge(label, percent, detail) {
+  const safePercent = Math.max(0, Math.min(100, Math.round(percent)));
+  return `<div class="mon-gauge">
+    <div class="mon-row"><span class="mon-label">${escapeHtml(label)}</span><span class="mono">${escapeHtml(detail)}</span></div>
+    <div class="mon-track"><span class="mon-fill is-${gaugeTone(safePercent)}" style="width: ${safePercent}%"></span></div>
+  </div>`;
+}
+
 /**
  * @param {Record<string, any>} snapshot body of GET /api/monitoring
  * @param {Translate} t
  */
 export function buildMonitoringViewModel(snapshot, t, options = {}) {
   const { sessions } = snapshot;
+  const heapPercent = clampPercent(
+    snapshot.process?.memory?.heapUsedBytes,
+    snapshot.process?.memory?.heapTotalBytes,
+  );
+  const hostUsedBytes = Math.max(
+    0,
+    (snapshot.host?.totalMemoryBytes ?? 0) - (snapshot.host?.freeMemoryBytes ?? 0),
+  );
+  const hostRamPercent = clampPercent(hostUsedBytes, snapshot.host?.totalMemoryBytes);
   return {
-    server: buildServer(snapshot.server, t, options.activeEngineLabel ?? null),
+    server: buildServer(snapshot.server, t),
     process: buildProcess(snapshot.process, t),
     host: buildHost(snapshot.host),
+    gauges: {
+      heapPercent,
+      hostRamPercent,
+      hostUsed: formatBytes(hostUsedBytes),
+    },
     sessions: {
+      engineLabel: options.activeEngineLabel ?? null,
+      concurrencyLimit: options.concurrencyLimit ?? null,
       notice: sessionNotice(sessions, t),
       rows: sessions.items.map((session) => buildSessionRow(session, snapshot.sampledAt, t)),
     },
   };
 }
 
-function metricCell(label, valueHtml, title = null) {
-  const titleAttribute = title ? ` title="${escapeHtml(title)}"` : '';
-  return `<div class="metric-cell"${titleAttribute}><div class="metric-label">${escapeHtml(label)}</div><div class="metric-value mono">${valueHtml}</div></div>`;
+function metricCell(label, valueHtml, options = {}) {
+  const titleAttribute = options.title ? ` title="${escapeHtml(options.title)}"` : '';
+  const wideClass = options.wide ? ' is-wide' : '';
+  return `<div class="mon-cell${wideClass}"${titleAttribute}><div class="mon-label">${escapeHtml(label)}</div><div class="mon-cell-value mono">${valueHtml}</div></div>`;
 }
 
-function card(title, bodyHtml) {
-  return `<section class="card" aria-label="${escapeHtml(title)}"><div class="view-subtitle">${escapeHtml(title)}</div>${bodyHtml}</section>`;
+function card(title, metaHtml, bodyHtml) {
+  return `<section class="mon-card" aria-label="${escapeHtml(title)}"><div class="mon-card-head"><span>${escapeHtml(title)}</span>${metaHtml}</div>${bodyHtml}</section>`;
 }
 
 function renderServer(server, t) {
-  const status = `<span class="meta-item"><span class="dot dot-${server.tone}" aria-hidden="true"></span>${escapeHtml(server.status)}</span>`;
+  const status = `<span class="mon-status tone-${server.tone} mono"><span class="dot dot-${server.tone}" aria-hidden="true"></span>${escapeHtml(server.status)}</span>`;
   const supervisor = server.supervisorReason
     ? `${escapeHtml(server.supervisor)} · ${escapeHtml(server.supervisorReason)}`
     : escapeHtml(server.supervisor);
-  const cells = [
-    metricCell(t('monitoring.server.status'), status),
-    metricCell(t('monitoring.server.uptime'), escapeHtml(server.uptime)),
-    metricCell(t('monitoring.server.version'), escapeHtml(server.version)),
-    metricCell(t('monitoring.server.supervisor'), supervisor, server.supervisorReason),
-  ];
-  if (server.activeEngineLabel) {
-    cells.push(metricCell(t('monitoring.server.aiEngine'), escapeHtml(server.activeEngineLabel)));
-  }
   return card(
     t('monitoring.server.title'),
-    `<div class="metric-grid metric-grid-4">${cells.join('')}</div>`,
-  );
-}
-
-function renderProcess(process, t) {
-  return card(
-    t('monitoring.process.title', { pid: process.pid }),
-    `<div class="metric-grid metric-grid-4">${[
-      metricCell(t('monitoring.process.rss'), escapeHtml(process.rss)),
-      metricCell(t('monitoring.process.heapUsed'), escapeHtml(process.heapUsed)),
-      metricCell(t('monitoring.process.heapTotal'), escapeHtml(process.heapTotal)),
-      metricCell(t('monitoring.cpu'), escapeHtml(process.cpu)),
+    status,
+    `<div class="mon-grid">${[
+      metricCell(t('monitoring.server.uptime'), escapeHtml(server.uptime)),
+      metricCell(t('monitoring.server.version'), escapeHtml(server.version)),
+      metricCell(t('monitoring.server.supervisor'), supervisor, {
+        title: server.supervisorReason,
+        wide: true,
+      }),
     ].join('')}</div>`,
   );
 }
 
-function renderHost(host, t) {
+function renderProcess(process, t, gauges) {
+  return card(
+    t('monitoring.process.title'),
+    `<span class="mon-card-meta mono">PID ${escapeHtml(String(process.pid))}</span>`,
+    `<div class="mon-stack">
+      ${renderGauge(t('monitoring.process.heapUsed'), gauges.heapPercent, `${process.heapUsed} / ${process.heapTotal}`)}
+      <div class="mon-row"><span class="mon-label">${escapeHtml(t('monitoring.process.rss'))}</span><span class="mono">${escapeHtml(process.rss)}</span></div>
+      <div class="mon-row mon-row-cpu"><span class="mon-label">${escapeHtml(t('monitoring.cpu'))}</span><strong class="mono">${escapeHtml(process.cpu)}</strong></div>
+    </div>`,
+  );
+}
+
+function renderHost(host, t, gauges) {
+  const ramDetail = t('monitoring.host.ramDetail', {
+    free: host.freeMemory,
+    total: host.totalMemory,
+  });
   return card(
     t('monitoring.host.title'),
-    `<div class="metric-grid metric-grid-4">${[
-      metricCell(t('monitoring.host.loadAverage'), escapeHtml(host.loadAverage)),
-      metricCell(t('monitoring.host.freeMemory'), escapeHtml(host.freeMemory)),
-      metricCell(t('monitoring.host.totalMemory'), escapeHtml(host.totalMemory)),
-    ].join('')}</div>`,
+    '',
+    `<div class="mon-stack">
+      ${renderGauge('RAM', gauges.hostRamPercent, ramDetail)}
+      ${metricCell(t('monitoring.host.loadAverage'), escapeHtml(host.loadAverage))}
+    </div>`,
   );
 }
 
@@ -173,17 +211,28 @@ function renderSessionTable(rows, t) {
   const body = rows
     .map(
       (row) =>
-        `<tr><td class="mono">${escapeHtml(row.worktree)}</td><td>${escapeHtml(row.duration)}</td><td class="mono">${escapeHtml(row.processes)}</td><td class="mono">${escapeHtml(row.memory)}</td><td class="mono">${escapeHtml(row.cpu)}</td></tr>`,
+        `<tr><td>${escapeHtml(row.worktree)}</td><td>${escapeHtml(row.duration)}</td><td>${escapeHtml(row.processes)}</td><td>${escapeHtml(row.memory)}</td><td class="mon-cpu">${escapeHtml(row.cpu)}</td></tr>`,
     )
     .join('');
-  return `<div class="table-scroll"><table class="data-table"><thead><tr>${headers}</tr></thead><tbody>${body}</tbody></table></div>`;
+  return `<div class="table-scroll"><table class="mon-table"><thead><tr>${headers}</tr></thead><tbody class="mono">${body}</tbody></table></div>`;
+}
+
+function sessionsTitle(sessions, t) {
+  const details = [String(sessions.rows.length), sessions.engineLabel].filter(Boolean).join(' · ');
+  return `${t('monitoring.sessions.title')} (${details})`;
 }
 
 function renderSessions(sessions, t) {
   const notice = sessions.notice
-    ? `<p class="view-subtitle"><span class="dot dot-warn" aria-hidden="true"></span> ${escapeHtml(sessions.notice)}</p>`
+    ? `<p class="mon-notice"><span class="dot dot-warn" aria-hidden="true"></span> ${escapeHtml(sessions.notice)}</p>`
     : '';
-  return card(t('monitoring.sessions.title'), `${notice}${renderSessionTable(sessions.rows, t)}`);
+  const liveDot =
+    sessions.rows.length > 0 ? '<span class="mon-live-dot" aria-hidden="true"></span>' : '';
+  const limit =
+    sessions.concurrencyLimit === null
+      ? ''
+      : `<span class="mon-card-meta mono">${escapeHtml(t('monitoring.sessions.concurrencyLimit', { limit: sessions.concurrencyLimit }))}</span>`;
+  return `<section class="mon-sessions" aria-label="${escapeHtml(t('monitoring.sessions.title'))}"><div class="mon-sessions-head"><span class="mon-sessions-title">${liveDot}${escapeHtml(sessionsTitle(sessions, t))}</span>${limit}</div>${notice}${renderSessionTable(sessions.rows, t)}</section>`;
 }
 
 /**
@@ -192,10 +241,11 @@ function renderSessions(sessions, t) {
  * @returns {string}
  */
 export function renderMonitoringViewHtml(viewModel, t) {
-  return `<p class="view-subtitle">${escapeHtml(t('monitoring.subtitle'))}</p>
+  return `<div class="mon-cards">
 ${renderServer(viewModel.server, t)}
-${renderProcess(viewModel.process, t)}
-${renderHost(viewModel.host, t)}
+${renderProcess(viewModel.process, t, viewModel.gauges)}
+${renderHost(viewModel.host, t, viewModel.gauges)}
+</div>
 ${renderSessions(viewModel.sessions, t)}`;
 }
 

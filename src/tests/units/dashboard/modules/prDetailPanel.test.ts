@@ -181,10 +181,21 @@ describe('renderPrDetailHtml', () => {
 });
 
 describe('renderPanelTabsHtml', () => {
-  it('names the selected pull request on its tab and disables it without one', () => {
-    expect(
-      renderPanelTabsHtml({ activeTab: 'pr', selection: { prefix: '#', mrNumber: 30 } }, t),
-    ).toContain('PR #30');
+  it('labels the detail tab plainly and disables it without a selected pull request', () => {
+    const withSelection = renderPanelTabsHtml(
+      { activeTab: 'pr', selection: { prefix: '#', mrNumber: 30 } },
+      t,
+    );
+
+    expect(withSelection).toContain('>PR Detail<');
+    expect(withSelection).not.toContain('#30');
     expect(renderPanelTabsHtml({ activeTab: 'ember', selection: null }, t)).toContain('disabled');
+  });
+
+  it('marks the Ember tab with the spark glyph instead of an icon', () => {
+    const html = renderPanelTabsHtml({ activeTab: 'ember', selection: null }, t);
+
+    expect(html).toContain('✦ Ember');
+    expect(html).not.toContain('data-lucide');
   });
 });

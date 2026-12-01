@@ -103,6 +103,45 @@ describe('renderTeamViewHtml (SPEC-240)', () => {
     expect(html).not.toMatch(/<button[^>]*>(?:(?!<\/button>)[\s\S])*<button/);
   });
 
+  it('splits the cycle time into a stacked bar and one card per phase with the bottleneck highlighted', () => {
+    setLanguage('fr');
+    const html = renderTeamViewHtml(
+      buildTeamViewModel(TeamIntelligenceFactory.create(), [], NOW),
+      t,
+    );
+
+    expect(html).toContain(
+      '<div class="team-cycle-segment is-firstReviewWait" style="width: 44%"></div>',
+    );
+    expect(html).toContain('<article class="team-phase is-firstReviewWait is-bottleneck">');
+    expect(html).toContain('1. Attente 1re review (Goulot n°1)');
+    expect(html).toContain('18h · 44%');
+  });
+
+  it('counts the analysed blocking issues and links each pattern to its pull requests', () => {
+    setLanguage('fr');
+    const model = buildTeamViewModel(TeamIntelligenceFactory.create(), [], NOW);
+    const analysed = model.defectPatterns.reduce((sum, pattern) => sum + pattern.occurrences, 0);
+
+    const html = renderTeamViewHtml(model, t);
+
+    expect(html).toContain(`${analysed} blocages analysés`);
+    expect(html).toContain('Voir les PR →');
+  });
+
+  it('closes the review load with the dormant pull requests to clean up', () => {
+    setLanguage('fr');
+    const rows = [{ id: 'a', lane: 'dormant', author: { username: 'carol' } }];
+
+    const html = renderTeamViewHtml(
+      buildTeamViewModel(TeamIntelligenceFactory.create(), rows, NOW),
+      t,
+    );
+
+    expect(html).toContain('<strong>1 PR dormante(s)</strong>');
+    expect(html).toContain('Nettoyer les dormantes →');
+  });
+
   it('renders empty state card when model is empty', () => {
     expect(renderTeamViewHtml(buildTeamViewModel({ isEmpty: true }, [], NOW), t)).toContain(
       'team-empty',

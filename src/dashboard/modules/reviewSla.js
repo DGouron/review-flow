@@ -97,28 +97,51 @@ export function evaluateRowSla(input) {
   };
 }
 
+const DAY_HOURS = 24;
+const MONTH_DAYS = 30;
+const DAYS_SHOWING_HOURS = 4;
+const DEFAULT_WAIT_UNITS = Object.freeze({ day: 'd', month: 'mo' });
+
+/**
+ * @typedef {{ day: string, month: string }} WaitUnits
+ */
+
 /**
  * @param {number} durationMs
+ * @param {WaitUnits} [units]
  * @returns {string}
  */
-export function formatSlaDuration(durationMs) {
+export function formatSlaDuration(durationMs, units = DEFAULT_WAIT_UNITS) {
   const clamped = Math.max(0, Number.isFinite(durationMs) ? durationMs : 0);
-  if (clamped >= HOUR_MS) {
-    return `${Math.floor(clamped / HOUR_MS)}h`;
+  if (clamped < HOUR_MS) return `${Math.floor(clamped / MINUTE_MS)}m`;
+  const hours = Math.floor(clamped / HOUR_MS);
+  if (hours < DAY_HOURS) return `${hours}h`;
+  const days = Math.floor(hours / DAY_HOURS);
+  const remainingHours = hours % DAY_HOURS;
+  if (days >= MONTH_DAYS) return `${Math.round(days / MONTH_DAYS)} ${units.month}`;
+  if (remainingHours > 0 && days < DAYS_SHOWING_HOURS) {
+    return `${days}${units.day} ${remainingHours}h`;
   }
-  return `${Math.floor(clamped / MINUTE_MS)}m`;
+  return `${days}${units.day}`;
 }
 
 /**
  * @param {number} overrunMs
+ * @param {WaitUnits} [units]
  * @returns {string}
  */
-export function formatSlaOverrun(overrunMs) {
+export function formatSlaOverrun(overrunMs, units = DEFAULT_WAIT_UNITS) {
   const clamped = Math.max(0, Number.isFinite(overrunMs) ? overrunMs : 0);
-  if (clamped >= HOUR_MS) {
-    return `+${Math.floor(clamped / HOUR_MS)}h`;
-  }
-  return `+${Math.max(1, Math.floor(clamped / MINUTE_MS))}m`;
+  if (clamped < HOUR_MS) return `+${Math.max(1, Math.floor(clamped / MINUTE_MS))}m`;
+  return `+${formatSlaDuration(clamped, units)}`;
+}
+
+/**
+ * @param {(key: string) => string} t
+ * @returns {WaitUnits}
+ */
+export function waitUnitsOf(t) {
+  return { day: t('queue.age.dayUnit'), month: t('queue.age.monthUnit') };
 }
 
 /**
@@ -160,15 +183,16 @@ function iconNameForState(state) {
  */
 export function renderSlaCompactIndicator(sla, t) {
   if (!sla) return '';
-  const elapsedLabel = formatSlaDuration(sla.elapsedMs);
-  const label = sla.state === 'breach' ? formatSlaOverrun(sla.overrunMs) : elapsedLabel;
+  const units = waitUnitsOf(t);
+  const elapsedLabel = formatSlaDuration(sla.elapsedMs, units);
+  const label = sla.state === 'breach' ? formatSlaOverrun(sla.overrunMs, units) : elapsedLabel;
   const clampedWidth = Math.max(0, Math.min(100, sla.percent));
   const title = t('queue.sla.tooltip', {
     elapsed: elapsedLabel,
     target: `${sla.targetHours}h`,
     percent: sla.percent,
   });
-  return `<span class="sla-indicator sla-${sla.state}" data-sla-state="${sla.state}" title="${escapeHtml(title)}">${icon(iconNameForState(sla.state))}<span class="sla-indicator-label mono">${escapeHtml(label)}</span><span class="sla-bar" aria-hidden="true"><span class="sla-bar-fill" style="width:${clampedWidth}%"></span></span></span>`;
+  return `<span class="sla-indicator sla-${sla.state}" data-sla-state="${sla.state}" title="${escapeHtml(title)}">${icon(sla.state === 'breach' ? 'flame' : 'clock')}<span class="sla-indicator-label mono">${escapeHtml(label)}</span><span class="sla-bar" aria-hidden="true"><span class="sla-bar-fill" style="width:${clampedWidth}%"></span></span></span>`;
 }
 
 /**
@@ -178,18 +202,20 @@ export function renderSlaCompactIndicator(sla, t) {
  */
 export function renderSlaDetailProgress(sla, t) {
   if (!sla) return '';
-  const elapsed = formatSlaDuration(sla.elapsedMs);
+  const units = waitUnitsOf(t);
+  const elapsed = formatSlaDuration(sla.elapsedMs, units);
+  const overrun = formatSlaOverrun(sla.overrunMs, units);
   const target = `${sla.targetHours}h`;
   const clampedWidth = Math.max(0, Math.min(100, sla.percent));
   const statusBadge =
     sla.state === 'breach'
-      ? t('panel.sla.breachBadge', { overrun: formatSlaOverrun(sla.overrunMs) })
+      ? t('panel.sla.breachBadge', { overrun })
       : sla.state === 'warn'
         ? t('panel.sla.warnBadge', { percent: sla.percent })
         : t('panel.sla.okBadge', { percent: sla.percent });
   const summary =
     sla.state === 'breach'
-      ? t('panel.sla.breachSummary', { elapsed, target, overrun: formatSlaOverrun(sla.overrunMs) })
+      ? t('panel.sla.breachSummary', { elapsed, target, overrun })
       : t('panel.sla.summary', { elapsed, target, percent: sla.percent });
   return `<div class="sla-detail-card sla-${sla.state}" data-sla-state="${sla.state}">
     <div class="sla-detail-head">

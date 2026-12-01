@@ -4,12 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Reviewflow Dashboard</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="shell.css">
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="vendor/lucide-local.js"></script>
 </head>
 <body class="shell">
   <header class="topbar">
@@ -18,11 +15,13 @@
         <span class="logo" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
         </span>
-        <h1>Reviewflow</h1>
+        <h1>ReviewFlow</h1>
       </div>
       <div class="project-switcher">
         <button type="button" id="project-switcher-toggle" class="btn btn-ghost" data-action="toggle-projects" aria-expanded="false" aria-controls="project-switcher-panel">
+          <i data-lucide="git-branch"></i>
           <span id="project-switcher-label" class="project-switcher-label"></span>
+          <span id="project-switcher-count" class="count hidden">0</span>
           <i data-lucide="chevron-down"></i>
         </button>
         <div id="project-switcher-panel" class="popover popover-start" hidden>
@@ -35,19 +34,19 @@
           <section id="manage-panel" class="manage-panel" aria-label="Manage projects" data-open="false"></section>
         </div>
       </div>
-      <span class="separator" aria-hidden="true"></span>
       <nav id="view-nav" class="view-nav" aria-label="Views"></nav>
       <div class="grow"></div>
+      <div class="topbar-tools">
       <span id="language-toggle-slot"></span>
       <span id="text-size-toggle-slot"></span>
       <div class="health">
         <button type="button" id="health-pill" class="pill" data-action="toggle-health" aria-expanded="false" aria-controls="health-popover"></button>
         <div id="health-popover" class="popover" role="dialog" aria-labelledby="health-popover-title" hidden>
-          <div class="popover-title" id="health-popover-title"></div>
+          <div class="popover-title"><span id="health-popover-title"></span><span id="health-version-tag" class="popover-title-meta mono"></span></div>
           <div id="health-lines"></div>
           <div class="health-actions">
-            <button type="button" id="recheck-claude-btn" class="btn btn-ghost" data-action="recheck-claude"></button>
             <div id="version-update-area" class="version-update-area"></div>
+            <button type="button" id="recheck-claude-btn" class="btn btn-ghost" data-action="recheck-claude"></button>
           </div>
           <div id="version-manual-update-container"></div>
         </div>
@@ -56,10 +55,11 @@
         <span id="header-capacity-badge-slot"></span>
         <div id="capacity-popover" class="popover" role="dialog" hidden></div>
       </div>
+      <button type="button" id="open-economics-sheet-btn" class="btn" onclick="openEconomicsSheet()"><i data-lucide="cpu"></i><span id="header-budget-label" class="mono"></span></button>
       <button type="button" id="toggle-logs-btn" class="btn btn-icon" onclick="toggleLogs()"><i data-lucide="scroll-text"></i></button>
-      <button type="button" id="open-economics-sheet-btn" class="btn btn-icon" onclick="openEconomicsSheet()"><i data-lucide="circuit-board"></i></button>
-      <button type="button" id="open-settings-modal-btn" class="btn btn-icon"><i data-lucide="sliders-horizontal"></i></button>
-      <button type="button" id="open-ember-drawer-btn" class="btn btn-ember" data-action="open-ember"><i data-lucide="gem"></i><span>Ember</span></button>
+      <button type="button" id="open-settings-modal-btn" class="btn"><i data-lucide="sliders-horizontal"></i><span id="header-settings-label">Paramètres</span><span id="header-sla-label" class="mono header-sla-badge">24h</span></button>
+      <button type="button" id="open-ember-drawer-btn" class="btn btn-ember" data-action="open-ember"><i data-lucide="sparkles"></i><span>Ember</span></button>
+      </div>
     </div>
   </header>
 
@@ -81,22 +81,15 @@
         <div id="view-queue" class="view" data-view="queue">
           <div id="live-reviews" class="live-reviews"></div>
 
-          <div class="card section hidden" id="pending-reviews-section">
-            <div class="section-header">
-              <i data-lucide="hourglass"></i> <span id="i18n-section-pending-reviews"></span>
-              <span id="pending-reviews-count" class="count hidden">0</span>
-            </div>
-            <div id="pending-reviews" class="section-content"></div>
-          </div>
-
-          <section id="size-block-section" class="size-block-section" aria-label="Merge requests blocked for size"></section>
-
           <section id="overview-section" class="overview-section" aria-label="Multi-project overview"></section>
 
           <section id="review-queue" class="card review-queue"></section>
 
           <details id="completed-reviews-section" class="card completed-reviews">
-            <summary><i data-lucide="file-check"></i> <span id="i18n-section-completed-reviews"></span></summary>
+            <summary>
+              <span class="completed-reviews-title"><i data-lucide="file-check"></i><span id="i18n-section-completed-reviews"></span> <span id="completed-reviews-count" class="mono"></span></span>
+              <span class="completed-reviews-toggle mono"><span id="i18n-completed-show" class="when-closed"></span><span id="i18n-completed-hide" class="when-open"></span></span>
+            </summary>
             <div id="merged-reviews" class="section-content"></div>
             <div id="recent-reviews" class="section-content"></div>
           </details>
@@ -114,8 +107,8 @@
         <div id="view-team" class="view" data-view="team" hidden>
           <div id="team-section" class="team-view">
             <div class="view-header">
-              <h2 id="i18n-section-team"></h2>
-              <button type="button" id="open-stats-sheet-btn" class="btn btn-ghost" onclick="openStatsSheet()" disabled aria-disabled="true"><i data-lucide="bar-chart-3"></i> <span id="i18n-open-stats"></span></button>
+              <div class="view-header-text"><h2 id="i18n-section-team"></h2><p id="i18n-team-subtitle" class="view-header-subtitle"></p></div>
+              <button type="button" id="open-stats-sheet-btn" class="view-header-button" onclick="openStatsSheet()" disabled aria-disabled="true"><span id="i18n-open-stats"></span></button>
             </div>
             <div id="team-tab-content" class="section-content">
               <div class="empty-state" id="i18n-empty-team"></div>
@@ -124,12 +117,14 @@
         </div>
 
         <div id="view-worktrees" class="view" data-view="worktrees" hidden>
-          <div class="view-header"><h2 id="i18n-view-worktrees"></h2></div>
           <section id="worktree-section" class="worktree-view" aria-labelledby="i18n-view-worktrees"></section>
         </div>
 
         <div id="view-monitoring" class="view" data-view="monitoring" hidden>
-          <div class="view-header"><h2 id="i18n-view-monitoring"></h2></div>
+          <div class="view-header">
+            <div class="view-header-text"><h2 id="i18n-view-monitoring"></h2><p id="i18n-monitoring-subtitle" class="view-header-subtitle"></p></div>
+            <button type="button" id="monitoring-refresh-btn" class="view-header-button"><span id="i18n-monitoring-refresh">Rafraîchir</span></button>
+          </div>
           <section id="monitoring-section" class="worktree-view" aria-labelledby="i18n-view-monitoring" aria-live="polite"></section>
         </div>
       </main>
@@ -138,38 +133,48 @@
       <aside class="card side-panel" id="side-panel" data-drawer="true" aria-label="Side panel" aria-hidden="true">
         <div class="side-drawer-head">
           <div id="panel-tabs" class="segments" role="tablist"></div>
-          <button type="button" class="btn btn-ghost btn-icon side-drawer-close" data-action="close-drawer" aria-label="Close"><i data-lucide="x"></i></button>
+          <button type="button" id="drawer-step-previous" class="side-drawer-icon" data-action="drawer-step" data-step="-1">↑</button>
+          <button type="button" id="drawer-step-next" class="side-drawer-icon" data-action="drawer-step" data-step="1">↓</button>
+          <button type="button" id="drawer-close" class="side-drawer-icon side-drawer-close" data-action="close-drawer" aria-label="Close">✕</button>
         </div>
         <div id="panel-pr" class="panel-pr" role="tabpanel"></div>
         <section id="ember-chat-panel" class="ember-chat-panel" role="tabpanel" aria-label="Ember" hidden>
-          <div class="ember-chat-panel__header">
-            <canvas id="ember-avatar" class="ember-chat-panel__avatar" width="360" height="360" aria-hidden="true"></canvas>
-            <div>
-              <div class="ember-chat-panel__name" id="i18n-ember-title"></div>
-              <div class="ember-chat-panel__subtitle" id="i18n-ember-subtitle"></div>
+          <div class="ember-context-card">
+            <div class="ember-context-card__head">
+              <span class="ember-context-card__title">
+                <canvas id="ember-avatar" class="ember-context-card__avatar" width="120" height="120" aria-hidden="true"></canvas>
+                <span id="ember-context-title"></span>
+              </span>
+              <span id="ember-context-engine" class="ember-context-card__engine"></span>
             </div>
+            <p id="ember-context-summary" class="ember-context-card__summary"></p>
+            <div id="ember-suggestions" class="ember-context-card__suggestions"></div>
           </div>
           <div id="ember-thread" class="ember-chat-panel__thread" role="log" aria-live="polite" aria-label="Ember"></div>
-          <div id="ember-suggestions" class="ember-chat-panel__suggestions"></div>
           <div id="ember-status" class="ember-chat-panel__status visually-hidden" role="status" aria-live="polite"></div>
           <button type="button" id="ember-retry" class="btn btn-ghost ember-chat-panel__retry" hidden></button>
           <form id="ember-form" class="ember-chat-panel__form" autocomplete="off">
-            <span id="ember-context" class="ember-context" hidden></span>
             <label class="visually-hidden" for="ember-question" id="i18n-ember-input-label"></label>
             <input type="text" id="ember-question" class="ember-chat-panel__input" />
-            <button type="submit" class="btn btn-primary" id="i18n-ember-send"></button>
+            <button type="submit" class="ember-chat-panel__send" id="i18n-ember-send"></button>
           </form>
         </section>
       </aside>
     </div>
 
-    <footer class="shell-footer">
-      <span class="footer-item"><span id="connection-dot" class="dot dot-checking" aria-hidden="true"></span><span id="connection-mode"></span></span>
-      <span id="config-status" class="config-status hidden"></span>
-      <div id="config-info" class="config-info hidden"></div>
-      <span id="session-metrics" class="footer-item"></span>
-    </footer>
   </div>
+
+  <footer class="shell-footer">
+    <div class="shell-footer-group">
+      <span id="connection-indicator" class="footer-connection"><span id="connection-dot" class="dot dot-checking" aria-hidden="true"></span><span id="connection-mode"></span></span>
+      <span id="config-status" class="config-status hidden"></span>
+      <span id="config-info" class="config-info hidden"></span>
+    </div>
+    <div class="shell-footer-group">
+      <span id="session-metrics"></span>
+      <span id="footer-version"></span>
+    </div>
+  </footer>
 
   <div id="cancel-modal" class="modal-overlay hidden" onclick="closeCancelModal(event)">
     <div class="modal-content" onclick="event.stopPropagation()">
@@ -193,7 +198,7 @@
     </div>
   </div>
 
-  <div id="toast-container" class="toast-container"></div>
+  <div id="toast-container" class="shell-toast-region" aria-live="polite"></div>
 
   <div id="mr-sheet-overlay" class="sheet-overlay" onclick="closeMrSheet()"></div>
   <div id="mr-sheet" class="sheet-panel">
@@ -230,9 +235,9 @@
             <div class="empty-state">Loading…</div>
           </div>
           <div class="budget-slider-row">
-            <label for="budget-slider" id="budget-slider-label">Cap: <span id="budget-slider-value">$200</span></label>
-            <input type="range" id="budget-slider" min="0" max="5000" step="50" value="200" />
-            <button id="budget-slider-submit" type="button">Apply</button>
+            <label for="budget-slider" id="budget-slider-label"><span id="i18n-budget-cap-label">Plafond :</span> <span id="budget-slider-value">$200</span></label>
+            <input type="range" id="budget-slider" name="budgetLimitUsd" min="0" max="5000" step="50" value="200" />
+            <button id="budget-slider-submit" type="button" class="btn btn-primary">Appliquer</button>
             <span id="budget-slider-status" class="budget-slider-status"></span>
           </div>
         </div>
@@ -253,6 +258,7 @@
     import { t, setLanguage, getLanguage } from './modules/i18n.js';
     import { formatTime, formatDuration, formatPhase, formatLogTime } from './modules/formatting.js';
     import { springIn } from './modules/animations.js';
+    import { attachButtonRipples, pulseElement, spawnSparks } from './modules/microInteractions.js';
     import { escapeHtml, markdownToHtml, sanitizeHttpUrl } from './modules/html.js';
     import { setHtmlIfChanged } from './modules/domPatch.js';
     import { getAgentIcon, icon, refreshIcons } from './modules/icons.js';
@@ -262,7 +268,6 @@
     import { renderOverviewHtml } from './modules/overview.js';
     import { getDesktopNotificationPayload, shouldNotifyDesktop } from './modules/desktopNotifications.js';
     import { getLoadingPresentation, getQuietRefreshSectionIdentifiers } from './modules/loading.js';
-    import { shouldHidePendingReviewsSection } from './modules/sectionVisibility.js';
     import { collectReviewNotifications, createReviewNotificationState } from './modules/notifications.js';
     import { rankPendingFixForNowLane } from './modules/priority.js';
     import { createSessionMetricsState, trackSessionAction, updatePriorityItemTracking, getSessionMetricsSnapshot } from './modules/sessionMetrics.js';
@@ -293,7 +298,6 @@
     import { buildInsightsReport } from './modules/insightsReport.js';
     import { fetchTokenUsageSummary, renderTokenUsageTile, startOfCurrentMonthUtc } from './modules/tokenUsage.js';
     import { fetchMergeRequestTokenUsage, renderMergeRequestTokenUsage } from './modules/mergeRequestTokenUsage.js';
-    import { buildPendingReviewsModel, renderPendingReviewsHtml } from './modules/pendingReviews.js';
     import {
       fetchWorktreeOverview,
       triggerManualSweep,
@@ -313,9 +317,11 @@
     import { formatActiveEngineLabel } from './modules/aiProviderCatalog.js';
     import {
       buildSettingsViewModel,
-      renderGlobalSettingsHtml,
+      buildSlaImpactViewModel,
+      formatSlaWarningValue,
       renderModelOptionsForProvider,
       renderSettingsModalHtml,
+      renderSettingsNoticeModalHtml,
       validateDormantThresholdDays,
       validateExternalLink,
       validateModelForProvider,
@@ -328,8 +334,6 @@
       extractFormPayload,
     } from './modules/settingsModal.js';
     import {
-      buildSizeBlockPanelModel,
-      renderSizeBlockPanelHtml,
       fetchSizeBlocks,
       triggerForceLaunch,
     } from './modules/sizeBlockPanel.js';
@@ -350,7 +354,8 @@
       renderQueueToolbarHtml,
       renderReviewQueueHtml,
     } from './modules/reviewQueueView.js';
-    import { resolveQueueShortcut } from './modules/queueKeyboard.js';
+    import { adjacentRowId, resolveQueueShortcut } from './modules/queueKeyboard.js';
+    import { buildEmberContext } from './modules/emberContext.js';
     import {
       nextTextSize,
       readLanguage,
@@ -382,7 +387,7 @@
     let reconnectAttempts = 0;
     let logsVisible = false;
 
-    let currentData = { activeReviews: [], recentReviews: [], logs: [], reviewFiles: [], pendingFix: [], pendingApproval: [], parked: [], merged: [], closed: [], pendingReviews: [], dormantThresholdDays: 30, reviewSla: { targetHours: 24, warningPercent: 75 } };
+    let currentData = { activeReviews: [], recentReviews: [], logs: [], reviewFiles: [], pendingFix: [], pendingApproval: [], parked: [], merged: [], closed: [], pendingReviews: [], sizeBlocks: [], dormantThresholdDays: 30, reviewSla: { targetHours: 24, warningPercent: 75 } };
     const selectedMrIds = new Set();
     const mrDataStore = new Map();
     let loadedReviews = {};
@@ -519,7 +524,8 @@
         ? t('metrics.pending')
         : formatSessionDuration(metricsSnapshot.averagePriorityResolutionMs);
       const actionBreakdownLabel = formatActionBreakdown(metricsSnapshot.actionBreakdown);
-      metricsElement.textContent = `${t('metrics.session')}: ${t('metrics.firstAction')} ${firstActionLabel} • ${metricsSnapshot.actionCount} ${t('metrics.actions')} • ${t('metrics.priorityResolution')} ${priorityResolutionLabel} • ${t('metrics.breakdown')} ${actionBreakdownLabel}`;
+      metricsElement.title = `${t('metrics.firstAction')} ${firstActionLabel} • ${metricsSnapshot.actionCount} ${t('metrics.actions')} • ${t('metrics.priorityResolution')} ${priorityResolutionLabel} • ${t('metrics.breakdown')} ${actionBreakdownLabel}`;
+      metricsElement.innerHTML = `${escapeHtml(t('metrics.session'))}: <strong class="tone-ok">${metricsSnapshot.actionBreakdown.approve}</strong> ${escapeHtml(t('shell.footer.approved'))} · <strong class="tone-warn">${metricsSnapshot.actionBreakdown.park}</strong> ${escapeHtml(t('shell.footer.parked'))}`;
     }
 
     function trackUsefulAction(actionType = 'other') {
@@ -597,11 +603,6 @@
     function dispatchReviewNotifications(activeReviews, recentReviews) {
       const result = collectReviewNotifications(reviewNotificationState, activeReviews, recentReviews);
       reviewNotificationState = result.nextState;
-      console.log('[notify] dispatch', {
-        active: activeReviews.map(r => ({ id: r.id, status: r.status, jobType: r.jobType, mr: r.mrNumber })),
-        recent: recentReviews.slice(0, 5).map(r => ({ id: r.id, status: r.status, jobType: r.jobType, mr: r.mrNumber, completedAt: r.completedAt })),
-        emitted: result.notifications.map(n => ({ kind: n.kind, mr: n.review.mrNumber })),
-      });
       result.notifications.forEach((notification) => {
         const toastPayload = mapNotificationToToast(notification);
         if (!toastPayload) return;
@@ -629,6 +630,7 @@
     function updateUI() {
       renderLiveReviews();
       renderReviewQueue();
+      applyHeaderCapacityViewModel(lastHeaderCapacityVm);
       refreshIcons();
     }
 
@@ -653,6 +655,8 @@
       }
       const dot = document.getElementById('connection-dot');
       if (dot) dot.className = `dot ${connectionState === 'offline' ? 'dot-error' : connectionState === 'polling' ? 'dot-warn' : 'dot-ok'}`;
+      const indicator = document.getElementById('connection-indicator');
+      if (indicator) indicator.dataset.state = connectionState;
       renderHealth();
     }
 
@@ -766,6 +770,7 @@
         currentData.reviewFiles.map(renderReviewFile),
         'completed-reviews', t
       );
+      updateCompletedReviewsCount();
       refreshIcons();
     }
 
@@ -807,7 +812,9 @@
         info.classList.add('hidden');
         return;
       }
-      info.textContent = activeEngineLabel();
+      const platformLabel = currentProjectConfig.gitlab ? 'GitLab' : 'GitHub';
+      const skills = `${currentProjectConfig.reviewSkill ?? ''} / ${currentProjectConfig.reviewFollowupSkill ?? ''}`;
+      info.innerHTML = `<span>${platformLabel}</span><span>${escapeHtml(t('shell.footer.engine'))}: <strong>${escapeHtml(activeEngineLabel())}</strong></span><span class="config-info-skills">skills: ${escapeHtml(skills)}</span>`;
       info.classList.remove('hidden');
     }
 
@@ -823,9 +830,7 @@
         const response = await fetch(`${API_URL}/api/ai-engine/status${query}`);
         const data = await response.json();
         if (data.available) {
-          const summary = data.statusLabel
-            ? `${data.statusLabel} (${data.engineLabel ?? activeEngineLabel()})`
-            : String(data.version ?? '');
+          const summary = data.statusLabel ? String(data.statusLabel) : String(data.version ?? '');
           claudeHealth = { state: 'ok', detail: summary };
           loginSection?.classList.add('hidden');
         } else {
@@ -901,7 +906,7 @@
         const response = await fetch(`${API_URL}${endpoint}`);
         const data = await response.json();
         if (data.available && data.authenticated) {
-          platformHealth = { kind: activePlatform, state: 'ok', detail: `@${String(data.username ?? '')}` };
+          platformHealth = { kind: activePlatform, state: 'ok', detail: t('health.platform.authenticated', { user: String(data.username ?? '') }) };
           loginSection.classList.add('hidden');
         } else {
           platformHealth = { kind: activePlatform, state: 'error', detail: String(data.message ?? '') };
@@ -1001,6 +1006,7 @@
         const data = await response.json();
         currentInsightsData = data;
         renderTeamView();
+        renderViewNav();
       } catch (error) {
         console.error('Error fetching team insights:', error);
         container.innerHTML = `<div class="empty-state">${t('team.noData')}</div>`;
@@ -1027,9 +1033,14 @@
       try {
         const viewModel = await fetchBudgetStatus();
         tile.innerHTML = renderBudgetTile(viewModel);
+        const headerBudget = document.getElementById('header-budget-label');
+        if (headerBudget && viewModel?.consumedUsdFormatted && viewModel?.limitUsdFormatted) {
+          const compact = (value) => String(value).replace(/\.00$/, '');
+          headerBudget.textContent = `${compact(viewModel.consumedUsdFormatted)}/${compact(viewModel.limitUsdFormatted)}`;
+        }
       } catch (error) {
         console.error('Error fetching budget status:', error);
-        tile.innerHTML = `<div class="empty-state">Unable to load budget status.</div>`;
+        tile.innerHTML = `<div class="empty-state">${escapeHtml(t('error.loading'))}</div>`;
       }
     }
 
@@ -1208,9 +1219,18 @@
       }, 250);
     }
 
+    let completedMergedCount = 0;
+
+    function updateCompletedReviewsCount() {
+      const countElement = document.getElementById('completed-reviews-count');
+      if (countElement) countElement.textContent = `(${completedMergedCount + currentData.reviewFiles.length})`;
+    }
+
     function renderMergedReviews(mergedList) {
       const container = document.getElementById('merged-reviews');
       if (!container) return;
+      completedMergedCount = Array.isArray(mergedList) ? mergedList.length : 0;
+      updateCompletedReviewsCount();
       if (!mergedList || mergedList.length === 0) {
         container.innerHTML = '';
         return;
@@ -1251,64 +1271,10 @@
         const response = await fetch(`${API_URL}/api/pending-reviews`);
         const data = await response.json();
         currentData.pendingReviews = Array.isArray(data?.pendingReviews) ? data.pendingReviews : [];
-        updatePendingReviewsUI();
+        renderReviewQueue();
       } catch (error) {
         console.error('Error fetching pending reviews:', error);
       }
-    }
-
-    function updatePendingReviewsUI() {
-      const section = document.getElementById('pending-reviews-section');
-      const container = document.getElementById('pending-reviews');
-      const countBadge = document.getElementById('pending-reviews-count');
-      if (!container || !countBadge || !section) return;
-
-      if (shouldHidePendingReviewsSection({ pendingReviews: currentData.pendingReviews })) {
-        section.classList.add('hidden');
-        container.innerHTML = '';
-        countBadge.classList.add('hidden');
-        countBadge.textContent = '0';
-        return;
-      }
-      section.classList.remove('hidden');
-
-      const model = buildPendingReviewsModel(currentData.pendingReviews || []);
-      container.innerHTML = renderPendingReviewsHtml(model);
-
-      if (model.isEmpty) {
-        countBadge.classList.add('hidden');
-        countBadge.textContent = '0';
-      } else {
-        countBadge.textContent = String(model.count);
-        countBadge.classList.remove('hidden');
-      }
-
-      const disablePendingCardActions = (fromButton) => {
-        const card = fromButton.closest('.pending-review-card');
-        if (!card) return;
-        card.querySelectorAll('.btn-confirm-pending, .btn-dismiss-pending').forEach((action) => {
-          action.disabled = true;
-        });
-      };
-
-      container.querySelectorAll('.btn-confirm-pending').forEach((btn) => {
-        const pendingId = btn.getAttribute('data-pending-id');
-        if (!pendingId) return;
-        btn.addEventListener('click', (event) => {
-          disablePendingCardActions(event.currentTarget);
-          confirmPendingReview(pendingId);
-        }, { once: true });
-      });
-      container.querySelectorAll('.btn-dismiss-pending').forEach((btn) => {
-        const pendingId = btn.getAttribute('data-pending-id');
-        if (!pendingId) return;
-        btn.addEventListener('click', (event) => {
-          disablePendingCardActions(event.currentTarget);
-          dismissPendingReview(pendingId);
-        }, { once: true });
-      });
-
-      refreshIcons();
     }
 
     async function confirmPendingReview(pendingId) {
@@ -1540,6 +1506,7 @@
                 updateUI();
                 if (message.type === 'state') {
                   fetchMrTracking();
+                  refreshTribunalLiveState();
                 }
                 if (activeTabId === 'overview') {
                   refreshOverviewSection();
@@ -1635,13 +1602,9 @@
         currentData.recentReviews = data.jobs?.recent || [];
         dispatchReviewNotifications(currentData.activeReviews, currentData.recentReviews);
         versionHealth = { current: data.version || '?', latest: data.latestVersion || null, updateAvailable: data.updateAvailable || false };
-        const versionUpdateArea = document.getElementById('version-update-area');
-        if (versionUpdateArea && versionUpdateArea.dataset.state !== 'busy') {
-          versionUpdateArea.innerHTML = renderVersionUpdateArea(
-            { currentVersion: versionHealth.current, updateAvailable: versionHealth.updateAvailable, latestVersion: versionHealth.latest },
-            t
-          );
-        }
+        const footerVersion = document.getElementById('footer-version');
+        if (footerVersion) footerVersion.textContent = `v${versionHealth.current}`;
+        renderVersionUpdate();
         if (!wsConnected) updateConnectionStatus('online');
         updateUI();
       } catch (error) {
@@ -1763,10 +1726,10 @@
       renderDashboardTabs();
       renderEmberSuggestions();
       renderHealth();
+      renderVersionUpdate();
       updateConnectionStatus(connectionState === 'offline' ? 'offline' : 'online');
       if (activeTabId === 'overview') refreshOverviewSection();
       refreshHeaderCapacityBadge();
-      refreshSizeBlockSection();
       if (currentInsightsData) renderTeamView();
       if (lastWorktreePool) refreshWorktreeSection({ animate: false });
     }
@@ -1813,9 +1776,7 @@
 
           localStorage.setItem(STORAGE_KEY_CURRENT, projectPath);
 
-          const shortName = projectPath.split('/').slice(-2).join('/');
-          showConfigStatus(`<i data-lucide="check-circle"></i> ${escapeHtml(shortName)}`, 'success');
-          refreshIcons();
+          showConfigStatus(escapeHtml(projectPath), 'success');
 
           if (data.config.defaultModel) {
             changeModel(data.config.defaultModel);
@@ -1831,6 +1792,7 @@
           fetchMrTracking();
           fetchTeamInsights();
           refreshTokenUsageTile();
+          refreshTribunalLiveState();
 
           const statsSheetButton = document.getElementById('open-stats-sheet-btn');
           if (statsSheetButton) {
@@ -1838,15 +1800,9 @@
             statsSheetButton.setAttribute('aria-disabled', 'false');
           }
 
-          const platformIcon = activePlatform === 'gitlab' ? '<i data-lucide="gitlab"></i> GitLab' : '<i data-lucide="github"></i> GitHub';
-          info.innerHTML = `
-            <span>${platformIcon}</span>
-            <span><i data-lucide="bot"></i> ${escapeHtml(String(data.config.defaultModel || t('status.undefined')))}</span>
-            <span><i data-lucide="file-text"></i> ${escapeHtml(String(data.config.reviewSkill ?? ''))}</span>
-            <span><i data-lucide="refresh-cw"></i> ${escapeHtml(String(data.config.reviewFollowupSkill ?? ''))}</span>
-          `;
-          info.classList.remove('hidden');
-          refreshIcons();
+          const slaTarget = typeof data.config.reviewSlaHours === 'number' ? data.config.reviewSlaHours : 24;
+          const headerSla = document.getElementById('header-sla-label');
+          if (headerSla) headerSla.textContent = `${slaTarget}h`;
         } else {
           showConfigStatus('<i data-lucide="x-circle"></i> ' + escapeHtml(String(data.error ?? '')), 'error');
           refreshIcons();
@@ -1972,14 +1928,36 @@
       return activeTabId.split('/').filter(Boolean).pop() ?? activeTabId;
     }
 
+    function showSettingsNotice(dialog, message, isError) {
+      dialog.innerHTML = renderSettingsNoticeModalHtml({ message, isError, globalSettings });
+      bindGlobalSettingsControls(dialog);
+      dialog.showModal();
+    }
+
+    function previewSlaBreachCount(reviewSla, dormantThresholdDays) {
+      if (activeTabId === 'overview' || !currentData) return null;
+      return buildReviewQueueModel({
+        pendingFix: currentData.pendingFix,
+        pendingApproval: currentData.pendingApproval,
+        parked: currentData.parked,
+        pendingReviews: currentData.pendingReviews,
+        sizeBlocks: currentData.sizeBlocks,
+        projectPath: currentProjectPath,
+        activeJobs: currentData.activeReviews,
+        projectAliases: currentProjectAliases(),
+        nowMs: Date.now(),
+        activeLane,
+        authorFilter: null,
+        dormantThresholdDays,
+        reviewSla,
+      }).totalSlaBreachCount;
+    }
+
     async function openSettingsModal() {
       const dialog = document.getElementById('settings-modal');
       if (!dialog || typeof dialog.showModal !== 'function') return;
-      const globalHtml = renderGlobalSettingsHtml(globalSettings);
       if (activeTabId === 'overview') {
-        dialog.innerHTML = `<form method="dialog" class="settings-modal__form">${globalHtml}<p class="settings-modal__hint">${escapeHtml(t('settings.project.none'))}</p><div class="settings-modal__actions"><button type="submit" class="settings-modal__cancel">${escapeHtml(t('settings.cancel'))}</button></div></form>`;
-        bindGlobalSettingsControls(dialog);
-        dialog.showModal();
+        showSettingsNotice(dialog, t('settings.project.none'), false);
         return;
       }
       try {
@@ -1988,16 +1966,18 @@
         );
         const payload = await response.json();
         if (!payload?.success) {
-          dialog.innerHTML = `<form method="dialog" class="settings-modal__form">${globalHtml}<p class="settings-modal__error">${escapeHtml(payload?.error || 'Configuration projet illisible')}</p><div class="settings-modal__actions"><button type="submit" class="settings-modal__cancel">${escapeHtml(t('settings.cancel'))}</button></div></form>`;
-          bindGlobalSettingsControls(dialog);
-          dialog.showModal();
+          showSettingsNotice(dialog, payload?.error || 'Configuration projet illisible', true);
           return;
         }
         const viewModel = buildSettingsViewModel({
           config: payload.config,
           projectName: resolveActiveProjectName(),
         });
-        dialog.innerHTML = `<div class="settings-modal__global-wrapper">${globalHtml}</div>${renderSettingsModalHtml(viewModel)}`;
+        const slaImpactCount = previewSlaBreachCount(
+          { targetHours: Number(viewModel.reviewSlaHours), warningPercent: Number(viewModel.reviewSlaWarningPercent) },
+          Number(viewModel.dormantThresholdDays),
+        );
+        dialog.innerHTML = renderSettingsModalHtml(viewModel, { globalSettings, slaImpactCount });
         bindGlobalSettingsControls(dialog);
         bindSettingsModalForm(dialog);
         dialog.showModal();
@@ -2021,20 +2001,38 @@
 
     function bindSettingsModalForm(dialog) {
       const form = dialog.querySelector('form.settings-modal__form');
-      const cancelBtn = dialog.querySelector('.settings-modal__cancel');
       const errorEl = dialog.querySelector('.settings-modal__error');
-      if (cancelBtn) {
-        cancelBtn.addEventListener('click', (event) => {
-          event.preventDefault();
-          closeSettingsModal();
+      const tabButtons = dialog.querySelectorAll('[data-settings-tab]');
+      const tabPanels = dialog.querySelectorAll('[data-settings-panel]');
+      tabButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+          const target = button.dataset.settingsTab;
+          tabButtons.forEach((item) => {
+            const active = item.dataset.settingsTab === target;
+            item.classList.toggle('is-active', active);
+            item.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          tabPanels.forEach((panel) => {
+            panel.hidden = panel.dataset.settingsPanel !== target;
+          });
         });
-      }
+      });
+      bindSlaPreview(dialog);
       if (!form) return;
       const providerSelect = form.querySelector('select[name="provider"]');
       const modelSelect = form.querySelector('select[name="model"]');
+      const legacyDefaultModel = form.querySelector('select[name="defaultModel"]');
       if (providerSelect && modelSelect) {
         providerSelect.addEventListener('change', (event) => {
           modelSelect.innerHTML = renderModelOptionsForProvider(event.target.value);
+        });
+      }
+      if (modelSelect && legacyDefaultModel) {
+        modelSelect.addEventListener('change', () => {
+          const val = String(modelSelect.value || '').toLowerCase();
+          if (val.includes('opus')) legacyDefaultModel.value = 'opus';
+          else if (val.includes('haiku')) legacyDefaultModel.value = 'haiku';
+          else legacyDefaultModel.value = 'sonnet';
         });
       }
       form.addEventListener('submit', async (event) => {
@@ -2126,6 +2124,8 @@
               targetHours: updated.config.reviewSlaHours ?? 24,
               warningPercent: updated.config.reviewSlaWarningPercent ?? 75,
             };
+            const headerSla = document.getElementById('header-sla-label');
+            if (headerSla) headerSla.textContent = `${currentData.reviewSla.targetHours}h`;
           }
           closeSettingsModal();
           renderActiveEngineFooter();
@@ -2141,11 +2141,47 @@
       });
     }
 
+    function bindSlaPreview(dialog) {
+      const hoursInput = dialog.querySelector('input[name="reviewSlaHours"]');
+      const warningInput = dialog.querySelector('input[name="reviewSlaWarningPercent"]');
+      const dormantSelect = dialog.querySelector('select[name="dormantThresholdDays"]');
+      if (!hoursInput || !warningInput) return;
+      const refresh = () => {
+        const targetHours = Number(hoursInput.value);
+        const warningPercent = Number(warningInput.value);
+        dialog.querySelectorAll('[data-sla-preset]').forEach((preset) => {
+          preset.classList.toggle('is-active', preset.dataset.slaPreset === hoursInput.value);
+        });
+        const warningOutput = dialog.querySelector('[data-sla-warning-output]');
+        if (warningOutput) warningOutput.textContent = formatSlaWarningValue(targetHours, warningPercent);
+        const impactValue = dialog.querySelector('[data-sla-impact]');
+        const breachCount = previewSlaBreachCount({ targetHours, warningPercent }, Number(dormantSelect?.value));
+        if (!impactValue || breachCount === null) return;
+        const impact = buildSlaImpactViewModel(breachCount);
+        impactValue.textContent = impact.label;
+        impactValue.classList.toggle('is-ok', impact.tone === 'ok');
+        impactValue.classList.toggle('is-breach', impact.tone === 'breach');
+      };
+      dialog.querySelectorAll('[data-sla-preset]').forEach((preset) => {
+        preset.addEventListener('click', () => {
+          hoursInput.value = preset.dataset.slaPreset ?? '24';
+          refresh();
+        });
+      });
+      hoursInput.addEventListener('input', refresh);
+      warningInput.addEventListener('input', refresh);
+      dormantSelect?.addEventListener('change', refresh);
+    }
+
     function bindSettingsModalDismissals() {
       const dialog = document.getElementById('settings-modal');
       if (!dialog) return;
       dialog.addEventListener('click', (event) => {
-        if (event.target === dialog) {
+        const closeControl = event.target instanceof Element
+          ? event.target.closest('[data-action="close-settings"], .settings-modal__cancel')
+          : null;
+        if (event.target === dialog || closeControl) {
+          event.preventDefault();
           closeSettingsModal();
         }
       });
@@ -2162,14 +2198,18 @@
     function applyHeaderCapacityViewModel(viewModel) {
       const slot = document.getElementById('header-capacity-badge-slot');
       if (!slot || !viewModel) return;
-      const safeViewModel = viewModel.label && typeof viewModel.label === 'string'
-        ? viewModel
-        : buildHeaderCapacityViewModel({
-            running: viewModel.runningCount ?? 0,
-            max: viewModel.totalCapacity ?? 0,
-          });
+      const safeViewModel = buildHeaderCapacityViewModel({
+        running: viewModel.runningCount ?? 0,
+        max: viewModel.totalCapacity ?? 0,
+        queued: currentData.activeReviews.filter((job) => job.status === 'queued').length,
+      });
+      const workloadChanged =
+        lastHeaderCapacityVm !== null &&
+        (lastHeaderCapacityVm.runningCount !== safeViewModel.runningCount ||
+          lastHeaderCapacityVm.queuedCount !== safeViewModel.queuedCount);
       lastHeaderCapacityVm = safeViewModel;
-      slot.innerHTML = renderHeaderCapacityBadgeHtml(safeViewModel);
+      setHtmlIfChanged(slot, renderHeaderCapacityBadgeHtml(safeViewModel));
+      if (workloadChanged) pulseElement(slot.firstElementChild);
       renderCapacityPopover();
     }
 
@@ -2533,29 +2573,32 @@
 
     function showToast(message, type, options = {}) {
       const container = document.getElementById('toast-container');
-      const iconName = type === 'success' ? 'check-circle' : type === 'info' ? 'info' : 'alert-circle';
+      if (!container) return;
+      const isError = type === 'error';
+      const durationMs = options.durationMs ?? 3200;
       const toast = document.createElement('div');
-      toast.className = `toast ${type}`;
-      toast.innerHTML = `<i data-lucide="${iconName}"></i> <span>${escapeHtml(message)}</span>`;
-      const dismiss = () => {
-        toast.classList.remove('visible');
-        setTimeout(() => toast.remove(), 300);
-      };
+      toast.className = `shell-toast${isError ? ' shell-toast--error' : ''}`;
+      toast.setAttribute('role', isError ? 'alert' : 'status');
+      toast.style.setProperty('--toast-duration', `${durationMs}ms`);
+      toast.innerHTML = `${icon(isError ? 'alert-circle' : 'check', 'shell-toast-icon')}<span>${escapeHtml(message)}</span>`;
+      const dismiss = () => toast.remove();
       if (options.actionLabel && typeof options.onAction === 'function') {
-        const actionBtn = document.createElement('button');
-        actionBtn.type = 'button';
-        actionBtn.className = 'toast-action';
-        actionBtn.textContent = options.actionLabel;
-        actionBtn.addEventListener('click', () => {
+        const actionButton = document.createElement('button');
+        actionButton.type = 'button';
+        actionButton.className = 'shell-toast-action';
+        actionButton.textContent = options.actionLabel;
+        actionButton.addEventListener('click', () => {
           dismiss();
           options.onAction();
         });
-        toast.appendChild(actionBtn);
+        toast.appendChild(actionButton);
       }
-      container.appendChild(toast);
+      const progress = document.createElement('span');
+      progress.className = 'shell-toast-progress';
+      toast.appendChild(progress);
+      container.replaceChildren(toast);
       refreshIcons();
-      requestAnimationFrame(() => toast.classList.add('visible'));
-      setTimeout(dismiss, options.durationMs ?? 3000);
+      setTimeout(dismiss, durationMs);
     }
 
     function renderStaticLabels() {
@@ -2573,6 +2616,14 @@
       setLabel('open-economics-sheet-btn', 'shell.costs');
       setLabel('open-settings-modal-btn', 'shell.settings');
       setLabel('project-switcher-toggle', 'shell.project.switch');
+      const headerSettingsLabel = document.getElementById('header-settings-label');
+      if (headerSettingsLabel) headerSettingsLabel.textContent = getLanguage() === 'fr' ? 'Paramètres' : 'Settings';
+      const monitoringRefreshLabel = document.getElementById('i18n-monitoring-refresh');
+      if (monitoringRefreshLabel) monitoringRefreshLabel.textContent = getLanguage() === 'fr' ? 'Rafraîchir' : 'Refresh';
+      const budgetCapLabel = document.getElementById('i18n-budget-cap-label');
+      if (budgetCapLabel) budgetCapLabel.textContent = getLanguage() === 'fr' ? 'Plafond :' : 'Cap:';
+      const budgetSubmitBtn = document.getElementById('budget-slider-submit');
+      if (budgetSubmitBtn) budgetSubmitBtn.textContent = getLanguage() === 'fr' ? 'Appliquer' : 'Apply';
       setText('i18n-manage-projects', 'shell.project.manage');
       setText('i18n-setup-cta', 'shell.project.setup');
       setText('health-popover-title', 'health.title');
@@ -2582,19 +2633,24 @@
       setText('i18n-claude-login-instruction', 'login.claude.instruction');
       setText('i18n-claude-login-reload', 'login.claude.reload');
       setText('i18n-git-login-title', 'login.git.title');
-      setText('i18n-section-team', 'team.title');
+      setText('i18n-team-subtitle', 'teamIntel.subtitle');
+      renderTeamTitle();
       setText('i18n-open-stats', 'section.stats');
       setText('i18n-view-worktrees', 'shell.view.worktrees');
       setText('i18n-view-monitoring', 'shell.view.monitoring');
+      setText('i18n-monitoring-subtitle', 'monitoring.subtitle');
       renderMonitoringSection();
-      setText('i18n-section-pending-reviews', 'section.pendingReviews');
       setText('i18n-section-completed-reviews', 'section.completedReviews');
+      setText('i18n-completed-show', 'shell.completed.show');
+      setText('i18n-completed-hide', 'shell.completed.hide');
       setText('i18n-section-claude-economics', 'section.claudeEconomics');
       setText('i18n-economics-token-usage', 'economics.tokenUsage');
       setText('i18n-economics-monthly-budget', 'economics.monthlyBudget');
       setText('i18n-empty-team', 'team.noData');
-      setText('i18n-ember-title', 'ember.title');
-      setText('i18n-ember-subtitle', 'ember.subtitle');
+      const stepPrevious = document.getElementById('drawer-step-previous');
+      const stepNext = document.getElementById('drawer-step-next');
+      if (stepPrevious) stepPrevious.setAttribute('aria-label', t('panel.stepPrevious'));
+      if (stepNext) stepNext.setAttribute('aria-label', t('panel.stepNext'));
       setText('i18n-ember-input-label', 'ember.inputLabel');
       setText('i18n-ember-send', 'ember.send');
       setText('ember-retry', 'ember.retry');
@@ -2611,19 +2667,24 @@
       updateSessionMetricsUI();
     }
 
+    function renderVersionUpdate() {
+      const versionUpdateArea = document.getElementById('version-update-area');
+      if (!versionUpdateArea) return;
+      versionUpdateArea.innerHTML = renderVersionUpdateArea(
+        { currentVersion: versionHealth.current, updateAvailable: versionHealth.updateAvailable, latestVersion: versionHealth.latest },
+        t
+      );
+      refreshIcons();
+    }
+
     async function checkForUpdates() {
       setVersionCheckState('checking', t);
       try {
         const response = await fetch(`${API_URL}/api/version/check`);
         const data = await response.json();
-        const versionUpdateArea = document.getElementById('version-update-area');
-        if (versionUpdateArea) {
-          versionUpdateArea.innerHTML = renderVersionUpdateArea(
-            { currentVersion: data.currentVersion || '?', updateAvailable: data.updateAvailable || false, latestVersion: data.latestVersion || null },
-            t
-          );
-          if (typeof lucide !== 'undefined') lucide.createIcons();
-        }
+        versionHealth = { current: data.currentVersion || '?', latest: data.latestVersion || null, updateAvailable: data.updateAvailable || false };
+        renderVersionUpdate();
+        renderHealth();
         if (!data.updateAvailable) {
           showToast(t('version.upToDate'), 'success');
         }
@@ -2757,7 +2818,7 @@
         drawerOpen,
         popoverOpen: healthOpen || projectSwitcherOpen || capacityPopoverOpen,
         pageRowIds: pageRows.map((row) => row.id),
-        selectableRowIds: pageRows.filter((row) => row.lane !== 'review').map((row) => row.id),
+        selectableRowIds: pageRows.filter((row) => row.lane !== 'review' && row.lane !== 'pending').map((row) => row.id),
         cursorId: cursorMrId,
       });
       if (!command) return;
@@ -2826,11 +2887,14 @@
       });
       const pill = document.getElementById('health-pill');
       if (pill) {
-        pill.innerHTML = renderHealthPillHtml(model, t);
+        setHtmlIfChanged(pill, renderHealthPillHtml(model, t));
+        pill.dataset.tone = model.tone;
         pill.setAttribute('aria-expanded', healthOpen ? 'true' : 'false');
       }
       const lines = document.getElementById('health-lines');
       if (lines) lines.innerHTML = renderHealthLinesHtml(model, t);
+      const versionTag = document.getElementById('health-version-tag');
+      if (versionTag) versionTag.textContent = `v${versionHealth.current}`;
       const popover = document.getElementById('health-popover');
       if (popover) popover.hidden = !healthOpen;
     }
@@ -2893,16 +2957,27 @@
     function renderViewNav() {
       const nav = document.getElementById('view-nav');
       if (!nav) return false;
-      const approveCount = lastQueueModel?.lanes.find((lane) => lane.key === 'approve')?.count ?? 0;
+      const totalProjectPrs = lastQueueModel
+        ? lastQueueModel.lanes.reduce((sum, lane) => sum + lane.count, 0)
+        : 0;
+      const projectCountBadge = document.getElementById('project-switcher-count');
+      if (projectCountBadge) {
+        projectCountBadge.textContent = String(totalProjectPrs);
+        projectCountBadge.classList.toggle('hidden', activeTabId === 'overview');
+      }
+      const defectPatternCount = Array.isArray(currentInsightsData?.defectPatterns)
+        ? currentInsightsData.defectPatterns.length
+        : 0;
       nav.setAttribute('aria-label', t('shell.views'));
       const changed = setHtmlIfChanged(
         nav,
         renderViewNavHtml(
           activeView,
           {
-            queue: approveCount,
+            queue: totalProjectPrs,
             tribunalLive: tribunalOverview?.hasActiveOrchestratedReview === true,
-            worktrees: worktreeHealth?.active ?? 0,
+            team: defectPatternCount,
+            worktrees: lastWorktreePool?.totalCount ?? worktreeHealth?.active ?? 0,
           },
           t,
         ),
@@ -3006,6 +3081,7 @@
             selectedRole: tribunalSelectedRole,
             activeSpeakerRole: courtroom.activeSpeaker?.role ?? null,
             reducedMotion,
+            language: getLanguage(),
             onSelectRole: (role) => {
               tribunalSelectedRole = role;
               tribunalSideTab = 'dossier';
@@ -3016,6 +3092,16 @@
         }
       }
       syncTribunalPlaybackTimer();
+    }
+
+    async function refreshTribunalLiveState() {
+      if (!currentProjectPath) return;
+      try {
+        tribunalOverview = await fetchTribunalOverview(currentProjectPath);
+        renderViewNav();
+      } catch (error) {
+        console.warn('[Tribunal] live state refresh failed', error);
+      }
     }
 
     async function refreshTribunalSection() {
@@ -3062,6 +3148,9 @@
     let lastMonitoringSnapshot = null;
     let monitoringOffline = false;
     const monitoringPoller = createMonitoringPoller({ refresh: refreshMonitoringSection });
+    document.getElementById('monitoring-refresh-btn')?.addEventListener('click', () => {
+      void refreshMonitoringSection();
+    });
 
     function renderMonitoringSection() {
       const section = document.getElementById('monitoring-section');
@@ -3080,6 +3169,7 @@
             renderMonitoringViewHtml(
               buildMonitoringViewModel(lastMonitoringSnapshot, t, {
                 activeEngineLabel: activeEngineLabel(),
+                concurrencyLimit: lastHeaderCapacityVm.totalCapacity || null,
               }),
               t,
             ),
@@ -3136,6 +3226,9 @@
           pendingFix: currentData.pendingFix,
           pendingApproval: currentData.pendingApproval,
           parked: currentData.parked,
+          pendingReviews: currentData.pendingReviews,
+          sizeBlocks: currentData.sizeBlocks,
+          projectPath: currentProjectPath,
           activeJobs: currentData.activeReviews,
           projectAliases: currentProjectAliases(),
           nowMs: Date.now(),
@@ -3150,6 +3243,8 @@
           page: queuePage,
         });
         queuePage = lastQueueModel.page;
+        const pageRowIds = lastQueueModel.pageRows.map((row) => row.id);
+        if (!pageRowIds.includes(cursorMrId)) cursorMrId = pageRowIds[0] ?? null;
         container.setAttribute('aria-label', t('queue.lanesLabel'));
         const renderOptions = {
           selectedId: selectedMrId,
@@ -3245,11 +3340,7 @@
       }
       if (emberPanel) emberPanel.hidden = showPr;
       emberSelection = row ? { prefix: row.prefix, mrNumber: row.mrNumber, subject: row.subject } : null;
-      const contextChip = document.getElementById('ember-context');
-      if (contextChip) {
-        contextChip.hidden = emberSelection === null;
-        contextChip.textContent = emberSelection ? t('ember.context', { prefix: emberSelection.prefix, number: emberSelection.mrNumber }) : '';
-      }
+      renderEmberContext(row);
       if (panelChanged) refreshIcons();
     }
 
@@ -3311,7 +3402,10 @@
         const data = await response.json();
         const parkedIds = Array.isArray(data?.parked) ? data.parked : [];
         if (data?.success && parkedIds.length > 0) {
-          parkedIds.forEach((id) => selectedMrIds.delete(id));
+          parkedIds.forEach((id) => {
+            selectedMrIds.delete(id);
+            trackUsefulAction('park');
+          });
           await fetchMrTracking();
           showToast(t('queue.toast.parked', { count: parkedIds.length }), 'success', {
             actionLabel: t('queue.action.undo'),
@@ -3476,6 +3570,11 @@
       askEmber(digDeeperQuestion(state.brief, t));
     }
 
+    function sparkFrom(element, color) {
+      const bounds = element.getBoundingClientRect();
+      spawnSparks(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2, color);
+    }
+
     function handleShellAction(action, element) {
       const mrId = element.dataset.mrId ?? '';
       switch (action) {
@@ -3504,6 +3603,7 @@
           renderReviewQueue();
           return true;
         case 'open-ember':
+          if (selectedMrId === null && activeView === 'queue') selectedMrId = cursorMrId;
           openSideDrawer('ember');
           return true;
         case 'toggle-language': {
@@ -3625,7 +3725,27 @@
           return true;
         case 'approve':
           trackUsefulAction('approve');
+          sparkFrom(element, 'var(--ok)');
           return false;
+        case 'confirm-pending':
+          if (element.dataset.pendingId) {
+            sparkFrom(element, 'var(--ok)');
+            element.disabled = true;
+            confirmPendingReview(element.dataset.pendingId);
+          }
+          return true;
+        case 'dismiss-pending':
+          if (element.dataset.pendingId) {
+            element.disabled = true;
+            dismissPendingReview(element.dataset.pendingId);
+          }
+          return true;
+        case 'force-launch':
+          if (mrId) {
+            element.disabled = true;
+            forceLaunchMergeRequest(mrId);
+          }
+          return true;
         case 'toggle-health':
           healthOpen = !healthOpen;
           projectSwitcherOpen = false;
@@ -3791,6 +3911,9 @@
         case 'ember-suggestion':
           askEmber(element.dataset.question ?? element.textContent ?? '');
           return true;
+        case 'drawer-step':
+          stepDrawerSelection(Number(element.dataset.step));
+          return true;
         default:
           return false;
       }
@@ -3865,12 +3988,43 @@
       });
     }
 
+    function renderEmberContext(row) {
+      const context = buildEmberContext(
+        {
+          selection: row ? { prefix: row.prefix, mrNumber: row.mrNumber, subject: row.subject, scope: row.scope } : null,
+          projectName: resolveActiveProjectName(),
+          engineLabel: activeEngineLabel(),
+        },
+        t,
+      );
+      const title = document.getElementById('ember-context-title');
+      const engine = document.getElementById('ember-context-engine');
+      const summary = document.getElementById('ember-context-summary');
+      const suggestions = document.getElementById('ember-suggestions');
+      if (title) title.textContent = context.title;
+      if (engine) engine.textContent = context.engine;
+      if (summary) setHtmlIfChanged(summary, context.summaryHtml);
+      if (suggestions) {
+        setHtmlIfChanged(
+          suggestions,
+          context.suggestions
+            .map((key) => `<button type="button" class="ember-suggestion" data-action="ember-suggestion">${escapeHtml(t(key))}</button>`)
+            .join(''),
+        );
+      }
+    }
+
     function renderEmberSuggestions() {
-      const container = document.getElementById('ember-suggestions');
-      if (!container) return;
-      container.innerHTML = ['ember.suggestion.oldest', 'ember.suggestion.followups', 'ember.suggestion.week']
-        .map((key) => `<button type="button" class="suggestion" data-action="ember-suggestion">${escapeHtml(t(key))}</button>`)
-        .join('');
+      renderEmberContext(selectedQueueRow());
+    }
+
+    function stepDrawerSelection(step) {
+      const rowIds = (lastQueueModel?.pageRows ?? []).map((row) => row.id);
+      const nextId = adjacentRowId(rowIds, selectedMrId ?? cursorMrId, step);
+      if (nextId === null) return;
+      selectedMrId = nextId;
+      cursorMrId = nextId;
+      renderReviewQueue();
     }
 
     let askEmber = () => {};
@@ -3882,14 +4036,23 @@
 
     let activeTeamTab = 'flow';
 
+    function renderTeamTitle() {
+      const title = document.getElementById('i18n-section-team');
+      if (!title) return;
+      title.textContent = activeTabId === 'overview' ? t('teamIntel.title') : `${t('teamIntel.title')} — ${resolveActiveProjectName()}`;
+    }
+
     function renderTeamView() {
+      renderTeamTitle();
       const container = document.getElementById('team-tab-content');
       if (!container || !currentInsightsData) return;
       const model = buildTeamViewModel(currentInsightsData, lastQueueModel?.allRows ?? [], Date.now(), {
         activeTab: activeTeamTab,
       });
-      container.innerHTML = renderTeamViewHtml(model, t);
-      refreshIcons();
+      if (setHtmlIfChanged(container, renderTeamViewHtml(model, t))) {
+        refreshIcons();
+      }
+      renderViewNav();
     }
 
     function findDefectPattern(patternId) {
@@ -4098,6 +4261,12 @@
     window.toggleTeamAnalysis = toggleTeamAnalysis;
     window.clearLogs = clearLogs;
 
+    // SPEC-173 — Worktree pool panel state (declared before init so setActiveView("worktrees") never hits TDZ)
+    const worktreeSection = document.getElementById('worktree-section');
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let animeApi = null;
+    let lastWorktreeTotals = { total: null, active: null, idle: null, stale: null };
+
     // Init
     if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
       Notification.requestPermission().catch(() => {});
@@ -4105,6 +4274,7 @@
     const storedLanguage = readLanguage();
     if (storedLanguage) setLanguage(storedLanguage);
     applyTextSize(textSize);
+    attachButtonRipples(document);
     bindShellEvents();
     setActiveView(activeView);
     renderStaticLabels();
@@ -4144,11 +4314,7 @@
       });
     }, 1000);
 
-    // SPEC-173 — Worktree pool panel
-    const worktreeSection = document.getElementById('worktree-section');
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let animeApi = null;
-    let lastWorktreeTotals = { total: null, active: null, idle: null, stale: null };
+    // SPEC-173 — Worktree pool panel helpers
 
     async function loadAnimeApi() {
       if (prefersReducedMotion) return null;
@@ -4286,14 +4452,16 @@
         renderViewNav();
         const totals = snapshotTotals(viewModel);
         lastWorktreePool = viewModel;
-        worktreeSection.innerHTML = renderWorktreeViewHtml(viewModel, t, {
+        const worktreeHtml = renderWorktreeViewHtml(viewModel, t, {
           nowMs: Date.now(),
           retentionDays: REPORT_RETENTION_DAYS,
           titleOf: worktreeTitleOf,
           purgeArmed: purgeArmed,
         });
-        bindWorktreeSweepButton();
-        bindForceCleanupButtons();
+        if (setHtmlIfChanged(worktreeSection, worktreeHtml)) {
+          bindWorktreeSweepButton();
+          bindForceCleanupButtons();
+        }
         if (animate) animateWorktreeMetrics();
         flashChangedMetrics(totals);
         lastWorktreeTotals = totals;
@@ -4307,47 +4475,34 @@
     refreshWorktreeSection({ animate: true });
     setInterval(() => refreshWorktreeSection({ animate: false }), 5000);
 
-    const sizeBlockSection = document.getElementById('size-block-section');
-
-    function bindForceLaunchButtons() {
-      if (sizeBlockSection === null) return;
-      const buttons = sizeBlockSection.querySelectorAll('[data-action="force-launch"]');
-      buttons.forEach((button) => {
-        button.addEventListener('click', async () => {
-          if (button.dataset.busy === '1') return;
-          const mrId = button.dataset.mrId;
-          const projectPath = button.dataset.projectPath;
-          if (!mrId || !projectPath) return;
-
-          button.dataset.busy = '1';
-          try {
-            const result = await triggerForceLaunch({ mrId, projectPath });
-            if (!result.success) {
-              button.classList.add('size-block-force-failed');
-              window.setTimeout(() => button.classList.remove('size-block-force-failed'), 1200);
-            }
-          } finally {
-            button.dataset.busy = '0';
-            await refreshSizeBlockSection();
-          }
-        });
-      });
-    }
-
-    async function refreshSizeBlockSection() {
-      if (sizeBlockSection === null) return;
+    async function refreshSizeBlocks() {
       try {
         const payload = await fetchSizeBlocks();
-        const viewModel = buildSizeBlockPanelModel(payload);
-        sizeBlockSection.innerHTML = renderSizeBlockPanelHtml(viewModel);
-        bindForceLaunchButtons();
+        const blocks = Array.isArray(payload?.blocks) ? payload.blocks : [];
+        if (JSON.stringify(blocks) === JSON.stringify(currentData.sizeBlocks)) return;
+        currentData.sizeBlocks = blocks;
+        renderReviewQueue();
       } catch (error) {
-        sizeBlockSection.innerHTML = '';
+        console.error('Error fetching size blocks:', error);
       }
     }
 
-    refreshSizeBlockSection();
-    setInterval(() => refreshSizeBlockSection(), 5000);
+    async function forceLaunchMergeRequest(mrId) {
+      if (!currentProjectPath) return;
+      try {
+        const result = await triggerForceLaunch({ mrId, projectPath: currentProjectPath });
+        if (result.success) showToast(t('queue.toast.forceLaunched'), 'success');
+        else showToast(result.error ?? t('queue.toast.forceLaunchFailed'), 'error');
+      } catch (error) {
+        console.error('Error force-launching a review:', error);
+        showToast(t('queue.toast.forceLaunchFailed'), 'error');
+      } finally {
+        await refreshSizeBlocks();
+      }
+    }
+
+    refreshSizeBlocks();
+    setInterval(() => refreshSizeBlocks(), 5000);
 
     // === Operator's Console boot animations ===
 
@@ -4382,13 +4537,23 @@
 
       const avatar = mountEmberAvatar({ canvas, initialState: 'idle' });
 
+      const scrollToLatest = () => {
+        if (panel) panel.scrollTop = panel.scrollHeight;
+      };
+
       const appendBubble = (role, text) => {
         const bubble = document.createElement('div');
         bubble.className = 'ember-chat-panel__msg ember-chat-panel__msg--' + role;
-        bubble.textContent = text;
+        const author = document.createElement('div');
+        author.className = 'ember-chat-panel__author';
+        author.textContent = role === 'ember' ? `✦ ${t('ember.title')}` : t('ember.you');
+        const body = document.createElement('div');
+        body.className = 'ember-chat-panel__body';
+        body.textContent = text;
+        bubble.append(author, body);
         thread.appendChild(bubble);
-        thread.scrollTop = thread.scrollHeight;
-        return bubble;
+        scrollToLatest();
+        return { bubble, body };
       };
 
       let lastQuestion = '';
@@ -4407,23 +4572,23 @@
         appendBubble('user', question);
         input.value = '';
         input.disabled = true;
-        const answerBubble = appendBubble('ember', '');
+        const { bubble: answerBubble, body: answerBody } = appendBubble('ember', '');
         answerBubble.classList.add('is-generating');
-        answerBubble.innerHTML = '<span class="ember-typing" aria-hidden="true"><i></i><i></i><i></i></span>';
+        answerBody.innerHTML = '<span class="ember-typing" aria-hidden="true"><i></i><i></i><i></i></span>';
         let errored = false;
         await connectEmberStream({
           question: contextualQuestion(question, emberSelection, t),
-          onAnswer: (text) => { answerBubble.innerHTML = markdownToHtml(text); thread.scrollTop = thread.scrollHeight; },
+          onAnswer: (text) => { answerBody.innerHTML = markdownToHtml(text); scrollToLatest(); },
           onAvatarState: (state) => { avatar.setState(state); if (state === 'error') errored = true; },
           onAnnounce: (text) => {
             status.textContent = text;
-            if (errored) answerBubble.innerHTML = markdownToHtml(text);
+            if (errored) answerBody.innerHTML = markdownToHtml(text);
           },
           onRetryVisible: (visible) => { retry.hidden = !visible; },
         });
         answerBubble.classList.remove('is-generating');
         answerBubble.classList.add(errored ? 'is-error' : 'is-answered');
-        thread.scrollTop = thread.scrollHeight;
+        scrollToLatest();
         input.disabled = false;
         input.focus();
       };

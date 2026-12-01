@@ -53,6 +53,45 @@ function activeJob(overrides: Record<string, unknown> = {}): Record<string, unkn
   };
 }
 
+function pendingReview(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  const identifier = overrides.identifier ?? 'p-1';
+  const mrNumber = overrides.mrNumber ?? 40;
+  const projectPath = overrides.projectPath ?? 'org/app';
+  return {
+    identifier,
+    mrNumber,
+    displayTitle: `MR !${String(mrNumber)}`,
+    title: 'feat: confirm me',
+    platform: 'github',
+    projectPath,
+    mrUrl: `https://github.com/${String(projectPath)}/pull/${String(mrNumber)}`,
+    jobTypeLabel: 'Review',
+    triggerSourceLabel: 'Webhook',
+    createdAt: daysAgo(1),
+    createdAtRelative: 'il y a 1j',
+    confirmActionUrl: `/api/pending-reviews/${String(identifier)}/confirm`,
+    dismissActionUrl: `/api/pending-reviews/${String(identifier)}`,
+    ...overrides,
+  };
+}
+
+function sizeBlock(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    mrId: 'big',
+    mrNumber: 7,
+    title: 'feat(catalog): import every product at once',
+    url: 'https://github.com/org/app/pull/7',
+    platform: 'github',
+    author: { username: 'lucas.morel', displayName: 'Lucas Morel' },
+    projectName: 'app',
+    projectPath: '/repos/app',
+    countedLines: 1500,
+    budget: 1200,
+    blockedAt: daysAgo(1),
+    ...overrides,
+  };
+}
+
 function build(input: Record<string, unknown> = {}) {
   return buildReviewQueueModel({
     pendingFix: [],
@@ -122,10 +161,77 @@ describe('buildReviewQueueModel', () => {
     expect(model.lanes).toEqual([
       { key: 'approve', count: 1 },
       { key: 'fix', count: 1 },
+      { key: 'pending', count: 0 },
+      { key: 'oversized', count: 0 },
       { key: 'review', count: 1 },
       { key: 'dormant', count: 0 },
       { key: 'parked', count: 0 },
     ]);
+  });
+
+  it('lists review requests awaiting a semi-auto confirmation of this project in the pending lane', () => {
+    const model = build({
+      activeLane: 'pending',
+      pendingReviews: [
+        pendingReview({ identifier: 'p-1', mrNumber: 41, title: 'feat(cart): split basket' }),
+        pendingReview({ identifier: 'p-2', projectPath: 'other/repo' }),
+      ],
+    });
+
+    expect(model.rows).toHaveLength(1);
+    expect(model.rows[0]).toMatchObject({
+      id: 'pending:p-1',
+      pendingId: 'p-1',
+      lane: 'pending',
+      mrNumber: 41,
+      scope: 'cart',
+      subject: 'Split basket',
+      reason: { key: 'queue.reason.awaitingConfirmation', tone: 'neutral' },
+    });
+    expect(model.rows[0].sla).not.toBeNull();
+  });
+
+  it('shows a tracked merge request awaiting a followup confirmation only in the pending lane', () => {
+    const model = build({
+      activeLane: 'pending',
+      pendingFix: [trackedMr({ id: 'f', mrNumber: 12, openThreads: 2, totalThreads: 3 })],
+      pendingReviews: [pendingReview({ identifier: 'p-12', mrNumber: 12 })],
+    });
+
+    expect(model.lanes.find((lane) => lane.key === 'fix')?.count).toBe(0);
+    expect(model.rows).toHaveLength(1);
+    expect(model.rows[0]).toMatchObject({
+      id: 'pending:p-12',
+      author: { username: 'carol' },
+      threads: { open: 2, total: 3, tone: 'warn' },
+    });
+  });
+
+  it('lists merge requests over the diff budget of this project in the oversized lane, once', () => {
+    const blocked = trackedMr({ id: 'big', mrNumber: 7 });
+    const model = build({
+      activeLane: 'oversized',
+      projectPath: '/repos/app',
+      pendingFix: [blocked],
+      sizeBlocks: [
+        sizeBlock({ mrId: 'big', mrNumber: 7, countedLines: 1840, budget: 1200 }),
+        sizeBlock({ mrId: 'elsewhere', projectPath: '/repos/other' }),
+      ],
+    });
+
+    expect(model.lanes.find((lane) => lane.key === 'fix')?.count).toBe(0);
+    expect(model.rows).toHaveLength(1);
+    expect(model.rows[0]).toMatchObject({
+      id: 'big',
+      lane: 'oversized',
+      author: { username: 'lucas.morel', label: 'Lucas Morel' },
+      reason: {
+        key: 'queue.reason.sizeBlocked',
+        params: { lines: 1840, budget: 1200 },
+        tone: 'danger',
+      },
+    });
+    expect(model.rows[0].sla).not.toBeNull();
   });
 
   it(`moves a merge request idle for more than ${DORMANT_AFTER_DAYS} days to the dormant lane`, () => {
@@ -243,6 +349,21 @@ describe('buildReviewQueueModel', () => {
 
     expect(model.rows.map((row) => row.id)).toEqual(['f']);
     expect(model.allRows.map((row) => row.id).sort()).toEqual(['a', 'f']);
+  });
+
+  it('counts the breached rows of the active lane only, for the breach toggle of the lane', () => {
+    const model = build({
+      reviewSla: { targetHours: 24, warningPercent: 75 },
+      pendingApproval: [
+        trackedMr({ id: 'late', mrNumber: 1, createdAt: daysAgo(3), lastReviewAt: daysAgo(2) }),
+        trackedMr({ id: 'fresh', mrNumber: 2, createdAt: daysAgo(0), lastReviewAt: daysAgo(0) }),
+      ],
+      pendingFix: [
+        trackedMr({ id: 'late-fix', mrNumber: 3, createdAt: daysAgo(3), lastReviewAt: daysAgo(2) }),
+      ],
+    });
+
+    expect(model.laneSlaBreachCount).toBe(1);
   });
 
   it('falls back to the approval lane when the requested lane is unknown', () => {

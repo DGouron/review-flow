@@ -4,6 +4,7 @@ const DEFAULT_ACTION_BREAKDOWN = {
   approve: 0,
   cancelReview: 0,
   syncThreads: 0,
+  park: 0,
   other: 0,
 };
 

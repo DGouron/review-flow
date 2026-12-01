@@ -1,249 +1,254 @@
 /**
  * Dashboard module — standalone stats page humble object.
  * Pure functions that build the page markup from the /api/stats payload.
- * No DOM access, no fetch, no global state. Charts are drawn by the page
- * glue (stats.html) after this markup is injected, using statsCharts.js.
- *
- * Visual DNA: "Agentic OS" — see project_agentic_os_design_dna.md.
+ * No DOM access, no fetch, no global state. Canvas charts are drawn by the
+ * page glue (stats.html) after this markup is injected, using statsCharts.js.
  */
 
 import { escapeHtml } from './html.js';
-import { renderKeyInsightsHtml } from './keyInsights.js';
+import { percentOf, renderCategoryBars, renderGradeBars } from './statsBars.js';
+import { formatPeriodDay, formatStatNumber } from './statsFormat.js';
+import { renderInsights } from './statsInsights.js';
+
+/** @typedef {(key: string, params?: Record<string, string | number>) => string} Translate */
+
+const TREND_ICONS = { up: 'trending-up', down: 'trending-down' };
 
 /**
- * @param {'up' | 'down' | 'stable'} trend
+ * @param {string | undefined} trend
+ * @param {'up' | 'down'} goodDirection
+ * @param {Translate} t
  * @returns {string}
  */
-function trendIcon(trend) {
-  if (trend === 'up')
-    return '<span class="stat-trend up"><i data-lucide="trending-up" aria-hidden="true"></i><span class="sr-only">trending up</span></span>';
-  if (trend === 'down')
-    return '<span class="stat-trend down"><i data-lucide="trending-down" aria-hidden="true"></i><span class="sr-only">trending down</span></span>';
-  return '<span class="stat-trend flat"><i data-lucide="minus" aria-hidden="true"></i><span class="sr-only">stable</span></span>';
+function renderTrend(trend, goodDirection, t) {
+  if (trend !== 'up' && trend !== 'down') return '';
+  const tone = trend === goodDirection ? 'is-good' : 'is-bad';
+  return `<span class="stats-trend ${tone}"><i data-lucide="${TREND_ICONS[trend]}" aria-hidden="true"></i><span class="sr-only">${t(`stats.trend.${trend}`)}</span></span>`;
 }
 
 /**
- * @param {{ modifier: string, icon: string, value: number, labelKey: string, average?: string | null }} tile
- * @param {(key: string) => string} t
+ * @param {{ modifier: string, label: string, value: string, meta: string, trend?: string }} kpi
  * @returns {string}
  */
-function heroTile(tile, t) {
-  const sub =
-    tile.average && tile.average !== '-'
-      ? `<div class="stats-hero-sub">~${escapeHtml(tile.average)}/MR</div>`
-      : '';
+function renderKpi(kpi) {
   return `
-    <div class="stats-hero-tile hero-${tile.modifier}">
-      <div class="stats-hero-icon"><i data-lucide="${tile.icon}" aria-hidden="true"></i></div>
-      <div class="stats-hero-value"><span class="stat-main" data-target="${tile.value}">0</span></div>
-      <div class="stats-hero-label">${t(tile.labelKey)}</div>
-      ${sub}
-    </div>`;
+    <article class="stats-kpi metric-${kpi.modifier}">
+      <span class="stats-kpi-label">${kpi.label}</span>
+      <span class="stats-kpi-value">${escapeHtml(kpi.value)}${kpi.trend ?? ''}</span>
+      <span class="stats-kpi-meta">${escapeHtml(kpi.meta)}</span>
+    </article>`;
 }
 
 /**
- * @param {object} summary
- * @returns {string}
+ * @param {Record<string, any>} summary
+ * @param {Translate} t
  */
-function renderRatioBar(summary) {
-  const additions = summary.totalAdditions || 0;
-  const deletions = summary.totalDeletions || 0;
-  const total = additions + deletions;
-  const additionsPercent = total > 0 ? (additions / total) * 100 : 0;
-  const deletionsPercent = total > 0 ? (deletions / total) * 100 : 0;
-  const addPct = Math.round(additionsPercent);
-  const delPct = Math.round(deletionsPercent);
-  return `
-    <div class="stats-ratio-bar" aria-hidden="true">
-      <span class="stats-ratio-add" style="width:${additionsPercent}%"></span>
-      <span class="stats-ratio-del" style="width:${deletionsPercent}%"></span>
-    </div>
-    <span class="sr-only">${addPct}% additions, ${delPct}% deletions</span>`;
-}
-
-/**
- * @param {object} summary
- * @param {(key: string) => string} t
- * @returns {string}
- */
-function renderVolumeHero(summary, t) {
-  const netLines = (summary.totalAdditions || 0) - (summary.totalDeletions || 0);
-  const tiles = [
+function volumeKpis(summary, t) {
+  const added = formatStatNumber(summary.totalAdditions ?? 0);
+  const deleted = formatStatNumber(summary.totalDeletions ?? 0);
+  return [
     {
       modifier: 'reviews',
-      icon: 'file-search',
-      value: summary.totalReviews,
-      labelKey: 'stats.reviews',
-      average: null,
+      label: t('stats.kpi.prsReviewed'),
+      value: formatStatNumber(summary.totalReviews),
+      meta: t('stats.kpiMeta.commits', { count: formatStatNumber(summary.totalCommits ?? 0) }),
     },
     {
-      modifier: 'commits',
-      icon: 'git-commit-horizontal',
-      value: summary.totalCommits ?? 0,
-      labelKey: 'stats.commits',
-      average: summary.averageCommits,
+      modifier: 'lines',
+      label: t('stats.kpi.linesReviewed'),
+      value: formatStatNumber(summary.totalLinesReviewed),
+      meta: `+${added} / −${deleted}`,
     },
-    {
-      modifier: 'additions',
-      icon: 'plus',
-      value: summary.totalAdditions ?? 0,
-      labelKey: 'stats.linesAdded',
-      average: summary.averageAdditions,
-    },
-    {
-      modifier: 'deletions',
-      icon: 'minus',
-      value: summary.totalDeletions ?? 0,
-      labelKey: 'stats.linesDeleted',
-      average: summary.averageDeletions,
-    },
-    { modifier: 'net', icon: 'equal', value: netLines, labelKey: 'stats.netLines', average: null },
   ];
+}
+
+/**
+ * @param {Record<string, any>} summary
+ * @param {Translate} t
+ */
+function qualityKpis(summary, t) {
+  const grades = summary.grades ?? {};
+  const findings = { blocking: summary.totalBlocking ?? 0, warnings: summary.totalWarnings ?? 0 };
+  return [
+    {
+      modifier: 'ready',
+      label: t('stats.readyRate'),
+      value: String(summary.readyRate ?? '—'),
+      meta: t('stats.kpiMeta.gradedAOrB', { count: (grades.A ?? 0) + (grades.B ?? 0) }),
+      trend: renderTrend(summary.trend?.readiness, 'up', t),
+    },
+    {
+      modifier: 'bugs',
+      label: t('stats.kpi.bugsCaught'),
+      value: formatStatNumber(summary.bugsDetected),
+      meta: t('stats.kpiMeta.findings', findings),
+      trend: renderTrend(summary.trend?.blocking, 'down', t),
+    },
+    {
+      modifier: 'duration',
+      label: t('stats.averageTime'),
+      value: String(summary.averageTime ?? '—'),
+      meta: t('stats.kpiMeta.totalTime', { time: summary.totalTime ?? '—' }),
+    },
+  ];
+}
+
+/**
+ * @param {{ title: string, meta?: string, body: string, modifier?: string, actions?: string }} card
+ * @returns {string}
+ */
+function renderCard(card) {
+  const meta = card.meta ? `<span class="stats-card-meta">${card.meta}</span>` : '';
   return `
-    <section class="stats-volume">
-      <div class="stats-section-eyebrow stats-section-eyebrow--loud">// ${t('stats.volume').toUpperCase()}</div>
-      <div class="stats-hero-grid">
-        ${tiles.map((tile) => heroTile(tile, t)).join('')}
+    <section class="stats-card${card.modifier ? ` ${card.modifier}` : ''}">
+      <div class="stats-card-head">
+        <h3>${card.title}</h3>
+        ${card.actions ?? meta}
       </div>
-      ${renderRatioBar(summary)}
+      ${card.body}
     </section>`;
 }
 
 /**
- * @param {object} summary
- * @param {(key: string) => string} t
+ * @param {string} id
+ * @param {string} label
  * @returns {string}
  */
-function renderQualityKpis(summary, t) {
-  const numericRate = parseFloat(summary.readyRate);
-  const readyRateValue = Number.isNaN(numericRate)
-    ? `<span class="stat-main">${escapeHtml(summary.readyRate)}</span>`
-    : `<span class="stat-main" data-target="${numericRate}" data-suffix="%">0</span>`;
-  return `
-    <section class="stats-quality">
-      <div class="stats-section-eyebrow">// QUALITY</div>
-      <div class="stats-grid">
-        <div class="stat-card metric-bugs">
-          <div class="stat-value"><span class="stat-main" data-target="${summary.bugsDetected}">0</span></div>
-          <div class="stat-label"><i data-lucide="bug" aria-hidden="true"></i> ${t('stats.kpi.bugsCaught')}</div>
-        </div>
-        <div class="stat-card metric-score">
-          <div class="stat-value">${readyRateValue}${trendIcon(summary.trend.readiness)}</div>
-          <div class="stat-label"><i data-lucide="star" aria-hidden="true"></i> ${t('stats.readyRate')}</div>
-        </div>
-        <div class="stat-card metric-time">
-          <div class="stat-value"><span class="stat-main">${escapeHtml(summary.totalTime)}</span></div>
-          <div class="stat-label"><i data-lucide="timer" aria-hidden="true"></i> ${t('stats.totalTime')}</div>
-        </div>
-        <div class="stat-card metric-average-time">
-          <div class="stat-value"><span class="stat-main">${escapeHtml(summary.averageTime)}</span></div>
-          <div class="stat-label"><i data-lucide="clock" aria-hidden="true"></i> ${t('stats.averageTime')}</div>
-        </div>
-        <div class="stat-card warning metric-blocking">
-          <div class="stat-value"><span class="stat-main" data-target="${summary.totalBlocking}">0</span>${trendIcon(summary.trend.blocking)}</div>
-          <div class="stat-label"><i data-lucide="octagon-alert" aria-hidden="true"></i> ${t('stats.blocking')}</div>
-        </div>
-        <div class="stat-card metric-warnings">
-          <div class="stat-value"><span class="stat-main" data-target="${summary.totalWarnings}">0</span></div>
-          <div class="stat-label"><i data-lucide="alert-triangle" aria-hidden="true"></i> ${t('stats.warnings')}</div>
-        </div>
-      </div>
-    </section>`;
+function renderCanvas(id, label) {
+  return `<div class="stats-chart"><canvas id="${id}" class="stats-canvas" role="img" aria-label="${label}"></canvas></div>`;
+}
+
+/**
+ * @param {string} value
+ * @param {string} label
+ * @param {boolean} isActive
+ * @returns {string}
+ */
+function renderDevChip(value, label, isActive) {
+  return `<button type="button" class="stats-chip${isActive ? ' is-active' : ''}" aria-pressed="${isActive}" data-dev="${escapeHtml(value)}" onclick="filterScoreTrend('${escapeHtml(value)}')">${label}</button>`;
 }
 
 /**
  * @param {Array<{ assignedBy?: string }>} reviews
- * @param {(key: string) => string} t
+ * @param {Translate} t
  * @returns {string}
  */
 function renderDevFilter(reviews, t) {
-  const developers = [...new Set(reviews.map((review) => review.assignedBy).filter(Boolean))];
-  const buttons = developers
-    .map(
-      (developer) =>
-        `<button class="dev-filter-btn" aria-pressed="false" data-dev="${escapeHtml(developer)}" onclick="filterScoreTrend('${escapeHtml(developer)}')">${escapeHtml(developer)}</button>`,
-    )
-    .join('');
+  const developers = [
+    ...new Set(reviews.map((review) => review.assignedBy).filter(Boolean)),
+  ].toSorted();
   return `
-    <div class="dev-filter" id="dev-filter-container">
-      <button class="dev-filter-btn active" aria-pressed="true" data-dev="all" onclick="filterScoreTrend('all')">${t('stats.allDevs')}</button>
-      ${buttons}
+    <div class="stats-chips" role="group" aria-label="${t('stats.filterByDev')}">
+      ${renderDevChip('all', t('stats.allDevs'), true)}
+      ${developers.map((developer) => renderDevChip(developer, escapeHtml(developer), false)).join('')}
     </div>`;
 }
 
 /**
- * @param {Array<object>} reviews
- * @param {(key: string) => string} t
+ * @param {string | undefined} average
  * @returns {string}
  */
-function renderCharts(reviews, t) {
-  return `
-    <section class="stats-trends">
-      <div class="stats-section-eyebrow">// TRENDS</div>
-      <div class="stats-charts-row">
-        <div class="stats-chart-card">
-          <div class="stats-chart-title"><i data-lucide="trending-up" aria-hidden="true"></i> ${t('stats.scoreTrend')}</div>
-          ${renderDevFilter(reviews, t)}
-          <canvas id="stats-score-trend" class="stats-canvas" role="img" aria-label="${t('stats.scoreTrend')} chart"></canvas>
-        </div>
-        <div class="stats-chart-card">
-          <div class="stats-chart-title"><i data-lucide="bar-chart-3" aria-hidden="true"></i> ${t('stats.reviewActivity')}</div>
-          <canvas id="stats-activity" class="stats-canvas" role="img" aria-label="${t('stats.reviewActivity')} chart"></canvas>
-        </div>
-      </div>
-      <div class="stats-charts-row">
-        <div class="stats-chart-card">
-          <div class="stats-chart-title"><i data-lucide="pie-chart" aria-hidden="true"></i> ${t('stats.scoreDistribution')}</div>
-          <canvas id="stats-distribution" class="stats-canvas" role="img" aria-label="${t('stats.scoreDistribution')} chart"></canvas>
-        </div>
-        <div class="stats-chart-card">
-          <div class="stats-chart-title"><i data-lucide="calendar" aria-hidden="true"></i> ${t('stats.reviewsPerMonth')}</div>
-          <canvas id="stats-reviews-per-month" class="stats-canvas" role="img" aria-label="${t('stats.reviewsPerMonth')} chart"></canvas>
-        </div>
-      </div>
-      <div class="stats-charts-row">
-        <div class="stats-chart-card full-width">
-          <div class="stats-chart-title"><i data-lucide="bug" aria-hidden="true"></i> ${t('stats.bugsByCategory')}</div>
-          <canvas id="stats-bugs-category" class="stats-canvas-wide" role="img" aria-label="${t('stats.bugsByCategory')} chart"></canvas>
-        </div>
-      </div>
-    </section>`;
+function perMergeRequest(average) {
+  return average && average !== '-' ? `~${escapeHtml(average)}/MR` : '';
 }
 
 /**
- * @param {object} summary
- * @param {(key: string, params?: Record<string, string | number>) => string} t
+ * @param {{ modifier: string, label: string, value: string, average?: string }} row
  * @returns {string}
  */
-function renderPeriodBanner(summary, t) {
-  const period = summary.period;
-  if (!period) return '';
-  return `<div class="stats-period">// PERIOD &nbsp;${t('stats.period', {
-    from: period.from,
-    to: period.to,
-    days: period.days,
-  })}</div>`;
+function renderVolumeRow(row) {
+  return `
+      <div class="stats-volume-row is-${row.modifier}">
+        <span class="stats-volume-label">${row.label}</span>
+        <span class="stats-volume-value">${row.value}</span>
+        <span class="stats-volume-average">${row.average ?? ''}</span>
+      </div>`;
+}
+
+/**
+ * @param {number} additions
+ * @param {number} deletions
+ * @returns {string}
+ */
+function renderRatio(additions, deletions) {
+  const additionsPercent = percentOf(additions, additions + deletions);
+  const deletionsPercent = additions + deletions > 0 ? 100 - additionsPercent : 0;
+  return `
+    <div class="stats-ratio" aria-hidden="true">
+      <span class="stats-ratio-add" style="width:${additionsPercent}%"></span>
+      <span class="stats-ratio-del" style="width:${deletionsPercent}%"></span>
+    </div>
+    <span class="sr-only">${additionsPercent}% additions, ${deletionsPercent}% deletions</span>`;
+}
+
+/**
+ * @param {Record<string, any>} summary
+ * @param {Translate} t
+ * @returns {string}
+ */
+function renderVolume(summary, t) {
+  const additions = summary.totalAdditions ?? 0;
+  const deletions = summary.totalDeletions ?? 0;
+  const rows = [
+    {
+      modifier: 'commits',
+      label: t('stats.commits'),
+      value: formatStatNumber(summary.totalCommits ?? 0),
+      average: perMergeRequest(summary.averageCommits),
+    },
+    {
+      modifier: 'additions',
+      label: t('stats.linesAdded'),
+      value: `+${formatStatNumber(additions)}`,
+      average: perMergeRequest(summary.averageAdditions),
+    },
+    {
+      modifier: 'deletions',
+      label: t('stats.linesDeleted'),
+      value: `−${formatStatNumber(deletions)}`,
+      average: perMergeRequest(summary.averageDeletions),
+    },
+    { modifier: 'net', label: t('stats.netLines'), value: formatStatNumber(additions - deletions) },
+  ];
+  return `
+    <div class="stats-volume">${rows.map(renderVolumeRow).join('')}</div>
+    ${renderRatio(additions, deletions)}`;
 }
 
 /**
  * Build the full inner markup of the standalone stats page.
  *
- * @param {{ summary: object | null, stats?: { reviews?: Array<object> }, keyInsights?: object | null }} data
- * @param {(key: string, params?: Record<string, string | number>) => string} t
+ * @param {{ summary: Record<string, any> | null, stats?: { reviews?: Array<object> }, bugsByCategory?: object | null, keyInsights?: object | null }} data
+ * @param {Translate} t
+ * @param {'en' | 'fr'} [language]
  * @returns {string}
  */
-export function renderStatsPageHtml(data, t) {
+export function renderStatsPageHtml(data, t, language = 'en') {
   const summary = data && data.summary;
   if (!summary) {
-    return `<div class="empty-state">${t('empty.statsNoData')}</div>`;
+    return `<div class="stats-empty">${t('empty.statsNoData')}</div>`;
   }
   const reviews = (data.stats && data.stats.reviews) || [];
-  const insights = data.keyInsights ? renderKeyInsightsHtml(data.keyInsights) : '';
+  const period = summary.period
+    ? `<p class="view-header-subtitle">${escapeHtml(t('stats.period', { from: formatPeriodDay(summary.period.from, language), to: formatPeriodDay(summary.period.to, language), days: summary.period.days }))}</p>`
+    : '';
   return `
-    ${renderPeriodBanner(summary, t)}
-    ${renderVolumeHero(summary, t)}
-    ${renderQualityKpis(summary, t)}
-    ${renderCharts(reviews, t)}
-    ${insights ? `<section class="stats-insights">${insights}</section>` : ''}
-  `;
+    <div class="stats-view">
+      <div class="view-header">
+        <div class="view-header-text">
+          <h2 class="view-title">${t('section.stats')}</h2>
+          ${period}
+        </div>
+      </div>
+      <section class="stats-kpis">${[...volumeKpis(summary, t), ...qualityKpis(summary, t)].map(renderKpi).join('')}</section>
+      <div class="stats-grid">
+        ${renderCard({ title: t('stats.reviewActivity'), meta: t('stats.reviewActivityMeta'), body: renderCanvas('stats-activity', t('stats.reviewActivity')) })}
+        ${renderCard({ title: t('stats.scoreDistribution'), meta: t('stats.gradeScale'), body: renderGradeBars(summary.grades ?? {}) })}
+        ${renderCard({ title: t('stats.scoreTrend'), actions: renderDevFilter(reviews, t), body: renderCanvas('stats-score-trend', t('stats.scoreTrend')) })}
+        ${renderCard({ title: t('stats.bugsByCategory'), body: renderCategoryBars(data.bugsByCategory, t) })}
+        ${renderCard({ title: t('stats.reviewsPerMonth'), body: renderCanvas('stats-reviews-per-month', t('stats.reviewsPerMonth')) })}
+        ${renderCard({ title: t('stats.volume'), body: renderVolume(summary, t) })}
+      </div>
+      ${renderCard({ title: t('stats.keyInsights'), body: renderInsights(data.keyInsights, t, language), modifier: 'is-insights' })}
+    </div>`;
 }

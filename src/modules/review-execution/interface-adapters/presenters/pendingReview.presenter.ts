@@ -9,10 +9,13 @@ export interface PendingReviewViewModel {
   identifier: string;
   mrNumber: number;
   displayTitle: string;
+  title: string;
+  platform: 'gitlab' | 'github';
   projectPath: string;
   mrUrl: string;
   jobTypeLabel: string;
   triggerSourceLabel: string;
+  createdAt: string;
   createdAtRelative: string;
   confirmActionUrl: string;
   dismissActionUrl: string;
@@ -43,10 +46,13 @@ export class PendingReviewPresenter implements Presenter<
       identifier: pending.pendingReviewRequestId,
       mrNumber: pending.job.mrNumber,
       displayTitle: this.formatDisplayTitle(pending),
+      title: pending.job.title ?? '',
+      platform: pending.platform,
       projectPath: pending.job.projectPath,
       mrUrl: pending.job.mrUrl,
       jobTypeLabel: pending.jobType === 'followup' ? 'Followup' : 'Review',
       triggerSourceLabel: TRIGGER_SOURCE_LABELS[pending.triggerSource],
+      createdAt: pending.createdAt,
       createdAtRelative: this.formatRelative(pending.createdAt),
       confirmActionUrl: `/api/pending-reviews/${pending.pendingReviewRequestId}/confirm`,
       dismissActionUrl: `/api/pending-reviews/${pending.pendingReviewRequestId}`,

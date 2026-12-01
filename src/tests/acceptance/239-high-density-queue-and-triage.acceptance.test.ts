@@ -80,7 +80,7 @@ describe('SPEC-239 — High-density queue, triage, and on-demand drawer (accepta
     const html = renderReviewQueueHtml(model, t);
     expect(html).toContain('<table class="queue-table"');
     expect(html).toContain('data-density="compact"');
-    expect(html).toContain('1–18 / 120');
+    expect(html).toContain('120 PR · 1–18');
 
     const indexHtml = readFileSync(INDEX_HTML_PATH, 'utf-8');
     expect(indexHtml).toMatch(/let drawerOpen = false;/);

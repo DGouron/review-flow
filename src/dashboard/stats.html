@@ -1,254 +1,81 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Reviewflow — Stats</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <title>ReviewFlow — Stats</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="shell.css">
   <script src="https://unpkg.com/lucide@latest"></script>
-  <style>
-    .stats-page-body {
-      background: var(--bg-0);
-      color: var(--ink-1);
-      font-family: var(--font-sans);
-      margin: 0;
-      min-height: 100vh;
-    }
-    .stats-page-shell {
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: var(--space-6) var(--space-5) var(--space-7);
-    }
-    .stats-page-header {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: var(--space-4);
-      flex-wrap: wrap;
-      padding-bottom: var(--space-4);
-      border-bottom: 1px solid var(--ink-4);
-      margin-bottom: var(--space-6);
-    }
-    .stats-page-eyebrow {
-      font-family: var(--font-mono);
-      font-size: var(--type-xs);
-      letter-spacing: 0.12em;
-      color: var(--accent);
-      margin: 0 0 var(--space-2);
-    }
-    .stats-page-title {
-      font-family: var(--font-mono);
-      font-size: var(--type-xl);
-      font-weight: 600;
-      color: var(--ink-0);
-      margin: 0;
-      text-transform: uppercase;
-      letter-spacing: 0.02em;
-    }
-    .stats-page-actions {
-      display: flex;
-      align-items: center;
-      gap: var(--space-3);
-      flex-wrap: wrap;
-    }
-    .stats-project-field {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-1);
-    }
-    .stats-project-field label {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--ink-2);
-    }
-    .stats-project-select {
-      background: var(--bg-2);
-      color: var(--ink-0);
-      border: 1px solid var(--ink-4);
-      border-radius: 8px;
-      padding: 0.5rem 0.6rem;
-      font-family: var(--font-mono);
-      font-size: var(--type-sm);
-      min-width: 180px;
-    }
-    .stats-back {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      background: var(--accent-ghost);
-      border: 1px solid rgba(244, 169, 61, 0.3);
-      color: var(--accent);
-      border-radius: 8px;
-      padding: 0.55rem 0.85rem;
-      font-family: var(--font-mono);
-      font-size: var(--type-sm);
-      text-decoration: none;
-      transition: all 0.2s;
-    }
-    .stats-back:hover {
-      background: rgba(244, 169, 61, 0.18);
-      color: var(--accent-hover);
-    }
-    .stats-section-eyebrow {
-      font-family: var(--font-mono);
-      font-size: var(--type-xs);
-      letter-spacing: 0.12em;
-      color: var(--ink-2);
-      margin-bottom: var(--space-3);
-    }
-    .stats-section-eyebrow--loud {
-      color: var(--accent);
-      font-weight: 600;
-    }
-    .stats-period {
-      font-family: var(--font-mono);
-      font-size: var(--type-base);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--accent);
-      padding: var(--space-3) var(--space-4);
-      margin-bottom: var(--space-6);
-      border-left: 4px solid var(--accent);
-      border-bottom: 1px solid var(--ink-4);
-      background: rgba(244, 169, 61, 0.05);
-    }
-    .stats-volume { margin-bottom: var(--space-6); }
-    .stats-hero-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: var(--space-3);
-    }
-    .stats-hero-tile {
-      position: relative;
-      background: linear-gradient(165deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015));
-      border: 1px solid var(--ink-4);
-      border-radius: 12px;
-      padding: var(--space-4);
-      overflow: hidden;
-    }
-    .stats-hero-tile::before {
-      content: '';
-      position: absolute;
-      top: 0; left: 0;
-      width: 100%; height: 2px;
-      background: var(--ink-3);
-    }
-    .hero-reviews::before { background: var(--accent); }
-    .hero-reviews .stats-hero-value { font-size: 2.5rem; }
-    .hero-commits::before { background: var(--info); }
-    .hero-additions::before { background: var(--success); }
-    .hero-deletions::before { background: var(--danger); }
-    .hero-net::before { background: var(--accent); }
-    .stats-hero-icon { color: var(--ink-2); margin-bottom: var(--space-2); }
-    .stats-hero-icon i { width: 18px; height: 18px; }
-    .stats-hero-value {
-      font-family: var(--font-mono);
-      font-size: 2rem;
-      font-weight: 600;
-      color: var(--ink-0);
-      line-height: 1.1;
-    }
-    .hero-additions .stats-hero-value { color: var(--success); }
-    .hero-deletions .stats-hero-value { color: var(--danger); }
-    .hero-net .stats-hero-value { color: var(--accent); }
-    .stats-hero-label {
-      font-family: var(--font-mono);
-      font-size: var(--type-sm);
-      color: var(--ink-1);
-      margin-top: var(--space-2);
-    }
-    .stats-hero-sub {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--ink-2);
-      margin-top: 2px;
-    }
-    .stats-ratio-bar {
-      display: flex;
-      height: 8px;
-      border-radius: 999px;
-      overflow: hidden;
-      margin-top: var(--space-4);
-      background: var(--bg-3);
-    }
-    .stats-ratio-add { background: var(--success); }
-    .stats-ratio-del { background: var(--danger); }
-    .stats-quality { margin-bottom: var(--space-6); }
-    .stats-insights { margin-top: var(--space-6); }
-    .sr-only {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
-    }
-  </style>
 </head>
-<body class="stats-page-body">
-  <main class="stats-page-shell">
-    <header class="stats-page-header">
-      <div class="stats-page-title-block">
-        <p class="stats-page-eyebrow">// REVIEWFLOW</p>
-        <h1 id="stats-title" class="stats-page-title"></h1>
-      </div>
-      <div class="stats-page-actions">
-        <div class="stats-project-field">
-          <label id="stats-project-label" for="stats-project-select"></label>
-          <select id="stats-project-select" class="stats-project-select"></select>
-        </div>
-        <button type="button" id="recalculate-btn" class="btn btn-sm btn-secondary" onclick="recalculateStats()">
-          <i data-lucide="refresh-cw" style="width: 13px; height: 13px;" aria-hidden="true"></i>
+<body class="shell stats-page">
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/dashboard/">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        </span>
+        <h1>ReviewFlow</h1>
+      </a>
+      <label class="stats-project-switcher">
+        <i data-lucide="git-branch" aria-hidden="true"></i>
+        <span id="stats-project-label" class="sr-only"></span>
+        <select id="stats-project-select" aria-labelledby="stats-project-label"></select>
+        <i data-lucide="chevron-down" aria-hidden="true"></i>
+      </label>
+      <nav class="view-nav" aria-label="Views">
+        <a class="nav-button" href="/dashboard/"><i data-lucide="arrow-left" aria-hidden="true"></i><span id="stats-back-label"></span></a>
+        <span class="nav-button is-active" aria-current="page" id="stats-nav-label"></span>
+      </nav>
+      <div class="grow"></div>
+      <div class="topbar-tools">
+        <button type="button" id="recalculate-btn" class="view-header-button stats-recalculate" onclick="recalculateStats()">
+          <i data-lucide="refresh-cw" aria-hidden="true"></i>
           <span id="recalculate-label"></span>
         </button>
-        <a href="/dashboard/" class="stats-back">
-          <i data-lucide="arrow-left" style="width: 14px; height: 14px;" aria-hidden="true"></i>
-          <span id="stats-back-label"></span>
-        </a>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <div id="stats-content">
-      <div class="empty-state">…</div>
+  <main class="shell-content">
+    <div id="stats-content" class="wrap stats-content" aria-live="polite">
+      <div class="stats-empty">…</div>
     </div>
   </main>
 
   <script type="module">
-    import { t, setLanguage } from './modules/i18n.js';
+    import { t, setLanguage, getLanguage } from './modules/i18n.js';
     import { refreshIcons } from './modules/icons.js';
+    import { readLanguage, readTextSize } from './modules/shellPreferences.js';
     import { renderStatsPageHtml } from './modules/statsPage.js';
     import {
       drawGradeTrendChart,
       drawReviewActivityChart,
-      drawGradeDistributionChart,
-      drawBugsByCategoryChart,
       drawReviewsPerMonthChart,
-      animateCounter,
     } from './modules/statsCharts.js';
     import { escapeHtml } from './modules/html.js';
 
     const API_URL = window.location.origin;
     const projectPath = new URLSearchParams(window.location.search).get('path');
     const contentEl = document.getElementById('stats-content');
-    let currentStatsReviews = [];
+    let currentStats = null;
     let currentDevFilter = 'all';
+    let resizeFrame = 0;
 
     function renderStaticLabels() {
-      document.getElementById('stats-title').textContent = t('section.stats');
+      document.getElementById('stats-nav-label').textContent = t('section.stats');
       document.getElementById('stats-back-label').textContent = t('stats.backToDashboard');
       document.getElementById('recalculate-label').textContent = t('stats.recalculate');
       document.getElementById('stats-project-label').textContent = t('stats.project');
     }
 
     async function loadLanguage() {
+      const storedLanguage = readLanguage();
+      if (storedLanguage) {
+        setLanguage(storedLanguage);
+        document.documentElement.lang = storedLanguage;
+        return;
+      }
       try {
         const response = await fetch(`${API_URL}/api/settings`);
         const data = await response.json();
@@ -281,62 +108,53 @@
       }
     }
 
-    function drawCharts(data) {
-      requestAnimationFrame(() => {
-        if (currentStatsReviews.length) {
-          drawGradeTrendChart('stats-score-trend', currentStatsReviews);
-          drawReviewActivityChart('stats-activity', currentStatsReviews);
-          drawGradeDistributionChart('stats-distribution', currentStatsReviews);
-        }
-        if (data.bugsByCategory) {
-          drawBugsByCategoryChart('stats-bugs-category', data.bugsByCategory);
-        }
-        if (data.analyticsHeader && !data.analyticsHeader.isEmpty) {
-          drawReviewsPerMonthChart('stats-reviews-per-month', data.analyticsHeader.reviewsPerMonth);
-        }
-      });
+    function reviewsForDeveloper(developer) {
+      const reviews = (currentStats && currentStats.stats && currentStats.stats.reviews) || [];
+      return developer === 'all' ? reviews : reviews.filter((review) => review.assignedBy === developer);
+    }
+
+    function drawCharts() {
+      if (!currentStats) return;
+      const reviews = reviewsForDeveloper('all');
+      if (reviews.length) {
+        drawReviewActivityChart('stats-activity', reviews);
+        drawGradeTrendChart('stats-score-trend', reviewsForDeveloper(currentDevFilter));
+      }
+      if (currentStats.analyticsHeader && !currentStats.analyticsHeader.isEmpty) {
+        drawReviewsPerMonthChart('stats-reviews-per-month', currentStats.analyticsHeader.reviewsPerMonth);
+      }
     }
 
     async function loadStats() {
       if (!projectPath) {
-        contentEl.innerHTML = `<div class="empty-state">${t('empty.statsNoProject')}</div>`;
+        contentEl.innerHTML = `<div class="stats-empty">${t('empty.statsNoProject')}</div>`;
         return;
       }
       try {
         const response = await fetch(`${API_URL}/api/stats?path=${encodeURIComponent(projectPath)}`);
         const data = await response.json();
         if (!data.summary) {
-          contentEl.innerHTML = `<div class="empty-state">${t('empty.statsNoData')}</div>`;
+          contentEl.innerHTML = `<div class="stats-empty">${t('empty.statsNoData')}</div>`;
           return;
         }
-        contentEl.innerHTML = renderStatsPageHtml(data, t);
+        currentStats = data;
+        contentEl.innerHTML = renderStatsPageHtml(data, t, getLanguage());
         refreshIcons();
-        currentStatsReviews = (data.stats && data.stats.reviews) || [];
-        contentEl.querySelectorAll('.stat-main[data-target]').forEach((element) => {
-          const target = parseFloat(element.dataset.target);
-          if (!Number.isNaN(target)) {
-            animateCounter(element, target, 800, element.dataset.suffix || '');
-          }
-        });
-        drawCharts(data);
+        requestAnimationFrame(drawCharts);
       } catch (error) {
         console.error('Error loading stats:', error);
-        contentEl.innerHTML = `<div class="empty-state">${t('error.loadingStats')}</div>`;
+        contentEl.innerHTML = `<div class="stats-empty">${t('error.loadingStats')}</div>`;
       }
     }
 
     window.filterScoreTrend = function filterScoreTrend(selectedDev) {
       currentDevFilter = selectedDev;
-      document.querySelectorAll('.dev-filter-btn').forEach((button) => {
+      document.querySelectorAll('.stats-chip').forEach((button) => {
         const isActive = button.dataset.dev === selectedDev;
-        button.classList.toggle('active', isActive);
+        button.classList.toggle('is-active', isActive);
         button.setAttribute('aria-pressed', String(isActive));
       });
-      const filtered =
-        selectedDev === 'all'
-          ? currentStatsReviews
-          : currentStatsReviews.filter((review) => review.assignedBy === selectedDev);
-      drawGradeTrendChart('stats-score-trend', filtered);
+      drawGradeTrendChart('stats-score-trend', reviewsForDeveloper(selectedDev));
     };
 
     window.recalculateStats = async function recalculateStats() {
@@ -357,7 +175,13 @@
       }
     };
 
+    window.addEventListener('resize', () => {
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame = requestAnimationFrame(drawCharts);
+    });
+
     async function init() {
+      document.documentElement.dataset.textSize = readTextSize();
       await loadLanguage();
       renderStaticLabels();
       await loadProjects();

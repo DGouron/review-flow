@@ -4,22 +4,20 @@ import { renderStatsPageHtml } from '@/dashboard/modules/statsPage.js';
 
 function createTranslate() {
   return (key: string, params?: Record<string, string | number>) => {
-    let value = key;
-    if (params) {
-      for (const [param, replacement] of Object.entries(params)) {
-        value = value.replaceAll(`{{${param}}}`, String(replacement));
-      }
-    }
-    return value;
+    if (!params) return key;
+    const serialized = Object.entries(params)
+      .map(([param, value]) => `${param}=${value}`)
+      .join(',');
+    return `${key}(${serialized})`;
   };
 }
 
 function createData(overrides = {}) {
   return {
     summary: {
-      totalReviews: 100,
+      totalReviews: 1200,
       readyRate: '62%',
-      grades: { A: 3, B: 5, C: 2, D: 1, E: 0 },
+      grades: { A: 30, B: 50, C: 15, D: 5, E: 0 },
       totalTime: '12h 30m',
       averageTime: '7m',
       totalBlocking: 12,
@@ -36,10 +34,24 @@ function createData(overrides = {}) {
     },
     stats: { reviews: [{ assignedBy: 'alice', verdict: 'ready', grade: 'B' }] },
     analyticsHeader: { isEmpty: false, reviewsPerMonth: [] },
-    bugsByCategory: { isEmpty: false },
-    keyInsights: null,
+    bugsByCategory: {
+      isEmpty: false,
+      bars: [
+        { categoryKey: 'logic', label: 'Logic', count: 20 },
+        { categoryKey: 'security', label: 'Security', count: 5 },
+        { categoryKey: 'style', label: 'Style', count: 0 },
+      ],
+    },
+    keyInsights: {
+      isEmpty: false,
+      cards: [{ key: 'dominantCategory', variant: 'top', facts: { category: 'logic', count: 20 } }],
+    },
     ...overrides,
   };
+}
+
+function createSummary(overrides = {}) {
+  return { ...createData().summary, ...overrides };
 }
 
 describe('renderStatsPageHtml', () => {
@@ -47,153 +59,129 @@ describe('renderStatsPageHtml', () => {
 
   it('renders an empty state when summary is missing', () => {
     const html = renderStatsPageHtml({ summary: null }, t);
+
     expect(html).toContain('empty.statsNoData');
   });
 
-  it('renders the volume hero with commits and diff totals', () => {
-    const html = renderStatsPageHtml(createData(), t);
-    expect(html).toContain('stats-volume');
-    expect(html).toContain('stats.commits');
-    expect(html).toContain('stats.linesAdded');
-    expect(html).toContain('stats.linesDeleted');
-    expect(html).toContain('stats.netLines');
-    expect(html).toContain('312');
-    expect(html).toContain('8400');
-    expect(html).toContain('2100');
+  it('titles the view and states the review period in the reader language', () => {
+    const data = createData({
+      summary: createSummary({ period: { from: '2024-02-12', to: '2024-06-23', days: 132 } }),
+    });
+
+    expect(renderStatsPageHtml(data, t, 'en')).toContain(
+      '<h2 class="view-title">section.stats</h2>',
+    );
+    expect(renderStatsPageHtml(data, t, 'en')).toContain(
+      'stats.period(from=12 Feb 2024,to=23 Jun 2024,days=132)',
+    );
+    expect(renderStatsPageHtml(data, t, 'fr')).toContain(
+      'stats.period(from=12 févr. 2024,to=23 juin 2024,days=132)',
+    );
   });
 
-  it('computes net lines as additions minus deletions', () => {
+  it('omits the period line when the summary has no period', () => {
     const html = renderStatsPageHtml(createData(), t);
-    expect(html).toContain('6300');
+
+    expect(html).not.toContain('stats.period');
   });
 
-  it('renders the per-MR averages alongside the totals', () => {
+  it('shows the headline KPIs with grouped values', () => {
     const html = renderStatsPageHtml(createData(), t);
-    expect(html).toContain('3.1');
-    expect(html).toContain('84.0');
-    expect(html).toContain('21.0');
+
+    expect(html).toMatch(/stats\.kpi\.prsReviewed[\s\S]*?1 200/);
+    expect(html).toMatch(/stats\.readyRate[\s\S]*?62%/);
+    expect(html).toMatch(/stats\.kpi\.bugsCaught[\s\S]*?42/);
+    expect(html).toMatch(/stats\.averageTime[\s\S]*?7m/);
+    expect(html).toMatch(/stats\.kpi\.linesReviewed[\s\S]*?10 500/);
   });
 
-  it('renders the quality KPI cards', () => {
+  it('explains each KPI with a supporting figure', () => {
     const html = renderStatsPageHtml(createData(), t);
-    expect(html).toContain('stats.readyRate');
-    expect(html).toContain('stats.blocking');
-    expect(html).toContain('stats.warnings');
-    expect(html).toMatch(/data-target="62" data-suffix="%"/);
-    expect(html).not.toContain('/10');
+
+    expect(html).toContain('stats.kpiMeta.commits(count=312)');
+    expect(html).toContain('stats.kpiMeta.gradedAOrB(count=80)');
+    expect(html).toContain('stats.kpiMeta.findings(blocking=12,warnings=30)');
+    expect(html).toContain('stats.kpiMeta.totalTime(time=12h 30m)');
+    expect(html).toContain('+8 400 / −2 100');
   });
 
-  it('renders the total bugs-detected KPI from blocking plus warnings', () => {
-    const html = renderStatsPageHtml(createData(), t);
-    expect(html).toContain('stats.kpi.bugsCaught');
-    expect(html).toContain('metric-bugs');
-    expect(html).toContain('data-target="42"');
+  it('flags a rising readiness as good news and rising blockers as bad news', () => {
+    const html = renderStatsPageHtml(
+      createData({ summary: createSummary({ trend: { readiness: 'up', blocking: 'up' } }) }),
+      t,
+    );
+
+    expect(html).toContain('class="stats-trend is-good"');
+    expect(html).toContain('class="stats-trend is-bad"');
+    expect(html).toContain('<span class="sr-only">stats.trend.up</span>');
   });
 
-  it('wraps charts in a section with a // TRENDS eyebrow', () => {
-    const html = renderStatsPageHtml(createData(), t);
-    expect(html).toContain('stats-trends');
-    expect(html).toContain('// TRENDS');
-  });
-
-  it('renders every chart canvas the page wires up', () => {
-    const html = renderStatsPageHtml(createData(), t);
-    expect(html).toContain('id="stats-score-trend"');
-    expect(html).toContain('id="stats-activity"');
-    expect(html).toContain('id="stats-distribution"');
-    expect(html).toContain('id="stats-reviews-per-month"');
-    expect(html).toContain('id="stats-bugs-category"');
-  });
-
-  it('adds role="img" and aria-label to every chart canvas', () => {
-    const html = renderStatsPageHtml(createData(), t);
-    const canvasCount = (html.match(/role="img"/g) || []).length;
-    expect(canvasCount).toBe(5);
-    expect(html).toContain('aria-label="stats.scoreTrend chart"');
-    expect(html).toContain('aria-label="stats.reviewActivity chart"');
-    expect(html).toContain('aria-label="stats.scoreDistribution chart"');
-    expect(html).toContain('aria-label="stats.reviewsPerMonth chart"');
-    expect(html).toContain('aria-label="stats.bugsByCategory chart"');
-  });
-
-  it('builds a dev filter from the reviews', () => {
-    const html = renderStatsPageHtml(createData(), t);
-    expect(html).toContain('stats.allDevs');
-    expect(html).toContain('alice');
-  });
-
-  it('sets aria-pressed="true" on the active dev-filter button and false on others', () => {
-    const html = renderStatsPageHtml(createData(), t);
-    expect(html).toContain('aria-pressed="true"');
-    expect(html).toContain('aria-pressed="false"');
-    expect(html).toContain('class="dev-filter-btn active" aria-pressed="true"');
-  });
-
-  it('marks trend icon elements aria-hidden with an sr-only direction label', () => {
-    const html = renderStatsPageHtml(createData(), t);
-    expect(html).toContain('aria-hidden="true"');
-    expect(html).toContain('class="sr-only"');
-    expect(html).toContain('>trending up<');
-  });
-
-  it('includes an sr-only ratio bar summary with percentages', () => {
-    const html = renderStatsPageHtml(createData(), t);
-    expect(html).toMatch(/class="sr-only">[0-9]+% additions, [0-9]+% deletions<\/span>/);
-  });
-
-  it('emits correct ratio percentages for the sr-only summary', () => {
-    const html = renderStatsPageHtml(createData(), t);
-    // 8400 additions, 2100 deletions → total 10500 → 80% / 20%
-    expect(html).toContain('80% additions, 20% deletions');
-  });
-
-  it('formats diff values that are missing as a dash', () => {
+  it('shows no trend badge when the trend is stable', () => {
     const html = renderStatsPageHtml(
       createData({
-        summary: {
-          ...createData().summary,
-          totalCommits: 0,
-          averageCommits: '-',
-          totalAdditions: 0,
-          totalDeletions: 0,
-        },
+        summary: createSummary({ trend: { readiness: 'stable', blocking: 'stable' } }),
       }),
       t,
     );
-    expect(html).toContain('stats-volume');
+
+    expect(html).not.toContain('stats-trend');
   });
 
-  it('renders the review-period banner from the summary period', () => {
-    const translate = (key: string, params?: Record<string, string | number>) => {
-      const table: Record<string, string> = {
-        'stats.period': 'Reviews from {{from}} to {{to}} ({{days}} days)',
-      };
-      let value = table[key] ?? key;
-      if (params) {
-        for (const [param, replacement] of Object.entries(params)) {
-          value = value.replaceAll(`{{${param}}}`, String(replacement));
-        }
-      }
-      return value;
-    };
-
-    const html = renderStatsPageHtml(
-      createData({
-        summary: {
-          ...createData().summary,
-          period: { from: '12 Feb 2024', to: '23 Jun 2024', days: 132 },
-        },
-      }),
-      translate,
-    );
-
-    expect(html).toContain('stats-period');
-    expect(html).toContain('// PERIOD');
-    expect(html).toContain('Reviews from 12 Feb 2024 to 23 Jun 2024 (132 days)');
-  });
-
-  it('omits the period banner when the summary has no period', () => {
+  it('keeps every chart canvas the page draws, each described for assistive tech', () => {
     const html = renderStatsPageHtml(createData(), t);
-    expect(html).not.toContain('stats-period');
+
+    for (const [id, labelKey] of [
+      ['stats-activity', 'stats.reviewActivity'],
+      ['stats-reviews-per-month', 'stats.reviewsPerMonth'],
+      ['stats-score-trend', 'stats.scoreTrend'],
+    ]) {
+      expect(html).toContain(
+        `<canvas id="${id}" class="stats-canvas" role="img" aria-label="${labelKey}"></canvas>`,
+      );
+    }
+  });
+
+  it('includes the grade and bug category bars', () => {
+    const html = renderStatsPageHtml(createData(), t);
+
+    expect(html).toContain('stats-grade-row is-A');
+    expect(html).toContain('stats.category.logic');
+  });
+
+  it('builds the developer filter from the reviews with the active chip pressed', () => {
+    const html = renderStatsPageHtml(createData(), t);
+
+    expect(html).toContain(
+      '<button type="button" class="stats-chip is-active" aria-pressed="true" data-dev="all" onclick="filterScoreTrend(\'all\')">stats.allDevs</button>',
+    );
+    expect(html).toContain('data-dev="alice"');
+    expect(html).toContain('aria-pressed="false"');
+  });
+
+  it('breaks down the code volume with net lines and the add/delete ratio', () => {
+    const html = renderStatsPageHtml(createData(), t);
+
+    expect(html).toMatch(/stats\.commits[\s\S]*?312[\s\S]*?~3\.1\/MR/);
+    expect(html).toMatch(/stats\.netLines[\s\S]*?6 300/);
+    expect(html).toContain('<span class="stats-ratio-add" style="width:80%"></span>');
+    expect(html).toContain('<span class="sr-only">80% additions, 20% deletions</span>');
+  });
+
+  it('words each key insight in the reader language with a translated category', () => {
+    const html = renderStatsPageHtml(createData(), t);
+
+    expect(html).toContain('stats.keyInsights');
+    expect(html).toContain(
+      'stats.insight.dominantCategory.top(category=stats.category.logic,count=20)',
+    );
+    expect(html).toContain(
+      'stats.insight.dominantCategory.body(category=stats.category.logic,count=20)',
+    );
+  });
+
+  it('falls back to an empty insights message', () => {
+    const html = renderStatsPageHtml(createData({ keyInsights: null }), t);
+
+    expect(html).toContain('stats.noKeyInsights');
   });
 });

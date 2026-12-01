@@ -81,9 +81,106 @@ describe('renderReviewQueueHtml', () => {
   it('renders one tab per actor with its count, as the only row of counters', () => {
     const html = renderReviewQueueHtml(modelFor({ pendingApproval: [trackedMr()] }), t);
 
-    expect(html.match(/class="queue-tab( is-active)?"/g)).toHaveLength(5);
-    expect(html).toContain('To approve<span class="count">1</span>');
-    expect(html).toContain('by the author');
+    expect(html.match(/class="queue-tab( is-active)?"/g)).toHaveLength(7);
+    expect(html).toContain(
+      '<span class="queue-tab-label">To approve</span><span class="queue-tab-actor">by you</span><span class="count">1</span>',
+    );
+    expect(html).toContain('by author');
+  });
+
+  it('puts the breach toggle of the active lane next to the tabs', () => {
+    const html = renderReviewQueueHtml(
+      modelFor({
+        reviewSla: { targetHours: 24, warningPercent: 75 },
+        pendingApproval: [trackedMr({ createdAt: daysAgo(3), lastReviewAt: daysAgo(2) })],
+      }),
+      t,
+    );
+
+    expect(html).toMatch(
+      /<div class="queue-head">.*<\/nav><button type="button" class="queue-sla-toggle has-breaches" data-action="toggle-sla-breach" aria-pressed="false" aria-label="Over SLA"/s,
+    );
+    expect(html).toContain('<span class="mono">1 over SLA</span>');
+  });
+
+  it('names the lane, its actor and the SLA target above the toolbar', () => {
+    const html = renderReviewQueueHtml(modelFor({ pendingApproval: [trackedMr()] }), t);
+
+    expect(html).toContain('<strong>To approve</strong> (by you) — ');
+    expect(html).toContain('SLA target: 24h · warning 75%');
+  });
+
+  it('shows thread counts, the wait and the page range the way the triage reads them', () => {
+    const html = renderReviewQueueHtml(modelFor({ pendingApproval: [trackedMr()] }), t);
+
+    expect(html).toContain('<span class="queue-threads mono tone-ok">0/2</span>');
+    expect(html).toContain('<span class="sla-indicator-label mono">+1d</span>');
+    expect(html).toContain('1 PR · 1–1');
+    expect(html).toContain('>1/1<');
+  });
+
+  it('keeps dormant and parked rows out of the SLA and says how long they idle', () => {
+    setLanguage('fr');
+    const html = renderReviewQueueHtml(
+      modelFor({
+        activeLane: 'dormant',
+        pendingApproval: [trackedMr({ createdAt: daysAgo(60), lastReviewAt: daysAgo(45) })],
+      }),
+      t,
+    );
+
+    expect(html).toContain('Hors SLA · 2 mois');
+  });
+
+  it('confirms or dismisses a review waiting for a semi-auto confirmation from its row', () => {
+    const html = renderReviewQueueHtml(
+      modelFor({
+        activeLane: 'pending',
+        pendingReviews: [
+          {
+            identifier: 'p-1',
+            mrNumber: 40,
+            title: 'feat(cart): split basket',
+            platform: 'github',
+            projectPath: 'org/app',
+            mrUrl: 'https://github.com/org/app/pull/40',
+            createdAt: daysAgo(0),
+          },
+        ],
+      }),
+      t,
+    );
+
+    expect(html).toContain('data-action="confirm-pending" data-pending-id="p-1"');
+    expect(html).toContain('data-action="dismiss-pending" data-pending-id="p-1"');
+    expect(html).toContain('Confirmation needed');
+  });
+
+  it('force-launches a merge request blocked for its size from its row', () => {
+    const html = renderReviewQueueHtml(
+      modelFor({
+        activeLane: 'oversized',
+        projectPath: '/repos/app',
+        sizeBlocks: [
+          {
+            mrId: 'big',
+            mrNumber: 7,
+            title: 'feat(catalog): import everything',
+            url: 'https://github.com/org/app/pull/7',
+            platform: 'github',
+            author: null,
+            projectPath: '/repos/app',
+            countedLines: 1840,
+            budget: 1200,
+            blockedAt: daysAgo(0),
+          },
+        ],
+      }),
+      t,
+    );
+
+    expect(html).toContain('data-action="force-launch" data-mr-id="big"');
+    expect(html).toContain('+1840L / 1200L budget');
   });
 
   it('escapes the title and shows the grade instead of any score', () => {
@@ -129,8 +226,8 @@ describe('renderReviewQueueHtml', () => {
     );
 
     expect(html).toContain('data-action="queue-author"');
-    expect(html).toContain('<option value="carol" selected>');
-    expect(html).toContain('<option value="">Everyone</option>');
+    expect(html).toContain('<option value="carol" selected>@carol (1)</option>');
+    expect(html).toContain('<option value="">Author: Everyone (1)</option>');
   });
 
   it('keeps the thread synchronisation at hand above the rows', () => {
@@ -183,6 +280,27 @@ describe('renderReviewQueueHtml', () => {
     );
 
     expect(html).toContain('data-action="cancel" data-job-id="github:org/app:9"');
+  });
+
+  it('spins the grade cell of a review in progress instead of showing a grade', () => {
+    const html = renderReviewQueueHtml(
+      modelFor({
+        activeLane: 'review',
+        activeJobs: [
+          {
+            id: 'github:org/app:9',
+            mrNumber: 9,
+            project: 'org/app',
+            status: 'running',
+            title: 'x',
+          },
+        ],
+      }),
+      t,
+    );
+
+    expect(html).toContain('<span class="grade grade-running"');
+    expect(html).toContain('<i data-lucide="loader-circle" class="spinning"></i>');
   });
 
   it('uses dynamic dormantThresholdDays in lane tab and context text', () => {

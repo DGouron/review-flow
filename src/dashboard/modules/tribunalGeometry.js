@@ -13,6 +13,20 @@ export const AMPHITHEATER_POSITIONS = {
   arbitre: { x: 2.45, y: 1.48, z: -1.75 },
 };
 
+export const FLOOR_Y = -1.92;
+
+export const COURTROOM_LINKS = [
+  ['greffe', 'lot:bugs'],
+  ['greffe', 'lot:architecture'],
+  ['greffe', 'lot:lisibilite'],
+  ['greffe', 'lot:tests'],
+  ['greffe', 'contradiction'],
+  ['contradiction', 'arbitre'],
+  ['greffe', 'arbitre'],
+];
+
+const PRESIDING_ROLES = new Set(['greffe', 'arbitre']);
+
 export const STATUS_RING_SPEED = {
   idle: 0.2,
   running: 1.45,
@@ -23,9 +37,9 @@ export const STATUS_RING_SPEED = {
 
 export function createDefaultCamera() {
   return {
-    yaw: 0.04,
-    pitch: 0.24,
-    zoom: 1.0,
+    yaw: -0.08,
+    pitch: 0.25,
+    zoom: 1.04,
     autoOrbit: false,
   };
 }
@@ -33,13 +47,13 @@ export function createDefaultCamera() {
 export function orbitCamera(camera, deltaX, deltaY) {
   return {
     ...camera,
-    yaw: camera.yaw + deltaX * 0.006,
-    pitch: Math.max(-0.35, Math.min(0.85, camera.pitch + deltaY * 0.005)),
+    yaw: camera.yaw + deltaX * 0.008,
+    pitch: Math.max(-0.12, Math.min(1.05, camera.pitch + deltaY * 0.006)),
   };
 }
 
 export function zoomCamera(camera, deltaY) {
-  const nextZoom = Math.max(0.65, Math.min(1.65, camera.zoom - deltaY * 0.001));
+  const nextZoom = Math.max(0.76, Math.min(1.42, camera.zoom - deltaY * 0.0008));
   return { ...camera, zoom: Math.round(nextZoom * 1000) / 1000 };
 }
 
@@ -54,14 +68,14 @@ export function projectPoint3D(point, camera, viewport) {
   const ry = point.y * cosP - rz0 * sinP;
   const rz = point.y * sinP + rz0 * cosP;
 
-  const cameraDistance = 10.6;
-  const depth = Math.max(2.2, cameraDistance - rz);
-  const focal = Math.min(viewport.width * 0.88, viewport.height * 1.45) * camera.zoom;
+  const cameraDistance = 7.7 / camera.zoom;
+  const depth = Math.max(2.0, cameraDistance + rz);
+  const focal = Math.min(viewport.width * 0.72, viewport.height * 1.18);
   const scale = focal / depth;
 
   return {
     x: viewport.width / 2 + rx * scale,
-    y: viewport.height * 0.49 - ry * scale,
+    y: viewport.height * 0.52 - ry * scale,
     depth,
     scale,
   };
@@ -105,7 +119,10 @@ export function layoutCourtroomScene(roles, camera, viewport, elapsedSec = 0, op
       activeCamera,
       viewport,
     );
-    const radius = Math.max(24, Math.min(44, projected.scale * 0.36));
+    const radius = Math.max(
+      24,
+      Math.min(40, projected.scale * (PRESIDING_ROLES.has(roleEntry.role) ? 0.44 : 0.39)),
+    );
     const ringSpeed = reducedMotion ? 0 : (STATUS_RING_SPEED[roleEntry.status] ?? 0.25);
 
     return {
@@ -119,6 +136,7 @@ export function layoutCourtroomScene(roles, camera, viewport, elapsedSec = 0, op
       depth: projected.depth,
       radius,
       ringAngle: elapsedSec * ringSpeed,
+      isPresiding: PRESIDING_ROLES.has(roleEntry.role),
       worldPos: { x: base.x, y: base.y + bob, z: base.z },
     };
   });
@@ -128,15 +146,17 @@ export function layoutCourtroomScene(roles, camera, viewport, elapsedSec = 0, op
   return { camera: activeCamera, nodes };
 }
 
-export function computeArcPoint(fromNode, toNode, progress) {
+export function computeArcPoint3D(fromPos, toPos, progress) {
   const t = Math.max(0, Math.min(1, progress));
-  const midX = (fromNode.screenX + toNode.screenX) / 2;
-  const midY = Math.min(fromNode.screenY, toNode.screenY) - 65;
-  const inv = 1 - t;
-  return {
-    x: inv * inv * fromNode.screenX + 2 * inv * t * midX + t * t * toNode.screenX,
-    y: inv * inv * fromNode.screenY + 2 * inv * t * midY + t * t * toNode.screenY,
+  const mid = {
+    x: (fromPos.x + toPos.x) / 2,
+    y: Math.max(fromPos.y, toPos.y) + 0.58,
+    z: (fromPos.z + toPos.z) / 2,
   };
+  const inverse = 1 - t;
+  const blend = (axis) =>
+    inverse * inverse * fromPos[axis] + 2 * inverse * t * mid[axis] + t * t * toPos[axis];
+  return { x: blend('x'), y: blend('y'), z: blend('z') };
 }
 
 export function pickAvatarAtPoint(nodes, x, y) {

@@ -12,14 +12,24 @@ import { DEFAULT_QUEUE_DENSITY, normalizeQueueDensity } from './shellPreferences
 
 export const DORMANT_AFTER_DAYS = 30;
 export const DORMANT_CONCENTRATION_THRESHOLD = 5;
-export const QUEUE_LANES = ['approve', 'fix', 'review', 'dormant', 'parked'];
+export const QUEUE_LANES = [
+  'approve',
+  'fix',
+  'pending',
+  'oversized',
+  'review',
+  'dormant',
+  'parked',
+];
 export const QUEUE_SORT_OPTIONS = ['sla-urgency', 'oldest', 'newest'];
 export const DEFAULT_QUEUE_SORT = 'sla-urgency';
 export const PAGE_SIZE_BY_DENSITY = Object.freeze({
   compact: 18,
   comfortable: 11,
 });
-const ACTIVE_SLA_LANES = new Set(['approve', 'fix', 'review']);
+const ACTIVE_SLA_LANES = new Set(['approve', 'fix', 'pending', 'oversized', 'review']);
+const NO_THREADS = Object.freeze({ open: 0, total: 0, tone: 'none' });
+const NO_OUTCOME = Object.freeze({ verdict: null, grade: null });
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ACTIVITY_FIELDS = ['createdAt', 'lastPushAt', 'lastReviewAt', 'approvedAt'];
@@ -152,19 +162,21 @@ function resolveDormantThresholdDays(value) {
     : DORMANT_AFTER_DAYS;
 }
 
+function slaOf(lastActivity, nowMs, reviewSla) {
+  return evaluateRowSla({
+    lastActivityAt: lastActivity,
+    nowMs,
+    targetHours: reviewSla.targetHours,
+    warningPercent: reviewSla.warningPercent,
+  });
+}
+
 function trackedRow(mergeRequest, sourceLane, nowMs, dormantThresholdDays, reviewSla) {
   const lastActivity = lastActivityOf(mergeRequest);
   const idleDays = idleDaysOf(lastActivity, nowMs);
   const isParked = sourceLane === 'parked' || isParkedMergeRequest(mergeRequest);
   const lane = isParked ? 'parked' : idleDays > dormantThresholdDays ? 'dormant' : sourceLane;
-  const sla = ACTIVE_SLA_LANES.has(lane)
-    ? evaluateRowSla({
-        lastActivityAt: lastActivity,
-        nowMs,
-        targetHours: reviewSla.targetHours,
-        warningPercent: reviewSla.warningPercent,
-      })
-    : null;
+  const sla = ACTIVE_SLA_LANES.has(lane) ? slaOf(lastActivity, nowMs, reviewSla) : null;
   return {
     ...baseRow(mergeRequest, mergeRequest.title, mergeRequest.url),
     id: String(mergeRequest.id),
@@ -190,12 +202,7 @@ function jobRow(job, tracked, nowMs, dormantThresholdDays, reviewSla) {
   const jobAuthor = String(job.id).startsWith('github') ? toAuthor(job.author) : null;
   const fallbackActivity = typeof job.startedAt === 'string' ? job.startedAt : null;
   const lastActivity = base ? base.lastActivity : fallbackActivity;
-  const sla = evaluateRowSla({
-    lastActivityAt: lastActivity,
-    nowMs,
-    targetHours: reviewSla.targetHours,
-    warningPercent: reviewSla.warningPercent,
-  });
+  const sla = slaOf(lastActivity, nowMs, reviewSla);
   return {
     ...baseRow(job, base ? tracked.title : job.title, job.mrUrl),
     id: base ? base.id : String(job.id),
@@ -203,19 +210,71 @@ function jobRow(job, tracked, nowMs, dormantThresholdDays, reviewSla) {
     sourceLane: base ? base.sourceLane : 'review',
     author: base ? base.author : jobAuthor,
     reason: jobReason(job),
-    threads: base ? base.threads : { open: 0, total: 0, tone: 'none' },
+    threads: base ? base.threads : NO_THREADS,
     lastActivity,
     idleDays: 0,
     sla,
     parkedAt: null,
-    outcome: base ? base.outcome : { verdict: null, grade: null },
+    outcome: base ? base.outcome : NO_OUTCOME,
     jobId: String(job.id),
     jobStatus: job.status === 'queued' ? 'queued' : 'running',
   };
 }
 
-function collectRows(input, dormantThresholdDays, reviewSla) {
-  const tracked = [
+function waitingRow(source, tracked, nowMs, reviewSla) {
+  const lastActivity = typeof source.since === 'string' ? source.since : null;
+  return {
+    ...baseRow(source, source.title, source.url),
+    id: source.id,
+    lane: source.lane,
+    sourceLane: source.lane,
+    author: toAuthor(source.author) ?? (tracked ? toAuthor(tracked.author) : null),
+    reason: source.reason,
+    threads: tracked ? threadsOf(tracked) : NO_THREADS,
+    lastActivity,
+    idleDays: idleDaysOf(lastActivity, nowMs),
+    sla: slaOf(lastActivity, nowMs, reviewSla),
+    parkedAt: null,
+    outcome: tracked ? latestOutcomeOf(tracked) : NO_OUTCOME,
+    jobId: null,
+    jobStatus: null,
+  };
+}
+
+function pendingSource(pending) {
+  return {
+    id: `pending:${pending.identifier}`,
+    lane: 'pending',
+    mrNumber: pending.mrNumber,
+    platform: pending.platform,
+    title: pending.title,
+    url: pending.mrUrl,
+    author: null,
+    since: pending.createdAt,
+    reason: { key: 'queue.reason.awaitingConfirmation', params: {}, tone: 'neutral' },
+  };
+}
+
+function oversizedSource(block) {
+  return {
+    id: String(block.mrId),
+    lane: 'oversized',
+    mrNumber: block.mrNumber,
+    platform: block.platform,
+    title: block.title,
+    url: block.url,
+    author: block.author,
+    since: block.blockedAt,
+    reason: {
+      key: 'queue.reason.sizeBlocked',
+      params: { lines: block.countedLines, budget: block.budget },
+      tone: 'danger',
+    },
+  };
+}
+
+function trackedSourcesOf(input) {
+  return [
     ...(input.pendingApproval ?? []).map((mergeRequest) => ({
       ...mergeRequest,
       sourceLane: isParkedMergeRequest(mergeRequest) ? 'parked' : 'approve',
@@ -229,31 +288,56 @@ function collectRows(input, dormantThresholdDays, reviewSla) {
       sourceLane: 'parked',
     })),
   ];
+}
+
+const keyOf = (project, mrNumber) => `${project}#${mrNumber}`;
+
+function collectRows(input, dormantThresholdDays, reviewSla) {
+  const tracked = trackedSourcesOf(input);
   const aliases = new Set(input.projectAliases ?? []);
   const jobs = (input.activeJobs ?? []).filter((job) => aliases.has(job.project));
-  const keyOf = (project, mrNumber) => `${project}#${mrNumber}`;
-  const underReview = new Set(jobs.map((job) => keyOf(job.project, job.mrNumber)));
-  const findTracked = (job) =>
+  const pendingReviews = (input.pendingReviews ?? []).filter((pending) =>
+    aliases.has(pending.projectPath),
+  );
+  const sizeBlocks = (input.sizeBlocks ?? []).filter(
+    (block) => block.projectPath === input.projectPath,
+  );
+  const handledElsewhere = new Set([
+    ...jobs.map((job) => keyOf(job.project, job.mrNumber)),
+    ...pendingReviews.map((pending) => keyOf(pending.projectPath, pending.mrNumber)),
+  ]);
+  const blockedIds = new Set(sizeBlocks.map((block) => String(block.mrId)));
+  const trackedAt = (project, mrNumber) =>
     tracked.find(
       (mergeRequest) =>
-        keyOf(mergeRequest.project, mergeRequest.mrNumber) === keyOf(job.project, job.mrNumber),
+        keyOf(mergeRequest.project, mergeRequest.mrNumber) === keyOf(project, mrNumber),
     );
+  const trackedById = (id) => tracked.find((mergeRequest) => String(mergeRequest.id) === id);
+  const { nowMs } = input;
   return [
     ...tracked
       .filter(
-        (mergeRequest) => !underReview.has(keyOf(mergeRequest.project, mergeRequest.mrNumber)),
+        (mergeRequest) =>
+          !handledElsewhere.has(keyOf(mergeRequest.project, mergeRequest.mrNumber)) &&
+          !blockedIds.has(String(mergeRequest.id)),
       )
       .map((mergeRequest) =>
-        trackedRow(
-          mergeRequest,
-          mergeRequest.sourceLane,
-          input.nowMs,
-          dormantThresholdDays,
-          reviewSla,
-        ),
+        trackedRow(mergeRequest, mergeRequest.sourceLane, nowMs, dormantThresholdDays, reviewSla),
       ),
+    ...pendingReviews.map((pending) => ({
+      ...waitingRow(
+        pendingSource(pending),
+        trackedAt(pending.projectPath, pending.mrNumber),
+        nowMs,
+        reviewSla,
+      ),
+      pendingId: String(pending.identifier),
+    })),
+    ...sizeBlocks.map((block) =>
+      waitingRow(oversizedSource(block), trackedById(String(block.mrId)), nowMs, reviewSla),
+    ),
     ...jobs.map((job) =>
-      jobRow(job, findTracked(job), input.nowMs, dormantThresholdDays, reviewSla),
+      jobRow(job, trackedAt(job.project, job.mrNumber), nowMs, dormantThresholdDays, reviewSla),
     ),
   ];
 }
@@ -347,6 +431,9 @@ export function matchesSearchQuery(row, normalizedQuery) {
  *   pendingFix: Array<Record<string, unknown>>,
  *   pendingApproval: Array<Record<string, unknown>>,
  *   parked?: Array<Record<string, unknown>>,
+ *   pendingReviews?: Array<Record<string, unknown>>,
+ *   sizeBlocks?: Array<Record<string, unknown>>,
+ *   projectPath?: string | null,
  *   activeJobs: Array<Record<string, unknown>>,
  *   projectAliases: string[],
  *   nowMs: number,
@@ -386,6 +473,7 @@ export function buildReviewQueueModel(input) {
   const slaBreachCount = visibleRows.filter(isBreach).length;
   const totalSlaBreachCount = allRows.filter(isBreach).length;
   const laneRows = visibleRows.filter((row) => row.lane === activeLane);
+  const laneSlaBreachCount = laneRows.filter(isBreach).length;
   const filteredLaneRows = slaBreachOnly
     ? laneRows.filter((row) => row.sla?.state === 'breach')
     : laneRows;
@@ -407,6 +495,7 @@ export function buildReviewQueueModel(input) {
     slaBreachOnly,
     slaBreachCount,
     totalSlaBreachCount,
+    laneSlaBreachCount,
     searchQuery,
     density,
     page,

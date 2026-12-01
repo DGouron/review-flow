@@ -42,16 +42,17 @@ describe('KeyInsightsPresenter', () => {
 
     expect(viewModel.cards.length).toBe(3);
     expect(viewModel.isEmpty).toBe(false);
-    viewModel.cards.forEach((card) => {
-      expect(typeof card.title).toBe('string');
-      expect(typeof card.body).toBe('string');
-    });
+    expect(viewModel.cards.map((card) => card.key)).toEqual([
+      'reviewVolume',
+      'dominantCategory',
+      'reviewTime',
+    ]);
   });
 
-  it('exposes only title and body on each card', () => {
+  it('exposes language-neutral key, variant and facts so the dashboard words each card', () => {
     const viewModel = new KeyInsightsPresenter().present(allThreeCandidates(), NOW);
 
-    expect(Object.keys(viewModel.cards[0]).toSorted()).toEqual(['body', 'title']);
+    expect(Object.keys(viewModel.cards[0]).toSorted()).toEqual(['facts', 'key', 'variant']);
   });
 
   it('presents a single card when only one candidate qualifies', () => {
@@ -69,7 +70,11 @@ describe('KeyInsightsPresenter', () => {
     const viewModel = new KeyInsightsPresenter().present(stats, NOW);
 
     expect(viewModel.cards.length).toBe(1);
-    expect(viewModel.cards[0].title).toContain('Logic');
+    expect(viewModel.cards[0]).toEqual({
+      key: 'dominantCategory',
+      variant: 'top',
+      facts: { category: 'logic', count: 3 },
+    });
   });
 
   it('flags the empty state with the French message when no candidate qualifies', () => {
@@ -109,6 +114,6 @@ describe('KeyInsightsPresenter', () => {
     const viewModel = new KeyInsightsPresenter().present(stats, NOW);
 
     expect(viewModel.cards.length).toBeGreaterThan(1);
-    expect(viewModel.cards[0].title).toMatch(/code volume|changesets/i);
+    expect(viewModel.cards[0].key).toBe('codeVolume');
   });
 });

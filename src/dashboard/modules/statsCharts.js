@@ -3,17 +3,17 @@ import { t } from './i18n.js';
 import { gradeRank, outcomeOfReviewEvent, QUALITY_GRADES } from './quality.js';
 
 const COLORS = {
-  textPrimary: '#e8efff',
-  textMuted: '#8393b0',
-  focus: '#7ad8ff',
-  success: '#62d3a8',
-  warning: '#f4bc71',
-  danger: '#f07f88',
-  reviewPoint: '#f59e0b',
-  followupPoint: '#3b82f6',
-  gridLine: 'rgba(131, 147, 176, 0.1)',
-  targetLine: 'rgba(98, 211, 168, 0.5)',
-  areaFill: 'rgba(122, 216, 255, 0.08)',
+  textPrimary: '#f3f4f6',
+  textMuted: '#94a3b8',
+  focus: '#f4a93d',
+  success: '#34d399',
+  warning: '#fbbf24',
+  danger: '#f87171',
+  reviewPoint: '#fbd38d',
+  followupPoint: '#38bdf8',
+  gridLine: 'rgba(148, 163, 184, 0.12)',
+  targetLine: 'rgba(52, 211, 153, 0.5)',
+  areaFill: 'rgba(244, 169, 61, 0.08)',
 };
 
 /**
@@ -54,7 +54,7 @@ function getCanvasContext(canvasId) {
  */
 function drawNoDataMessage(ctx, message, cssWidth, cssHeight) {
   ctx.fillStyle = COLORS.textMuted;
-  ctx.font = '13px "JetBrains Mono", monospace';
+  ctx.font = '13px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(message, cssWidth / 2, cssHeight / 2);
@@ -102,8 +102,67 @@ function drawSmoothPath(ctx, points) {
   }
 }
 
+const MAX_INDIVIDUAL_TREND_POINTS = 40;
+
 /**
- * Draw a line chart showing the grade of each judged review, A on top.
+ * @param {{ timestamp: string }} entry
+ * @returns {string}
+ */
+function dayMonthLabelOf(entry) {
+  const date = new Date(entry.timestamp);
+  return `${date.getDate()}/${date.getMonth() + 1}`;
+}
+
+/**
+ * @param {number} timestampMs
+ * @returns {number}
+ */
+function utcWeekStartOf(timestampMs) {
+  const date = new Date(timestampMs);
+  const daysSinceMonday = (date.getUTCDay() + 6) % 7;
+  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() - daysSinceMonday);
+}
+
+/**
+ * Chronological grade ranks to plot (A highest). A long history is averaged
+ * per UTC week, otherwise every judged review is its own point.
+ * @param {Array<Record<string, unknown>>} reviews
+ * @returns {Array<{ rank: number, timestamp: string, type: 'review' | 'followup' | 'week' }>}
+ */
+export function gradeTrendSeries(reviews) {
+  const judged = reviews
+    .map((review) => ({ review, grade: outcomeOfReviewEvent(review).grade }))
+    .filter((entry) => entry.grade !== null)
+    .toSorted(
+      (left, right) =>
+        Date.parse(String(left.review.timestamp)) - Date.parse(String(right.review.timestamp)),
+    );
+
+  if (judged.length <= MAX_INDIVIDUAL_TREND_POINTS) {
+    return judged.map(({ review, grade }) => ({
+      rank: gradeRank(grade),
+      timestamp: String(review.timestamp),
+      type: review.type === 'followup' ? 'followup' : 'review',
+    }));
+  }
+
+  const weeks = new Map();
+  for (const { review, grade } of judged) {
+    const weekStart = utcWeekStartOf(Date.parse(String(review.timestamp)));
+    const bucket = weeks.get(weekStart) ?? { total: 0, count: 0 };
+    bucket.total += gradeRank(grade);
+    bucket.count += 1;
+    weeks.set(weekStart, bucket);
+  }
+  return [...weeks.entries()].map(([weekStart, bucket]) => ({
+    rank: bucket.total / bucket.count,
+    timestamp: new Date(weekStart).toISOString(),
+    type: 'week',
+  }));
+}
+
+/**
+ * Draw a line chart of review grades over time, A on top.
  * @param {string} canvasId
  * @param {Array<Record<string, unknown>>} reviews
  * @param {'A' | 'B' | 'C' | 'D' | 'E'} [targetGrade]
@@ -115,23 +174,24 @@ export function drawGradeTrendChart(canvasId, reviews, targetGrade = DEFAULT_TAR
   const cssHeight = 180;
   setupHiDpiCanvas(ctx, cssWidth, cssHeight);
 
-  const scoredReviews = reviews
-    .map((review) => ({ ...review, grade: outcomeOfReviewEvent(review).grade }))
-    .filter((review) => review.grade !== null)
-    .toSorted((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+  const series = gradeTrendSeries(reviews);
 
   const padding = { top: 20, right: 20, bottom: 30, left: 35 };
   const chartWidth = cssWidth - padding.left - padding.right;
   const chartHeight = cssHeight - padding.top - padding.bottom;
   const maxRank = QUALITY_GRADES.length - 1;
   const yOfRank = (rank) => padding.top + chartHeight - (rank / maxRank) * chartHeight;
+  const xOfIndex = (index) =>
+    series.length === 1
+      ? padding.left + chartWidth / 2
+      : padding.left + (index / (series.length - 1)) * chartWidth;
 
-  if (scoredReviews.length === 0) {
+  if (series.length === 0) {
     drawNoDataMessage(ctx, t('stats.noChartData'), cssWidth, cssHeight);
     return;
   }
 
-  ctx.font = '10px "JetBrains Mono", monospace';
+  ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.textAlign = 'right';
   for (const grade of QUALITY_GRADES) {
     const y = yOfRank(gradeRank(grade));
@@ -155,19 +215,16 @@ export function drawGradeTrendChart(canvasId, reviews, targetGrade = DEFAULT_TAR
   ctx.stroke();
   ctx.setLineDash([]);
 
-  const points = scoredReviews.map((review, index) => {
-    const x =
-      scoredReviews.length === 1
-        ? padding.left + chartWidth / 2
-        : padding.left + (index / (scoredReviews.length - 1)) * chartWidth;
-    const y = yOfRank(gradeRank(review.grade));
-    return { x, y, review };
-  });
+  const points = series.map((entry, index) => ({
+    x: xOfIndex(index),
+    y: yOfRank(entry.rank),
+    entry,
+  }));
 
   if (points.length >= 2) {
     const gradient = ctx.createLinearGradient(0, padding.top, 0, cssHeight - padding.bottom);
-    gradient.addColorStop(0, 'rgba(122, 216, 255, 0.12)');
-    gradient.addColorStop(1, 'rgba(122, 216, 255, 0)');
+    gradient.addColorStop(0, 'rgba(244, 169, 61, 0.12)');
+    gradient.addColorStop(1, 'rgba(244, 169, 61, 0)');
 
     ctx.beginPath();
     ctx.moveTo(points[0].x, cssHeight - padding.bottom);
@@ -186,41 +243,32 @@ export function drawGradeTrendChart(canvasId, reviews, targetGrade = DEFAULT_TAR
     ctx.stroke();
   }
 
-  if (scoredReviews.length >= 5) {
-    const windowSize = 5;
+  const windowSize = 5;
+  if (series.length >= windowSize) {
     const movingAvgPoints = [];
-    for (let index = windowSize - 1; index < scoredReviews.length; index++) {
+    for (let index = windowSize - 1; index < series.length; index++) {
       let sum = 0;
       for (let offset = 0; offset < windowSize; offset++) {
-        sum += gradeRank(scoredReviews[index - offset].grade);
+        sum += series[index - offset].rank;
       }
-      const averageRank = sum / windowSize;
-      const x =
-        scoredReviews.length === 1
-          ? padding.left + chartWidth / 2
-          : padding.left + (index / (scoredReviews.length - 1)) * chartWidth;
-      const y = yOfRank(averageRank);
-      movingAvgPoints.push({ x, y });
+      movingAvgPoints.push({ x: xOfIndex(index), y: yOfRank(sum / windowSize) });
     }
 
-    if (movingAvgPoints.length >= 2) {
-      ctx.beginPath();
-      drawSmoothPath(ctx, movingAvgPoints);
-      ctx.strokeStyle = COLORS.success;
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([3, 3]);
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
+    ctx.beginPath();
+    drawSmoothPath(ctx, movingAvgPoints);
+    ctx.strokeStyle = COLORS.success;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([3, 3]);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    ctx.setLineDash([]);
   }
 
   for (const point of points) {
-    const color = point.review.type === 'followup' ? COLORS.followupPoint : COLORS.reviewPoint;
     ctx.beginPath();
     ctx.arc(point.x, point.y, 3.5, 0, Math.PI * 2);
-    ctx.fillStyle = color;
+    ctx.fillStyle = point.entry.type === 'followup' ? COLORS.followupPoint : COLORS.reviewPoint;
     ctx.fill();
     ctx.strokeStyle = COLORS.textPrimary;
     ctx.lineWidth = 1.2;
@@ -228,22 +276,22 @@ export function drawGradeTrendChart(canvasId, reviews, targetGrade = DEFAULT_TAR
   }
 
   ctx.fillStyle = COLORS.textMuted;
-  ctx.font = '9px "JetBrains Mono", monospace';
+  ctx.font = '9px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
-  const maxLabels = Math.min(points.length, 6);
-  const labelStep = Math.max(1, Math.floor(points.length / maxLabels));
+  const labelStep = Math.max(1, Math.ceil(points.length / 6));
   for (let labelIndex = 0; labelIndex < points.length; labelIndex += labelStep) {
-    const point = points[labelIndex];
-    const date = new Date(point.review.timestamp);
-    const label = `${date.getDate()}/${date.getMonth() + 1}`;
-    ctx.fillText(label, point.x, cssHeight - padding.bottom + 6);
+    const isTooCloseToLast = points.length - 1 - labelIndex < labelStep / 2 && labelIndex !== 0;
+    if (isTooCloseToLast) continue;
+    ctx.fillText(
+      dayMonthLabelOf(points[labelIndex].entry),
+      points[labelIndex].x,
+      cssHeight - padding.bottom + 6,
+    );
   }
-  if (points.length > 1 && (points.length - 1) % labelStep !== 0) {
+  if (points.length > 1) {
     const lastPoint = points[points.length - 1];
-    const date = new Date(lastPoint.review.timestamp);
-    const label = `${date.getDate()}/${date.getMonth() + 1}`;
-    ctx.fillText(label, lastPoint.x, cssHeight - padding.bottom + 6);
+    ctx.fillText(dayMonthLabelOf(lastPoint.entry), lastPoint.x, cssHeight - padding.bottom + 6);
   }
 }
 
@@ -276,7 +324,7 @@ export function drawReviewsPerMonthChart(canvasId, monthlyVolume) {
   const maxCount = Math.max(...series.map((point) => point.count));
   const yScale = maxCount > 0 ? chartHeight / (maxCount * 1.15) : 1;
 
-  ctx.font = '10px "JetBrains Mono", monospace';
+  ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.textAlign = 'right';
   ctx.fillStyle = COLORS.textMuted;
   const yTicks = Math.min(maxCount, 5);
@@ -303,8 +351,8 @@ export function drawReviewsPerMonthChart(canvasId, monthlyVolume) {
 
   if (points.length >= 2) {
     const gradient = ctx.createLinearGradient(0, padding.top, 0, cssHeight - padding.bottom);
-    gradient.addColorStop(0, 'rgba(122, 216, 255, 0.12)');
-    gradient.addColorStop(1, 'rgba(122, 216, 255, 0)');
+    gradient.addColorStop(0, 'rgba(244, 169, 61, 0.12)');
+    gradient.addColorStop(1, 'rgba(244, 169, 61, 0)');
 
     ctx.beginPath();
     ctx.moveTo(points[0].x, cssHeight - padding.bottom);
@@ -334,7 +382,7 @@ export function drawReviewsPerMonthChart(canvasId, monthlyVolume) {
   }
 
   ctx.fillStyle = COLORS.textMuted;
-  ctx.font = '9px "JetBrains Mono", monospace';
+  ctx.font = '9px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
   for (const entry of points) {
@@ -402,7 +450,7 @@ export function drawReviewActivityChart(canvasId, reviews) {
   const maxCount = Math.max(...sortedWeeks.map(([, count]) => count));
   const yScale = maxCount > 0 ? chartHeight / (maxCount * 1.15) : 1;
 
-  ctx.font = '10px "JetBrains Mono", monospace';
+  ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.textAlign = 'right';
   ctx.fillStyle = COLORS.textMuted;
   const yTicks = Math.min(maxCount, 5);
@@ -431,7 +479,7 @@ export function drawReviewActivityChart(canvasId, reviews) {
 
     const gradient = ctx.createLinearGradient(x, y, x, padding.top + chartHeight);
     gradient.addColorStop(0, COLORS.focus);
-    gradient.addColorStop(1, 'rgba(122, 216, 255, 0.3)');
+    gradient.addColorStop(1, 'rgba(244, 169, 61, 0.3)');
 
     ctx.beginPath();
     ctx.moveTo(x, padding.top + chartHeight);
@@ -445,7 +493,7 @@ export function drawReviewActivityChart(canvasId, reviews) {
 
     if (count > 0 && barHeight > 16) {
       ctx.fillStyle = COLORS.textPrimary;
-      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
       ctx.fillText(String(count), x + barWidth / 2, y - 3);
@@ -453,7 +501,7 @@ export function drawReviewActivityChart(canvasId, reviews) {
 
     const shortLabel = weekLabel.split('-')[1];
     ctx.fillStyle = COLORS.textMuted;
-    ctx.font = '9px "JetBrains Mono", monospace';
+    ctx.font = '9px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     ctx.fillText(shortLabel, x + barWidth / 2, cssHeight - padding.bottom + 6);
@@ -481,7 +529,13 @@ export function drawGradeDistributionChart(canvasId, reviews) {
     return;
   }
 
-  const gradeColors = [COLORS.success, '#a5d88e', COLORS.warning, '#e8946a', COLORS.danger];
+  const gradeColors = [
+    COLORS.success,
+    COLORS.success,
+    COLORS.warning,
+    COLORS.danger,
+    COLORS.danger,
+  ];
   const ranges = QUALITY_GRADES.map((grade, index) => ({
     label: grade,
     color: gradeColors[index],
@@ -506,7 +560,7 @@ export function drawGradeDistributionChart(canvasId, reviews) {
     const actualBarWidth = Math.max(barWidth, range.count > 0 ? 6 : 0);
 
     ctx.fillStyle = COLORS.textMuted;
-    ctx.font = '10px "JetBrains Mono", monospace';
+    ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
     ctx.fillText(range.label, padding.left - 8, y + barHeight / 2);
@@ -519,7 +573,7 @@ export function drawGradeDistributionChart(canvasId, reviews) {
     }
 
     ctx.fillStyle = COLORS.textPrimary;
-    ctx.font = '10px "JetBrains Mono", monospace';
+    ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(range.count), padding.left + actualBarWidth + 6, y + barHeight / 2);
@@ -553,7 +607,7 @@ export function drawBugsByCategoryChart(canvasId, bugsByCategory) {
   const maxCount = Math.max(...bars.map((bar) => bar.count));
   const yScale = maxCount > 0 ? chartHeight / (maxCount * 1.15) : 1;
 
-  ctx.font = '10px "JetBrains Mono", monospace';
+  ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.textAlign = 'right';
   ctx.fillStyle = COLORS.textMuted;
   const yTicks = Math.min(maxCount, 5);
@@ -582,7 +636,7 @@ export function drawBugsByCategoryChart(canvasId, bugsByCategory) {
 
     const gradient = ctx.createLinearGradient(x, y, x, padding.top + chartHeight);
     gradient.addColorStop(0, COLORS.focus);
-    gradient.addColorStop(1, 'rgba(122, 216, 255, 0.3)');
+    gradient.addColorStop(1, 'rgba(244, 169, 61, 0.3)');
 
     ctx.beginPath();
     ctx.moveTo(x, padding.top + chartHeight);
@@ -596,14 +650,14 @@ export function drawBugsByCategoryChart(canvasId, bugsByCategory) {
 
     if (bar.count > 0 && barHeight > 16) {
       ctx.fillStyle = COLORS.textPrimary;
-      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
       ctx.fillText(String(bar.count), x + barWidth / 2, y - 3);
     }
 
     ctx.fillStyle = COLORS.textMuted;
-    ctx.font = '9px "JetBrains Mono", monospace';
+    ctx.font = '9px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     ctx.fillText(

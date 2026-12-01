@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { isEditableTarget, resolveQueueShortcut } from '@/dashboard/modules/queueKeyboard.js';
+import {
+  adjacentRowId,
+  isEditableTarget,
+  resolveQueueShortcut,
+} from '@/dashboard/modules/queueKeyboard.js';
 
 const baseContext = {
   activeView: 'queue',
@@ -77,5 +81,28 @@ describe('queueKeyboard module', () => {
     expect(
       resolveQueueShortcut({ key: 'j', target: null }, { ...baseContext, activeTabId: 'overview' }),
     ).toBeNull();
+  });
+});
+
+describe('adjacentRowId', () => {
+  const rowIds = ['mr-1', 'mr-2', 'mr-3'];
+
+  it('steps to the next or previous row from the current one', () => {
+    expect(adjacentRowId(rowIds, 'mr-2', 1)).toBe('mr-3');
+    expect(adjacentRowId(rowIds, 'mr-2', -1)).toBe('mr-1');
+  });
+
+  it('stays on the first and last rows instead of wrapping around', () => {
+    expect(adjacentRowId(rowIds, 'mr-1', -1)).toBe('mr-1');
+    expect(adjacentRowId(rowIds, 'mr-3', 1)).toBe('mr-3');
+  });
+
+  it('starts from the first row when nothing is current or the current row left the page', () => {
+    expect(adjacentRowId(rowIds, null, 1)).toBe('mr-1');
+    expect(adjacentRowId(rowIds, 'mr-9', -1)).toBe('mr-1');
+  });
+
+  it('has no row to step to on an empty page', () => {
+    expect(adjacentRowId([], 'mr-1', 1)).toBeNull();
   });
 });

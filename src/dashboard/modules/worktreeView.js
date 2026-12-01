@@ -47,18 +47,30 @@ function shortPath(path) {
   return segments.length > 1 ? `…/${segments.at(-1)}` : String(path);
 }
 
+function renderHeader(t, options) {
+  const purgeLabel = options.purgeArmed ? t('worktree.purge.confirm') : t('worktree.purge');
+  const purgeClass = options.purgeArmed ? 'view-header-button is-armed' : 'view-header-button';
+  return `<div class="view-header">
+  <div class="view-header-text"><h2 id="i18n-view-worktrees">${escapeHtml(t('shell.view.worktrees'))}</h2><p class="view-header-subtitle">${escapeHtml(t('worktree.view.subtitle'))}</p></div>
+  <div class="view-header-actions">
+    <button type="button" class="view-header-button is-primary" data-action="sweep"><span class="worktree-sweep-label">${escapeHtml(t('worktree.sweep.now'))}</span></button>
+    <button type="button" class="${purgeClass}" data-action="purge-reports">${escapeHtml(purgeLabel)}</button>
+  </div>
+</div>`;
+}
+
 function renderCounters(pool, t) {
   const counters = [
-    ['worktree.stat.total', pool.totalCount],
-    ['worktree.stat.active', pool.activeCount],
-    ['worktree.stat.idle', pool.idleCount],
-    ['worktree.stat.stale', pool.staleCount],
-    ['worktree.stat.disk', formatBytes(pool.totalSizeBytes)],
+    ['total', 'worktree.stat.total', pool.totalCount],
+    ['active', 'worktree.stat.active', pool.activeCount],
+    ['idle', 'worktree.stat.idle', pool.idleCount],
+    ['stale', 'worktree.stat.stale', pool.staleCount],
+    ['disk', 'worktree.stat.disk', formatBytes(pool.totalSizeBytes)],
   ];
-  return `<div class="metric-grid metric-grid-5">${counters
+  return `<div class="wt-counters">${counters
     .map(
-      ([key, value]) =>
-        `<div class="metric-cell"><div class="metric-label">${escapeHtml(t(key))}</div><div class="metric-value mono">${escapeHtml(String(value))}</div></div>`,
+      ([metric, key, value]) =>
+        `<div class="wt-counter"><div class="wt-counter-label">${escapeHtml(t(key))}</div><div class="wt-counter-value mono worktree-metric-value" data-metric="${metric}">${escapeHtml(String(value))}</div></div>`,
     )
     .join('')}</div>`;
 }
@@ -78,12 +90,12 @@ function renderRows(pool, t, options) {
       const subject = title
         ? `<span class="worktree-subject">${escapeHtml(title)}</span>`
         : `<span class="worktree-subject tone-none">${escapeHtml(row.projectPath)}</span>`;
-      return `<tr data-status="${escapeHtml(row.status)}">
-  <td class="cell-pr"><span class="mr-number">${prefix}${escapeHtml(String(row.mrNumber))}</span>${subject}</td>
-  <td><span class="meta-item"><span class="dot dot-status-${escapeHtml(row.status)}" aria-hidden="true"></span>${escapeHtml(t(`worktree.status.${row.status}`))}</span></td>
+      return `<tr class="worktree-row" data-status="${escapeHtml(row.status)}">
+  <td class="cell-pr"><span class="mr-number mono">${prefix}${escapeHtml(String(row.mrNumber))}</span>${subject}</td>
+  <td><span class="wt-status is-${escapeHtml(row.status)} mono">${escapeHtml(t(`worktree.status.${row.status}`))}</span></td>
   <td class="mono">${escapeHtml(formatBytes(row.sizeBytes))}</td>
-  <td>${escapeHtml(formatWriteAge(row.ageSeconds, t))}</td>
-  <td class="cell-path mono" title="${escapeHtml(row.path)}">${escapeHtml(shortPath(row.path))}</td>
+  <td class="mono wt-muted">${escapeHtml(formatWriteAge(row.ageSeconds, t))}</td>
+  <td class="mono wt-muted" title="${escapeHtml(row.path)}">${escapeHtml(shortPath(row.path))}</td>
 </tr>`;
     })
     .join('');
@@ -91,14 +103,14 @@ function renderRows(pool, t, options) {
 
 function renderTable(pool, t, options) {
   if (pool.totalCount === 0)
-    return `<div class="queue-empty">${escapeHtml(t('worktree.empty'))}</div>`;
+    return `<section class="wt-table-card"><div class="queue-empty">${escapeHtml(t('worktree.empty'))}</div></section>`;
   const headers = ['pr', 'status', 'size', 'lastWrite', 'path']
     .map((key) => `<th scope="col">${escapeHtml(t(`worktree.column.${key}`))}</th>`)
     .join('');
-  return `<div class="table-scroll"><table class="data-table"><thead><tr>${headers}</tr></thead><tbody>${renderRows(pool, t, options)}</tbody></table></div>`;
+  return `<section class="wt-table-card"><div class="table-scroll"><table class="wt-table"><thead><tr>${headers}</tr></thead><tbody>${renderRows(pool, t, options)}</tbody></table></div></section>`;
 }
 
-function renderSweepCard(pool, t, options) {
+function renderSweepStrip(pool, t, options) {
   const lastSweep = pool.lastSweep
     ? t('worktree.sweep.lastValue', {
         date: new Date(pool.lastSweep.ranAt).toLocaleString(),
@@ -107,23 +119,22 @@ function renderSweepCard(pool, t, options) {
       })
     : t('worktree.lastSweep.never');
   const fact = (labelKey, value) =>
-    `<div><div class="metric-label">${escapeHtml(t(labelKey))}</div><div class="fact-value">${escapeHtml(value)}</div></div>`;
-  const purgeLabel = options.purgeArmed ? t('worktree.purge.confirm') : t('worktree.purge');
-  return `<section class="card sweep-card" aria-label="${escapeHtml(t('worktree.sweep.now'))}">
+    `<span class="wt-fact"><span class="wt-muted">${escapeHtml(t(labelKey))}</span> ${escapeHtml(value)}</span>`;
+  const healthy =
+    (pool.degraded ?? []).length === 0
+      ? `<span class="wt-fact wt-healthy"><span class="dot dot-ok" aria-hidden="true"></span>${escapeHtml(t('worktree.healthy'))}</span>`
+      : '';
+  return `<div class="wt-sweep-strip" aria-label="${escapeHtml(t('worktree.sweep.now'))}">
   ${fact('worktree.sweep.last', lastSweep)}
   ${fact('worktree.sweep.next', formatNextSweep(pool.nextSweepAt, options.nowMs, t))}
   ${fact('worktree.retention', t('worktree.retention.value', { days: options.retentionDays }))}
-  <div class="grow"></div>
-  <button type="button" class="btn" data-action="sweep"><span class="worktree-sweep-label">${escapeHtml(t('worktree.sweep.now'))}</span></button>
-  <button type="button" class="btn${options.purgeArmed ? ' btn-primary' : ' btn-ghost'}" data-action="purge-reports">${escapeHtml(purgeLabel)}</button>
-</section>`;
+  ${healthy}
+</div>`;
 }
 
 function renderDegraded(pool, t) {
   const degraded = Array.isArray(pool.degraded) ? pool.degraded : [];
-  if (degraded.length === 0) {
-    return `<div class="shell-footer"><span class="footer-item"><span class="dot dot-ok" aria-hidden="true"></span>${escapeHtml(t('worktree.healthy'))}</span></div>`;
-  }
+  if (degraded.length === 0) return '';
   const alerts = degraded
     .map(
       (row) =>
@@ -140,8 +151,9 @@ function renderDegraded(pool, t) {
  * @returns {string}
  */
 export function renderWorktreeViewHtml(pool, t, options) {
-  return `<p class="view-subtitle">${escapeHtml(t('worktree.view.subtitle'))}</p>
-<section class="card">${renderCounters(pool, t)}${renderTable(pool, t, options)}</section>
-${renderSweepCard(pool, t, options)}
+  return `${renderHeader(t, options)}
+${renderCounters(pool, t)}
+${renderTable(pool, t, options)}
+${renderSweepStrip(pool, t, options)}
 ${renderDegraded(pool, t)}`;
 }

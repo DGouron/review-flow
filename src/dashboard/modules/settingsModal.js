@@ -169,17 +169,13 @@ export function buildSettingsViewModel(input) {
  * @param {SettingsModalViewModel} viewModel
  * @returns {string}
  */
-function renderLanguageRadios(viewModel) {
-  return SUPPORTED_LANGUAGES.map((value) => {
-    const checked = viewModel.language === value ? ' checked' : '';
+function renderLanguageSelect(viewModel) {
+  const options = SUPPORTED_LANGUAGES.map((value) => {
+    const selected = viewModel.language === value ? ' selected' : '';
     const label = value === 'fr' ? 'Français' : 'English';
-    return `
-        <label class="settings-modal__radio">
-          <input type="radio" name="language" value="${escapeHtml(value)}"${checked} />
-          <span>${escapeHtml(label)}</span>
-        </label>
-      `.trim();
+    return `<option value="${escapeHtml(value)}"${selected}>${escapeHtml(label)}</option>`;
   }).join('');
+  return `<select name="language" class="settings-modal__select">${options}</select>`;
 }
 
 /**
@@ -233,169 +229,359 @@ function renderModelOptions(viewModel) {
   }).join('');
 }
 
+const SLIDERS_ICON =
+  '<svg class="settings-modal__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/></svg>';
+
+const SLA_PRESET_HOURS = ['12', '24', '48', '72', '120'];
+
 /**
- * Renders the UI language selector (changes the dashboard interface language,
- * distinct from the project language used for Claude prompts).
+ * @typedef {{ model: string, triggerMode: string, reviewTimeout: { minutes: number, min: number, max: number } }} GlobalReviewSettings
+ */
+
+/**
+ * @param {{ label: string, control: string, hint?: string, modifier?: string }} field
  * @returns {string}
  */
-function renderUiLanguageSelect() {
-  return `
-    <label class="settings-modal__field">
-      <span class="settings-modal__label">${escapeHtml(t('settings.uiLanguage'))}</span>
-      <select id="settings-modal-ui-language" class="settings-modal__select" onchange="changeLanguage(this.value)">
-        <option value="en">English</option>
-        <option value="fr">Français</option>
-      </select>
-    </label>
-  `.trim();
+function renderField({ label, control, hint = '', modifier = '' }) {
+  const title = hint ? ` title="${escapeHtml(hint)}"` : '';
+  return `<label class="settings-modal__field${modifier}"${title}><span class="settings-modal__label">${escapeHtml(label)}</span>${control}</label>`;
+}
+
+/**
+ * @param {string} value
+ * @param {string} labelKey
+ * @param {string} current
+ * @returns {string}
+ */
+function renderTranslatedOption(value, labelKey, current) {
+  return `<option value="${escapeHtml(value)}"${value === current ? ' selected' : ''}>${escapeHtml(t(labelKey))}</option>`;
+}
+
+/** @returns {string} */
+function renderUiLanguageField() {
+  return renderField({
+    label: t('settings.uiLanguage'),
+    control:
+      '<select id="settings-modal-ui-language" class="settings-modal__select" onchange="changeLanguage(this.value)"><option value="en">English</option><option value="fr">Français</option></select>',
+  });
+}
+
+/**
+ * @param {string} triggerMode
+ * @returns {string}
+ */
+function renderTriggerModeField(triggerMode) {
+  return renderField({
+    label: t('settings.global.trigger'),
+    control: `<select id="trigger-mode-select" class="settings-modal__select">${renderTranslatedOption('semi-auto', 'triggerMode.semiAuto', triggerMode)}${renderTranslatedOption('full-auto', 'triggerMode.fullAuto', triggerMode)}</select>`,
+  });
+}
+
+/**
+ * @param {GlobalReviewSettings['reviewTimeout']} timeout
+ * @returns {string}
+ */
+function renderTimeoutField(timeout) {
+  return renderField({
+    label: t('settings.global.timeout'),
+    control: `<input id="review-timeout-input" class="settings-modal__input settings-modal__input--mono" type="number" step="5" value="${escapeHtml(String(timeout.minutes))}" min="${escapeHtml(String(timeout.min))}" max="${escapeHtml(String(timeout.max))}" />`,
+  });
 }
 
 /**
  * Review settings shared by every project: they used to sit in the header.
  *
- * @param {{ model: string, triggerMode: string, reviewTimeout: { minutes: number, min: number, max: number } }} settings
+ * @param {GlobalReviewSettings} settings
  * @returns {string}
  */
 export function renderGlobalSettingsHtml(settings) {
-  const option = (value, labelKey, current) =>
-    `<option value="${escapeHtml(value)}"${value === current ? ' selected' : ''}>${escapeHtml(t(labelKey))}</option>`;
-  const timeout = settings.reviewTimeout;
   return `
     <fieldset class="settings-modal__field settings-modal__global">
       <legend class="settings-modal__legend">${escapeHtml(t('settings.global.title'))}</legend>
-      <label class="settings-modal__field">
-        <span class="settings-modal__label">${escapeHtml(t('settings.global.model'))}</span>
-        <select id="model-select" class="settings-modal__select">${option('opus', 'model.opus', settings.model)}${option('sonnet', 'model.sonnet', settings.model)}</select>
-      </label>
-      <label class="settings-modal__field">
-        <span class="settings-modal__label">${escapeHtml(t('settings.global.trigger'))}</span>
-        <select id="trigger-mode-select" class="settings-modal__select">${option('full-auto', 'triggerMode.fullAuto', settings.triggerMode)}${option('semi-auto', 'triggerMode.semiAuto', settings.triggerMode)}</select>
-      </label>
-      <label class="settings-modal__field">
-        <span class="settings-modal__label">${escapeHtml(t('settings.global.timeout'))}</span>
-        <input id="review-timeout-input" class="settings-modal__input" type="number" step="5" value="${escapeHtml(String(timeout.minutes))}" min="${escapeHtml(String(timeout.min))}" max="${escapeHtml(String(timeout.max))}" />
-      </label>
-      ${renderUiLanguageSelect()}
+      ${renderField({
+        label: t('settings.global.model'),
+        control: `<select id="model-select" class="settings-modal__select">${renderTranslatedOption('opus', 'model.opus', settings.model)}${renderTranslatedOption('sonnet', 'model.sonnet', settings.model)}</select>`,
+      })}
+      ${renderTriggerModeField(settings.triggerMode)}
+      ${renderTimeoutField(settings.reviewTimeout)}
+      ${renderUiLanguageField()}
     </fieldset>
   `.trim();
+}
+
+/**
+ * @param {number} targetHours
+ * @param {number} warningPercent
+ * @returns {string}
+ */
+export function formatSlaWarningValue(targetHours, warningPercent) {
+  return `${warningPercent}% (${Math.round((targetHours * warningPercent) / 100)}h)`;
+}
+
+/**
+ * @param {number} breachCount
+ * @returns {{ label: string, tone: 'ok' | 'breach' }}
+ */
+export function buildSlaImpactViewModel(breachCount) {
+  return {
+    label: t('settings.slaImpactValue', { count: breachCount }),
+    tone: breachCount > 0 ? 'breach' : 'ok',
+  };
+}
+
+/**
+ * @param {string} titleHtml
+ * @returns {string}
+ */
+function renderDialogHeader(titleHtml) {
+  return `<div class="settings-modal__header"><div class="settings-modal__heading">${SLIDERS_ICON}<h2 class="settings-modal__title" id="settings-modal-title">${titleHtml}</h2></div><button type="button" class="settings-modal__close" data-action="close-settings" aria-label="${escapeHtml(t('settings.cancel'))}">✕</button></div>`;
+}
+
+/**
+ * @param {'sla' | 'project'} activeTab
+ * @returns {string}
+ */
+function renderTabs(activeTab) {
+  const tab = (key, labelKey) =>
+    `<button type="button" role="tab" class="settings-modal__tab${activeTab === key ? ' is-active' : ''}" data-settings-tab="${key}" aria-selected="${activeTab === key ? 'true' : 'false'}">${escapeHtml(t(labelKey))}</button>`;
+  return `<div class="settings-modal__tabs" role="tablist">${tab('sla', 'settings.tabSla')}${tab('project', 'settings.tabProject')}</div>`;
+}
+
+/**
+ * @param {string} currentHours
+ * @returns {string}
+ */
+function renderSlaTargetSection(currentHours) {
+  const presets = SLA_PRESET_HOURS.map((hours) => {
+    const label = hours === '120' ? t('settings.slaPresetFiveDays') : `${hours}h`;
+    return `<button type="button" class="settings-modal__preset${currentHours === hours ? ' is-active' : ''}" data-sla-preset="${hours}">${escapeHtml(label)}</button>`;
+  }).join('');
+  return `
+    <div class="settings-modal__section">
+      <label class="settings-modal__heading-label" for="settings-sla-hours" title="${escapeHtml(t('settings.reviewSlaHoursHint'))}">${escapeHtml(t('settings.reviewSlaHours'))}</label>
+      <div class="settings-modal__presets">${presets}</div>
+      <input id="settings-sla-hours" name="reviewSlaHours" type="range" min="${MIN_REVIEW_SLA_HOURS}" max="${MAX_REVIEW_SLA_HOURS}" step="1" value="${escapeHtml(currentHours)}" class="settings-modal__range" />
+    </div>`;
+}
+
+/**
+ * @param {string} currentHours
+ * @param {string} warningPercent
+ * @returns {string}
+ */
+function renderSlaWarningSection(currentHours, warningPercent) {
+  return `
+    <div class="settings-modal__section settings-modal__section--compact">
+      <div class="settings-modal__row">
+        <label class="settings-modal__label" for="settings-sla-warning" title="${escapeHtml(t('settings.reviewSlaWarningPercentHint'))}">${escapeHtml(t('settings.reviewSlaWarningPercent'))}</label>
+        <output for="settings-sla-warning" class="settings-modal__value mono" data-sla-warning-output>${escapeHtml(formatSlaWarningValue(Number(currentHours), Number(warningPercent)))}</output>
+      </div>
+      <input id="settings-sla-warning" name="reviewSlaWarningPercent" type="range" min="${MIN_REVIEW_SLA_WARNING_PERCENT}" max="${MAX_REVIEW_SLA_WARNING_PERCENT}" step="1" value="${escapeHtml(warningPercent)}" class="settings-modal__range settings-modal__range--warn" />
+    </div>`;
+}
+
+/**
+ * @param {string} dormantThresholdDays
+ * @returns {string}
+ */
+function renderDormantPolicySection(dormantThresholdDays) {
+  const options = DORMANT_THRESHOLD_OPTIONS.map(
+    (days) =>
+      `<option value="${days}"${days === dormantThresholdDays ? ' selected' : ''}>${escapeHtml(t('settings.dormantThresholdDaysOption', { days }))}</option>`,
+  ).join('');
+  return `
+    <div class="settings-modal__section settings-modal__section--divided">
+      <div class="settings-modal__heading-label">${escapeHtml(t('settings.dormantPolicy'))}</div>
+      ${renderField({
+        label: t('settings.dormantThresholdDays'),
+        hint: t('settings.dormantThresholdDaysHint'),
+        control: `<select name="dormantThresholdDays" class="settings-modal__select">${options}</select>`,
+      })}
+    </div>`;
+}
+
+/**
+ * @param {number | null | undefined} breachCount
+ * @returns {string}
+ */
+function renderSlaImpact(breachCount) {
+  if (typeof breachCount !== 'number') return '';
+  const impact = buildSlaImpactViewModel(breachCount);
+  return `<div class="settings-modal__impact"><span class="settings-modal__impact-label">${escapeHtml(t('settings.slaImpact'))}</span><span class="settings-modal__impact-value mono is-${impact.tone}" data-sla-impact>${escapeHtml(impact.label)}</span></div>`;
+}
+
+/**
+ * @param {SettingsModalViewModel} viewModel
+ * @param {number | null | undefined} slaImpactCount
+ * @returns {string}
+ */
+function renderSlaPanel(viewModel, slaImpactCount) {
+  const currentHours = viewModel.reviewSlaHours ?? String(DEFAULT_REVIEW_SLA_HOURS);
+  const warningPercent =
+    viewModel.reviewSlaWarningPercent ?? String(DEFAULT_REVIEW_SLA_WARNING_PERCENT);
+  return [
+    renderSlaTargetSection(currentHours),
+    renderSlaWarningSection(currentHours, warningPercent),
+    renderDormantPolicySection(viewModel.dormantThresholdDays ?? DEFAULT_DORMANT_THRESHOLD_DAYS),
+    renderSlaImpact(slaImpactCount),
+  ].join('');
 }
 
 /**
  * @param {SettingsModalViewModel} viewModel
  * @returns {string}
  */
-export function renderSettingsModalHtml(viewModel) {
+function renderEngineFields(viewModel) {
+  const provider = viewModel.provider ?? DEFAULT_AI_PROVIDER;
+  const reviewModes = REVIEW_MODES.map(
+    (mode) =>
+      `<option value="${mode.value}"${mode.value === viewModel.reviewMode ? ' selected' : ''}>${escapeHtml(t(mode.labelKey))}</option>`,
+  ).join('');
+  return [
+    renderField({
+      label: t('settings.aiProvider'),
+      control: `<select name="provider" class="settings-modal__select">${renderProviderOptions(provider)}</select>`,
+    }),
+    renderField({
+      label: t('settings.aiModel'),
+      control: `<select name="model" class="settings-modal__select settings-modal__input--mono">${renderModelOptionsForProvider(provider, viewModel.model)}</select>`,
+    }),
+    renderField({
+      label: t('settings.reviewMode'),
+      hint: t('settings.reviewModeHint'),
+      modifier: ' settings-modal__field--full',
+      control: `<select name="reviewMode" class="settings-modal__select">${reviewModes}</select>`,
+    }),
+  ].join('');
+}
+
+/**
+ * @param {SettingsModalViewModel} viewModel
+ * @param {GlobalReviewSettings | undefined} globalSettings
+ * @returns {string}
+ */
+function renderWorkflowFields(viewModel, globalSettings) {
+  const monoInput = 'class="settings-modal__input settings-modal__input--mono"';
+  return [
+    renderField({
+      label: t('settings.claudePromptsLanguage'),
+      control: renderLanguageSelect(viewModel),
+    }),
+    globalSettings ? renderTriggerModeField(globalSettings.triggerMode) : '',
+    renderField({
+      label: t('settings.maxConcurrentReviews'),
+      hint: t('settings.maxConcurrentReviewsHint'),
+      control: `<input name="maxConcurrentReviews" type="number" value="${escapeHtml(viewModel.maxConcurrentReviews)}" min="1" max="10" step="1" ${monoInput} />`,
+    }),
+    renderField({
+      label: t('settings.maxDiffLines'),
+      hint: t('settings.maxDiffLinesHint'),
+      control: `<input name="maxDiffLines" type="number" value="${escapeHtml(viewModel.maxDiffLines)}" min="1" step="1" placeholder="${escapeHtml(t('settings.maxDiffLinesPlaceholder'))}" ${monoInput} />`,
+    }),
+    renderSkillFields(viewModel),
+  ].join('');
+}
+
+/**
+ * @param {SettingsModalViewModel} viewModel
+ * @returns {string}
+ */
+function renderSkillFields(viewModel) {
+  const monoInput = 'class="settings-modal__input settings-modal__input--mono"';
+  return [
+    renderField({
+      label: t('settings.reviewSkill'),
+      control: `<input type="text" name="reviewSkill" value="${escapeHtml(viewModel.reviewSkill)}" ${monoInput} />`,
+    }),
+    renderField({
+      label: t('settings.reviewFollowupSkill'),
+      control: `<input type="text" name="reviewFollowupSkill" value="${escapeHtml(viewModel.reviewFollowupSkill)}" ${monoInput} />`,
+    }),
+    renderField({
+      label: t('settings.defaultModel'),
+      modifier: ' settings-modal__field--legacy-hidden',
+      control: `<select name="defaultModel" class="settings-modal__select">${renderModelOptions(viewModel)}</select>`,
+    }),
+  ].join('');
+}
+
+/**
+ * @param {SettingsModalViewModel} viewModel
+ * @param {GlobalReviewSettings | undefined} globalSettings
+ * @returns {string}
+ */
+function renderAdvancedSettings(viewModel, globalSettings) {
+  const grades = ['', ...QUALITY_GRADES]
+    .map(
+      (grade) =>
+        `<option value="${grade}"${grade === viewModel.qualityThreshold ? ' selected' : ''}>${escapeHtml(grade === '' ? t('settings.qualityThresholdNone') : grade)}</option>`,
+    )
+    .join('');
+  const fields = [
+    renderField({
+      label: t('settings.qualityThreshold'),
+      hint: t('settings.qualityThresholdHint'),
+      control: `<select name="qualityThreshold" class="settings-modal__select">${grades}</select>`,
+    }),
+    renderField({
+      label: t('settings.externalLink'),
+      control: `<input type="url" name="externalLink" value="${escapeHtml(viewModel.externalLink)}" placeholder="${escapeHtml(t('settings.externalLinkPlaceholder'))}" class="settings-modal__input" />`,
+    }),
+    globalSettings ? renderTimeoutField(globalSettings.reviewTimeout) : '',
+    globalSettings ? renderUiLanguageField() : '',
+  ].join('');
+  return `<details class="settings-modal__advanced"><summary class="settings-modal__advanced-toggle">${escapeHtml(t('settings.advanced'))}</summary><div class="settings-modal__grid">${fields}</div></details>`;
+}
+
+/**
+ * @param {SettingsModalViewModel} viewModel
+ * @param {{ globalSettings?: GlobalReviewSettings, initialTab?: 'sla' | 'project', slaImpactCount?: number | null }} [options]
+ * @returns {string}
+ */
+export function renderSettingsModalHtml(viewModel, options = {}) {
+  const activeTab = options.initialTab === 'project' ? 'project' : 'sla';
+  const title = `${escapeHtml(t('settings.title'))} — <span class="settings-modal__project mono">${escapeHtml(viewModel.projectName)}</span>`;
+  const panel = (key, content) =>
+    `<div class="settings-modal__panel" data-settings-panel="${key}"${activeTab === key ? '' : ' hidden'}>${content}</div>`;
   return `
-    <form class="settings-modal__form" method="dialog">
-      <h2 class="settings-modal__title" id="settings-modal-title">${escapeHtml(t('settings.project.title', { name: viewModel.projectName }))}</h2>
+    <div class="settings-modal__shell">
+      ${renderDialogHeader(title)}
+      ${renderTabs(activeTab)}
+      <form class="settings-modal__form" method="dialog">
+        <div class="settings-modal__body">
+          ${panel('sla', renderSlaPanel(viewModel, options.slaImpactCount))}
+          ${panel('project', `<div class="settings-modal__grid">${renderEngineFields(viewModel)}${renderWorkflowFields(viewModel, options.globalSettings)}</div>${renderAdvancedSettings(viewModel, options.globalSettings)}`)}
+        </div>
+        <p class="settings-modal__error" aria-live="polite"></p>
+        <div class="settings-modal__actions">
+          <button type="button" class="settings-modal__cancel">${escapeHtml(t('settings.cancel'))}</button>
+          <button type="submit" class="settings-modal__submit">${escapeHtml(t('settings.save'))}</button>
+        </div>
+      </form>
+    </div>
+  `.trim();
+}
 
-      <fieldset class="settings-modal__field">
-        <legend class="settings-modal__legend">${escapeHtml(t('settings.claudePromptsLanguage'))}</legend>
-        ${renderLanguageRadios(viewModel)}
-      </fieldset>
-
-      <label class="settings-modal__field">
-        <span class="settings-modal__label">${escapeHtml(t('settings.aiProvider'))}</span>
-        <select name="provider" class="settings-modal__select">
-          ${renderProviderOptions(viewModel.provider ?? DEFAULT_AI_PROVIDER)}
-        </select>
-      </label>
-
-      <label class="settings-modal__field">
-        <span class="settings-modal__label">${escapeHtml(t('settings.aiModel'))}</span>
-        <select name="model" class="settings-modal__select">
-          ${renderModelOptionsForProvider(viewModel.provider ?? DEFAULT_AI_PROVIDER, viewModel.model)}
-        </select>
-      </label>
-
-      <label class="settings-modal__field">
-        <span class="settings-modal__label">${escapeHtml(t('settings.defaultModel'))}</span>
-        <select name="defaultModel" class="settings-modal__select">
-          ${renderModelOptions(viewModel)}
-        </select>
-      </label>
-
-      <label class="settings-modal__field">
-        <span class="settings-modal__label">${escapeHtml(t('settings.reviewSkill'))}</span>
-        <input type="text" name="reviewSkill" value="${escapeHtml(viewModel.reviewSkill)}" class="settings-modal__input" />
-      </label>
-
-      <label class="settings-modal__field">
-        <span class="settings-modal__label">${escapeHtml(t('settings.reviewFollowupSkill'))}</span>
-        <input type="text" name="reviewFollowupSkill" value="${escapeHtml(viewModel.reviewFollowupSkill)}" class="settings-modal__input" />
-      </label>
-
-      <label class="settings-modal__field">
-        <span class="settings-modal__label">${escapeHtml(t('settings.externalLink'))}</span>
-        <input type="url" name="externalLink" value="${escapeHtml(viewModel.externalLink)}" placeholder="${escapeHtml(t('settings.externalLinkPlaceholder'))}" class="settings-modal__input" />
-      </label>
-
-      <label class="settings-modal__field">
-        <span class="settings-modal__label">${escapeHtml(t('settings.qualityThreshold'))}</span>
-        <select name="qualityThreshold" class="settings-modal__input">
-          ${['', ...QUALITY_GRADES]
-            .map(
-              (grade) =>
-                `<option value="${grade}"${grade === viewModel.qualityThreshold ? ' selected' : ''}>${escapeHtml(grade === '' ? t('settings.qualityThresholdNone') : grade)}</option>`,
-            )
-            .join('')}
-        </select>
-        <span class="settings-modal__hint">${escapeHtml(t('settings.qualityThresholdHint'))}</span>
-      </label>
-
-      <label class="settings-modal__field">
-        <span class="settings-modal__label">${escapeHtml(t('settings.reviewMode'))}</span>
-        <select name="reviewMode" class="settings-modal__input">
-          ${REVIEW_MODES.map(
-            (mode) =>
-              `<option value="${mode.value}"${mode.value === viewModel.reviewMode ? ' selected' : ''}>${escapeHtml(t(mode.labelKey))}</option>`,
-          ).join('')}
-        </select>
-        <span class="settings-modal__hint">${escapeHtml(t('settings.reviewModeHint'))}</span>
-      </label>
-
-      <label class="settings-modal__field">
-        <span class="settings-modal__label">${escapeHtml(t('settings.maxConcurrentReviews'))}</span>
-        <input name="maxConcurrentReviews" type="number" value="${escapeHtml(viewModel.maxConcurrentReviews)}" min="1" max="10" step="1" class="settings-modal__input" />
-        <span class="settings-modal__hint">${escapeHtml(t('settings.maxConcurrentReviewsHint'))}</span>
-      </label>
-
-      <label class="settings-modal__field">
-        <span class="settings-modal__label">${escapeHtml(t('settings.maxDiffLines'))}</span>
-        <input name="maxDiffLines" type="number" value="${escapeHtml(viewModel.maxDiffLines)}" min="1" step="1" placeholder="${escapeHtml(t('settings.maxDiffLinesPlaceholder'))}" class="settings-modal__input" />
-        <span class="settings-modal__hint">${escapeHtml(t('settings.maxDiffLinesHint'))}</span>
-      </label>
-
-      <label class="settings-modal__field">
-        <span class="settings-modal__label">${escapeHtml(t('settings.dormantThresholdDays'))}</span>
-        <select name="dormantThresholdDays" class="settings-modal__select">
-          ${DORMANT_THRESHOLD_OPTIONS.map(
-            (days) =>
-              `<option value="${days}"${days === (viewModel.dormantThresholdDays ?? DEFAULT_DORMANT_THRESHOLD_DAYS) ? ' selected' : ''}>${escapeHtml(t('settings.dormantThresholdDaysOption', { days }))}</option>`,
-          ).join('')}
-        </select>
-        <span class="settings-modal__hint">${escapeHtml(t('settings.dormantThresholdDaysHint'))}</span>
-      </label>
-
-      <label class="settings-modal__field">
-        <span class="settings-modal__label">${escapeHtml(t('settings.reviewSlaHours'))}</span>
-        <input name="reviewSlaHours" type="number" value="${escapeHtml(viewModel.reviewSlaHours ?? String(DEFAULT_REVIEW_SLA_HOURS))}" min="${MIN_REVIEW_SLA_HOURS}" max="${MAX_REVIEW_SLA_HOURS}" step="1" class="settings-modal__input" />
-        <span class="settings-modal__hint">${escapeHtml(t('settings.reviewSlaHoursHint'))}</span>
-      </label>
-
-      <label class="settings-modal__field">
-        <span class="settings-modal__label">${escapeHtml(t('settings.reviewSlaWarningPercent'))}</span>
-        <input name="reviewSlaWarningPercent" type="number" value="${escapeHtml(viewModel.reviewSlaWarningPercent ?? String(DEFAULT_REVIEW_SLA_WARNING_PERCENT))}" min="${MIN_REVIEW_SLA_WARNING_PERCENT}" max="${MAX_REVIEW_SLA_WARNING_PERCENT}" step="1" class="settings-modal__input" />
-        <span class="settings-modal__hint">${escapeHtml(t('settings.reviewSlaWarningPercentHint'))}</span>
-      </label>
-
-      <p class="settings-modal__error" aria-live="polite"></p>
-
-      <div class="settings-modal__actions">
-        <button type="button" class="settings-modal__cancel">${escapeHtml(t('settings.cancel'))}</button>
-        <button type="submit" class="settings-modal__submit">${escapeHtml(t('settings.save'))}</button>
-      </div>
-    </form>
+/**
+ * Settings dialog shown without an editable project: a notice plus the shared review settings.
+ *
+ * @param {{ message: string, isError: boolean, globalSettings: GlobalReviewSettings }} input
+ * @returns {string}
+ */
+export function renderSettingsNoticeModalHtml(input) {
+  return `
+    <div class="settings-modal__shell">
+      ${renderDialogHeader(escapeHtml(t('settings.title')))}
+      <form class="settings-modal__form" method="dialog">
+        <div class="settings-modal__body">
+          <p class="settings-modal__notice${input.isError ? ' is-error' : ''}">${escapeHtml(input.message)}</p>
+          ${renderGlobalSettingsHtml(input.globalSettings)}
+        </div>
+        <div class="settings-modal__actions">
+          <button type="submit" class="settings-modal__cancel">${escapeHtml(t('settings.cancel'))}</button>
+        </div>
+      </form>
+    </div>
   `.trim();
 }
 
