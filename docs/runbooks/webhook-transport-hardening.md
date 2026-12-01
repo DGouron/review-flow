@@ -1,3 +1,11 @@
+---
+title: Webhook Transport Hardening
+scope: runbook
+related:
+  - docs/specs/201-transport-provenance-hardening.md
+last-updated: 2026-12-01
+---
+
 # Webhook transport hardening runbook (SPEC-201)
 
 This runbook documents how to deploy the webhook ingress so that the only network
