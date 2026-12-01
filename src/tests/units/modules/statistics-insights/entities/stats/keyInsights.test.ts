@@ -36,9 +36,8 @@ describe('deriveKeyInsights', () => {
       const insights = deriveKeyInsights(stats, NOW);
       const category = insights.find((insight) => insight.key === 'dominantCategory');
 
-      expect(category).toBeDefined();
-      expect(category?.title).toContain('Logic');
-      expect(category?.body).toContain('12');
+      expect(category?.variant).toBe('top');
+      expect(category?.facts).toEqual({ category: 'logic', count: 12 });
     });
 
     it('breaks a tie by the canonical category order', () => {
@@ -57,7 +56,7 @@ describe('deriveKeyInsights', () => {
         (insight) => insight.key === 'dominantCategory',
       );
 
-      expect(category?.title).toContain('Security');
+      expect(category?.facts.category).toBe('security');
     });
 
     it('omits the candidate when there is no breakdown', () => {
@@ -102,9 +101,8 @@ describe('deriveKeyInsights', () => {
 
       const time = deriveKeyInsights(stats, NOW).find((insight) => insight.key === 'reviewTime');
 
-      expect(time).toBeDefined();
-      expect(time?.title).toMatch(/time/i);
-      expect(time?.body).toContain('-40%');
+      expect(time?.variant).toBe('dropped');
+      expect(time?.facts).toEqual({ recent: '3m', previous: '5m', changePercent: 40 });
     });
 
     it('states a rise when the recent average climbs above the previous period', () => {
@@ -112,7 +110,8 @@ describe('deriveKeyInsights', () => {
 
       const time = deriveKeyInsights(stats, NOW).find((insight) => insight.key === 'reviewTime');
 
-      expect(time?.body).toContain('+67%');
+      expect(time?.variant).toBe('rose');
+      expect(time?.facts.changePercent).toBe(67);
     });
 
     it('omits the candidate when a window has fewer than the minimum samples', () => {
@@ -158,11 +157,8 @@ describe('deriveKeyInsights', () => {
         (insight) => insight.key === 'reviewVolume',
       );
 
-      expect(volume).toBeDefined();
-      expect(volume?.title).toMatch(/volume/i);
-      expect(volume?.body).toContain('12');
-      expect(volume?.body).toContain('6');
-      expect(volume?.body).toContain('+100%');
+      expect(volume?.variant).toBe('up');
+      expect(volume?.facts).toEqual({ recent: 12, previous: 6, changePercent: 100 });
     });
 
     it('states the decrease when the recent period has fewer reviews', () => {
@@ -172,7 +168,8 @@ describe('deriveKeyInsights', () => {
         (insight) => insight.key === 'reviewVolume',
       );
 
-      expect(volume?.body).toContain('-50%');
+      expect(volume?.variant).toBe('down');
+      expect(volume?.facts.changePercent).toBe(50);
     });
 
     it('omits the candidate when a period has fewer than the minimum samples', () => {
@@ -252,12 +249,13 @@ describe('deriveKeyInsights', () => {
         (insight) => insight.key === 'codeVolume',
       );
 
-      expect(codeVolume).toBeDefined();
-      expect(codeVolume?.title).toBe('Substantial code volume');
-      expect(codeVolume?.body).toContain('420 lines');
-      expect(codeVolume?.body).toContain('6 commits');
-      expect(codeVolume?.body).toContain('avg 210 lines');
-      expect(codeVolume?.body).toContain('3.0 commits/MR');
+      expect(codeVolume?.variant).toBe('substantial');
+      expect(codeVolume?.facts).toEqual({
+        lines: 420,
+        commits: 6,
+        averageLines: 210,
+        averageCommits: 3,
+      });
     });
 
     it('reports a lean assessment when the average changeset is small', () => {
@@ -270,7 +268,7 @@ describe('deriveKeyInsights', () => {
         (insight) => insight.key === 'codeVolume',
       );
 
-      expect(codeVolume?.title).toBe('Lean changesets');
+      expect(codeVolume?.variant).toBe('lean');
     });
 
     it('pins the code-volume card first, ahead of ranked trend candidates', () => {

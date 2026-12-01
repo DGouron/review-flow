@@ -1,6 +1,5 @@
 import {
   BUG_CATEGORY_KEYS,
-  BUG_CATEGORY_LABELS,
   type CategoryBreakdown,
 } from '@/modules/statistics-insights/entities/stats/bugCategory.js';
 import type {
@@ -10,6 +9,8 @@ import type {
 import { formatReviewDuration } from '@/modules/statistics-insights/entities/stats/reviewDuration.format.js';
 
 export type KeyInsightKey = 'codeVolume' | 'reviewVolume' | 'dominantCategory' | 'reviewTime';
+
+export type KeyInsightVariant = 'substantial' | 'lean' | 'up' | 'down' | 'top' | 'dropped' | 'rose';
 
 const TREND_WINDOW = 5;
 const MIN_WINDOW_SAMPLES = 3;
@@ -21,20 +22,19 @@ const SUBSTANTIAL_AVERAGE_LINES = 200;
 const PINNED_STRENGTH = Number.POSITIVE_INFINITY;
 
 /**
- * A single key insight derived from recorded stats. `title` and `body` are
- * generated English narrative text; `strength` is a ranking weight (larger is
- * more notable) and is never surfaced to the user.
+ * A single key insight derived from recorded stats. `variant` and `facts` are
+ * language-neutral so the dashboard words them in the reader's language;
+ * `strength` is a ranking weight (larger is more notable) never surfaced to the user.
  */
 export interface KeyInsight {
   key: KeyInsightKey;
-  title: string;
-  body: string;
+  variant: KeyInsightVariant;
+  facts: Record<string, string | number>;
   strength: number;
 }
 
-function formatSignedPercent(relativeChange: number, sign: 'up' | 'down'): string {
-  const prefix = sign === 'up' ? '+' : '-';
-  return `${prefix}${Math.round(relativeChange * 100)}%`;
+function percentOf(relativeChange: number): number {
+  return Math.round(relativeChange * 100);
 }
 
 function countWithin(reviews: ReviewStats[], from: number, to: number): number {
@@ -61,15 +61,14 @@ function reviewVolumeInsight(reviews: ReviewStats[], now: Date): KeyInsight | nu
   const relativeChange = Math.abs(recentCount - previousCount) / previousCount;
   if (relativeChange < VOLUME_MIN_RELATIVE_CHANGE) return null;
 
-  const rising = recentCount > previousCount;
-
   return {
     key: 'reviewVolume',
-    title: rising ? 'Review volume is up' : 'Review volume is down',
-    body: `${recentCount} recent reviews vs ${previousCount} before (${formatSignedPercent(
-      relativeChange,
-      rising ? 'up' : 'down',
-    )})`,
+    variant: recentCount > previousCount ? 'up' : 'down',
+    facts: {
+      recent: recentCount,
+      previous: previousCount,
+      changePercent: percentOf(relativeChange),
+    },
     strength: relativeChange,
   };
 }
@@ -87,12 +86,11 @@ function dominantCategoryInsight(breakdown: CategoryBreakdown | null): KeyInsigh
   if (top.count < 1) return null;
 
   const totalCategorizedBugs = ranked.reduce((sum, entry) => sum + entry.count, 0);
-  const label = BUG_CATEGORY_LABELS[top.categoryKey];
 
   return {
     key: 'dominantCategory',
-    title: `${label} is the most common finding`,
-    body: `${top.count} findings across all reviews`,
+    variant: 'top',
+    facts: { category: top.categoryKey, count: top.count },
     strength: top.count / totalCategorizedBugs,
   };
 }
@@ -109,14 +107,14 @@ function reviewTimeInsight(reviews: ReviewStats[]): KeyInsight | null {
   const relativeChange = Math.abs(recentAverage - previousAverage) / previousAverage;
   if (relativeChange < TIME_MIN_RELATIVE_CHANGE) return null;
 
-  const dropped = recentAverage < previousAverage;
-
   return {
     key: 'reviewTime',
-    title: dropped ? 'Review time dropped' : 'Review time rose',
-    body: `avg ${formatReviewDuration(recentAverage)} recently vs ${formatReviewDuration(
-      previousAverage,
-    )} before (${formatSignedPercent(relativeChange, dropped ? 'down' : 'up')})`,
+    variant: recentAverage < previousAverage ? 'dropped' : 'rose',
+    facts: {
+      recent: formatReviewDuration(recentAverage),
+      previous: formatReviewDuration(previousAverage),
+      changePercent: percentOf(relativeChange),
+    },
     strength: relativeChange,
   };
 }
@@ -127,17 +125,12 @@ function codeVolumeInsight(stats: ProjectStats): KeyInsight | null {
   if (totalLines === 0 && totalCommits === 0) return null;
 
   const averageLines = Math.round((stats.averageAdditions ?? 0) + (stats.averageDeletions ?? 0));
-  const averageCommits = stats.averageCommits ?? 0;
-  const substantial = averageLines >= SUBSTANTIAL_AVERAGE_LINES;
+  const averageCommits = Math.round((stats.averageCommits ?? 0) * 10) / 10;
 
   return {
     key: 'codeVolume',
-    title: substantial ? 'Substantial code volume' : 'Lean changesets',
-    body: `${totalLines.toLocaleString('en-US')} lines across ${totalCommits.toLocaleString(
-      'en-US',
-    )} commits (avg ${averageLines.toLocaleString('en-US')} lines, ${averageCommits.toFixed(
-      1,
-    )} commits/MR)`,
+    variant: averageLines >= SUBSTANTIAL_AVERAGE_LINES ? 'substantial' : 'lean',
+    facts: { lines: totalLines, commits: totalCommits, averageLines, averageCommits },
     strength: PINNED_STRENGTH,
   };
 }

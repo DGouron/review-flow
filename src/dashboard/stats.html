@@ -44,7 +44,7 @@
   </main>
 
   <script type="module">
-    import { t, setLanguage } from './modules/i18n.js';
+    import { t, setLanguage, getLanguage } from './modules/i18n.js';
     import { refreshIcons } from './modules/icons.js';
     import { readLanguage, readTextSize } from './modules/shellPreferences.js';
     import { renderStatsPageHtml } from './modules/statsPage.js';
@@ -138,7 +138,7 @@
           return;
         }
         currentStats = data;
-        contentEl.innerHTML = renderStatsPageHtml(data, t);
+        contentEl.innerHTML = renderStatsPageHtml(data, t, getLanguage());
         refreshIcons();
         requestAnimationFrame(drawCharts);
       } catch (error) {

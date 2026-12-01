@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatStatNumber, renderStatsPageHtml } from '@/dashboard/modules/statsPage.js';
+import { renderStatsPageHtml } from '@/dashboard/modules/statsPage.js';
 
 function createTranslate() {
   return (key: string, params?: Record<string, string | number>) => {
@@ -44,7 +44,7 @@ function createData(overrides = {}) {
     },
     keyInsights: {
       isEmpty: false,
-      cards: [{ title: 'Logic is the most common finding', body: '20 of 42 findings' }],
+      cards: [{ key: 'dominantCategory', variant: 'top', facts: { category: 'logic', count: 20 } }],
     },
     ...overrides,
   };
@@ -53,20 +53,6 @@ function createData(overrides = {}) {
 function createSummary(overrides = {}) {
   return { ...createData().summary, ...overrides };
 }
-
-describe('formatStatNumber', () => {
-  it('groups thousands with a narrow no-break space', () => {
-    expect(formatStatNumber(253962)).toBe('253 962');
-  });
-
-  it('keeps small numbers untouched', () => {
-    expect(formatStatNumber(42)).toBe('42');
-  });
-
-  it('renders missing values as a dash', () => {
-    expect(formatStatNumber(null)).toBe('—');
-  });
-});
 
 describe('renderStatsPageHtml', () => {
   const t = createTranslate();
@@ -77,16 +63,20 @@ describe('renderStatsPageHtml', () => {
     expect(html).toContain('empty.statsNoData');
   });
 
-  it('titles the view and states the review period under it', () => {
-    const html = renderStatsPageHtml(
-      createData({
-        summary: createSummary({ period: { from: '12 Feb 2024', to: '23 Jun 2024', days: 132 } }),
-      }),
-      t,
-    );
+  it('titles the view and states the review period in the reader language', () => {
+    const data = createData({
+      summary: createSummary({ period: { from: '2024-02-12', to: '2024-06-23', days: 132 } }),
+    });
 
-    expect(html).toContain('<h2 class="view-title">section.stats</h2>');
-    expect(html).toContain('stats.period(from=12 Feb 2024,to=23 Jun 2024,days=132)');
+    expect(renderStatsPageHtml(data, t, 'en')).toContain(
+      '<h2 class="view-title">section.stats</h2>',
+    );
+    expect(renderStatsPageHtml(data, t, 'en')).toContain(
+      'stats.period(from=12 Feb 2024,to=23 Jun 2024,days=132)',
+    );
+    expect(renderStatsPageHtml(data, t, 'fr')).toContain(
+      'stats.period(from=12 févr. 2024,to=23 juin 2024,days=132)',
+    );
   });
 
   it('omits the period line when the summary has no period', () => {
@@ -177,24 +167,16 @@ describe('renderStatsPageHtml', () => {
     expect(html).toContain('<span class="sr-only">80% additions, 20% deletions</span>');
   });
 
-  it('lists the key insights in their own card', () => {
+  it('words each key insight in the reader language with a translated category', () => {
     const html = renderStatsPageHtml(createData(), t);
 
     expect(html).toContain('stats.keyInsights');
-    expect(html).toContain('Logic is the most common finding');
-    expect(html).toContain('20 of 42 findings');
-  });
-
-  it('escapes insight text coming from the server', () => {
-    const html = renderStatsPageHtml(
-      createData({
-        keyInsights: { isEmpty: false, cards: [{ title: '<img src=x>', body: 'ok' }] },
-      }),
-      t,
+    expect(html).toContain(
+      'stats.insight.dominantCategory.top(category=stats.category.logic,count=20)',
     );
-
-    expect(html).not.toContain('<img src=x>');
-    expect(html).toContain('&lt;img src=x&gt;');
+    expect(html).toContain(
+      'stats.insight.dominantCategory.body(category=stats.category.logic,count=20)',
+    );
   });
 
   it('falls back to an empty insights message', () => {

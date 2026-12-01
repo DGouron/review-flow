@@ -47,11 +47,9 @@ describe('Acceptance — SPEC-205: Show key insight cards on the analytics overv
 
       const viewModel = present([...previous, ...recent]);
 
-      const volumeCard = viewModel.cards.find((card) => /volume/i.test(card.title));
-      expect(volumeCard).toBeDefined();
-      expect(volumeCard?.body).toContain('12');
-      expect(volumeCard?.body).toContain('6');
-      expect(volumeCard?.body).toContain('+100%');
+      const volumeCard = viewModel.cards.find((card) => card.key === 'reviewVolume');
+      expect(volumeCard?.variant).toBe('up');
+      expect(volumeCard?.facts).toEqual({ recent: 12, previous: 6, changePercent: 100 });
     });
   });
 
@@ -68,11 +66,8 @@ describe('Acceptance — SPEC-205: Show key insight cards on the analytics overv
         },
       });
 
-      const categoryCard = viewModel.cards.find(
-        (card) => /Logic/.test(card.title) || /Logic/.test(card.body),
-      );
-      expect(categoryCard).toBeDefined();
-      expect(categoryCard?.body).toContain('12');
+      const categoryCard = viewModel.cards.find((card) => card.key === 'dominantCategory');
+      expect(categoryCard?.facts).toEqual({ category: 'logic', count: 12 });
     });
   });
 
@@ -87,9 +82,9 @@ describe('Acceptance — SPEC-205: Show key insight cards on the analytics overv
 
       const viewModel = present([...previous, ...recent]);
 
-      const timeCard = viewModel.cards.find((card) => /time/i.test(card.title));
-      expect(timeCard).toBeDefined();
-      expect(timeCard?.body).toContain('-40%');
+      const timeCard = viewModel.cards.find((card) => card.key === 'reviewTime');
+      expect(timeCard?.variant).toBe('dropped');
+      expect(timeCard?.facts.changePercent).toBe(40);
     });
   });
 
@@ -124,8 +119,8 @@ describe('Acceptance — SPEC-205: Show key insight cards on the analytics overv
 
       const viewModel = present(reviews);
 
-      expect(viewModel.cards.every((card) => !/volume/i.test(card.title))).toBe(true);
-      expect(viewModel.cards.every((card) => !/time/i.test(card.title))).toBe(true);
+      expect(viewModel.cards.every((card) => card.key !== 'reviewVolume')).toBe(true);
+      expect(viewModel.cards.every((card) => card.key !== 'reviewTime')).toBe(true);
     });
   });
 

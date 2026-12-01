@@ -299,6 +299,20 @@ const translations = {
     'stats.trend.down': 'Falling on the last 5 reviews',
     'stats.reviewActivityMeta': 'Reviews per week',
     'stats.gradeScale': 'A best · E worst',
+    'stats.insight.codeVolume.substantial': 'Substantial code volume',
+    'stats.insight.codeVolume.lean': 'Lean changesets',
+    'stats.insight.codeVolume.body':
+      '{{lines}} lines across {{commits}} commits (avg {{averageLines}} lines, {{averageCommits}} commits/MR)',
+    'stats.insight.reviewVolume.up': 'Review volume is up',
+    'stats.insight.reviewVolume.down': 'Review volume is down',
+    'stats.insight.reviewVolume.body':
+      '{{recent}} reviews in the last 30 days vs {{previous}} in the 30 before ({{change}})',
+    'stats.insight.dominantCategory.top': '{{category}} is the most common finding',
+    'stats.insight.dominantCategory.body': '{{count}} findings across all reviews',
+    'stats.insight.reviewTime.dropped': 'Review time dropped',
+    'stats.insight.reviewTime.rose': 'Review time rose',
+    'stats.insight.reviewTime.body':
+      'avg {{recent}} on the last 5 reviews vs {{previous}} on the 5 before ({{change}})',
     'error.recalculateStats': 'Recalculation error',
 
     // Review types
@@ -840,6 +854,20 @@ const translations = {
     'stats.trend.down': 'En baisse sur les 5 dernières reviews',
     'stats.reviewActivityMeta': 'Reviews par semaine',
     'stats.gradeScale': 'A meilleure · E pire',
+    'stats.insight.codeVolume.substantial': 'Volume de code conséquent',
+    'stats.insight.codeVolume.lean': 'Changements légers',
+    'stats.insight.codeVolume.body':
+      '{{lines}} lignes sur {{commits}} commits (moy. {{averageLines}} lignes, {{averageCommits}} commits/MR)',
+    'stats.insight.reviewVolume.up': 'Volume de reviews en hausse',
+    'stats.insight.reviewVolume.down': 'Volume de reviews en baisse',
+    'stats.insight.reviewVolume.body':
+      '{{recent}} reviews sur les 30 derniers jours contre {{previous}} sur les 30 précédents ({{change}})',
+    'stats.insight.dominantCategory.top': '{{category}} : catégorie la plus fréquente',
+    'stats.insight.dominantCategory.body': '{{count}} remarques sur l’ensemble des reviews',
+    'stats.insight.reviewTime.dropped': 'Temps de review en baisse',
+    'stats.insight.reviewTime.rose': 'Temps de review en hausse',
+    'stats.insight.reviewTime.body':
+      'moy. {{recent}} sur les 5 dernières reviews contre {{previous}} sur les 5 précédentes ({{change}})',
     'error.recalculateStats': 'Erreur de recalcul',
 
     // Review types

@@ -7,21 +7,12 @@
 
 import { escapeHtml } from './html.js';
 import { percentOf, renderCategoryBars, renderGradeBars } from './statsBars.js';
+import { formatPeriodDay, formatStatNumber } from './statsFormat.js';
+import { renderInsights } from './statsInsights.js';
 
 /** @typedef {(key: string, params?: Record<string, string | number>) => string} Translate */
 
 const TREND_ICONS = { up: 'trending-up', down: 'trending-down' };
-
-/**
- * @param {number | null | undefined} value
- * @returns {string}
- */
-export function formatStatNumber(value) {
-  if (typeof value !== 'number' || Number.isNaN(value)) return '—';
-  const sign = value < 0 ? '−' : '';
-  const digits = String(Math.round(Math.abs(value)));
-  return sign + digits.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-}
 
 /**
  * @param {string | undefined} trend
@@ -225,42 +216,21 @@ function renderVolume(summary, t) {
 }
 
 /**
- * @param {{ cards?: Array<{ title: string, body: string }> } | null | undefined} keyInsights
- * @param {Translate} t
- * @returns {string}
- */
-function renderInsights(keyInsights, t) {
-  const cards = keyInsights?.cards ?? [];
-  if (cards.length === 0) return `<p class="stats-empty">${t('stats.noKeyInsights')}</p>`;
-  return `
-    <div class="stats-insights">
-      ${cards
-        .map(
-          (card) => `
-        <article class="stats-insight">
-          <h4>${escapeHtml(card.title)}</h4>
-          <p>${escapeHtml(card.body)}</p>
-        </article>`,
-        )
-        .join('')}
-    </div>`;
-}
-
-/**
  * Build the full inner markup of the standalone stats page.
  *
  * @param {{ summary: Record<string, any> | null, stats?: { reviews?: Array<object> }, bugsByCategory?: object | null, keyInsights?: object | null }} data
  * @param {Translate} t
+ * @param {'en' | 'fr'} [language]
  * @returns {string}
  */
-export function renderStatsPageHtml(data, t) {
+export function renderStatsPageHtml(data, t, language = 'en') {
   const summary = data && data.summary;
   if (!summary) {
     return `<div class="stats-empty">${t('empty.statsNoData')}</div>`;
   }
   const reviews = (data.stats && data.stats.reviews) || [];
   const period = summary.period
-    ? `<p class="view-header-subtitle">${escapeHtml(t('stats.period', { from: summary.period.from, to: summary.period.to, days: summary.period.days }))}</p>`
+    ? `<p class="view-header-subtitle">${escapeHtml(t('stats.period', { from: formatPeriodDay(summary.period.from, language), to: formatPeriodDay(summary.period.to, language), days: summary.period.days }))}</p>`
     : '';
   return `
     <div class="stats-view">
@@ -279,6 +249,6 @@ export function renderStatsPageHtml(data, t) {
         ${renderCard({ title: t('stats.reviewsPerMonth'), body: renderCanvas('stats-reviews-per-month', t('stats.reviewsPerMonth')) })}
         ${renderCard({ title: t('stats.volume'), body: renderVolume(summary, t) })}
       </div>
-      ${renderCard({ title: t('stats.keyInsights'), body: renderInsights(data.keyInsights, t), modifier: 'is-insights' })}
+      ${renderCard({ title: t('stats.keyInsights'), body: renderInsights(data.keyInsights, t, language), modifier: 'is-insights' })}
     </div>`;
 }

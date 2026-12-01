@@ -163,7 +163,7 @@ describe('StatsSummaryPresenter trends', () => {
 });
 
 describe('StatsSummaryPresenter review period', () => {
-  it('reports the first and last review dates with the day span', () => {
+  it('reports the first and last review days as ISO dates with the day span', () => {
     const stats = ProjectStatsFactory.withReviews([
       ReviewStatsFactory.create({ id: 'a', timestamp: '2024-02-12T10:00:00Z' }),
       ReviewStatsFactory.create({ id: 'b', timestamp: '2024-06-23T10:00:00Z' }),
@@ -171,7 +171,7 @@ describe('StatsSummaryPresenter review period', () => {
 
     const summary = presenter.present(stats);
 
-    expect(summary.period).toEqual({ from: '12 Feb 2024', to: '23 Jun 2024', days: 132 });
+    expect(summary.period).toEqual({ from: '2024-02-12', to: '2024-06-23', days: 132 });
   });
 
   it('orders the period from earliest to latest regardless of review order', () => {
@@ -182,8 +182,8 @@ describe('StatsSummaryPresenter review period', () => {
 
     const summary = presenter.present(stats);
 
-    expect(summary.period?.from).toBe('12 Feb 2024');
-    expect(summary.period?.to).toBe('23 Jun 2024');
+    expect(summary.period?.from).toBe('2024-02-12');
+    expect(summary.period?.to).toBe('2024-06-23');
   });
 
   it('has no period when the project has no reviews', () => {

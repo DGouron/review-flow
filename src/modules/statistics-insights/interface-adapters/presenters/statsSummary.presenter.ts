@@ -37,12 +37,8 @@ export interface StatsSummaryViewModel {
   trend: { readiness: Trend; blocking: Trend };
 }
 
-function formatPeriodDate(timestamp: number): string {
-  return new Date(timestamp).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+function isoDayOf(timestamp: number): string {
+  return new Date(timestamp).toISOString().slice(0, 10);
 }
 
 function periodOf(reviews: ReviewStats[]): StatsPeriod | null {
@@ -51,8 +47,8 @@ function periodOf(reviews: ReviewStats[]): StatsPeriod | null {
   const from = Math.min(...times);
   const to = Math.max(...times);
   return {
-    from: formatPeriodDate(from),
-    to: formatPeriodDate(to),
+    from: isoDayOf(from),
+    to: isoDayOf(to),
     days: Math.round((to - from) / MILLISECONDS_PER_DAY),
   };
 }
