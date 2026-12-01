@@ -159,7 +159,7 @@ The change takes effect immediately, without a daemon restart: it is applied to 
 |-------|------|----------|---------|-------------|
 | `github` | boolean | Yes | - | Enable GitHub integration |
 | `gitlab` | boolean | Yes | - | Enable GitLab integration |
-| `provider` | `"anthropic"` \| `"openai"` \| `"gemini"` \| `"ollama"` | No | `"anthropic"` | AI provider for reviews and briefs |
+| `provider` | `"anthropic"` \| `"openai"` \| `"gemini"` \| `"ollama"` | No | `"anthropic"` | AI provider. Only `anthropic` runs reviews today; the others are selectable and health-checked |
 | `model` | string | No | Provider default | Model identifier validated against the selected provider's catalog |
 | `defaultModel` | `"haiku"` \| `"sonnet"` \| `"opus"` | No | `"sonnet"` | Legacy Anthropic model tier (kept synchronized with `model`) |
 | `reviewSkill` | string | Yes | - | Skill name for initial reviews |
