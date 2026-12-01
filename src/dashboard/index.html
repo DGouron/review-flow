@@ -1780,10 +1780,6 @@
 
           showConfigStatus(escapeHtml(projectPath), 'success');
 
-          if (data.config.defaultModel) {
-            changeModel(data.config.defaultModel);
-          }
-
           activePlatform = data.config.gitlab ? 'gitlab' : (data.config.github ? 'github' : null);
           renderActiveEngineFooter();
           checkClaudeStatus();
