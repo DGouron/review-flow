@@ -6,7 +6,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue.svg)](https://www.typescriptlang.org/)
 [![Documentation](https://img.shields.io/badge/Docs-VitePress-646cff.svg)](https://dgouron.github.io/review-flow/)
 
-Automated AI code reviews with a provider-agnostic AI engine (**Anthropic**, **OpenAI**, **Google Gemini**, or local **Ollama**). Assign a reviewer on your merge request or pull request — Reviewflow orchestrates specialized audit agents, visualizes live hearings in an interactive 3D Tribunal courtroom, tracks review SLA and dormant PR hygiene, and follows up automatically when you push fixes.
+Automated AI code reviews, run by **Anthropic** (Claude Code). OpenAI, Google Gemini and local Ollama can already be selected and health-checked per project, but cannot run reviews yet. Assign a reviewer on your merge request or pull request — Reviewflow orchestrates specialized audit agents, visualizes live hearings in an interactive 3D Tribunal courtroom, tracks review SLA and dormant PR hygiene, and follows up automatically when you push fixes.
 
 Works with **GitLab** and **GitHub** out of the box.
 
@@ -94,12 +94,12 @@ Powered by [p-queue](https://github.com/sindresorhus/p-queue) with:
 - **Memory guard** — auto-kills if RSS exceeds 4 GB
 - **Retry on failure** — failed jobs clear deduplication so they can be re-triggered immediately
 
-### Provider-Agnostic AI Engine
+### AI Engine
 
-Choose the best AI engine per repository without vendor lock-in:
+Reviews run on **Anthropic** today. The engine is chosen per repository and already provider-ready:
 
-- **Supported providers**: `anthropic` (`sonnet-4`, `opus-4`, `haiku-4-5`), `openai` (`gpt-5`, `gpt-5-mini`, `o3`), `gemini` (`gemini-2.5-pro`, `gemini-2.5-flash`), and `ollama` (`qwen2.5-coder:32b`, `deepseek-coder-v2:16b`, `llama3.3:70b`).
-- **Zero-cost local reviews**: Ollama runs record token usage under `Local (Ollama)` with `$0.00` estimated spend.
+- **Runs reviews**: `anthropic` (`sonnet-4`, `opus-4`, `haiku-4-5`).
+- **Selectable, not executable yet**: `openai` (`gpt-5`, `gpt-5-mini`, `o3`), `gemini` (`gemini-2.5-pro`, `gemini-2.5-flash`), `ollama` (`qwen2.5-coder:32b`, `deepseek-coder-v2:16b`, `llama3.3:70b`). A review on these providers fails with `Adaptateur d'exécution non configuré`.
 - **Dynamic health probing**: `/api/ai-engine/status` probes the active project's configured provider and surfaces actionable remediation when credentials or local endpoints are missing.
 
 ### Command Center Dashboard

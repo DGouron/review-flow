@@ -85,7 +85,7 @@ Create a config file at `.claude/reviews/config.json` in your project:
 |--------|------|----------|-------------|
 | `github` | boolean | Yes | Enable GitHub integration |
 | `gitlab` | boolean | Yes | Enable GitLab integration |
-| `provider` | string | No | AI provider (`anthropic`, `openai`, `gemini`, `ollama`; defaults to `anthropic` for backward compatibility) |
+| `provider` | string | No | AI provider (`anthropic`, `openai`, `gemini`, `ollama`; defaults to `anthropic`). Only `anthropic` runs reviews today |
 | `model` | string | No | Model belonging to the selected provider catalog (e.g. `sonnet-4`, `gpt-5`, `gemini-2.5-pro`, `qwen2.5-coder:32b`) |
 | `defaultModel` | string | Yes* | Legacy Claude model tier (`haiku`, `sonnet`, `opus`; optional when `model` is set) |
 | `reviewSkill` | string | Yes | Name of the skill to use for initial code reviews |

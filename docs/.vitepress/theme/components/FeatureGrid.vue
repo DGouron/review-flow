@@ -20,9 +20,9 @@ const features: Feature[] = [
 	},
 	{
 		icon: "🧠",
-		title: "Provider-Agnostic Engine",
+		title: "Provider-Ready Engine",
 		description:
-			"Anthropic, OpenAI, Gemini or local Ollama, chosen per repository, with live health probing.",
+			"Reviews run on Anthropic today. OpenAI, Gemini and Ollama are already selectable and health-checked per repository.",
 	},
 	{
 		icon: "📡",
