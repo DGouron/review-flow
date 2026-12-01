@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 236" width="960" height="236" role="img" aria-labelledby="title description">
+<title id="title">Reviewflow review pipeline</title>
+<desc id="description">A pull request is assigned, queued, checked out in an isolated worktree, reviewed, given a verdict and posted. The first verdict asks for changes; after the fix is pushed, the follow-up review rules it ready.</desc>
+<style>
+text{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
+.label{fill:#e6e9f0;font-size:15px;font-weight:600}
+.sub{fill:#8b93a7;font-size:11px}
+.tag{fill:#f4a93d;font-size:12px;letter-spacing:.08em}
+.loop{fill:#8b93a7;font-size:11px}
+@media (prefers-reduced-motion: reduce){.pulse{display:none}.pending,.changes{opacity:0!important}.ready{opacity:1!important}}
+</style>
+<rect width="960" height="236" rx="14" fill="#0b0d12"/>
+<rect x=".5" y=".5" width="959" height="235" rx="14" fill="none" stroke="#252b3b"/>
+<text class="tag" x="24" y="38">// REVIEW PIPELINE</text>
+<path d="M90 100 H870" stroke="#252b3b" stroke-width="2" fill="none"/>
+<path d="M870 128 C870 216 558 216 558 128" stroke="#252b3b" stroke-width="2" stroke-dasharray="5 6" fill="none"/>
+<text class="loop" x="714.0" y="211" text-anchor="middle">fix pushed → follow-up</text>
+<g class="pulse">
+<circle r="9" fill="#f4a93d" opacity=".25"><animateMotion dur="10.0s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.86;1" calcMode="linear" path="M90 100 H870 C870 216 558 216 558 128 L558 100 H870"/></circle>
+<circle r="4.5" fill="#f4a93d"><animateMotion dur="10.0s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.86;1" calcMode="linear" path="M90 100 H870 C870 216 558 216 558 128 L558 100 H870"/></circle>
+</g>
+<rect x="24" y="72" width="132" height="56" rx="8" fill="#12151e" stroke="#2f374b" stroke-width="1.5"><animate attributeName="stroke" dur="10.0s" repeatCount="indefinite" keyTimes="0;0.001;0.000;0.060;1" values="#2f374b;#2f374b;#f4a93d;#2f374b;#2f374b"/></rect>
+<text class="label" x="90" y="96" text-anchor="middle">PR assigned</text>
+<text class="sub" x="90" y="115" text-anchor="middle">webhook</text>
+<rect x="180" y="72" width="132" height="56" rx="8" fill="#12151e" stroke="#2f374b" stroke-width="1.5"><animate attributeName="stroke" dur="10.0s" repeatCount="indefinite" keyTimes="0;0.069;0.089;0.149;1" values="#2f374b;#2f374b;#f4a93d;#2f374b;#2f374b"/></rect>
+<text class="label" x="246" y="96" text-anchor="middle">Queue</text>
+<text class="sub" x="246" y="115" text-anchor="middle">dedupe · priority</text>
+<rect x="336" y="72" width="132" height="56" rx="8" fill="#12151e" stroke="#2f374b" stroke-width="1.5"><animate attributeName="stroke" dur="10.0s" repeatCount="indefinite" keyTimes="0;0.159;0.179;0.239;1" values="#2f374b;#2f374b;#f4a93d;#2f374b;#2f374b"/></rect>
+<text class="label" x="402" y="96" text-anchor="middle">Worktree</text>
+<text class="sub" x="402" y="115" text-anchor="middle">isolated checkout</text>
+<rect x="492" y="72" width="132" height="56" rx="8" fill="#12151e" stroke="#2f374b" stroke-width="1.5"><animate attributeName="stroke" dur="10.0s" repeatCount="indefinite" keyTimes="0;0.248;0.268;0.328;0.661;0.681;0.741;1" values="#2f374b;#2f374b;#f4a93d;#2f374b;#2f374b;#f4a93d;#2f374b;#2f374b"/></rect>
+<text class="label" x="558" y="96" text-anchor="middle">Review</text>
+<text class="sub" x="558" y="115" text-anchor="middle">agents · tribunal</text>
+<rect x="648" y="72" width="132" height="56" rx="8" fill="#12151e" stroke="#2f374b" stroke-width="1.5"><animate attributeName="stroke" dur="10.0s" repeatCount="indefinite" keyTimes="0;0.338;0.358;0.418;0.751;0.771;0.831;1" values="#2f374b;#2f374b;#f4a93d;#2f374b;#2f374b;#f4a93d;#2f374b;#2f374b"/></rect>
+<text class="label" x="714" y="96" text-anchor="middle">Verdict</text>
+<rect x="804" y="72" width="132" height="56" rx="8" fill="#12151e" stroke="#2f374b" stroke-width="1.5"><animate attributeName="stroke" dur="10.0s" repeatCount="indefinite" keyTimes="0;0.427;0.447;0.507;0.840;0.860;0.920;1" values="#2f374b;#2f374b;#f4a93d;#2f374b;#2f374b;#f4a93d;#2f374b;#2f374b"/></rect>
+<text class="label" x="870" y="96" text-anchor="middle">Posted</text>
+<text class="sub" x="870" y="115" text-anchor="middle">threads + report</text>
+<text class="sub pending" x="714" y="115" text-anchor="middle">…<animate attributeName="opacity" dur="10.0s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.001;0.358" values="1;1;0"/></text>
+<text class="sub changes" x="714" y="115" text-anchor="middle" fill="#f87171" style="fill:#f87171">changes · C<animate attributeName="opacity" dur="10.0s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.358;0.771" values="0;1;0"/></text>
+<text class="sub ready" x="714" y="115" text-anchor="middle" style="fill:#34d399">ready · A<animate attributeName="opacity" dur="10.0s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.771;0.999" values="0;1;0"/></text>
+</svg>
