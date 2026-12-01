@@ -1,223 +1,216 @@
 /**
- * Dashboard module — Team view (SPEC-231).
- *
- * Team health, one card per member linked to what waits for them in the
- * queue, and the AI analysis with its age.
+ * Dashboard module — Blameless Team Intelligence view (SPEC-240).
  */
 
 import { escapeHtml } from './html.js';
-import { icon } from './icons.js';
+import { buildTeamViewModel } from './teamIntelligence.js';
 
-const CATEGORIES = ['quality', 'responsiveness', 'codeVolume', 'iteration'];
-const LANE_PRIORITY = ['fix', 'approve', 'dormant', 'review'];
-const DAY_MS = 86_400_000;
-const TREND_ARROW = { improving: '↑', stable: '→', declining: '↓' };
+export { buildTeamViewModel };
+
+const TREND_ARROW = { rising: '↑', stable: '→', falling: '↓' };
 
 /** @typedef {(key: string, params?: Record<string, string | number>) => string} Translate */
 
-function toneOf(level) {
-  if (level >= 7) return 'ok';
-  if (level >= 4) return 'mid';
-  return 'low';
-}
-
-function levelOf(categoryLevel) {
-  if (typeof categoryLevel === 'number') return { level: categoryLevel, trend: 'stable' };
-  return { level: Number(categoryLevel?.level) || 0, trend: categoryLevel?.trend ?? 'stable' };
-}
-
-function waitingOf(name, queueRows) {
-  const own = queueRows.filter((row) => row.author?.username === name);
-  const count = (lane) => own.filter((row) => row.lane === lane).length;
-  const waiting = { fix: count('fix'), approve: count('approve'), dormant: count('dormant') };
-  const firstLane = LANE_PRIORITY.find((lane) => count(lane) > 0) ?? 'approve';
-  return { waiting, firstLane };
-}
-
-function memberOf(developer, queueRows, aiDevelopers) {
-  const metrics = developer.metrics ?? {};
-  const aiDeveloper = aiDevelopers.find(
-    (candidate) => candidate.developerName === developer.developerName,
-  );
-  return {
-    name: developer.developerName,
-    titleKey: `title.${developer.title}`,
-    aiTitle: aiDeveloper?.title ?? null,
-    reviewCount: developer.reviewCount ?? 0,
-    ...waitingOf(developer.developerName, queueRows),
-    firstPassRate: Math.round((Number(metrics.firstReviewQualityRate) || 0) * 100),
-    blockingPerReview: Math.round((Number(metrics.averageBlocking) || 0) * 100) / 100,
-    averageAdditions: Math.round(Number(metrics.averageAdditions) || 0),
-    priority: developer.topPriority ?? null,
-    levels: CATEGORIES.map((key) => {
-      const { level, trend } = levelOf(developer.categoryLevels?.[key]);
-      return { key, level, tone: toneOf(level), trend };
-    }),
-  };
-}
-
-function analysisOf(insightsData, nowMs) {
-  const ai = insightsData.aiInsights?.team ? insightsData.aiInsights : null;
-  if (!ai) {
-    const team = insightsData.team ?? {};
-    return {
-      isAi: false,
-      generatedAt: null,
-      ageDays: null,
-      missing: [],
-      hasNewReviews: false,
-      summary: null,
-      strengths: team.strengths ?? [],
-      weaknesses: team.weaknesses ?? [],
-      recommendations: team.tips ?? [],
-      dynamics: null,
-    };
-  }
-  const covered = new Set((ai.developers ?? []).map((developer) => developer.developerName));
-  const generatedAtMs = Date.parse(ai.generatedAt);
-  return {
-    isAi: true,
-    generatedAt: ai.generatedAt,
-    ageDays: Number.isNaN(generatedAtMs)
-      ? null
-      : Math.max(0, Math.floor((nowMs - generatedAtMs) / DAY_MS)),
-    missing: insightsData.developers
-      .map((developer) => developer.developerName)
-      .filter((name) => !covered.has(name)),
-    hasNewReviews: insightsData.hasNewReviewsSinceAiGeneration === true,
-    summary: ai.team.summary ?? null,
-    strengths: ai.team.strengths ?? [],
-    weaknesses: ai.team.weaknesses ?? [],
-    recommendations: ai.team.recommendations ?? [],
-    dynamics: ai.team.dynamics ?? null,
-  };
-}
-
-/**
- * @param {Record<string, any>} insightsData payload of GET /api/insights
- * @param {Array<{ lane: string, author: { username: string } | null }>} queueRows every row of the review queue
- * @param {number} nowMs
- */
-export function buildTeamViewModel(insightsData, queueRows, nowMs) {
-  if (!insightsData || insightsData.isEmpty || !Array.isArray(insightsData.developers)) {
-    return {
-      isEmpty: true,
-      developerCount: 0,
-      totalReviewCount: 0,
-      health: [],
-      members: [],
-      analysis: null,
-    };
-  }
-  const team = insightsData.team ?? {};
-  const aiDevelopers = insightsData.aiInsights?.developers ?? [];
-  return {
-    isEmpty: false,
-    developerCount: team.developerCount ?? insightsData.developers.length,
-    totalReviewCount: team.totalReviewCount ?? 0,
-    health: CATEGORIES.map((key) => {
-      const level = Math.round(Number(team.averageLevels?.[key]) || 0);
-      return { key, level, tone: toneOf(level) };
-    }),
-    members: insightsData.developers.map((developer) =>
-      memberOf(developer, queueRows, aiDevelopers),
-    ),
-    analysis: analysisOf(insightsData, nowMs),
-  };
-}
-
-function renderMeter(level, tone) {
-  const width = Math.max(0, Math.min(10, level)) * 10;
-  return `<div class="meter" aria-hidden="true"><i class="meter-${tone}" style="width: ${width}%"></i></div>`;
-}
-
-function renderHealth(model, t) {
-  const cells = model.health
-    .map(
-      (cell) =>
-        `<div class="metric-cell"><div class="metric-label">${escapeHtml(t(`category.${cell.key}`))}</div><div class="metric-value mono">${cell.level}</div>${renderMeter(cell.level, cell.tone)}</div>`,
-    )
-    .join('');
-  return `<section class="card metric-grid metric-grid-4" aria-label="${escapeHtml(t('team.view.health'))}">${cells}</section>`;
-}
-
-function renderMemberCard(member, t) {
-  const initials = member.name.slice(0, 2).toUpperCase();
-  const title = member.aiTitle ?? t(member.titleKey);
-  const author = escapeHtml(member.name);
-  const waitingButton = (count, key) =>
-    `<button type="button" class="chip chip-action${count > 0 && key !== 'approve' ? ' chip-warn' : ''}" data-action="filter-member" data-author="${author}" data-lane="${key}">${escapeHtml(t(`team.member.${key}`, { count }))}</button>`;
-  const cell = (key, value) =>
-    `<div class="member-cell"><div class="metric-label">${escapeHtml(t(`team.member.${key}`))}</div><div class="member-cell-value mono">${escapeHtml(String(value))}</div></div>`;
-  const levels = member.levels
-    .map(
-      (level) =>
-        `<span>${escapeHtml(t(`category.${level.key}`))}</span>${renderMeter(level.level, level.tone)}<span class="trend trend-${escapeHtml(level.trend)}" title="${escapeHtml(t(`team.trend.${level.trend}`))}">${TREND_ARROW[level.trend] ?? '→'}</span>`,
-    )
-    .join('');
-  const priority = member.priority
-    ? `<div class="member-priority">${escapeHtml(t('team.member.priority', { category: t(`category.${member.priority}`).toLowerCase() }))}</div>`
-    : '';
-  return `<article class="member-card">
-  <button type="button" class="member-main" data-action="filter-member" data-author="${author}" data-lane="${member.firstLane}" title="${escapeHtml(t('team.member.showQueue'))}">
-    <span class="member-head"><span class="avatar avatar-xl" aria-hidden="true">${escapeHtml(initials)}</span><span><span class="member-name">${author}</span><span class="member-sub">${escapeHtml(title)} · ${escapeHtml(t('team.member.reviewCount', { count: member.reviewCount }))}</span></span></span>
-    <span class="member-grid">${cell('firstPass', `${member.firstPassRate} %`)}${cell('blocking', member.blockingPerReview)}${cell('size', `+${member.averageAdditions}`)}${cell('reviews', member.reviewCount)}</span>
-    <span class="member-levels">${levels}</span>
-    ${priority}
-  </button>
-  <div class="member-waiting">${waitingButton(member.waiting.fix, 'fix')}${waitingButton(member.waiting.approve, 'approve')}${waitingButton(member.waiting.dormant, 'dormant')}</div>
-  <button type="button" class="btn btn-ghost member-sheet" data-action="open-developer" data-developer="${author}">${icon('user-round')}${escapeHtml(t('team.member.sheet'))}</button>
-</article>`;
-}
-
-function renderAnalysisNotice(analysis, t) {
-  if (!analysis.isAi) {
-    return `<div class="notice notice-row"><span class="notice-text">${escapeHtml(t('team.analysis.none'))}</span><button type="button" class="btn ai-generate-btn" data-action="regenerate-analysis">${escapeHtml(t('team.analysis.generate'))}</button></div>`;
-  }
-  const parts = [];
-  if (analysis.generatedAt) {
-    const date = new Date(analysis.generatedAt).toLocaleDateString();
-    const age =
-      analysis.ageDays === null
-        ? ''
-        : analysis.ageDays <= 30
-          ? t('queue.age.days', { count: analysis.ageDays })
-          : t('team.analysis.months', { count: Math.round(analysis.ageDays / 30) });
-    parts.push(t('team.analysis.generated', { date, age }));
-  }
-  if (analysis.missing.length > 0)
-    parts.push(t('team.analysis.missing', { names: analysis.missing.join(', ') }));
-  if (analysis.hasNewReviews) parts.push(t('team.analysis.newData'));
-  return `<div class="notice notice-row"><span class="notice-text">${escapeHtml(parts.join(' '))}</span><button type="button" class="btn ai-generate-btn" data-action="regenerate-analysis">${escapeHtml(t('team.analysis.regenerate'))}</button><button type="button" class="btn btn-ghost" data-action="export-report">${escapeHtml(t('team.analysis.export'))}</button></div>`;
-}
-
-function renderList(titleKey, items, translateItem, t) {
-  if (items.length === 0) return '';
-  const entries = items.map((item) => `<li>${escapeHtml(translateItem(item))}</li>`).join('');
-  return `<div class="analysis-column"><h3>${escapeHtml(t(titleKey))}</h3><ul>${entries}</ul></div>`;
-}
-
-function renderAnalysis(analysis, t) {
-  const summary = analysis.summary
-    ? `<p class="analysis-summary">${escapeHtml(analysis.summary)}</p>`
-    : '';
-  const dynamics = analysis.dynamics
-    ? `<p class="analysis-summary">${escapeHtml(analysis.dynamics)}</p>`
-    : '';
-  const asText = (item) => item;
-  const asCategory = analysis.isAi ? asText : (item) => t(`category.${item}`);
-  const columns = [
-    renderList('team.analysis.strengths', analysis.strengths, asCategory, t),
-    renderList('team.analysis.weaknesses', analysis.weaknesses, asCategory, t),
-    renderList('team.analysis.recommendations', analysis.recommendations, asText, t),
-  ].join('');
-  return `<section class="card analysis" aria-label="${escapeHtml(t('team.analysis.title'))}">
-  <div class="view-header"><h2>${escapeHtml(t('team.analysis.title'))}</h2><span class="view-subtitle ember-ink">${escapeHtml(t('team.analysis.by'))}</span></div>
-  ${renderAnalysisNotice(analysis, t)}
-  ${summary}
-  <div class="analysis-columns">${columns}</div>
-  ${dynamics}
+function renderCycleTimeSection(model, t) {
+  const cycle = model.cycleTime;
+  if (!cycle || !cycle.hasEnoughData) {
+    return `<section class="card cycle-time-card" aria-label="${escapeHtml(t('teamIntel.cycle.title'))}">
+  <div class="view-header"><h2>${escapeHtml(t('teamIntel.cycle.title'))}</h2></div>
+  <p class="cycle-time-empty">${escapeHtml(t('teamIntel.cycle.empty'))}</p>
 </section>`;
+  }
+
+  const segments = cycle.phases
+    .map(
+      (phase) =>
+        `<div class="cycle-phase-segment cycle-phase-${escapeHtml(phase.key)}${phase.isPrimaryBottleneck ? ' is-bottleneck' : ''}" style="width: ${Math.max(8, phase.sharePercent)}%"><span>${escapeHtml(t(`teamIntel.phase.${phase.key}`))}</span><strong class="mono">${phase.averageHours}h (${phase.sharePercent}%)</strong>${phase.isPrimaryBottleneck ? `<span class="bottleneck-badge">${escapeHtml(t('teamIntel.cycle.bottleneck'))}</span>` : ''}</div>`,
+    )
+    .join('');
+
+  return `<section class="card cycle-time-card" aria-label="${escapeHtml(t('teamIntel.cycle.title'))}">
+  <div class="view-header">
+    <div>
+      <h2>${escapeHtml(t('teamIntel.cycle.title'))}</h2>
+      <p class="view-subtitle mono${cycle.exceedsSla ? ' sla-exceeded' : ''}">${escapeHtml(t('teamIntel.cycle.average', { hours: cycle.totalAverageHours, target: cycle.slaTargetHours }))}</p>
+    </div>
+    <button type="button" class="btn btn-ghost" data-action="jump-sla-breach">${escapeHtml(t('teamIntel.cycle.jumpBreach', { count: model.slaBreachCount }))}</button>
+  </div>
+  <div class="cycle-phase-bar">${segments}</div>
+</section>`;
+}
+
+function renderDormantCallout(model, t) {
+  if (model.dormantCount <= 0) return '';
+  return `<div class="card team-dormant-callout">
+  <span>${escapeHtml(t('teamIntel.dormant.callout', { count: model.dormantCount }))}</span>
+  <button type="button" class="btn btn-ghost" data-action="jump-dormant-lane">${escapeHtml(t('teamIntel.dormant.jump'))}</button>
+</div>`;
+}
+
+function renderPatternActionButton(pattern, t) {
+  const patternId = escapeHtml(pattern.id);
+  if (pattern.applied) {
+    return `<span class="pattern-applied-badge">${escapeHtml(t('teamIntel.patterns.applied'))}</span>`;
+  }
+  if (pattern.preventiveAction.type === 'config-budget') {
+    const lines = pattern.preventiveAction.suggestedMaxDiffLines;
+    return `<button type="button" class="btn btn-primary" data-action="apply-budget-pattern" data-pattern-id="${patternId}" data-max-diff-lines="${lines}">${escapeHtml(t(pattern.preventiveAction.labelKey, { lines }))}</button>`;
+  }
+  return `<button type="button" class="btn btn-primary" data-action="open-pattern-modal" data-pattern-id="${patternId}">${escapeHtml(t(pattern.preventiveAction.labelKey))}</button>`;
+}
+
+function renderDefectPatternsSection(model, t) {
+  if (model.defectPatterns.length === 0) {
+    return `<section class="card defect-patterns-section" aria-label="${escapeHtml(t('teamIntel.patterns.title'))}">
+  <div class="view-header"><h2>${escapeHtml(t('teamIntel.patterns.title'))}</h2></div>
+  <p class="view-subtitle">${escapeHtml(t('teamIntel.patterns.empty'))}</p>
+</section>`;
+  }
+
+  const cards = model.defectPatterns
+    .map((pattern) => {
+      const scopesHtml = pattern.affectedScopes
+        .map(
+          (scope) =>
+            `<button type="button" class="chip chip-action" data-action="jump-scope" data-scope="${escapeHtml(scope)}">${escapeHtml(scope)}</button>`,
+        )
+        .join('');
+      const trendArrow = TREND_ARROW[pattern.trend] ?? '→';
+      return `<article class="defect-pattern-card">
+  <div class="defect-pattern-head">
+    <div>
+      <h3>${escapeHtml(t(pattern.titleKey))}</h3>
+      <div class="defect-pattern-meta">
+        <span class="mono">${escapeHtml(t('teamIntel.patterns.occurrences', { count: pattern.occurrences, share: pattern.sharePercent }))}</span>
+        <span class="trend trend-${escapeHtml(pattern.trend)}">${trendArrow} ${escapeHtml(t(`teamIntel.trend.${pattern.trend}`))}</span>
+        <span class="mono">${escapeHtml(t('teamIntel.patterns.impact', { rounds: pattern.averageExtraFixRounds }))}</span>
+      </div>
+    </div>
+    ${renderPatternActionButton(pattern, t)}
+  </div>
+  ${scopesHtml ? `<div class="defect-pattern-scopes">${scopesHtml}</div>` : ''}
+</article>`;
+    })
+    .join('');
+
+  return `<section class="card defect-patterns-section" aria-label="${escapeHtml(t('teamIntel.patterns.title'))}">
+  <div class="view-header"><h2>${escapeHtml(t('teamIntel.patterns.title'))}</h2></div>
+  <div class="defect-patterns-list">${cards}</div>
+</section>`;
+}
+
+function renderKnowledgeSilosSection(model, t) {
+  if (model.knowledgeSilos.length === 0) {
+    return `<section class="card silos-section" aria-label="${escapeHtml(t('teamIntel.silos.title'))}">
+  <div class="view-header"><h2>${escapeHtml(t('teamIntel.silos.title'))}</h2></div>
+  <p class="view-subtitle">${escapeHtml(t('teamIntel.silos.empty'))}</p>
+</section>`;
+  }
+
+  const cards = model.knowledgeSilos
+    .map((silo) => {
+      const scope = escapeHtml(silo.scope);
+      const pairingControls = silo.hasActivePairing
+        ? `<span class="silo-paired-badge">${escapeHtml(t('teamIntel.silos.pairedActive', { reviewer: silo.pairedCoReviewer }))}</span>
+      <button type="button" class="btn btn-ghost" data-action="toggle-co-reviewer" data-scope="${scope}" data-co-reviewer="">${escapeHtml(t('teamIntel.silos.unpairAction'))}</button>`
+        : silo.suggestedCoReviewer
+          ? `<button type="button" class="btn btn-primary" data-action="toggle-co-reviewer" data-scope="${scope}" data-co-reviewer="${escapeHtml(silo.suggestedCoReviewer)}">${escapeHtml(t('teamIntel.silos.pairAction', { reviewer: silo.suggestedCoReviewer }))}</button>`
+          : '';
+
+      return `<article class="silo-card">
+  <div class="silo-card-info">
+    <div class="silo-card-head">
+      <button type="button" class="chip chip-action" data-action="jump-scope" data-scope="${scope}">${scope}</button>
+      <span class="chip chip-warn">${escapeHtml(t('teamIntel.silos.busFactor', { count: silo.busFactor }))}</span>
+    </div>
+    <p class="view-subtitle">${escapeHtml(t('teamIntel.silos.primary', { reviewer: silo.primaryReviewer, share: silo.primarySharePercent, count: silo.reviewCount }))}</p>
+  </div>
+  <div class="silo-card-actions">${pairingControls}</div>
+</article>`;
+    })
+    .join('');
+
+  return `<section class="card silos-section" aria-label="${escapeHtml(t('teamIntel.silos.title'))}">
+  <div class="view-header"><h2>${escapeHtml(t('teamIntel.silos.title'))}</h2></div>
+  <div class="silos-list">${cards}</div>
+</section>`;
+}
+
+function renderReviewLoadSection(model, t) {
+  const load = model.reviewLoad;
+  if (!load || load.reviewers.length === 0) {
+    return `<section class="card review-load-section" aria-label="${escapeHtml(t('teamIntel.load.title'))}">
+  <div class="view-header"><h2>${escapeHtml(t('teamIntel.load.title'))}</h2></div>
+  <p class="view-subtitle">${escapeHtml(t('teamIntel.load.empty'))}</p>
+</section>`;
+  }
+
+  const maxReviews = Math.max(1, ...load.reviewers.map((entry) => entry.reviewsLast7Days));
+  const bars = load.reviewers
+    .map((entry) => {
+      const width = Math.max(6, Math.round((entry.reviewsLast7Days / maxReviews) * 100));
+      const overloadBadge = entry.isOverloaded
+        ? `<span class="overload-pill">${escapeHtml(t('teamIntel.load.overloaded'))}</span>`
+        : '';
+      return `<div class="review-load-row">
+  <span class="review-load-name">@${escapeHtml(entry.username)}${overloadBadge}</span>
+  <div class="review-load-track"><i class="review-load-bar${entry.isOverloaded ? ' is-overloaded' : ''}" style="width: ${width}%"></i></div>
+  <span class="review-load-count mono">${escapeHtml(t('teamIntel.load.count', { count: entry.reviewsLast7Days }))}</span>
+</div>`;
+    })
+    .join('');
+
+  return `<section class="card review-load-section" aria-label="${escapeHtml(t('teamIntel.load.title'))}">
+  <div class="view-header">
+    <h2>${escapeHtml(t('teamIntel.load.title'))}</h2>
+    <span class="view-subtitle mono">${escapeHtml(t('teamIntel.load.median', { median: load.teamMedian }))}</span>
+  </div>
+  <div class="review-load-chart">${bars}</div>
+</section>`;
+}
+
+function renderContributorCard(member, t) {
+  const author = escapeHtml(member.name);
+  const initials = escapeHtml(member.name.slice(0, 2).toUpperCase());
+  const domainsHtml =
+    member.activeDomains.length > 0
+      ? member.activeDomains
+          .map(
+            (scope) =>
+              `<button type="button" class="chip chip-action" data-action="jump-scope" data-scope="${escapeHtml(scope)}">${escapeHtml(scope)}</button>`,
+          )
+          .join('')
+      : `<span class="view-subtitle">${escapeHtml(t('teamIntel.member.noDomains'))}</span>`;
+
+  const overloadBadge = member.isOverloaded
+    ? `<span class="overload-pill">${escapeHtml(t('teamIntel.load.overloaded'))}</span>`
+    : '';
+
+  const waitingLaneButton = (count, lane) =>
+    `<button type="button" class="chip chip-action${count > 0 && lane !== 'approve' ? ' chip-warn' : ''}" data-action="filter-member" data-author="${author}" data-lane="${lane}">${escapeHtml(t(`teamIntel.member.${lane}`, { count }))}</button>`;
+
+  const slaButton = `<button type="button" class="chip chip-action${member.waiting.slaBreach > 0 ? ' chip-warn' : ''}" data-action="filter-member-sla" data-author="${author}">${escapeHtml(t('teamIntel.member.slaBreach', { count: member.waiting.slaBreach }))}</button>`;
+
+  return `<article class="contributor-card">
+  <div class="contributor-head">
+    <span class="avatar avatar-xl" aria-hidden="true">${initials}</span>
+    <div>
+      <div class="member-name">@${author} ${overloadBadge}</div>
+      <div class="view-subtitle mono">${escapeHtml(t('teamIntel.member.load7d', { count: member.reviewsLast7Days }))}</div>
+    </div>
+  </div>
+  <div class="contributor-domains" aria-label="${escapeHtml(t('teamIntel.member.domains'))}">${domainsHtml}</div>
+  <div class="member-waiting">
+    ${waitingLaneButton(member.waiting.fix, 'fix')}
+    ${waitingLaneButton(member.waiting.approve, 'approve')}
+    ${slaButton}
+    ${waitingLaneButton(member.waiting.dormant, 'dormant')}
+  </div>
+  <div class="support-suggestion">
+    <strong>${escapeHtml(t('teamIntel.member.supportLabel'))} :</strong>
+    <span>${escapeHtml(t(member.supportSuggestion.key, member.supportSuggestion.params))}</span>
+  </div>
+</article>`;
 }
 
 /**
@@ -226,9 +219,32 @@ function renderAnalysis(analysis, t) {
  * @returns {string}
  */
 export function renderTeamViewHtml(model, t) {
-  if (model.isEmpty) return `<div class="card team-empty">${escapeHtml(t('team.noData'))}</div>`;
-  return `<p class="view-subtitle">${escapeHtml(t('team.view.subtitle', { developers: model.developerCount, reviews: model.totalReviewCount }))}</p>
-${renderHealth(model, t)}
-<div class="member-grid-list">${model.members.map((member) => renderMemberCard(member, t)).join('')}</div>
-${model.analysis ? renderAnalysis(model.analysis, t) : ''}`;
+  if (model.isEmpty) {
+    return `<div class="card team-empty">${escapeHtml(t('team.noData'))}</div>`;
+  }
+
+  const isFlow = model.activeTab !== 'support';
+  const flowPanel = `<div id="team-panel-flow" class="team-tabpanel" role="tabpanel" aria-labelledby="team-tab-flow"${isFlow ? '' : ' hidden'}>
+  ${renderCycleTimeSection(model, t)}
+  ${renderDormantCallout(model, t)}
+  ${renderDefectPatternsSection(model, t)}
+  <div class="team-intel-split">
+    ${renderKnowledgeSilosSection(model, t)}
+    ${renderReviewLoadSection(model, t)}
+  </div>
+</div>`;
+
+  const supportPanel = `<div id="team-panel-support" class="team-tabpanel" role="tabpanel" aria-labelledby="team-tab-support"${isFlow ? ' hidden' : ''}>
+  <div class="member-grid-list">${model.members.map((member) => renderContributorCard(member, t)).join('')}</div>
+</div>`;
+
+  return `<div class="team-intel-toolbar">
+  <div class="team-tabs" role="tablist" aria-label="${escapeHtml(t('teamIntel.tabs.label'))}">
+    <button type="button" id="team-tab-flow" class="team-tab${isFlow ? ' active' : ''}" role="tab" aria-selected="${isFlow ? 'true' : 'false'}" aria-controls="team-panel-flow" data-action="switch-team-tab" data-team-tab="flow">${escapeHtml(t('teamIntel.tab.flow'))}</button>
+    <button type="button" id="team-tab-support" class="team-tab${isFlow ? '' : ' active'}" role="tab" aria-selected="${isFlow ? 'false' : 'true'}" aria-controls="team-panel-support" data-action="switch-team-tab" data-team-tab="support">${escapeHtml(t('teamIntel.tab.support'))}</button>
+  </div>
+  <button type="button" class="btn btn-ghost" data-action="export-action-plan">${escapeHtml(t('teamIntel.export'))}</button>
+</div>
+${flowPanel}
+${supportPanel}`;
 }

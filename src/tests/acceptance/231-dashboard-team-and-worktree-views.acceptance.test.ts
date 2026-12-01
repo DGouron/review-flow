@@ -96,20 +96,19 @@ describe('SPEC-231 — team and worktrees views', () => {
     expect(html).toContain('1 to approve');
   });
 
-  it('the developer sheet stays one click away from each card', () => {
-    expect(renderTeamViewHtml(buildTeamViewModel(insights, [], NOW), t)).toContain(
-      'data-action="open-developer" data-developer="carol"',
-    );
+  it('team view never links to an individual developer scorecard sheet', () => {
+    const html = renderTeamViewHtml(buildTeamViewModel(insights, [], NOW), t);
+    expect(html).not.toContain('data-action="open-developer"');
   });
 
-  it('the AI analysis says its age and who it leaves out, with regenerate and export', () => {
+  it('team view exposes blameless tabs and action-plan export without individual scores', () => {
     setLanguage('fr');
     const html = renderTeamViewHtml(buildTeamViewModel(insights, [], NOW), t);
 
-    expect(html).toContain('il y a 2 mois');
-    expect(html).toContain('dave n&#39;y figure pas');
-    expect(html).toContain('data-action="regenerate-analysis"');
-    expect(html).toContain('data-action="export-report"');
+    expect(html).toContain('Flux &amp; Blocages');
+    expect(html).toContain('Entraide &amp; Charge');
+    expect(html).toContain('data-action="export-action-plan"');
+    expect(html).not.toMatch(/\/\s*10/);
   });
 
   it('levels show as meters, never as a score out of ten', () => {

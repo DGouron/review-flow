@@ -164,9 +164,15 @@ import { SetupRunRegistry } from '@/modules/setup-wizard/usecases/streamSetupRun
 import { insightsRoutes } from '@/modules/statistics-insights/interface-adapters/controllers/http/insights.routes.js';
 import { overviewRoutes } from '@/modules/statistics-insights/interface-adapters/controllers/http/overview.routes.js';
 import { statsRoutes } from '@/modules/statistics-insights/interface-adapters/controllers/http/stats.routes.js';
+import { teamIntelligenceRoutes } from '@/modules/statistics-insights/interface-adapters/controllers/http/teamIntelligence.routes.js';
 import { AiInsightsSessionClaudeGateway } from '@/modules/statistics-insights/interface-adapters/gateways/aiInsightsSession.claude.gateway.js';
 import { GitHubDiffStatsFetchGateway } from '@/modules/statistics-insights/interface-adapters/gateways/diffStatsFetch.github.gateway.js';
 import { GitLabDiffStatsFetchGateway } from '@/modules/statistics-insights/interface-adapters/gateways/diffStatsFetch.gitlab.gateway.js';
+import { FileSystemPreventiveActionFileGateway } from '@/modules/statistics-insights/interface-adapters/gateways/fileSystem/preventiveActionFile.fileSystem.gateway.js';
+import { FileSystemTeamIntelligenceStateGateway } from '@/modules/statistics-insights/interface-adapters/gateways/fileSystem/teamIntelligenceState.fileSystem.gateway.js';
+import { ApplyPreventiveActionUseCase } from '@/modules/statistics-insights/usecases/teamIntelligence/applyPreventiveAction.usecase.js';
+import { GetTeamIntelligenceUseCase } from '@/modules/statistics-insights/usecases/teamIntelligence/getTeamIntelligence.usecase.js';
+import { ToggleCoReviewerPairingUseCase } from '@/modules/statistics-insights/usecases/teamIntelligence/toggleCoReviewerPairing.usecase.js';
 import { BUDGET_DEFAULT_USD } from '@/modules/token-accounting/entities/budget/budgetConfig.schema.js';
 import { budgetRoutes } from '@/modules/token-accounting/interface-adapters/controllers/http/budget.routes.js';
 import { tokenUsageRoutes } from '@/modules/token-accounting/interface-adapters/controllers/http/tokenUsage.routes.js';
@@ -573,6 +579,41 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
     ),
     environment: new ProcessEnvironmentGateway(),
     language: getDefaultLanguage(),
+  });
+
+  const teamIntelligenceStateGateway = new FileSystemTeamIntelligenceStateGateway();
+  const preventiveActionFileGateway = new FileSystemPreventiveActionFileGateway();
+  await app.register(teamIntelligenceRoutes, {
+    getTeamIntelligence: new GetTeamIntelligenceUseCase({
+      statsGateway: deps.statsGateway,
+      trackingGateway: deps.reviewRequestTrackingGateway,
+      stateGateway: teamIntelligenceStateGateway,
+      getReviewSla: (projectPath: string) => getProjectReviewSla(projectPath),
+      getMaxDiffLines: (projectPath: string) =>
+        loadProjectConfig(projectPath)?.maxDiffLines ?? null,
+    }),
+    toggleCoReviewerPairing: new ToggleCoReviewerPairingUseCase({
+      stateGateway: teamIntelligenceStateGateway,
+    }),
+    applyPreventiveAction: new ApplyPreventiveActionUseCase({
+      stateGateway: teamIntelligenceStateGateway,
+      preventiveActionFileGateway,
+      updateProjectMaxDiffLines: (projectPath: string, maxDiffLines: number) => {
+        const result = updateProjectConfig.execute({
+          path: projectPath,
+          patch: { maxDiffLines },
+        });
+        if (result.status === 'success') {
+          return { ok: true, maxDiffLines: result.config.maxDiffLines ?? maxDiffLines };
+        }
+        return {
+          ok: false,
+          reason:
+            'reason' in result ? result.reason : `Impossible de mettre à jour (${result.status})`,
+        };
+      },
+    }),
+    logger: deps.logger,
   });
 
   await app.register(logsRoutes);

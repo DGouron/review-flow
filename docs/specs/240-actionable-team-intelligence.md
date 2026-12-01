@@ -1,6 +1,6 @@
 # Replace individual team scorecards with actionable, blameless team intelligence
 
-## Status: drafted
+## Status: implemented
 
 ## Context
 
