@@ -1,5 +1,11 @@
 ---
 title: MCP Tools Reference
+scope: reference
+related:
+  - src/mcp/mcpServerStdio.ts
+  - src/modules/review-execution/entities/verdict/verdictRecord.ts
+  - src/modules/ember-chat/interface-adapters/gateways/emberMemory.fileSystem.gateway.ts
+last-updated: 2026-12-01
 ---
 
 # MCP Tools Reference
@@ -152,6 +158,60 @@ Queue an action to be executed (resolve thread, post comment, reply).
 
 ---
 
+## Verdict Tool
+
+### `record_verdict`
+
+Record the final rulings of a review. The server computes the verdict, the overall grade and one grade per dimension, and returns the `[REVIEW_STATS]` marker the skill prints as the last line of its report. Call it once, after every finding is ruled.
+
+**Parameters**:
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `jobId` | string | No | The job ID for the review |
+| `findings` | array | Yes | Every finding with its ruling (see below) |
+| `health` | string | No | Grade `A`–`E` of the code health tally, when the review computed one |
+| `outcome` | enum | No | `completed` (default), `stopped` (the team gate refused the PR), `incomplete` (a role never answered) |
+
+**Finding fields**:
+
+| Field | Required | Values |
+|-------|----------|--------|
+| `dimension` | Yes | `fiabilite`, `securite`, `conception`, `lisibilite`, `tests`, `sante` |
+| `severity` | Yes | `blocking`, `important`, `suggestion`, `note` |
+| `ruling` | Yes | `maintained`, `withdrawn`, `boy-scout`, `out-of-scope` |
+| `origin` | No | `introduced` (default), `preexisting` |
+| `file`, `line` | No | Location of the finding |
+
+**Rules**:
+
+| Rule | Result |
+|------|--------|
+| Retained findings | `maintained` and `boy-scout` only |
+| Grade of a finding | `blocking` → D, `important` → C, `suggestion` → B, `note` → A |
+| Dimension grade | Worst retained finding of the dimension (`sante` also takes `health`, the only source of E) |
+| Overall grade | Worst dimension grade |
+| Verdict | `changes` when a retained finding is `blocking` or `important`, else `ready`; `stopped` / `incomplete` follow `outcome` |
+
+**Example**: `record_verdict({ jobId: "gitlab:...", findings: [{ dimension: "tests", severity: "important", ruling: "maintained" }] })`
+
+**Response**: `{ verdict, grade, levels, counts, marker }`, where `marker` reads `[REVIEW_STATS:blocking=0:warnings=1:suggestions=0:preexisting=0:verdict=changes:grade=C:levels=fiabilite=A,securite=A,conception=A,lisibilite=A,tests=C,sante=A]`.
+
+---
+
+## Ember Tool
+
+### `record_insight`
+
+Store a recurring review finding Ember derived for a project in Ember's private per-project memory (`~/.claude-review/ember-memory/<project>.json`), so a later answer reuses it. Use it for genuine recurring findings only, never arbitrary facts.
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `projectPath` | string | Yes | The answered project path |
+| `insight` | string | Yes | The recurring finding to record |
+
+---
+
 ## MCP Tools vs Text Markers
 
 MCP tools provide structured JSON with immediate feedback, real-time WebSocket dashboard updates, and explicit error handling. Text markers are simpler (no setup) but parsed after CLI completion with silent failures. Use MCP for real-time progress; markers for backward compatibility.
@@ -166,4 +226,4 @@ See [Troubleshooting](../guide/troubleshooting.md) for common MCP issues.
 
 ## Integration with Skills
 
-In a skill, call tools in order: `get_workflow` → `start_agent` → `complete_agent` → `set_phase` → `add_action`. The skill must run in a context where MCP servers are loaded (Claude must invoke the tools, not just reference them).
+In a skill, call tools in order: `get_workflow` → `start_agent` → `complete_agent` → `set_phase` → `add_action` → `record_verdict`. The skill must run in a context where MCP servers are loaded (Claude must invoke the tools, not just reference them).

@@ -79,6 +79,8 @@ A built-in [Model Context Protocol](https://modelcontextprotocol.io/) server giv
 | `set_phase` | Advance review phases |
 | `get_threads` | Fetch MR/PR discussion threads |
 | `add_action` | Queue thread actions (resolve, reply, comment) |
+| `record_verdict` | Rule the findings and get the verdict, `A`–`E` grades and stats marker |
+| `record_insight` | Store a recurring finding in Ember's per-project memory |
 
 ### Smart Queue
 
@@ -129,7 +131,7 @@ When a developer pushes fixes after a review, Claude automatically:
 1. Re-reads the discussion threads
 2. Checks if blocking issues are resolved
 3. Resolves threads on GitLab/GitHub
-4. Posts a follow-up summary with updated score
+4. Posts a follow-up summary with the updated verdict and grade
 
 This creates an iterative review loop, not just a one-shot check.
 

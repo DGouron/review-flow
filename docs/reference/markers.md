@@ -1,5 +1,10 @@
 ---
 title: Markers Reference
+scope: reference
+related:
+  - src/modules/statistics-insights/entities/stats/reviewOutput.parser.ts
+  - src/modules/review-execution/entities/verdict/verdictRecord.ts
+last-updated: 2026-12-01
 ---
 
 # Markers Reference
@@ -87,22 +92,29 @@ Indicate the current review phase.
 
 ## Statistics Markers
 
-### `[REVIEW_STATS:blocking=N:warnings=N:suggestions=N:score=N]`
+### `[REVIEW_STATS:...]`
 
-Report review statistics for metrics and tracking.
+Report review statistics, the verdict and the grades. Skills do not write it by hand: the [`record_verdict`](./mcp-tools.md#record-verdict) MCP tool returns it, and the skill prints it as the last line of its report.
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `blocking` | integer | Number of blocking issues (must fix) |
-| `warnings` | integer | Number of warnings (should fix) |
-| `suggestions` | integer | Number of suggestions (nice to have) |
-| `score` | float | Overall score out of 10 (e.g., `7.5`) |
+| Segment | Type | Description |
+|---------|------|-------------|
+| `blocking` | integer | Retained blocking findings (must fix) |
+| `warnings` | integer | Retained important findings (should fix) |
+| `suggestions` | integer | Retained suggestions (nice to have) |
+| `preexisting` | integer | Retained findings already present before the pull request |
+| `verdict` | enum | `ready`, `changes`, `stopped`, `incomplete` |
+| `grade` | `A`–`E` | Overall grade, the worst dimension grade |
+| `levels` | list | One grade per dimension: `fiabilite`, `securite`, `conception`, `lisibilite`, `tests`, `sante` |
+| `categories` | list | Optional bug categories feeding the stats page charts: `security`, `logic`, `performance`, `typeSafety`, `style`, `dependencies` |
+| `score` | float | Legacy `/10` score, still read from older reviews |
 
 **Example**:
 
 ```
-[REVIEW_STATS:blocking=2:warnings=5:suggestions=3:score=7.5]
+[REVIEW_STATS:blocking=0:warnings=1:suggestions=2:preexisting=0:verdict=changes:grade=C:levels=fiabilite=A,securite=A,conception=A,lisibilite=B,tests=C,sante=A]
 ```
+
+A review written before verdicts gets its verdict and grade rebuilt from its counts. The fallback formats below get neither: an output that says nothing never reads as ready.
 
 **Behavior**:
 - Stats are saved to `.claude/reviews/stats.json`

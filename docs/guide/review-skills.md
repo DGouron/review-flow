@@ -57,7 +57,8 @@ Review the merge request for code quality issues.
 
 1. Read the changed files
 2. Check for obvious bugs, security issues, and code smells
-3. Output a summary with blocking issues and suggestions
+3. Rule every finding, then call the `record_verdict` MCP tool once
+4. Output a summary with blocking issues and suggestions, ending with the `marker` returned by `record_verdict`
 
 ## Output Format
 
@@ -73,7 +74,7 @@ Review the merge request for code quality issues.
 ## Suggestions
 - Suggestion 1
 
-[REVIEW_STATS:blocking=X:warnings=Y:suggestions=Z:score=N]
+[REVIEW_STATS:...]   ← the marker returned by record_verdict, printed as is
 ```
 
 ### Required config.json Fields
@@ -84,7 +85,8 @@ Create `.claude/reviews/config.json` in your project:
 {
   "github": true,
   "gitlab": false,
-  "defaultModel": "sonnet",
+  "provider": "anthropic",
+  "model": "sonnet-4",
   "reviewSkill": "my-review"
 }
 ```
@@ -93,7 +95,8 @@ Create `.claude/reviews/config.json` in your project:
 |-------|------|-------------|
 | `github` | boolean | Enable GitHub integration |
 | `gitlab` | boolean | Enable GitLab integration |
-| `defaultModel` | `"sonnet"` \| `"opus"` | Claude model to use |
+| `provider` | string | AI provider: `anthropic` (default), `openai`, `gemini`, `ollama` |
+| `model` | string | Model from the provider catalog (e.g. `sonnet-4`, `gpt-5`) |
 | `reviewSkill` | string | Skill name for initial reviews |
 | `reviewFollowupSkill` | string | (Optional) Skill for follow-up reviews |
 
@@ -106,7 +109,7 @@ Create `.claude/reviews/config.json` in your project:
 
 ## Markers Reference
 
-Skills communicate with the automation server through markers (`[MARKER_TYPE:params]`) in their output. The most important marker is `[REVIEW_STATS:blocking=N:warnings=N:suggestions=N:score=N]` which is required for metrics tracking.
+Skills communicate with the automation server through MCP tools and markers (`[MARKER_TYPE:params]`) in their output. The most important marker is `[REVIEW_STATS:...]`: it carries the verdict (`ready` / `changes`), the `A`–`E` grades and the counts behind the stats. With a `qualityThreshold` in the project config, approval requires the `ready` verdict and a grade within the threshold. Get it from the `record_verdict` MCP tool instead of writing it by hand.
 
 For full marker syntax, parameters, and platform commands, see [Markers Reference](../reference/markers.md). For the MCP tool equivalent, see [MCP Tools Reference](../reference/mcp-tools.md).
 
