@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitepress";
 import { head } from "./config/head";
 import { nav } from "./config/nav";
@@ -12,6 +13,17 @@ export default defineConfig({
 	lastUpdated: true,
 	cleanUrls: true,
 	head,
+
+	vite: {
+		resolve: {
+			alias: [
+				{
+					find: /^@\//,
+					replacement: fileURLToPath(new URL("../../src/", import.meta.url)),
+				},
+			],
+		},
+	},
 
 	markdown: {
 		lineNumbers: true,
