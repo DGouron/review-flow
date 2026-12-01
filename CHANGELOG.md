@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.0](https://github.com/DGouron/review-flow/compare/reviewflow-v3.63.0...reviewflow-v4.0.0) (2026-12-01)
+
+
+### Added
+
+* **ai-engine:** implement spec-241 provider-agnostic ai engine ([eb93adb](https://github.com/DGouron/review-flow/commit/eb93adb78d4fec74860843985c961bc848f48e54))
+* **dashboard:** implement spec-239 high-density queue and triage ([eb93adb](https://github.com/DGouron/review-flow/commit/eb93adb78d4fec74860843985c961bc848f48e54))
+* **dashboard:** match the shell views, stats page and Ember drawer to the mockup ([f6efb30](https://github.com/DGouron/review-flow/commit/f6efb30c92a044b6e90f6543551d742e3641b8bb))
+* **stats:** word key insights and review period in the reader language ([f6efb30](https://github.com/DGouron/review-flow/commit/f6efb30c92a044b6e90f6543551d742e3641b8bb))
+* **team:** implement spec-240 actionable blameless team intelligence ([eb93adb](https://github.com/DGouron/review-flow/commit/eb93adb78d4fec74860843985c961bc848f48e54))
+* **tracking:** implement spec-237 configurable review SLA ([eb93adb](https://github.com/DGouron/review-flow/commit/eb93adb78d4fec74860843985c961bc848f48e54))
+* **tribunal:** implement spec-242 live 3d tribunal courtroom ([eb93adb](https://github.com/DGouron/review-flow/commit/eb93adb78d4fec74860843985c961bc848f48e54))
+
+
+### Miscellaneous
+
+* release 4.0.0 ([f6efb30](https://github.com/DGouron/review-flow/commit/f6efb30c92a044b6e90f6543551d742e3641b8bb))
+
 ## [3.63.0](https://github.com/DGouron/review-flow/compare/reviewflow-v3.62.0...reviewflow-v3.63.0) (2026-12-01)
 
 
