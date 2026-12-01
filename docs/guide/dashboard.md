@@ -1,7 +1,7 @@
 ---
 title: Dashboard & Command Center
 scope: guide
-last-updated: 2026-11-30
+last-updated: 2026-12-01
 ---
 
 # Dashboard & Command Center
@@ -41,6 +41,24 @@ Replaces individual `/10` ratings and gamified nicknames with collective, action
   - **7-day review load** chart highlighting overloaded reviewers (`overloaded` when carrying ≥6 reviews and ≥2× team median).
   - **Export action plan**: copies and downloads a shareable Markdown summary (`team-action-plan.md`).
 - **Support & Load**: alphabetical contributor cards with active domains, 7-day load, clickable queue counters (`to fix`, `to approve`, `over SLA`, `dormant`), and a factual support tip.
+
+### Project statistics page
+
+The `Project statistics` button in the Team view header opens `/stats?path=<project>`, a dedicated page with a project switcher and a `Recalculate` button that backfills missing diff data:
+
+- **KPI header**: PRs reviewed, bugs caught, lines reviewed and average review time, with how many reviews were graded `A` or `B` and the total review time.
+- **Volume**: commits plus lines added and deleted across reviewed pull requests.
+- **Charts**: review activity, reviews per month, grade trend (`A` best · `E` worst, filterable per developer) and bugs found by category.
+- **Key insights**: the most notable shifts (code volume, review volume, dominant bug category, review time), worded and dated in the reader's language (`FR / EN`).
+
+Bug categories only appear once reviews emit the `categories=` segment of the [`REVIEW_STATS` marker](../reference/markers.md).
+
+## Ember (review assistant)
+
+Ember answers questions about the reviews of the current project. Open it from the `Ember` button in the top bar or the `✦ Ember` tab of the PR drawer:
+
+- **Context card**: shows what Ember is looking at — the selected pull request (subject and scope) or the whole project — the AI engine answering, and suggested questions (`Prod risks?`, `Summarize threads` for a PR; longest-waiting PRs, PRs needing many follow-ups, the team's week for a project).
+- **Memory**: recurring findings Ember derives are stored per project through the [`record_insight`](../reference/mcp-tools.md#record-insight) MCP tool and reused in later answers.
 
 ## 4. Worktrees & 5. Monitoring
 
