@@ -11,17 +11,17 @@ const steps: Step[] = [
 	{
 		number: 1,
 		title: "Install",
-		code: "yarn add review-flow",
+		code: "npm install -g reviewflow",
 	},
 	{
 		number: 2,
-		title: "Configure",
-		code: "cp config.example.json config.json",
+		title: "Initialize",
+		code: "reviewflow init",
 	},
 	{
 		number: 3,
-		title: "Run",
-		code: "yarn dev",
+		title: "Start",
+		code: "reviewflow start",
 	},
 ];
 </script>

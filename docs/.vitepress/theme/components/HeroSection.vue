@@ -11,7 +11,7 @@ import { VPButton } from "vitepress/theme";
 				Code Review Automation
 			</h1>
 			<p class="hero-tagline">
-				Assign a reviewer — Claude reviews the code, tracks progress,
+				Assign a reviewer — your AI engine reviews the code, rules a verdict,
 				follows up.
 			</p>
 			<div class="hero-actions">
