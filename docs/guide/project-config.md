@@ -57,9 +57,25 @@ Create a config file at `.claude/reviews/config.json` in your project:
 {
   "github": false,
   "gitlab": true,
-  "defaultModel": "opus",
+  "provider": "anthropic",
+  "model": "sonnet-4",
+  "defaultModel": "sonnet",
   "reviewSkill": "review-front",
-  "reviewFollowupSkill": "review-followup"
+  "reviewFollowupSkill": "review-followup",
+  "review": {
+    "mode": "orchestrated",
+    "roleTimeoutMinutes": 15
+  },
+  "reviewSlaHours": 24,
+  "reviewSlaWarningPercent": 75,
+  "dormantThresholdDays": 30,
+  "maxDiffLines": 1200,
+  "tribunal": {
+    "personas": {
+      "greffe": { "displayName": "Dave" },
+      "contradiction": { "displayName": "Zaz" }
+    }
+  }
 }
 ```
 
@@ -69,9 +85,18 @@ Create a config file at `.claude/reviews/config.json` in your project:
 |--------|------|----------|-------------|
 | `github` | boolean | Yes | Enable GitHub integration |
 | `gitlab` | boolean | Yes | Enable GitLab integration |
-| `defaultModel` | string | Yes | Default Claude model (`opus` or `sonnet`) |
+| `provider` | string | No | AI provider (`anthropic`, `openai`, `gemini`, `ollama`; defaults to `anthropic` for backward compatibility) |
+| `model` | string | No | Model belonging to the selected provider catalog (e.g. `sonnet-4`, `gpt-5`, `gemini-2.5-pro`, `qwen2.5-coder:32b`) |
+| `defaultModel` | string | Yes* | Legacy Claude model tier (`haiku`, `sonnet`, `opus`; optional when `model` is set) |
 | `reviewSkill` | string | Yes | Name of the skill to use for initial code reviews |
 | `reviewFollowupSkill` | string | Yes | Name of the skill to use for follow-up reviews |
+| `review.mode` | string | No | `single` (default) or `orchestrated` (7-role Tribunal hearing) |
+| `review.roleTimeoutMinutes` | number | No | Per-role session timeout in minutes (default `15`) |
+| `reviewSlaHours` | number | No | Review SLA turnaround target in hours (`4`–`120`, default `24`) |
+| `reviewSlaWarningPercent` | number | No | SLA amber warning threshold (`50`–`90`, default `75`) |
+| `dormantThresholdDays` | number | No | Inactivity days before PRs move to the Dormant lane (`14`, `30`, `45`, or `60`; default `30`) |
+| `maxDiffLines` | number | No | Optional diff size guard budget (positive integer) |
+| `tribunal.personas` | object | No | Optional per-role display name/tagline overrides for the 3D Tribunal courtroom |
 
 **Note**: Set either `github: true` or `gitlab: true`, not both.
 

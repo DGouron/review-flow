@@ -64,18 +64,22 @@ src/
 ├── mcpServer.ts                                   # MCP server entry point
 │
 ├── modules/                                       # Bounded contexts (Clean Architecture per module)
-│   ├── claude-invocation/                         # `claude --bg` dispatch + completion + cleanup
+│   ├── claude-invocation/                         # Background session dispatch + orchestrated role sessions + cleanup
+│   ├── tribunal/                                  # Read-only Live 3D Tribunal courtroom snapshots & transcript redaction
+│   ├── runtime-monitoring/                        # Live server, host, and active session telemetry
+│   ├── review-brief/                              # On-demand 5-section structured PR Brief
+│   ├── ember-chat/                                # Grounded read-only conversational assistant (Ember)
 │   ├── worktree-management/                       # Pre-built worktree lifecycle (ensure/remove/sweep)
-│   ├── supervisor-management/                     # Claude agents supervisor health + respawn
-│   ├── review-execution/                          # Review job orchestration, model routing
-│   ├── platform-integration/                      # GitLab + GitHub webhook controllers
-│   ├── tracking/                                  # MR lifecycle tracking
-│   ├── token-accounting/                          # Token usage + budget cap
-│   ├── statistics-insights/                       # Stats recalculation + developer insights
-│   ├── cli-configuration/                         # init, validate, discover commands
-│   ├── setup-wizard/                              # Interactive `reviewflow setup`: deps check, daemon install, file generation, registration
+│   ├── supervisor-management/                     # Agents supervisor health + respawn
+│   ├── review-execution/                          # Review job orchestration, provider-agnostic AiExecutionGateway routing
+│   ├── platform-integration/                      # GitLab + GitHub webhook controllers, thread & close gateways
+│   ├── tracking/                                  # MR lifecycle tracking, review SLA, dormant parking policy
+│   ├── token-accounting/                          # Multi-provider token usage ($0.00 Ollama) + budget cap
+│   ├── statistics-insights/                       # Stats recalculation + blameless team intelligence
+│   ├── cli-configuration/                         # init, validate, discover, project config, AI engine health
+│   ├── setup-wizard/                              # Interactive `reviewflow setup`
 │   ├── data-lifecycle/                            # Periodic cleanup of stale tracking data
-│   └── shared-kernel/                             # Cross-module shared types (diff stats, ...)
+│   └── shared-kernel/                             # Cross-module shared types (aiProvider catalog, diff stats, verdict, language)
 │
 ├── frameworks/
 │   ├── claude/                                    # Claude CLI orchestration shim
@@ -100,7 +104,7 @@ Each module follows Clean Architecture internally: `entities/` → `usecases/` �
 
 ### 1. Server (server.ts)
 
-- **Framework**: Fastify 4.x
+- **Framework**: Fastify 5.x
 - **Role**: HTTP entry point, routing, raw body parsing
 - **Note**: Custom content parser to store raw body (required for GitHub HMAC)
 

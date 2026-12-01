@@ -143,6 +143,26 @@ Both produce `ReviewAction[]`. The distinction lives in the **Use Case layer**: 
 - **info**: `blocking = 0 && warnings = 0 && suggestions > 0`
 - **clean**: No issues found
 
+### AiProvider
+**Definition**: The configured AI vendor or local inference runtime executing reviews for a project (`anthropic`, `openai`, `gemini`, `ollama`).
+**Location**: `src/modules/shared-kernel/entities/aiProvider/`
+
+### ReviewSla
+**Definition**: A per-project turnaround target (`4`–`120` hours, default `24h`) and amber warning threshold (`50`–`90%`, default `75%`) used to flag at-risk and breached pull requests.
+**Location**: `src/modules/tracking/entities/tracking/reviewSla.ts`
+
+### Dormant & Parked Pull Requests
+**Definition**: Open pull requests idle past the project's `dormantThresholdDays` (`14/30/45/60` days) move to the `Dormant` lane. Reviewers may locally **park** them (zero platform mutation; auto-wakes on new commits/activity) or explicitly opt in to **close** them on GitHub/GitLab with a polite comment while leaving remote branches intact.
+**Location**: `src/modules/tracking/entities/tracking/dormantPolicy.ts`
+
+### TeamIntelligence
+**Definition**: Collective, blameless per-project flow diagnostics (no `/10` individual scores or developer rankings): 30-day cycle-time bottleneck breakdown, recurring blocking defect patterns with preventive actions, bus-factor-1 knowledge silos with co-reviewer pairing, and 7-day review-load balance.
+**Location**: `src/modules/statistics-insights/entities/teamIntelligence/`
+
+### TribunalHearing
+**Definition**: Read-only live or replayable visualization of an orchestrated pull request review across all 7 `ReviewRole` personas (`greffe`, `lot:bugs`, `lot:architecture`, `lot:lisibilite`, `lot:tests`, `contradiction`, `arbitre`) with secret-redacted `SendMessage` exchanges.
+**Location**: `src/modules/tribunal/entities/hearing/`
+
 ## Value Objects
 
 | Value Object | Purpose | Location |

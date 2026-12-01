@@ -107,6 +107,10 @@
           </div>
         </div>
 
+        <div id="view-tribunal" class="view" data-view="tribunal" hidden>
+          <section id="tribunal-section" class="tribunal-view" aria-live="polite"></section>
+        </div>
+
         <div id="view-team" class="view" data-view="team" hidden>
           <div id="team-section" class="team-view">
             <div class="view-header">
@@ -272,6 +276,18 @@
     import { renderWorktreeViewHtml } from './modules/worktreeView.js';
     import { createMonitoringPoller, fetchMonitoringSnapshot } from './modules/monitoringPolling.js';
     import { buildMonitoringViewModel, renderMonitoringStatusHtml, renderMonitoringViewHtml } from './modules/monitoringView.js';
+    import {
+      buildCourtroomState,
+      createPlaybackState,
+      jumpToPhase,
+      replayHearing,
+      stepPlayback,
+      togglePlaybackPlay,
+      togglePlaybackSpeed,
+    } from './modules/tribunalCourtroom.js';
+    import { createTribunalPoller, fetchTribunalHearing, fetchTribunalOverview } from './modules/tribunalPolling.js';
+    import { renderTribunalViewHtml } from './modules/tribunalView.js';
+    import { mountTribunalCanvas } from './modules/tribunalCanvasRenderer.js';
     import { briefToText, digDeeperQuestion, renderBriefHtml, requestBrief } from './modules/prBrief.js';
     import { renderDeveloperSheetContent, drawRadarChart } from './modules/developerSheet.js';
     import { buildInsightsReport } from './modules/insightsReport.js';
@@ -2881,7 +2897,15 @@
       nav.setAttribute('aria-label', t('shell.views'));
       const changed = setHtmlIfChanged(
         nav,
-        renderViewNavHtml(activeView, { queue: approveCount, worktrees: worktreeHealth?.active ?? 0 }, t),
+        renderViewNavHtml(
+          activeView,
+          {
+            queue: approveCount,
+            tribunalLive: tribunalOverview?.hasActiveOrchestratedReview === true,
+            worktrees: worktreeHealth?.active ?? 0,
+          },
+          t,
+        ),
       );
       if (changed) refreshIcons();
       return changed;
@@ -2898,8 +2922,140 @@
       renderSidePanel();
       if (activeView === 'worktrees') refreshWorktreeSection({ animate: true });
       if (activeView === 'team') renderTeamView();
+      if (activeView === 'tribunal') {
+        closeSideDrawer();
+        tribunalPoller.start();
+      } else {
+        tribunalPoller.stop();
+        destroyTribunalCanvas();
+      }
       if (activeView === 'monitoring') monitoringPoller.start();
       else monitoringPoller.stop();
+    }
+
+    // SPEC-242 — Live 3D Tribunal Courtroom state & poller.
+    let tribunalOverview = null;
+    let tribunalHearing = null;
+    let tribunalTargetJobId = null;
+    let tribunalPlayback = createPlaybackState(null);
+    let tribunalMode = '3d';
+    let tribunalSideTab = 'transcript';
+    let tribunalSelectedRole = 'greffe';
+    let tribunalAutoOrbit = false;
+    let tribunalCanvasHandle = null;
+    let tribunalPlayTimer = null;
+
+    function isReducedMotionPreferred() {
+      return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    }
+
+    function destroyTribunalCanvas() {
+      if (tribunalCanvasHandle) {
+        tribunalCanvasHandle.destroy();
+        tribunalCanvasHandle = null;
+      }
+      if (tribunalPlayTimer) {
+        clearInterval(tribunalPlayTimer);
+        tribunalPlayTimer = null;
+      }
+    }
+
+    function syncTribunalPlaybackTimer() {
+      if (tribunalPlayTimer) {
+        clearInterval(tribunalPlayTimer);
+        tribunalPlayTimer = null;
+      }
+      if (!tribunalPlayback.isPlaying || !tribunalHearing) return;
+      const stepMs = tribunalPlayback.speed === 2 ? 1200 : 2400;
+      tribunalPlayTimer = setInterval(() => {
+        tribunalPlayback = stepPlayback(tribunalPlayback, tribunalHearing, 1);
+        renderTribunalSection();
+        if (!tribunalPlayback.isPlaying) syncTribunalPlaybackTimer();
+      }, stepMs);
+    }
+
+    function renderTribunalSection() {
+      const section = document.getElementById('tribunal-section');
+      if (!section) return;
+      const courtroom = buildCourtroomState(tribunalHearing, tribunalPlayback);
+      const reducedMotion = isReducedMotionPreferred();
+      const html = renderTribunalViewHtml(
+        {
+          overview: tribunalOverview,
+          hearing: tribunalHearing,
+          courtroom,
+          mode: tribunalMode,
+          sideTab: tribunalSideTab,
+          selectedRole: tribunalSelectedRole,
+          autoOrbit: tribunalAutoOrbit,
+          reducedMotion,
+        },
+        t,
+      );
+      destroyTribunalCanvas();
+      section.innerHTML = html;
+      refreshIcons();
+
+      if (tribunalMode === '3d' && tribunalHearing) {
+        const canvas = section.querySelector('#tribunal-canvas');
+        if (canvas) {
+          tribunalCanvasHandle = mountTribunalCanvas({
+            canvas,
+            snapshot: tribunalHearing,
+            activeArcs: courtroom.activeArcs,
+            selectedRole: tribunalSelectedRole,
+            activeSpeakerRole: courtroom.activeSpeaker?.role ?? null,
+            reducedMotion,
+            onSelectRole: (role) => {
+              tribunalSelectedRole = role;
+              tribunalSideTab = 'dossier';
+              renderTribunalSection();
+            },
+          });
+          tribunalCanvasHandle.update({ autoOrbit: tribunalAutoOrbit });
+        }
+      }
+      syncTribunalPlaybackTimer();
+    }
+
+    async function refreshTribunalSection() {
+      if (!currentProjectPath) return false;
+      try {
+        tribunalOverview = await fetchTribunalOverview(currentProjectPath);
+        renderViewNav();
+        const resolvedJobId =
+          (tribunalTargetJobId &&
+          tribunalOverview.hearings.some((item) => item.jobId === tribunalTargetJobId)
+            ? tribunalTargetJobId
+            : tribunalOverview.defaultJobId) ?? null;
+        tribunalTargetJobId = resolvedJobId;
+        if (resolvedJobId) {
+          const previousJobId = tribunalHearing?.jobId ?? null;
+          tribunalHearing = await fetchTribunalHearing(resolvedJobId);
+          if (previousJobId !== resolvedJobId || tribunalHearing.isLive) {
+            tribunalPlayback = createPlaybackState(tribunalHearing);
+          }
+        } else {
+          tribunalHearing = null;
+          tribunalPlayback = createPlaybackState(null);
+        }
+        renderTribunalSection();
+        return Boolean(tribunalHearing?.isLive);
+      } catch {
+        return false;
+      }
+    }
+
+    const tribunalPoller = createTribunalPoller({ refresh: refreshTribunalSection });
+
+    function openTribunalForPr(jobId, mrNumber) {
+      if (jobId) {
+        tribunalTargetJobId = jobId;
+      } else if (mrNumber && tribunalOverview?.hearings) {
+        const match = tribunalOverview.hearings.find((item) => item.mrNumber === Number(mrNumber));
+        if (match) tribunalTargetJobId = match.jobId;
+      }
+      setActiveView('tribunal');
     }
 
     // SPEC-234 — Monitoring view, polled only while it is shown.
@@ -3560,6 +3716,61 @@
         case 'export-action-plan':
           exportTeamActionPlan();
           return true;
+        case 'open-tribunal':
+          openTribunalForPr(element.dataset.jobId ?? '', element.dataset.mrNumber ?? '');
+          return true;
+        case 'tribunal-mode':
+          tribunalMode = element.dataset.mode === '2d' ? '2d' : '3d';
+          renderTribunalSection();
+          return true;
+        case 'tribunal-side-tab':
+          tribunalSideTab = element.dataset.sideTab === 'dossier' ? 'dossier' : 'transcript';
+          renderTribunalSection();
+          return true;
+        case 'tribunal-select-role':
+          tribunalSelectedRole = element.dataset.role ?? 'greffe';
+          tribunalSideTab = 'dossier';
+          renderTribunalSection();
+          return true;
+        case 'tribunal-phase':
+          tribunalPlayback = jumpToPhase(tribunalPlayback, tribunalHearing, element.dataset.phase ?? 'opening');
+          renderTribunalSection();
+          return true;
+        case 'tribunal-step':
+          tribunalPlayback = stepPlayback(tribunalPlayback, tribunalHearing, Number(element.dataset.delta) || 0);
+          renderTribunalSection();
+          return true;
+        case 'tribunal-select-event':
+          tribunalPlayback = {
+            ...tribunalPlayback,
+            cursor: Number(element.dataset.index) || 0,
+            isPlaying: false,
+          };
+          renderTribunalSection();
+          return true;
+        case 'tribunal-play-toggle':
+          tribunalPlayback = togglePlaybackPlay(tribunalPlayback, tribunalHearing);
+          renderTribunalSection();
+          return true;
+        case 'tribunal-speed':
+          tribunalPlayback = togglePlaybackSpeed(tribunalPlayback);
+          renderTribunalSection();
+          return true;
+        case 'tribunal-replay':
+          tribunalPlayback = replayHearing(tribunalHearing);
+          renderTribunalSection();
+          return true;
+        case 'tribunal-toggle-orbit':
+          tribunalAutoOrbit = !tribunalAutoOrbit;
+          renderTribunalSection();
+          return true;
+        case 'tribunal-reset-camera':
+          tribunalAutoOrbit = false;
+          tribunalCanvasHandle?.resetCamera();
+          return true;
+        case 'open-settings':
+          openSettingsModal();
+          return true;
         case 'open-developer':
           openDevSheet(encodeURIComponent(element.dataset.developer ?? ''));
           return true;
@@ -3612,6 +3823,11 @@
       });
       document.addEventListener('change', (event) => {
         const target = event.target;
+        if (target instanceof HTMLSelectElement && target.dataset.action === 'tribunal-select-pr') {
+          tribunalTargetJobId = target.value || null;
+          void refreshTribunalSection();
+          return;
+        }
         if (target instanceof HTMLSelectElement && target.dataset.action === 'queue-sort') {
           queueSort = target.value;
           queuePage = 1;

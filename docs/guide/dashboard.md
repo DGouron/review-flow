@@ -1,0 +1,46 @@
+---
+title: Dashboard & Command Center
+scope: guide
+last-updated: 2026-11-30
+---
+
+# Dashboard & Command Center
+
+The Reviewflow dashboard (`http://localhost:3847`) is organized around **1 repository = 1 project** with five top-level views, live `FR / EN` language switching, and `a/A` accessibility text scaling (`100% / 115% / 130%`).
+
+## 1. Reviews (High-Density Queue & Triage)
+
+Built to stay legible with 100+ open pull requests on a single repository:
+
+- **Five actor-oriented lanes**: `To approve`, `To fix`, `In review`, `Dormant`, and `Parked`.
+- **Single-line toolbar**: instant search (`/`), author `<select>`, `Over SLA` breach filter pill, sort selector (`SLA urgency`, `Oldest first`, `Newest first`), and `Compact` (18 rows/page) / `Comfort` (11 rows/page) density toggle.
+- **Keyboard triage**: `j` / `k` move row cursor, `x` toggles row selection, `Enter` opens the PR detail drawer, `/` focuses search, `Escape` closes drawers/popovers.
+- **Floating bulk bar**: batch `Follow-up`, `Nudge`, `Park`, `Unpark`, or explicit opt-in `Close on GitHub/GitLab` (with confirmation modal and editable polite message; remote branches are never deleted).
+- **On-demand right drawer**: closed by default so the queue occupies full width. Clicking a row or `? Explain` opens the structured 5-section **PR Brief** (`What it does`, `Problem solved`, `Risky parts`, `Check by hand`, `Size`) and the **Ember** conversational assistant.
+
+## 2. Courtroom / Tribunal (Live 3D Orchestrated Hearing)
+
+Visualizes orchestrated reviews (`review.mode: "orchestrated"`) for a single target pull request across all 7 `ReviewRole` personas (`greffe`, `lot:bugs`, `lot:architecture`, `lot:lisibilite`, `lot:tests`, `contradiction`, `arbitre`):
+
+- **Three entry points**: top `Tribunal` / `Courtroom` nav tab (with pulsing live indicator), `3D Hearing` / `Audience 3D` button on running rows, or inside the `PR Detail` drawer.
+- **Zero-dependency 3D stage**: wide 3-tier amphitheater rendered on 2D Canvas with offline editorial neon SVG character bust medallions framed by counter-rotating 3D wireframe gyroscopic rings, curved 3D `SendMessage` particle arcs, and automatic nameplate collision avoidance.
+- **Custom personas**: configure per-project display names (for example `Dave` for `greffe`, `Zaz` for `contradiction`) under `tribunal.personas` in `.claude/reviews/config.json`.
+- **Zero-occlusion voice dock & 2-tab side panel**: below-stage `Now speaking` / `À la parole` dock bar with step arrows (`←` / `→`), paired with `Court Transcript` and `Agent Dossier` tabs plus a 4-phase replay stepper (`Play/Pause`, `1×/2×`, `Replay`).
+- **Accessibility**: switch between `3D Stage` and `2D Schematic` anytime; OS `prefers-reduced-motion: reduce` automatically pauses continuous 3D motion.
+
+## 3. Team (Actionable, Blameless Team Intelligence)
+
+Replaces individual `/10` ratings and gamified nicknames with collective, actionable team flow diagnostics:
+
+- **Flow & Bottlenecks** (default tab):
+  - **Cycle-time breakdown (30 days)** split into first-review wait, author fix rounds, and final approval wait vs the project SLA (`Bottleneck #1` + over-SLA queue jump; displays an explicit empty state when fewer than 3 completed PRs exist).
+  - **Recurring blocking defect patterns (30 days)** with clickable scope filters and tailored one-click preventive actions (confirmation modal for repo checklists/rules/workshops — blocking `..` traversal and `CODEOWNERS` — or direct 600-line `maxDiffLines` budget apply).
+  - **Knowledge silos (Bus factor)** flagging scopes with ≥5 reviews and bus factor 1, with one-click co-reviewer pairing (`Pair @reviewer` → `Active co-reviewer`).
+  - **7-day review load** chart highlighting overloaded reviewers (`overloaded` when carrying ≥6 reviews and ≥2× team median).
+  - **Export action plan**: copies and downloads a shareable Markdown summary (`team-action-plan.md`).
+- **Support & Load**: alphabetical contributor cards with active domains, 7-day load, clickable queue counters (`to fix`, `to approve`, `over SLA`, `dormant`), and a factual support tip.
+
+## 4. Worktrees & 5. Monitoring
+
+- **Worktrees**: inspects active/idle/stale review worktrees on disk, triggers manual sweeps, and purges expired review reports.
+- **Monitoring**: live server status, configured AI Engine (`<Provider> / <Model>`), Reviewflow process RSS/heap/CPU, host load, and active AI sessions refreshed every 5 seconds.
