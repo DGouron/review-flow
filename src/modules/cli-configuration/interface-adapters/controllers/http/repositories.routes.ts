@@ -6,25 +6,45 @@ import type { RemoveRepositoryRouteResult } from '@/modules/cli-configuration/us
 import type { PatchRepositoryRouteResult } from '@/modules/cli-configuration/usecases/dashboardRepositories/updateRepositoryEnabledFromDashboard.usecase.js';
 import type { RepositoryConfig } from '@/modules/shared-kernel/entities/repositoryConfig/repositoryConfig.js';
 
+export interface RepositorySlaSummary {
+  activeCount: number;
+  breachCount: number;
+  targetHours: number;
+  warningPercent: number;
+}
+
 export interface RepositoriesRoutesOptions {
   getRepositories: () => RepositoryConfig[];
   addRepository: (input: { localPath: string }) => AddRepositoryRouteResult;
   removeRepository: (input: { localPath: string }) => RemoveRepositoryRouteResult;
   patchRepository: (input: { localPath: string; enabled: boolean }) => PatchRepositoryRouteResult;
+  getProjectSlaSummary?: (localPath: string) => RepositorySlaSummary;
 }
 
 const addRepositoryBodySchema = z.object({ localPath: z.string() }).passthrough();
 const repositoryQuerySchema = z.object({ localPath: z.string() }).passthrough();
 const patchRepositoryBodySchema = z.object({ enabled: z.boolean() }).passthrough();
 
-function projectRepositories(repositories: RepositoryConfig[]) {
-  return repositories.map((repository) => ({
-    name: repository.name,
-    localPath: repository.localPath,
-    platform: repository.platform,
-    enabled: repository.enabled,
-    remoteUrl: repository.remoteUrl,
-  }));
+function projectRepositories(
+  repositories: RepositoryConfig[],
+  getProjectSlaSummary?: (localPath: string) => RepositorySlaSummary,
+) {
+  return repositories.map((repository) => {
+    const base = {
+      name: repository.name,
+      localPath: repository.localPath,
+      platform: repository.platform,
+      enabled: repository.enabled,
+      remoteUrl: repository.remoteUrl,
+    };
+    if (!getProjectSlaSummary) {
+      return base;
+    }
+    return {
+      ...base,
+      slaSummary: getProjectSlaSummary(repository.localPath),
+    };
+  });
 }
 
 function isAbsoluteSafePath(path: string): boolean {
@@ -40,7 +60,9 @@ export const repositoriesRoutes: FastifyPluginAsync<RepositoriesRoutesOptions> =
   options,
 ) => {
   fastify.get('/api/repositories', async () => {
-    return { repositories: projectRepositories(options.getRepositories()) };
+    return {
+      repositories: projectRepositories(options.getRepositories(), options.getProjectSlaSummary),
+    };
   });
 
   fastify.post('/api/repositories', async (request, reply) => {
@@ -67,7 +89,9 @@ export const repositoriesRoutes: FastifyPluginAsync<RepositoriesRoutesOptions> =
     if (result.status === 'write-failed') {
       return reply.code(500).send({ error: WRITE_FAILED_MESSAGE });
     }
-    return reply.code(200).send({ repositories: projectRepositories(result.repositories) });
+    return reply.code(200).send({
+      repositories: projectRepositories(result.repositories, options.getProjectSlaSummary),
+    });
   });
 
   fastify.delete('/api/repositories', async (request, reply) => {
@@ -83,7 +107,9 @@ export const repositoriesRoutes: FastifyPluginAsync<RepositoriesRoutesOptions> =
     if (result.status === 'write-failed') {
       return reply.code(500).send({ error: WRITE_FAILED_MESSAGE });
     }
-    return reply.code(200).send({ repositories: projectRepositories(result.repositories) });
+    return reply.code(200).send({
+      repositories: projectRepositories(result.repositories, options.getProjectSlaSummary),
+    });
   });
 
   fastify.patch('/api/repositories', async (request, reply) => {
@@ -103,6 +129,8 @@ export const repositoriesRoutes: FastifyPluginAsync<RepositoriesRoutesOptions> =
     if (result.status === 'write-failed') {
       return reply.code(500).send({ error: WRITE_FAILED_MESSAGE });
     }
-    return reply.code(200).send({ repositories: projectRepositories(result.repositories) });
+    return reply.code(200).send({
+      repositories: projectRepositories(result.repositories, options.getProjectSlaSummary),
+    });
   });
 };

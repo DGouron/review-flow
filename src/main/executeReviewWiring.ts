@@ -2,9 +2,11 @@ import type { Logger } from 'pino';
 
 import { invokeClaudeReview, sendNotification } from '@/claude/invoker.js';
 import { findRepositoryByProjectPath } from '@/config/loader.js';
+import { loadProjectConfig } from '@/config/projectConfig.js';
 import type { ClaudeInvokerDependencies } from '@/frameworks/claude/claudeInvoker.js';
 import { updateJobProgress } from '@/frameworks/queue/pQueueAdapter.js';
 import { startWatchingReviewContext, stopWatchingReviewContext } from '@/main/websocket.js';
+import { RuntimeAiEngineHealthGateway } from '@/modules/cli-configuration/interface-adapters/gateways/aiEngineHealth.runtime.gateway.js';
 import type { DiffMetadataFetchGateway } from '@/modules/platform-integration/entities/diffMetadata/diffMetadata.gateway.js';
 import type { NoteCommentPostGateway } from '@/modules/platform-integration/entities/noteComment/noteCommentPost.gateway.js';
 import type { ReviewLabelGateway } from '@/modules/platform-integration/entities/reviewLabel/reviewLabel.gateway.js';
@@ -24,6 +26,7 @@ import type {
 import type { ReviewContextGateway } from '@/modules/review-execution/entities/reviewContext/reviewContext.gateway.js';
 import type { ReviewContextThread } from '@/modules/review-execution/entities/reviewContext/reviewContext.js';
 import type { ThreadInventoryGateway } from '@/modules/review-execution/entities/threadInventory/threadInventory.gateway.js';
+import { RouterAiExecutionGateway } from '@/modules/review-execution/interface-adapters/gateways/aiEngine/aiExecution.router.gateway.js';
 import { executeActionsFromContext } from '@/modules/review-execution/services/contextActionsExecutor.js';
 import { dispatchConstrainedActions } from '@/modules/review-execution/services/dispatchConstrainedActions.js';
 import { defaultCommandExecutor } from '@/modules/review-execution/services/threadActionsExecutor.js';
@@ -34,6 +37,10 @@ import {
   type ExecuteReviewDependencies,
   type ResolveThreadsInput,
 } from '@/modules/review-execution/usecases/executeReview.usecase.js';
+import {
+  DEFAULT_AI_PROVIDER,
+  getAiProviderDescriptor,
+} from '@/modules/shared-kernel/entities/aiProvider/aiProvider.js';
 import type { DiffStatsFetchGateway } from '@/modules/shared-kernel/entities/diffStats/diffStatsFetch.gateway.js';
 import type { Platform } from '@/modules/tracking/entities/tracking/reviewRequestTracking.gateway.js';
 import type { RecordReviewCompletionUseCase } from '@/modules/tracking/usecases/tracking/recordReviewCompletion.usecase.js';
@@ -49,7 +56,7 @@ function buildClaudeReviewInvoker(
   logger: Logger,
   claudeInvokerDeps: ClaudeInvokerDependencies | undefined,
 ): ClaudeReviewInvoker {
-  return {
+  const anthropicInvoker: ClaudeReviewInvoker = {
     async invoke(job, onProgress: ReviewProgressCallback, signal) {
       const result = await invokeClaudeReview(job, logger, onProgress, signal, claudeInvokerDeps);
       return {
@@ -60,6 +67,28 @@ function buildClaudeReviewInvoker(
         stderr: result.stderr,
         durationMs: result.durationMs,
       };
+    },
+  };
+  const healthGateway = new RuntimeAiEngineHealthGateway();
+  const routerGateway = new RouterAiExecutionGateway({
+    anthropicInvoker,
+    probeProvider: (provider) => healthGateway.probe(provider),
+  });
+
+  return {
+    async invoke(job, onProgress: ReviewProgressCallback, signal) {
+      let projectConfig;
+      try {
+        projectConfig = loadProjectConfig(job.localPath);
+      } catch {
+        projectConfig = undefined;
+      }
+      const provider = projectConfig?.provider ?? DEFAULT_AI_PROVIDER;
+      const model =
+        projectConfig?.model ??
+        projectConfig?.defaultModel ??
+        getAiProviderDescriptor(provider).defaultModel;
+      return routerGateway.execute(job, { provider, model }, onProgress, signal);
     },
   };
 }

@@ -5,6 +5,16 @@ import {
 } from '@/modules/claude-invocation/entities/roleSession/reviewOrchestration.js';
 import { validateProjectConcurrencyCap } from '@/modules/cli-configuration/entities/projectConcurrencyCap/projectConcurrencyCap.valueObject.js';
 import type { ProjectConfigGateway } from '@/modules/cli-configuration/entities/projectConfig/projectConfig.gateway.js';
+import {
+  DEFAULT_AI_PROVIDER,
+  getAiProviderDescriptor,
+  INVALID_AI_MODEL_ERROR,
+  isAiProviderId,
+  isModelValidForProvider,
+  toLegacyClaudeModel,
+  UNSUPPORTED_AI_PROVIDER_ERROR,
+  type AiProviderId,
+} from '@/modules/shared-kernel/entities/aiProvider/aiProvider.js';
 import type { Language } from '@/modules/shared-kernel/entities/language/language.schema.js';
 import {
   type QualityGrade,
@@ -14,11 +24,19 @@ import {
   ALLOWED_DORMANT_THRESHOLD_DAYS,
   isDormantThresholdDays,
 } from '@/modules/tracking/entities/tracking/dormantPolicy.js';
+import {
+  isValidReviewSlaHours,
+  isValidReviewSlaWarningPercent,
+  validateReviewSlaHours,
+  validateReviewSlaWarningPercent,
+} from '@/modules/tracking/entities/tracking/reviewSla.js';
 import type { UseCase } from '@/shared/foundation/usecase.base.js';
 
 export const EDITABLE_PROJECT_CONFIG_KEYS = [
   'language',
   'defaultModel',
+  'provider',
+  'model',
   'reviewSkill',
   'reviewFollowupSkill',
   'externalLink',
@@ -27,6 +45,8 @@ export const EDITABLE_PROJECT_CONFIG_KEYS = [
   'maxDiffLines',
   'review',
   'dormantThresholdDays',
+  'reviewSlaHours',
+  'reviewSlaWarningPercent',
 ] as const;
 
 export const EXTERNAL_LINK_PATTERN = /^https:\/\/.+/;
@@ -44,11 +64,15 @@ export type ProjectConfigPatch = Partial<
     'language' | 'defaultModel' | 'reviewSkill' | 'reviewFollowupSkill' | 'externalLink'
   >
 > & {
+  provider?: unknown;
+  model?: unknown;
   qualityThreshold?: QualityGrade | number | string | null;
   maxConcurrentReviews?: number | null;
   maxDiffLines?: number | null;
   review?: { mode: unknown };
   dormantThresholdDays?: number | null;
+  reviewSlaHours?: number | null;
+  reviewSlaWarningPercent?: number | null;
 };
 
 export interface UpdateProjectConfigInput {
@@ -124,6 +148,24 @@ function mergeConfig(current: ProjectConfig, patch: ProjectConfigPatch): Project
   }
   if (patch.defaultModel !== undefined && isSupportedModel(patch.defaultModel)) {
     merged.defaultModel = patch.defaultModel;
+    if (patch.provider === undefined && patch.model === undefined) {
+      merged.provider = merged.provider ?? DEFAULT_AI_PROVIDER;
+      if (merged.provider === 'anthropic') {
+        merged.model = patch.defaultModel;
+      }
+    }
+  }
+  if (patch.provider !== undefined || patch.model !== undefined) {
+    const nextProvider: AiProviderId = isAiProviderId(patch.provider)
+      ? patch.provider
+      : (merged.provider ?? DEFAULT_AI_PROVIDER);
+    const nextModel =
+      typeof patch.model === 'string' && patch.model.trim().length > 0
+        ? patch.model.trim()
+        : getAiProviderDescriptor(nextProvider).defaultModel;
+    merged.provider = nextProvider;
+    merged.model = nextModel;
+    merged.defaultModel = toLegacyClaudeModel(nextModel);
   }
   if (patch.reviewSkill !== undefined) {
     merged.reviewSkill = patch.reviewSkill;
@@ -176,6 +218,22 @@ function mergeConfig(current: ProjectConfig, patch: ProjectConfigPatch): Project
       merged = withoutDormantThreshold;
     } else if (isDormantThresholdDays(patch.dormantThresholdDays)) {
       merged.dormantThresholdDays = patch.dormantThresholdDays;
+    }
+  }
+  if (Object.prototype.hasOwnProperty.call(patch, 'reviewSlaHours')) {
+    if (patch.reviewSlaHours === null || patch.reviewSlaHours === undefined) {
+      const { reviewSlaHours: _omitted, ...withoutSlaHours } = merged;
+      merged = withoutSlaHours;
+    } else if (isValidReviewSlaHours(patch.reviewSlaHours)) {
+      merged.reviewSlaHours = patch.reviewSlaHours;
+    }
+  }
+  if (Object.prototype.hasOwnProperty.call(patch, 'reviewSlaWarningPercent')) {
+    if (patch.reviewSlaWarningPercent === null || patch.reviewSlaWarningPercent === undefined) {
+      const { reviewSlaWarningPercent: _omitted, ...withoutSlaWarning } = merged;
+      merged = withoutSlaWarning;
+    } else if (isValidReviewSlaWarningPercent(patch.reviewSlaWarningPercent)) {
+      merged.reviewSlaWarningPercent = patch.reviewSlaWarningPercent;
     }
   }
   return merged;
@@ -238,6 +296,30 @@ export class UpdateProjectConfigUseCase implements UseCase<
         return { status: 'invalid', reason: DORMANT_THRESHOLD_INVALID_MESSAGE };
       }
     }
+    if (Object.prototype.hasOwnProperty.call(sanitized, 'reviewSlaHours')) {
+      const rawSlaHours = sanitized.reviewSlaHours;
+      if (rawSlaHours !== null) {
+        const slaHoursValidation = validateReviewSlaHours(rawSlaHours);
+        if (!slaHoursValidation.ok) {
+          return { status: 'invalid', reason: slaHoursValidation.reason };
+        }
+      }
+    }
+    if (Object.prototype.hasOwnProperty.call(sanitized, 'reviewSlaWarningPercent')) {
+      const rawSlaWarningPercent = sanitized.reviewSlaWarningPercent;
+      if (rawSlaWarningPercent !== null) {
+        const slaWarningValidation = validateReviewSlaWarningPercent(rawSlaWarningPercent);
+        if (!slaWarningValidation.ok) {
+          return { status: 'invalid', reason: slaWarningValidation.reason };
+        }
+      }
+    }
+
+    if (Object.prototype.hasOwnProperty.call(sanitized, 'provider')) {
+      if (!isAiProviderId(sanitized.provider)) {
+        return { status: 'invalid', reason: UNSUPPORTED_AI_PROVIDER_ERROR };
+      }
+    }
 
     const readResult = this.gateway.read(input.path);
     if (readResult.status === 'not-found') {
@@ -245,6 +327,23 @@ export class UpdateProjectConfigUseCase implements UseCase<
     }
     if (readResult.status === 'malformed') {
       return { status: 'malformed' };
+    }
+
+    if (
+      Object.prototype.hasOwnProperty.call(sanitized, 'provider') ||
+      Object.prototype.hasOwnProperty.call(sanitized, 'model')
+    ) {
+      const effectiveProvider: AiProviderId = isAiProviderId(sanitized.provider)
+        ? sanitized.provider
+        : (readResult.config.provider ?? DEFAULT_AI_PROVIDER);
+      if (Object.prototype.hasOwnProperty.call(sanitized, 'model')) {
+        if (
+          typeof sanitized.model !== 'string' ||
+          !isModelValidForProvider(effectiveProvider, sanitized.model)
+        ) {
+          return { status: 'invalid', reason: INVALID_AI_MODEL_ERROR };
+        }
+      }
     }
 
     const merged = mergeConfig(readResult.config, sanitized);

@@ -22,6 +22,16 @@ import {
   isReviewFocus,
   reviewSkillForFocus,
 } from '@/modules/review-execution/entities/progress/reviewFocus.type.js';
+import {
+  DEFAULT_AI_PROVIDER,
+  getAiProviderDescriptor,
+  INVALID_AI_MODEL_ERROR,
+  isAiProviderId,
+  isModelValidForProvider,
+  toLegacyClaudeModel,
+  UNSUPPORTED_AI_PROVIDER_ERROR,
+  type AiProviderId,
+} from '@/modules/shared-kernel/entities/aiProvider/aiProvider.js';
 import type { Language } from '@/modules/shared-kernel/entities/language/language.schema.js';
 import {
   type QualityGrade,
@@ -32,11 +42,21 @@ import {
   type DormantThresholdDays,
   parseDormantThresholdDays,
 } from '@/modules/tracking/entities/tracking/dormantPolicy.js';
+import {
+  DEFAULT_REVIEW_SLA_CONFIG,
+  DEFAULT_REVIEW_SLA_HOURS,
+  DEFAULT_REVIEW_SLA_WARNING_PERCENT,
+  parseReviewSlaHours,
+  parseReviewSlaWarningPercent,
+  type ReviewSlaConfig,
+} from '@/modules/tracking/entities/tracking/reviewSla.js';
 
 export interface ProjectConfig {
   github: boolean;
   gitlab: boolean;
   defaultModel: 'haiku' | 'sonnet' | 'opus';
+  provider?: AiProviderId;
+  model?: string;
   reviewSkill: string;
   reviewFollowupSkill: string;
   reviewFocus?: ReviewFocus;
@@ -51,6 +71,8 @@ export interface ProjectConfig {
   maxConcurrentReviews?: number;
   maxDiffLines?: number;
   dormantThresholdDays?: DormantThresholdDays;
+  reviewSlaHours?: number;
+  reviewSlaWarningPercent?: number;
   review?: ReviewOrchestrationSettings;
 }
 
@@ -214,15 +236,49 @@ export function parseProjectConfig(parsed: Record<string, unknown>): ProjectConf
   const hasExplicitReviewSkill =
     typeof parsed.reviewSkill === 'string' && parsed.reviewSkill.length > 0;
 
+  const hasExplicitDefaultModel = 'defaultModel' in parsed && parsed.defaultModel !== undefined;
+  const hasExplicitModel = typeof parsed.model === 'string' && parsed.model.trim().length > 0;
+
   // Validate required fields. reviewSkill is required UNLESS a valid reviewFocus is present.
-  const baseRequiredFields = ['github', 'gitlab', 'defaultModel', 'reviewFollowupSkill'];
+  const baseRequiredFields = ['github', 'gitlab', 'reviewFollowupSkill'];
   for (const field of baseRequiredFields) {
     if (!(field in parsed)) {
       throw new Error(`Project config missing required field: ${field}`);
     }
   }
+  if (!hasExplicitDefaultModel && !hasExplicitModel) {
+    throw new Error('Project config missing required field: defaultModel');
+  }
   if (!hasExplicitReviewSkill && reviewFocus === undefined) {
     throw new Error('Project config missing required field: reviewSkill');
+  }
+
+  let resolvedProvider: AiProviderId = DEFAULT_AI_PROVIDER;
+  if ('provider' in parsed && parsed.provider !== undefined && parsed.provider !== null) {
+    if (!isAiProviderId(parsed.provider)) {
+      throw new Error(UNSUPPORTED_AI_PROVIDER_ERROR);
+    }
+    resolvedProvider = parsed.provider;
+  }
+
+  const fallbackModel =
+    parsed.defaultModel === 'opus'
+      ? 'opus'
+      : parsed.defaultModel === 'haiku'
+        ? 'haiku'
+        : parsed.defaultModel === 'sonnet'
+          ? 'sonnet'
+          : getAiProviderDescriptor(resolvedProvider).defaultModel;
+
+  const resolvedModel =
+    'model' in parsed && parsed.model !== undefined && parsed.model !== null
+      ? typeof parsed.model === 'string'
+        ? parsed.model.trim()
+        : ''
+      : fallbackModel;
+
+  if (!isModelValidForProvider(resolvedProvider, resolvedModel)) {
+    throw new Error(INVALID_AI_MODEL_ERROR);
   }
 
   if (hasExplicitReviewSkill && reviewFocus !== undefined) {
@@ -263,7 +319,11 @@ export function parseProjectConfig(parsed: Record<string, unknown>): ProjectConf
         ? 'opus'
         : parsed.defaultModel === 'haiku'
           ? 'haiku'
-          : 'sonnet',
+          : parsed.defaultModel === 'sonnet'
+            ? 'sonnet'
+            : toLegacyClaudeModel(resolvedModel),
+    provider: resolvedProvider,
+    model: resolvedModel,
     reviewSkill: resolvedReviewSkill,
     reviewFollowupSkill: String(parsed.reviewFollowupSkill),
     language: parsed.language === 'fr' ? 'fr' : 'en',
@@ -299,6 +359,14 @@ export function parseProjectConfig(parsed: Record<string, unknown>): ProjectConf
 
   if (parsed.dormantThresholdDays !== undefined && parsed.dormantThresholdDays !== null) {
     config.dormantThresholdDays = parseDormantThresholdDays(parsed.dormantThresholdDays);
+  }
+
+  if (parsed.reviewSlaHours !== undefined && parsed.reviewSlaHours !== null) {
+    config.reviewSlaHours = parseReviewSlaHours(parsed.reviewSlaHours);
+  }
+
+  if (parsed.reviewSlaWarningPercent !== undefined && parsed.reviewSlaWarningPercent !== null) {
+    config.reviewSlaWarningPercent = parseReviewSlaWarningPercent(parsed.reviewSlaWarningPercent);
   }
 
   if (parsed.review !== undefined && parsed.review !== null) {
@@ -401,5 +469,17 @@ export function getProjectDormantThresholdDays(localPath: string): DormantThresh
     return config?.dormantThresholdDays ?? DEFAULT_DORMANT_THRESHOLD_DAYS;
   } catch {
     return DEFAULT_DORMANT_THRESHOLD_DAYS;
+  }
+}
+
+export function getProjectReviewSla(localPath: string): ReviewSlaConfig {
+  try {
+    const config = loadProjectConfig(localPath);
+    return {
+      targetHours: config?.reviewSlaHours ?? DEFAULT_REVIEW_SLA_HOURS,
+      warningPercent: config?.reviewSlaWarningPercent ?? DEFAULT_REVIEW_SLA_WARNING_PERCENT,
+    };
+  } catch {
+    return { ...DEFAULT_REVIEW_SLA_CONFIG };
   }
 }

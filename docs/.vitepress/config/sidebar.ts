@@ -6,6 +6,7 @@ const guideSidebar: DefaultTheme.SidebarItem[] = [
 		items: [
 			{ text: "Overview", link: "/guide/" },
 			{ text: "Quick Start", link: "/guide/quick-start" },
+			{ text: "Dashboard & Tribunal", link: "/guide/dashboard" },
 			{ text: "Project Configuration", link: "/guide/project-config" },
 			{ text: "Review Skills", link: "/guide/review-skills" },
 			{ text: "Troubleshooting", link: "/guide/troubleshooting" },

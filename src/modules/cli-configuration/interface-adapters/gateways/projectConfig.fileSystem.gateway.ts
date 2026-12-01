@@ -18,12 +18,26 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 /** A review setting left null was absent from the file: writing it back keeps it absent. */
-function fileContentOf(config: ProjectConfig): ProjectConfig | Record<string, unknown> {
-  if (config.review === undefined) return config;
+function fileContentOf(
+  config: ProjectConfig,
+  existingRaw: Record<string, unknown> | null,
+): ProjectConfig | Record<string, unknown> {
+  const base: Record<string, unknown> = { ...config };
+  if (
+    existingRaw !== null &&
+    !('provider' in existingRaw) &&
+    !('model' in existingRaw) &&
+    config.provider === 'anthropic' &&
+    config.model === config.defaultModel
+  ) {
+    delete base.provider;
+    delete base.model;
+  }
+  if (config.review === undefined) return base;
   const writtenReview = Object.fromEntries(
     Object.entries(config.review).filter(([, value]) => value !== null),
   );
-  return { ...config, review: writtenReview };
+  return { ...base, review: writtenReview };
 }
 
 export class ProjectConfigFileSystemGateway implements ProjectConfigGateway {
@@ -52,8 +66,19 @@ export class ProjectConfigFileSystemGateway implements ProjectConfigGateway {
   write(projectPath: string, config: ProjectConfig): ProjectConfigWriteResult {
     const configPath = resolveConfigPath(projectPath);
     const tempPath = configPath + '.tmp';
+    let existingRaw: Record<string, unknown> | null = null;
+    if (existsSync(configPath)) {
+      try {
+        const parsed: unknown = JSON.parse(readFileSync(configPath, 'utf-8'));
+        if (isPlainObject(parsed)) {
+          existingRaw = parsed;
+        }
+      } catch {
+        existingRaw = null;
+      }
+    }
     try {
-      writeFileSync(tempPath, JSON.stringify(fileContentOf(config), null, 2), 'utf-8');
+      writeFileSync(tempPath, JSON.stringify(fileContentOf(config, existingRaw), null, 2), 'utf-8');
       renameSync(tempPath, configPath);
       return { ok: true };
     } catch (error) {

@@ -38,6 +38,8 @@
       <span class="separator" aria-hidden="true"></span>
       <nav id="view-nav" class="view-nav" aria-label="Views"></nav>
       <div class="grow"></div>
+      <span id="language-toggle-slot"></span>
+      <span id="text-size-toggle-slot"></span>
       <div class="health">
         <button type="button" id="health-pill" class="pill" data-action="toggle-health" aria-expanded="false" aria-controls="health-popover"></button>
         <div id="health-popover" class="popover" role="dialog" aria-labelledby="health-popover-title" hidden>
@@ -50,10 +52,14 @@
           <div id="version-manual-update-container"></div>
         </div>
       </div>
-      <span id="header-capacity-badge-slot"></span>
+      <div class="capacity-popover-wrap">
+        <span id="header-capacity-badge-slot"></span>
+        <div id="capacity-popover" class="popover" role="dialog" hidden></div>
+      </div>
       <button type="button" id="toggle-logs-btn" class="btn btn-icon" onclick="toggleLogs()"><i data-lucide="scroll-text"></i></button>
       <button type="button" id="open-economics-sheet-btn" class="btn btn-icon" onclick="openEconomicsSheet()"><i data-lucide="circuit-board"></i></button>
       <button type="button" id="open-settings-modal-btn" class="btn btn-icon"><i data-lucide="sliders-horizontal"></i></button>
+      <button type="button" id="open-ember-drawer-btn" class="btn btn-ember" data-action="open-ember"><i data-lucide="gem"></i><span>Ember</span></button>
     </div>
   </header>
 
@@ -61,7 +67,7 @@
     <div id="claude-login-section" class="notice notice-danger hidden">
       <strong><i data-lucide="alert-triangle"></i> <span id="i18n-claude-login-title"></span></strong>
       <p id="i18n-claude-login-instruction"></p>
-      <p><code>claude login</code></p>
+      <p><code id="ai-engine-remediation"></code></p>
       <p id="i18n-claude-login-reload"></p>
     </div>
 
@@ -101,6 +107,10 @@
           </div>
         </div>
 
+        <div id="view-tribunal" class="view" data-view="tribunal" hidden>
+          <section id="tribunal-section" class="tribunal-view" aria-live="polite"></section>
+        </div>
+
         <div id="view-team" class="view" data-view="team" hidden>
           <div id="team-section" class="team-view">
             <div class="view-header">
@@ -124,8 +134,12 @@
         </div>
       </main>
 
-      <aside class="card side-panel" id="side-panel" aria-label="Side panel">
-        <div id="panel-tabs" class="segments" role="tablist"></div>
+      <div id="side-drawer-overlay" class="side-drawer-overlay" data-action="close-drawer" hidden></div>
+      <aside class="card side-panel" id="side-panel" data-drawer="true" aria-label="Side panel" aria-hidden="true">
+        <div class="side-drawer-head">
+          <div id="panel-tabs" class="segments" role="tablist"></div>
+          <button type="button" class="btn btn-ghost btn-icon side-drawer-close" data-action="close-drawer" aria-label="Close"><i data-lucide="x"></i></button>
+        </div>
         <div id="panel-pr" class="panel-pr" role="tabpanel"></div>
         <section id="ember-chat-panel" class="ember-chat-panel" role="tabpanel" aria-label="Ember" hidden>
           <div class="ember-chat-panel__header">
@@ -228,6 +242,7 @@
 
   <dialog id="settings-modal" class="settings-modal" aria-labelledby="settings-modal-title"></dialog>
   <dialog id="dormant-close-modal" class="settings-modal dormant-close-modal"></dialog>
+  <dialog id="pattern-action-modal" class="settings-modal pattern-modal"></dialog>
 
   <select id="language-select" style="display:none" aria-hidden="true" onchange="changeLanguage(this.value)">
     <option value="en">English</option>
@@ -257,9 +272,22 @@
     import { drawGradeTrendChart } from './modules/statsCharts.js';
     import { renderKeyInsightsHtml } from './modules/keyInsights.js';
     import { buildTeamViewModel, renderTeamViewHtml } from './modules/teamView.js';
+    import { buildTeamActionPlanMarkdown, renderPreventiveActionModalHtml } from './modules/teamIntelligence.js';
     import { renderWorktreeViewHtml } from './modules/worktreeView.js';
     import { createMonitoringPoller, fetchMonitoringSnapshot } from './modules/monitoringPolling.js';
     import { buildMonitoringViewModel, renderMonitoringStatusHtml, renderMonitoringViewHtml } from './modules/monitoringView.js';
+    import {
+      buildCourtroomState,
+      createPlaybackState,
+      jumpToPhase,
+      replayHearing,
+      stepPlayback,
+      togglePlaybackPlay,
+      togglePlaybackSpeed,
+    } from './modules/tribunalCourtroom.js';
+    import { createTribunalPoller, fetchTribunalHearing, fetchTribunalOverview } from './modules/tribunalPolling.js';
+    import { renderTribunalViewHtml } from './modules/tribunalView.js';
+    import { mountTribunalCanvas } from './modules/tribunalCanvasRenderer.js';
     import { briefToText, digDeeperQuestion, renderBriefHtml, requestBrief } from './modules/prBrief.js';
     import { renderDeveloperSheetContent, drawRadarChart } from './modules/developerSheet.js';
     import { buildInsightsReport } from './modules/insightsReport.js';
@@ -282,15 +310,21 @@
       fetchBudgetStatus,
       submitBudget,
     } from './modules/budgetSettings.js';
+    import { formatActiveEngineLabel } from './modules/aiProviderCatalog.js';
     import {
       buildSettingsViewModel,
       renderGlobalSettingsHtml,
+      renderModelOptionsForProvider,
       renderSettingsModalHtml,
       validateDormantThresholdDays,
       validateExternalLink,
+      validateModelForProvider,
+      validateProvider,
       validateQualityThreshold,
       validateMaxConcurrentReviews,
       validateMaxDiffLines,
+      validateReviewSlaHours,
+      validateReviewSlaWarningPercent,
       extractFormPayload,
     } from './modules/settingsModal.js';
     import {
@@ -301,11 +335,34 @@
     } from './modules/sizeBlockPanel.js';
     import {
       buildHeaderCapacityViewModel,
+      renderCapacityPopoverHtml,
       renderHeaderCapacityBadgeHtml,
     } from './modules/headerCapacityBadge.js';
     import { connectEmberStream, contextualQuestion, shouldSendQuestion } from './modules/emberChat.js';
     import { buildReviewQueueModel, parseConventionalTitle, projectSlugOf } from './modules/reviewQueue.js';
-    import { renderReviewQueueHtml } from './modules/reviewQueueView.js';
+    import {
+      renderQueueBulkBarHtml,
+      renderQueueConcentrationBannersHtml,
+      renderQueueContextHtml,
+      renderQueuePaginationHtml,
+      renderQueueTableHtml,
+      renderQueueTabsHtml,
+      renderQueueToolbarHtml,
+      renderReviewQueueHtml,
+    } from './modules/reviewQueueView.js';
+    import { resolveQueueShortcut } from './modules/queueKeyboard.js';
+    import {
+      nextTextSize,
+      readLanguage,
+      readQueueDensity,
+      readTextSize,
+      renderLanguageToggleHtml,
+      renderTextSizeToggleHtml,
+      toggleLanguageValue,
+      writeLanguage,
+      writeQueueDensity,
+      writeTextSize,
+    } from './modules/shellPreferences.js';
     import {
       buildDormantCloseModalModel,
       renderDormantCloseModalHtml,
@@ -325,7 +382,7 @@
     let reconnectAttempts = 0;
     let logsVisible = false;
 
-    let currentData = { activeReviews: [], recentReviews: [], logs: [], reviewFiles: [], pendingFix: [], pendingApproval: [], parked: [], merged: [], closed: [], pendingReviews: [], dormantThresholdDays: 30 };
+    let currentData = { activeReviews: [], recentReviews: [], logs: [], reviewFiles: [], pendingFix: [], pendingApproval: [], parked: [], merged: [], closed: [], pendingReviews: [], dormantThresholdDays: 30, reviewSla: { targetHours: 24, warningPercent: 75 } };
     const selectedMrIds = new Set();
     const mrDataStore = new Map();
     let loadedReviews = {};
@@ -736,20 +793,46 @@
       }
     }
 
+    function activeEngineLabel() {
+      return formatActiveEngineLabel(
+        currentProjectConfig?.provider ?? 'anthropic',
+        currentProjectConfig?.model ?? currentProjectConfig?.defaultModel ?? 'sonnet-4',
+      );
+    }
+
+    function renderActiveEngineFooter() {
+      const info = document.getElementById('config-info');
+      if (!info) return;
+      if (!currentProjectConfig) {
+        info.classList.add('hidden');
+        return;
+      }
+      info.textContent = activeEngineLabel();
+      info.classList.remove('hidden');
+    }
+
     async function checkClaudeStatus() {
       const loginSection = document.getElementById('claude-login-section');
+      const remediationEl = document.getElementById('ai-engine-remediation');
       claudeHealth = { state: 'checking', detail: null };
       renderHealth();
       try {
-        const response = await fetch(`${API_URL}/api/claude/status`);
+        const params = new URLSearchParams();
+        if (currentProjectPath) params.set('projectPath', currentProjectPath);
+        const query = params.toString() ? `?${params.toString()}` : '';
+        const response = await fetch(`${API_URL}/api/ai-engine/status${query}`);
         const data = await response.json();
         if (data.available) {
-          claudeHealth = { state: 'ok', detail: String(data.version ?? '') };
-          loginSection.classList.add('hidden');
+          const summary = data.statusLabel
+            ? `${data.statusLabel} (${data.engineLabel ?? activeEngineLabel()})`
+            : String(data.version ?? '');
+          claudeHealth = { state: 'ok', detail: summary };
+          loginSection?.classList.add('hidden');
         } else {
-          const message = String(data.message ?? '');
+          const message = String(data.statusLabel ?? data.message ?? '');
           claudeHealth = { state: 'error', detail: message };
-          if (message.includes('authentifié') || message.includes('login') || message.includes('authenticated')) {
+          if (remediationEl) remediationEl.textContent = data.remediation ?? '';
+          if (data.remediation && loginSection) {
             loginSection.classList.remove('hidden');
           }
         }
@@ -914,7 +997,7 @@
       }
 
       try {
-        const response = await fetch(`${API_URL}/api/insights?path=${encodeURIComponent(currentProjectPath)}`);
+        const response = await fetch(`${API_URL}/api/team-intelligence?path=${encodeURIComponent(currentProjectPath)}`);
         const data = await response.json();
         currentInsightsData = data;
         renderTeamView();
@@ -1279,6 +1362,7 @@
         currentData.merged = [];
         currentData.closed = [];
         currentData.dormantThresholdDays = 30;
+        currentData.reviewSla = { targetHours: 24, warningPercent: 75 };
         selectedMrIds.clear();
         setLoadingFlag('mrTracking', false);
         updateMrTrackingUI();
@@ -1296,6 +1380,10 @@
           currentData.closed = data.closed || [];
           currentData.dormantThresholdDays =
             typeof data.dormantThresholdDays === 'number' ? data.dormantThresholdDays : 30;
+          currentData.reviewSla =
+            data.reviewSla && typeof data.reviewSla.targetHours === 'number'
+              ? data.reviewSla
+              : { targetHours: 24, warningPercent: 75 };
         }
       } catch (error) {
         console.error('Error fetching MR tracking:', error);
@@ -1734,6 +1822,8 @@
           }
 
           activePlatform = data.config.gitlab ? 'gitlab' : (data.config.github ? 'github' : null);
+          renderActiveEngineFooter();
+          checkClaudeStatus();
           updateGitCliUI();
 
           fetchReviewFiles();
@@ -1843,6 +1933,7 @@
       fetchMrTracking();
       const teamContent = document.getElementById('team-tab-content');
       currentInsightsData = null;
+      activeTeamTab = 'flow';
       if (teamContent) teamContent.innerHTML = `<div class="card team-empty">${escapeHtml(t('team.noData'))}</div>`;
       const statsSheetButton = document.getElementById('open-stats-sheet-btn');
       if (statsSheetButton) {
@@ -1859,8 +1950,16 @@
       const overviewSection = document.getElementById('overview-section');
       if (overviewSection) overviewSection.classList.add('hidden');
       selectedMrId = null;
+      cursorMrId = null;
       authorFilter = null;
+      queueSearch = '';
+      queuePage = 1;
+      slaBreachOnly = false;
+      drawerOpen = false;
+      selectedMrIds.clear();
       briefStates.clear();
+      const searchInput = document.getElementById('queue-search-input');
+      if (searchInput instanceof HTMLInputElement) searchInput.value = '';
       renderDashboardTabs();
       renderReviewQueue();
       loadProjectConfigFromPath(projectPath);
@@ -1931,11 +2030,30 @@
         });
       }
       if (!form) return;
+      const providerSelect = form.querySelector('select[name="provider"]');
+      const modelSelect = form.querySelector('select[name="model"]');
+      if (providerSelect && modelSelect) {
+        providerSelect.addEventListener('change', (event) => {
+          modelSelect.innerHTML = renderModelOptionsForProvider(event.target.value);
+        });
+      }
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
         if (errorEl) errorEl.textContent = '';
         const formData = new FormData(form);
         const payload = extractFormPayload(formData);
+        if (payload.provider !== undefined) {
+          const providerValidation = validateProvider(payload.provider);
+          if (!providerValidation.ok) {
+            if (errorEl) errorEl.textContent = providerValidation.message;
+            return;
+          }
+          const modelValidation = validateModelForProvider(payload.provider, payload.model ?? '');
+          if (!modelValidation.ok) {
+            if (errorEl) errorEl.textContent = modelValidation.message;
+            return;
+          }
+        }
         const linkValidation = validateExternalLink(payload.externalLink ?? '');
         if (!linkValidation.ok) {
           if (errorEl) errorEl.textContent = linkValidation.message;
@@ -1965,12 +2083,27 @@
           if (errorEl) errorEl.textContent = dormantThresholdValidation.message;
           return;
         }
+        const reviewSlaHoursRaw = payload.reviewSlaHours ?? '';
+        const reviewSlaHoursValidation = validateReviewSlaHours(reviewSlaHoursRaw);
+        if (!reviewSlaHoursValidation.ok) {
+          if (errorEl) errorEl.textContent = reviewSlaHoursValidation.message;
+          return;
+        }
+        const reviewSlaWarningRaw = payload.reviewSlaWarningPercent ?? '';
+        const reviewSlaWarningValidation = validateReviewSlaWarningPercent(reviewSlaWarningRaw);
+        if (!reviewSlaWarningValidation.ok) {
+          if (errorEl) errorEl.textContent = reviewSlaWarningValidation.message;
+          return;
+        }
         const { reviewMode, ...editableFields } = payload;
         const requestBody = { ...editableFields, review: { mode: reviewMode } };
         requestBody.qualityThreshold = thresholdRaw === '' ? null : thresholdRaw;
         requestBody.maxConcurrentReviews = Number(capRaw);
         requestBody.maxDiffLines = maxDiffLinesRaw === '' ? null : Number(maxDiffLinesRaw);
         requestBody.dormantThresholdDays = Number(dormantThresholdRaw);
+        requestBody.reviewSlaHours = reviewSlaHoursRaw === '' ? null : Number(reviewSlaHoursRaw);
+        requestBody.reviewSlaWarningPercent =
+          reviewSlaWarningRaw === '' ? null : Number(reviewSlaWarningRaw);
         try {
           const response = await fetch(
             `${API_URL}/api/project-config?path=${encodeURIComponent(activeTabId)}`,
@@ -1989,9 +2122,17 @@
           if (updated?.config) {
             currentProjectConfig = updated.config;
             currentData.dormantThresholdDays = updated.config.dormantThresholdDays ?? 30;
+            currentData.reviewSla = {
+              targetHours: updated.config.reviewSlaHours ?? 24,
+              warningPercent: updated.config.reviewSlaWarningPercent ?? 75,
+            };
           }
           closeSettingsModal();
+          renderActiveEngineFooter();
+          checkClaudeStatus();
           renderReviewQueue();
+          await fetchAvailableRepositories();
+          renderDashboardTabs();
           refreshOverviewSection();
           refreshHeaderCapacityBadge();
         } catch {
@@ -2027,7 +2168,9 @@
             running: viewModel.runningCount ?? 0,
             max: viewModel.totalCapacity ?? 0,
           });
+      lastHeaderCapacityVm = safeViewModel;
       slot.innerHTML = renderHeaderCapacityBadgeHtml(safeViewModel);
+      renderCapacityPopover();
     }
 
     async function refreshHeaderCapacityBadge() {
@@ -2603,24 +2746,67 @@
     }
 
     document.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape') return;
-      closeMrSheet();
-      closeDevSheet();
-      closeEconomicsSheet();
-      closePopovers();
+      const settingsDialog = document.getElementById('settings-modal');
+      const dormantDialog = document.getElementById('dormant-close-modal');
+      const modalOpen = Boolean(settingsDialog?.open || dormantDialog?.open);
+      const pageRows = lastQueueModel?.pageRows ?? [];
+      const command = resolveQueueShortcut(event, {
+        activeView,
+        activeTabId,
+        modalOpen,
+        drawerOpen,
+        popoverOpen: healthOpen || projectSwitcherOpen || capacityPopoverOpen,
+        pageRowIds: pageRows.map((row) => row.id),
+        selectableRowIds: pageRows.filter((row) => row.lane !== 'review').map((row) => row.id),
+        cursorId: cursorMrId,
+      });
+      if (!command) return;
+      if (command.type === 'close-overlays') {
+        closeMrSheet();
+        closeDevSheet();
+        closeEconomicsSheet();
+        closePopovers();
+        closeSideDrawer();
+        if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+        return;
+      }
+      event.preventDefault();
+      if (command.type === 'focus-search') {
+        const searchInput = document.getElementById('queue-search-input');
+        if (searchInput instanceof HTMLInputElement) searchInput.focus();
+      } else if (command.type === 'move-cursor') {
+        cursorMrId = command.mrId;
+        renderReviewQueue();
+      } else if (command.type === 'toggle-select') {
+        if (selectedMrIds.has(command.mrId)) selectedMrIds.delete(command.mrId);
+        else selectedMrIds.add(command.mrId);
+        renderReviewQueue();
+      } else if (command.type === 'open-drawer') {
+        selectMergeRequest(command.mrId);
+      }
     });
 
-    // SPEC-230 — redesigned shell: views, review queue by actor, side panel.
+    // SPEC-230 + SPEC-239 — redesigned shell: views, high-density queue, on-demand drawer.
     const briefStates = new Map();
     let activeView = readActiveView();
     let activeLane = 'approve';
     let authorFilter = null;
+    let queueSort = 'sla-urgency';
+    let slaBreachOnly = false;
+    let queueSearch = '';
+    let queueDensity = readQueueDensity();
+    let queuePage = 1;
+    let cursorMrId = null;
+    let drawerOpen = false;
+    let textSize = readTextSize();
     let selectedMrId = null;
     let panelTab = 'ember';
     let armedNudge = null;
     let armedNudgeTimer = null;
     let healthOpen = false;
     let projectSwitcherOpen = false;
+    let capacityPopoverOpen = false;
+    let lastHeaderCapacityVm = buildHeaderCapacityViewModel({ running: 0, max: 2 });
     let connectionState = 'polling';
     let claudeHealth = { state: 'checking', detail: null };
     let platformHealth = { kind: null, state: 'checking', detail: null };
@@ -2658,11 +2844,50 @@
       if (label) label.textContent = activeTabId === 'overview' ? t('shell.project.all') : resolveActiveProjectName();
     }
 
+    function applyTextSize(size) {
+      textSize = size;
+      writeTextSize(size);
+      document.documentElement.dataset.textSize = size;
+      renderShellPreferenceToggles();
+    }
+
+    function renderShellPreferenceToggles() {
+      const langSlot = document.getElementById('language-toggle-slot');
+      if (langSlot) setHtmlIfChanged(langSlot, renderLanguageToggleHtml(getLanguage(), t));
+      const sizeSlot = document.getElementById('text-size-toggle-slot');
+      if (sizeSlot) setHtmlIfChanged(sizeSlot, renderTextSizeToggleHtml(textSize, t));
+    }
+
+    function renderCapacityPopover() {
+      const popover = document.getElementById('capacity-popover');
+      const badge = document.getElementById('header-capacity-badge');
+      if (badge) badge.setAttribute('aria-expanded', capacityPopoverOpen ? 'true' : 'false');
+      if (!popover) return;
+      popover.hidden = !capacityPopoverOpen;
+      if (capacityPopoverOpen) {
+        setHtmlIfChanged(popover, renderCapacityPopoverHtml(lastHeaderCapacityVm, currentData.activeReviews, t));
+      }
+    }
+
+    function openSideDrawer(tab) {
+      drawerOpen = true;
+      if (tab) panelTab = tab;
+      renderSidePanel();
+    }
+
+    function closeSideDrawer() {
+      if (!drawerOpen) return;
+      drawerOpen = false;
+      renderSidePanel();
+    }
+
     function closePopovers() {
       healthOpen = false;
       projectSwitcherOpen = false;
+      capacityPopoverOpen = false;
       renderHealth();
       renderProjectSwitcher();
+      renderCapacityPopover();
     }
 
     function renderViewNav() {
@@ -2672,7 +2897,15 @@
       nav.setAttribute('aria-label', t('shell.views'));
       const changed = setHtmlIfChanged(
         nav,
-        renderViewNavHtml(activeView, { queue: approveCount, worktrees: worktreeHealth?.active ?? 0 }, t),
+        renderViewNavHtml(
+          activeView,
+          {
+            queue: approveCount,
+            tribunalLive: tribunalOverview?.hasActiveOrchestratedReview === true,
+            worktrees: worktreeHealth?.active ?? 0,
+          },
+          t,
+        ),
       );
       if (changed) refreshIcons();
       return changed;
@@ -2689,8 +2922,140 @@
       renderSidePanel();
       if (activeView === 'worktrees') refreshWorktreeSection({ animate: true });
       if (activeView === 'team') renderTeamView();
+      if (activeView === 'tribunal') {
+        closeSideDrawer();
+        tribunalPoller.start();
+      } else {
+        tribunalPoller.stop();
+        destroyTribunalCanvas();
+      }
       if (activeView === 'monitoring') monitoringPoller.start();
       else monitoringPoller.stop();
+    }
+
+    // SPEC-242 — Live 3D Tribunal Courtroom state & poller.
+    let tribunalOverview = null;
+    let tribunalHearing = null;
+    let tribunalTargetJobId = null;
+    let tribunalPlayback = createPlaybackState(null);
+    let tribunalMode = '3d';
+    let tribunalSideTab = 'transcript';
+    let tribunalSelectedRole = 'greffe';
+    let tribunalAutoOrbit = false;
+    let tribunalCanvasHandle = null;
+    let tribunalPlayTimer = null;
+
+    function isReducedMotionPreferred() {
+      return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    }
+
+    function destroyTribunalCanvas() {
+      if (tribunalCanvasHandle) {
+        tribunalCanvasHandle.destroy();
+        tribunalCanvasHandle = null;
+      }
+      if (tribunalPlayTimer) {
+        clearInterval(tribunalPlayTimer);
+        tribunalPlayTimer = null;
+      }
+    }
+
+    function syncTribunalPlaybackTimer() {
+      if (tribunalPlayTimer) {
+        clearInterval(tribunalPlayTimer);
+        tribunalPlayTimer = null;
+      }
+      if (!tribunalPlayback.isPlaying || !tribunalHearing) return;
+      const stepMs = tribunalPlayback.speed === 2 ? 1200 : 2400;
+      tribunalPlayTimer = setInterval(() => {
+        tribunalPlayback = stepPlayback(tribunalPlayback, tribunalHearing, 1);
+        renderTribunalSection();
+        if (!tribunalPlayback.isPlaying) syncTribunalPlaybackTimer();
+      }, stepMs);
+    }
+
+    function renderTribunalSection() {
+      const section = document.getElementById('tribunal-section');
+      if (!section) return;
+      const courtroom = buildCourtroomState(tribunalHearing, tribunalPlayback);
+      const reducedMotion = isReducedMotionPreferred();
+      const html = renderTribunalViewHtml(
+        {
+          overview: tribunalOverview,
+          hearing: tribunalHearing,
+          courtroom,
+          mode: tribunalMode,
+          sideTab: tribunalSideTab,
+          selectedRole: tribunalSelectedRole,
+          autoOrbit: tribunalAutoOrbit,
+          reducedMotion,
+        },
+        t,
+      );
+      destroyTribunalCanvas();
+      section.innerHTML = html;
+      refreshIcons();
+
+      if (tribunalMode === '3d' && tribunalHearing) {
+        const canvas = section.querySelector('#tribunal-canvas');
+        if (canvas) {
+          tribunalCanvasHandle = mountTribunalCanvas({
+            canvas,
+            snapshot: tribunalHearing,
+            activeArcs: courtroom.activeArcs,
+            selectedRole: tribunalSelectedRole,
+            activeSpeakerRole: courtroom.activeSpeaker?.role ?? null,
+            reducedMotion,
+            onSelectRole: (role) => {
+              tribunalSelectedRole = role;
+              tribunalSideTab = 'dossier';
+              renderTribunalSection();
+            },
+          });
+          tribunalCanvasHandle.update({ autoOrbit: tribunalAutoOrbit });
+        }
+      }
+      syncTribunalPlaybackTimer();
+    }
+
+    async function refreshTribunalSection() {
+      if (!currentProjectPath) return false;
+      try {
+        tribunalOverview = await fetchTribunalOverview(currentProjectPath);
+        renderViewNav();
+        const resolvedJobId =
+          (tribunalTargetJobId &&
+          tribunalOverview.hearings.some((item) => item.jobId === tribunalTargetJobId)
+            ? tribunalTargetJobId
+            : tribunalOverview.defaultJobId) ?? null;
+        tribunalTargetJobId = resolvedJobId;
+        if (resolvedJobId) {
+          const previousJobId = tribunalHearing?.jobId ?? null;
+          tribunalHearing = await fetchTribunalHearing(resolvedJobId);
+          if (previousJobId !== resolvedJobId || tribunalHearing.isLive) {
+            tribunalPlayback = createPlaybackState(tribunalHearing);
+          }
+        } else {
+          tribunalHearing = null;
+          tribunalPlayback = createPlaybackState(null);
+        }
+        renderTribunalSection();
+        return Boolean(tribunalHearing?.isLive);
+      } catch {
+        return false;
+      }
+    }
+
+    const tribunalPoller = createTribunalPoller({ refresh: refreshTribunalSection });
+
+    function openTribunalForPr(jobId, mrNumber) {
+      if (jobId) {
+        tribunalTargetJobId = jobId;
+      } else if (mrNumber && tribunalOverview?.hearings) {
+        const match = tribunalOverview.hearings.find((item) => item.mrNumber === Number(mrNumber));
+        if (match) tribunalTargetJobId = match.jobId;
+      }
+      setActiveView('tribunal');
     }
 
     // SPEC-234 — Monitoring view, polled only while it is shown.
@@ -2708,7 +3073,18 @@
         return;
       }
       const offlineNotice = monitoringOffline ? renderMonitoringStatusHtml(t('monitoring.offline')) : '';
-      if (setHtmlIfChanged(section, offlineNotice + renderMonitoringViewHtml(buildMonitoringViewModel(lastMonitoringSnapshot, t), t))) {
+      if (
+        setHtmlIfChanged(
+          section,
+          offlineNotice +
+            renderMonitoringViewHtml(
+              buildMonitoringViewModel(lastMonitoringSnapshot, t, {
+                activeEngineLabel: activeEngineLabel(),
+              }),
+              t,
+            ),
+        )
+      ) {
         refreshIcons();
       }
     }
@@ -2766,19 +3142,53 @@
           activeLane,
           authorFilter,
           dormantThresholdDays: currentData.dormantThresholdDays,
+          reviewSla: currentData.reviewSla,
+          sortBy: queueSort,
+          slaBreachOnly,
+          searchQuery: queueSearch,
+          density: queueDensity,
+          page: queuePage,
         });
+        queuePage = lastQueueModel.page;
         container.setAttribute('aria-label', t('queue.lanesLabel'));
-        queueChanged = setHtmlIfChanged(
-          container,
-          renderReviewQueueHtml(lastQueueModel, t, {
-            selectedId: selectedMrId,
-            selectedIds: [...selectedMrIds],
-            armedNudge,
-            isLoading: loadingState.mrTracking > 0,
-            briefStatusById: Object.fromEntries([...briefStates].map(([mrId, state]) => [mrId, state.status])),
-          }),
-        );
+        const renderOptions = {
+          selectedId: selectedMrId,
+          selectedIds: [...selectedMrIds],
+          cursorId: cursorMrId,
+          armedNudge,
+          isLoading: loadingState.mrTracking > 0,
+          briefStatusById: Object.fromEntries([...briefStates].map(([mrId, state]) => [mrId, state.status])),
+        };
+        if (!container.querySelector('#queue-table-slot')) {
+          container.innerHTML =
+            '<div id="queue-tabs-slot"></div>' +
+            '<div id="queue-context-slot"></div>' +
+            '<div id="queue-toolbar-slot"></div>' +
+            '<div id="queue-concentration-slot"></div>' +
+            '<div id="queue-table-slot"></div>' +
+            '<div id="queue-pagination-slot"></div>' +
+            '<div id="queue-bulk-slot"></div>';
+          queueChanged = true;
+        }
+        const tabsSlot = container.querySelector('#queue-tabs-slot');
+        const contextSlot = container.querySelector('#queue-context-slot');
+        const toolbarSlot = container.querySelector('#queue-toolbar-slot');
+        const concentrationSlot = container.querySelector('#queue-concentration-slot');
+        const tableSlot = container.querySelector('#queue-table-slot');
+        const paginationSlot = container.querySelector('#queue-pagination-slot');
+        const bulkSlot = container.querySelector('#queue-bulk-slot');
+        if (tabsSlot) queueChanged = setHtmlIfChanged(tabsSlot, renderQueueTabsHtml(lastQueueModel, t)) || queueChanged;
+        if (contextSlot) queueChanged = setHtmlIfChanged(contextSlot, renderQueueContextHtml(lastQueueModel, t, renderOptions)) || queueChanged;
+        const searchFocused = document.activeElement?.id === 'queue-search-input';
+        if (toolbarSlot && !searchFocused) {
+          queueChanged = setHtmlIfChanged(toolbarSlot, renderQueueToolbarHtml(lastQueueModel, t)) || queueChanged;
+        }
+        if (concentrationSlot) queueChanged = setHtmlIfChanged(concentrationSlot, renderQueueConcentrationBannersHtml(lastQueueModel, t)) || queueChanged;
+        if (tableSlot) queueChanged = setHtmlIfChanged(tableSlot, renderQueueTableHtml(lastQueueModel, t, renderOptions)) || queueChanged;
+        if (paginationSlot) queueChanged = setHtmlIfChanged(paginationSlot, renderQueuePaginationHtml(lastQueueModel, t)) || queueChanged;
+        if (bulkSlot) queueChanged = setHtmlIfChanged(bulkSlot, renderQueueBulkBarHtml(lastQueueModel, t, renderOptions)) || queueChanged;
       }
+      renderShellPreferenceToggles();
       renderViewNav();
       renderSidePanel();
       if (queueChanged) refreshIcons();
@@ -2795,6 +3205,13 @@
     }
 
     function renderSidePanel() {
+      const sidePanel = document.getElementById('side-panel');
+      const overlay = document.getElementById('side-drawer-overlay');
+      if (sidePanel) {
+        sidePanel.classList.toggle('is-open', drawerOpen);
+        sidePanel.setAttribute('aria-hidden', drawerOpen ? 'false' : 'true');
+      }
+      if (overlay) overlay.hidden = !drawerOpen;
       const row = selectedQueueRow();
       const showPr = panelTab === 'pr' && row !== null;
       let panelChanged = false;
@@ -2814,7 +3231,15 @@
         const briefSlot = showPr ? prPanel.querySelector('#pr-brief-slot') : null;
         if (briefSlot) {
           panelChanged =
-            setHtmlIfChanged(briefSlot, renderBriefHtml(briefStates.get(row.id) ?? { status: 'idle' }, t, getLanguage())) ||
+            setHtmlIfChanged(
+              briefSlot,
+              renderBriefHtml(
+                briefStates.get(row.id) ?? { status: 'idle' },
+                t,
+                getLanguage(),
+                activeEngineLabel(),
+              ),
+            ) ||
             panelChanged;
         }
       }
@@ -2830,7 +3255,9 @@
 
     function selectMergeRequest(mrId) {
       selectedMrId = mrId;
+      cursorMrId = mrId;
       panelTab = 'pr';
+      drawerOpen = true;
       renderReviewQueue();
     }
 
@@ -3011,7 +3438,9 @@
       const row = lastQueueModel?.allRows.find((candidate) => candidate.id === mrId);
       if (!row || !currentProjectPath) return;
       selectedMrId = mrId;
+      cursorMrId = mrId;
       panelTab = 'pr';
+      drawerOpen = true;
       const current = briefStates.get(mrId);
       if (!refresh && (current?.status === 'ready' || current?.status === 'loading')) {
         renderReviewQueue();
@@ -3041,6 +3470,9 @@
     function digIntoBrief(mrId) {
       const state = briefStates.get(mrId);
       if (state?.status !== 'ready') return;
+      drawerOpen = true;
+      panelTab = 'ember';
+      renderSidePanel();
       askEmber(digDeeperQuestion(state.brief, t));
     }
 
@@ -3052,21 +3484,79 @@
           return true;
         case 'lane':
           activeLane = element.dataset.lane;
+          queuePage = 1;
+          cursorMrId = null;
           disarmNudge();
           renderReviewQueue();
           return true;
         case 'author':
           authorFilter = element.dataset.author || null;
+          queuePage = 1;
+          cursorMrId = null;
           renderReviewQueue();
           return true;
         case 'select':
           selectMergeRequest(mrId);
           return true;
         case 'close-detail':
-          selectedMrId = null;
-          panelTab = 'ember';
+        case 'close-drawer':
+          drawerOpen = false;
           renderReviewQueue();
           return true;
+        case 'open-ember':
+          openSideDrawer('ember');
+          return true;
+        case 'toggle-language': {
+          const nextLang = toggleLanguageValue(getLanguage());
+          writeLanguage(nextLang);
+          changeLanguage(nextLang);
+          renderShellPreferenceToggles();
+          return true;
+        }
+        case 'cycle-text-size':
+          applyTextSize(nextTextSize(textSize));
+          return true;
+        case 'toggle-capacity':
+          capacityPopoverOpen = !capacityPopoverOpen;
+          healthOpen = false;
+          projectSwitcherOpen = false;
+          renderHealth();
+          renderProjectSwitcher();
+          renderCapacityPopover();
+          return true;
+        case 'queue-density':
+          queueDensity = queueDensity === 'compact' ? 'comfortable' : 'compact';
+          writeQueueDensity(queueDensity);
+          queuePage = 1;
+          cursorMrId = null;
+          renderReviewQueue();
+          return true;
+        case 'page-prev':
+          queuePage = Math.max(1, queuePage - 1);
+          cursorMrId = null;
+          renderReviewQueue();
+          return true;
+        case 'page-next':
+          queuePage = Math.min(lastQueueModel?.totalPages ?? 1, queuePage + 1);
+          cursorMrId = null;
+          renderReviewQueue();
+          return true;
+        case 'bulk-followup': {
+          const visibleIds = new Set((lastQueueModel?.rows ?? []).map((row) => row.id));
+          const targets = [...selectedMrIds].filter((id) => visibleIds.has(id));
+          targets.forEach((id) => triggerFollowup(encodeURIComponent(id)));
+          selectedMrIds.clear();
+          renderReviewQueue();
+          return true;
+        }
+        case 'bulk-nudge': {
+          const visibleIds = new Set((lastQueueModel?.rows ?? []).map((row) => row.id));
+          const targets = [...selectedMrIds].filter((id) => visibleIds.has(id));
+          if (targets.length > 0) nudgeAuthors(targets);
+          selectedMrIds.clear();
+          renderReviewQueue();
+          return true;
+        }
         case 'panel-tab':
           panelTab = element.dataset.tab === 'pr' ? 'pr' : 'ember';
           renderSidePanel();
@@ -3167,6 +3657,120 @@
           closeDevSheet();
           showMemberQueue(element.dataset.author, element.dataset.lane);
           return true;
+        case 'filter-member-sla':
+          authorFilter = element.dataset.author || null;
+          slaBreachOnly = true;
+          queuePage = 1;
+          setActiveView('queue');
+          renderReviewQueue();
+          return true;
+        case 'switch-team-tab':
+          activeTeamTab = element.dataset.teamTab === 'support' ? 'support' : 'flow';
+          renderTeamView();
+          return true;
+        case 'jump-sla-breach':
+          slaBreachOnly = true;
+          queuePage = 1;
+          setActiveView('queue');
+          renderReviewQueue();
+          return true;
+        case 'jump-dormant-lane':
+          activeLane = 'dormant';
+          queuePage = 1;
+          setActiveView('queue');
+          renderReviewQueue();
+          return true;
+        case 'jump-scope':
+          queueSearch = element.dataset.scope ?? '';
+          queuePage = 1;
+          setActiveView('queue');
+          renderReviewQueue();
+          return true;
+        case 'open-pattern-modal':
+          openPreventiveActionModal(element.dataset.patternId ?? '');
+          return true;
+        case 'close-pattern-modal':
+          closePreventiveActionModal();
+          return true;
+        case 'copy-pattern-snippet':
+          copyPatternSnippet(element.dataset.patternId ?? '');
+          return true;
+        case 'confirm-apply-pattern':
+          applySnippetPreventiveAction(
+            element.dataset.patternId ?? '',
+            element.dataset.targetPath ?? '',
+          );
+          return true;
+        case 'apply-budget-pattern':
+          applyBudgetPreventiveAction(
+            element.dataset.patternId ?? 'oversized-pr',
+            Number(element.dataset.maxDiffLines) || 600,
+          );
+          return true;
+        case 'toggle-co-reviewer':
+          toggleTeamCoReviewer(
+            element.dataset.scope ?? '',
+            element.dataset.coReviewer ? element.dataset.coReviewer : null,
+          );
+          return true;
+        case 'export-action-plan':
+          exportTeamActionPlan();
+          return true;
+        case 'open-tribunal':
+          openTribunalForPr(element.dataset.jobId ?? '', element.dataset.mrNumber ?? '');
+          return true;
+        case 'tribunal-mode':
+          tribunalMode = element.dataset.mode === '2d' ? '2d' : '3d';
+          renderTribunalSection();
+          return true;
+        case 'tribunal-side-tab':
+          tribunalSideTab = element.dataset.sideTab === 'dossier' ? 'dossier' : 'transcript';
+          renderTribunalSection();
+          return true;
+        case 'tribunal-select-role':
+          tribunalSelectedRole = element.dataset.role ?? 'greffe';
+          tribunalSideTab = 'dossier';
+          renderTribunalSection();
+          return true;
+        case 'tribunal-phase':
+          tribunalPlayback = jumpToPhase(tribunalPlayback, tribunalHearing, element.dataset.phase ?? 'opening');
+          renderTribunalSection();
+          return true;
+        case 'tribunal-step':
+          tribunalPlayback = stepPlayback(tribunalPlayback, tribunalHearing, Number(element.dataset.delta) || 0);
+          renderTribunalSection();
+          return true;
+        case 'tribunal-select-event':
+          tribunalPlayback = {
+            ...tribunalPlayback,
+            cursor: Number(element.dataset.index) || 0,
+            isPlaying: false,
+          };
+          renderTribunalSection();
+          return true;
+        case 'tribunal-play-toggle':
+          tribunalPlayback = togglePlaybackPlay(tribunalPlayback, tribunalHearing);
+          renderTribunalSection();
+          return true;
+        case 'tribunal-speed':
+          tribunalPlayback = togglePlaybackSpeed(tribunalPlayback);
+          renderTribunalSection();
+          return true;
+        case 'tribunal-replay':
+          tribunalPlayback = replayHearing(tribunalHearing);
+          renderTribunalSection();
+          return true;
+        case 'tribunal-toggle-orbit':
+          tribunalAutoOrbit = !tribunalAutoOrbit;
+          renderTribunalSection();
+          return true;
+        case 'tribunal-reset-camera':
+          tribunalAutoOrbit = false;
+          tribunalCanvasHandle?.resetCamera();
+          return true;
+        case 'open-settings':
+          openSettingsModal();
+          return true;
         case 'open-developer':
           openDevSheet(encodeURIComponent(element.dataset.developer ?? ''));
           return true;
@@ -3180,6 +3784,10 @@
           if (purgeArmed) purgeOldReports();
           else armPurge();
           return true;
+        case 'toggle-sla-breach':
+          slaBreachOnly = !slaBreachOnly;
+          renderReviewQueue();
+          return true;
         case 'ember-suggestion':
           askEmber(element.dataset.question ?? element.textContent ?? '');
           return true;
@@ -3191,25 +3799,67 @@
     function bindShellEvents() {
       document.addEventListener('click', (event) => {
         const origin = event.target instanceof Element ? event.target : null;
-        if (origin && !origin.closest('.health') && !origin.closest('.project-switcher') && (healthOpen || projectSwitcherOpen)) {
+        if (
+          origin &&
+          !origin.closest('.health') &&
+          !origin.closest('.project-switcher') &&
+          !origin.closest('.capacity-popover-wrap') &&
+          (healthOpen || projectSwitcherOpen || capacityPopoverOpen)
+        ) {
           closePopovers();
         }
         const actionElement = origin?.closest('[data-action]');
-        if (!actionElement || actionElement.tagName === 'INPUT') return;
+        if (!actionElement || actionElement.tagName === 'INPUT' || actionElement.tagName === 'SELECT') return;
         handleShellAction(actionElement.dataset.action, actionElement);
       });
+      document.addEventListener('input', (event) => {
+        const target = event.target;
+        if (target instanceof HTMLInputElement && target.dataset.action === 'queue-search') {
+          queueSearch = target.value;
+          queuePage = 1;
+          cursorMrId = null;
+          renderReviewQueue();
+        }
+      });
       document.addEventListener('change', (event) => {
-        const input = event.target;
-        if (!(input instanceof HTMLInputElement)) return;
-        if (input.dataset.action === 'toggle-auto-followup') {
-          toggleAutoFollowup(encodeURIComponent(input.dataset.mrId ?? ''), input.checked);
+        const target = event.target;
+        if (target instanceof HTMLSelectElement && target.dataset.action === 'tribunal-select-pr') {
+          tribunalTargetJobId = target.value || null;
+          void refreshTribunalSection();
           return;
         }
-        if (input.dataset.action === 'toggle-select') {
-          const id = input.dataset.mrId ?? '';
+        if (target instanceof HTMLSelectElement && target.dataset.action === 'queue-sort') {
+          queueSort = target.value;
+          queuePage = 1;
+          renderReviewQueue();
+          return;
+        }
+        if (target instanceof HTMLSelectElement && target.dataset.action === 'queue-author') {
+          authorFilter = target.value || null;
+          queuePage = 1;
+          cursorMrId = null;
+          renderReviewQueue();
+          return;
+        }
+        if (!(target instanceof HTMLInputElement)) return;
+        if (target.dataset.action === 'toggle-auto-followup') {
+          toggleAutoFollowup(encodeURIComponent(target.dataset.mrId ?? ''), target.checked);
+          return;
+        }
+        if (target.dataset.action === 'toggle-select') {
+          const id = target.dataset.mrId ?? '';
           if (!id) return;
-          if (input.checked) selectedMrIds.add(id);
+          if (target.checked) selectedMrIds.add(id);
           else selectedMrIds.delete(id);
+          renderReviewQueue();
+          return;
+        }
+        if (target.dataset.action === 'toggle-select-page') {
+          const selectable = (lastQueueModel?.pageRows ?? []).filter((row) => row.lane !== 'review');
+          for (const row of selectable) {
+            if (target.checked) selectedMrIds.add(row.id);
+            else selectedMrIds.delete(row.id);
+          }
           renderReviewQueue();
         }
       });
@@ -3230,12 +3880,139 @@
     let purgeArmed = false;
     let purgeArmedTimer = null;
 
+    let activeTeamTab = 'flow';
+
     function renderTeamView() {
       const container = document.getElementById('team-tab-content');
       if (!container || !currentInsightsData) return;
-      const model = buildTeamViewModel(currentInsightsData, lastQueueModel?.allRows ?? [], Date.now());
+      const model = buildTeamViewModel(currentInsightsData, lastQueueModel?.allRows ?? [], Date.now(), {
+        activeTab: activeTeamTab,
+      });
       container.innerHTML = renderTeamViewHtml(model, t);
       refreshIcons();
+    }
+
+    function findDefectPattern(patternId) {
+      return (currentInsightsData?.defectPatterns ?? []).find((item) => item.id === patternId) ?? null;
+    }
+
+    function openPreventiveActionModal(patternId) {
+      const dialog = document.getElementById('pattern-action-modal');
+      const pattern = findDefectPattern(patternId);
+      if (!dialog || !pattern) return;
+      dialog.innerHTML = renderPreventiveActionModalHtml(pattern, t);
+      if (typeof dialog.showModal === 'function' && !dialog.open) dialog.showModal();
+    }
+
+    function closePreventiveActionModal() {
+      const dialog = document.getElementById('pattern-action-modal');
+      if (dialog && typeof dialog.close === 'function' && dialog.open) dialog.close();
+    }
+
+    async function copyPatternSnippet(patternId) {
+      const pattern = findDefectPattern(patternId);
+      const snippet = pattern?.preventiveAction?.snippet ?? '';
+      if (!snippet) return;
+      try {
+        await navigator.clipboard?.writeText(snippet);
+        showToast(t('brief.copied'), 'success');
+      } catch {
+        // clipboard unavailable
+      }
+    }
+
+    async function applySnippetPreventiveAction(patternId, targetRelativePath) {
+      if (!currentProjectPath) return;
+      const pattern = findDefectPattern(patternId);
+      const content = pattern?.preventiveAction?.snippet ?? '';
+      if (!content) return;
+      try {
+        const response = await fetch(`${API_URL}/api/team-intelligence/actions/apply`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            path: currentProjectPath,
+            patternId,
+            actionType: 'snippet',
+            targetRelativePath,
+            content,
+          }),
+        });
+        const result = await response.json();
+        if (response.ok && result.success) {
+          closePreventiveActionModal();
+          showToast(t('teamIntel.patterns.applied'), 'success');
+          await fetchTeamInsights();
+        } else {
+          showToast(result.error ?? 'Error', 'error');
+        }
+      } catch (error) {
+        console.error('Error applying snippet action:', error);
+      }
+    }
+
+    async function applyBudgetPreventiveAction(patternId, maxDiffLines) {
+      if (!currentProjectPath) return;
+      try {
+        const response = await fetch(`${API_URL}/api/team-intelligence/actions/apply`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            path: currentProjectPath,
+            patternId,
+            actionType: 'config-budget',
+            maxDiffLines,
+          }),
+        });
+        const result = await response.json();
+        if (response.ok && result.success) {
+          showToast(t('teamIntel.patterns.applied'), 'success');
+          await fetchTeamInsights();
+        } else {
+          showToast(result.error ?? 'Error', 'error');
+        }
+      } catch (error) {
+        console.error('Error applying budget action:', error);
+      }
+    }
+
+    async function toggleTeamCoReviewer(scope, coReviewer) {
+      if (!currentProjectPath || !scope) return;
+      try {
+        const response = await fetch(`${API_URL}/api/team-intelligence/pairings`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: currentProjectPath, scope, coReviewer }),
+        });
+        if (response.ok) {
+          await fetchTeamInsights();
+        }
+      } catch (error) {
+        console.error('Error toggling co-reviewer pairing:', error);
+      }
+    }
+
+    async function exportTeamActionPlan() {
+      if (!currentInsightsData) return;
+      const model = buildTeamViewModel(currentInsightsData, lastQueueModel?.allRows ?? [], Date.now(), {
+        activeTab: activeTeamTab,
+      });
+      const markdown = buildTeamActionPlanMarkdown(model, t);
+      try {
+        await navigator.clipboard?.writeText(markdown);
+      } catch {
+        // clipboard optional
+      }
+      const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'team-action-plan.md';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      showToast(t('teamIntel.exportCopied'), 'success');
     }
 
     function worktreeTitleOf(projectPath, mrNumber) {
@@ -3325,9 +4102,13 @@
     if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
       Notification.requestPermission().catch(() => {});
     }
+    const storedLanguage = readLanguage();
+    if (storedLanguage) setLanguage(storedLanguage);
+    applyTextSize(textSize);
     bindShellEvents();
     setActiveView(activeView);
     renderStaticLabels();
+    renderShellPreferenceToggles();
     renderHealth();
     renderEmberSuggestions();
     updateSessionMetricsUI();

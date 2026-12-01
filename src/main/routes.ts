@@ -7,7 +7,11 @@ import fastifyStatic from '@fastify/static';
 import type { FastifyInstance } from 'fastify';
 
 import { findRepositoryByProjectPath } from '@/config/loader.js';
-import { getProjectDormantThresholdDays, loadProjectConfig } from '@/config/projectConfig.js';
+import {
+  getProjectDormantThresholdDays,
+  getProjectReviewSla,
+  loadProjectConfig,
+} from '@/config/projectConfig.js';
 import { defaultProcessRunner, buildMcpConfigJson } from '@/frameworks/claude/claudeInvoker.js';
 import {
   createDefaultClaudeInvokerDependencies,
@@ -49,6 +53,9 @@ import {
 import { broadcastBackfillProgress } from '@/main/websocket.js';
 import { ClaudeSessionCliGateway } from '@/modules/claude-invocation/interface-adapters/gateways/claudeSession.cli.gateway.js';
 import { ProcessEnvironmentGateway } from '@/modules/claude-invocation/interface-adapters/gateways/environment.process.gateway.js';
+import { RoleSessionClaudeCliGateway } from '@/modules/claude-invocation/interface-adapters/gateways/roleSession.claude.cli.gateway.js';
+import { RoleSessionJobFileSystemGateway } from '@/modules/claude-invocation/interface-adapters/gateways/roleSessionJob.fileSystem.gateway.js';
+import { aiEngineStatusRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/aiEngineStatus.routes.js';
 import { cliStatusRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/cliStatus.routes.js';
 import { healthRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/health.routes.js';
 import { logsRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/logs.routes.js';
@@ -56,6 +63,7 @@ import { projectConfigRoutes } from '@/modules/cli-configuration/interface-adapt
 import { repositoriesRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/repositories.routes.js';
 import { settingsRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/settings.routes.js';
 import { versionRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/version.routes.js';
+import { RuntimeAiEngineHealthGateway } from '@/modules/cli-configuration/interface-adapters/gateways/aiEngineHealth.runtime.gateway.js';
 import { InstallTypeDetectorFsGateway } from '@/modules/cli-configuration/interface-adapters/gateways/installTypeDetector.fs.gateway.js';
 import { NpmPackageVersionGateway } from '@/modules/cli-configuration/interface-adapters/gateways/packageVersion.npm.gateway.js';
 import { ProjectConfigFileSystemGateway } from '@/modules/cli-configuration/interface-adapters/gateways/projectConfig.fileSystem.gateway.js';
@@ -64,6 +72,7 @@ import { RepositoriesListRuntimeConfigGateway } from '@/modules/cli-configuratio
 import { SelfUpdateCliGateway } from '@/modules/cli-configuration/interface-adapters/gateways/selfUpdate.cli.gateway.js';
 import { SourceCheckoutUpdateCliGateway } from '@/modules/cli-configuration/interface-adapters/gateways/sourceCheckoutUpdate.cli.gateway.js';
 import { VersionCacheMemoryGateway } from '@/modules/cli-configuration/interface-adapters/gateways/versionCache.memory.gateway.js';
+import { CheckAiEngineHealthUseCase } from '@/modules/cli-configuration/usecases/aiEngineHealth/checkAiEngineHealth.usecase.js';
 import { AddRepositoriesToConfigUseCase } from '@/modules/cli-configuration/usecases/cli/addRepositoriesToConfig.usecase.js';
 import { RemoveRepositoryFromConfigUseCase } from '@/modules/cli-configuration/usecases/cli/removeRepositoryFromConfig.usecase.js';
 import { ToggleRepositoryEnabledUseCase } from '@/modules/cli-configuration/usecases/cli/toggleRepositoryEnabled.usecase.js';
@@ -160,9 +169,15 @@ import { SetupRunRegistry } from '@/modules/setup-wizard/usecases/streamSetupRun
 import { insightsRoutes } from '@/modules/statistics-insights/interface-adapters/controllers/http/insights.routes.js';
 import { overviewRoutes } from '@/modules/statistics-insights/interface-adapters/controllers/http/overview.routes.js';
 import { statsRoutes } from '@/modules/statistics-insights/interface-adapters/controllers/http/stats.routes.js';
+import { teamIntelligenceRoutes } from '@/modules/statistics-insights/interface-adapters/controllers/http/teamIntelligence.routes.js';
 import { AiInsightsSessionClaudeGateway } from '@/modules/statistics-insights/interface-adapters/gateways/aiInsightsSession.claude.gateway.js';
 import { GitHubDiffStatsFetchGateway } from '@/modules/statistics-insights/interface-adapters/gateways/diffStatsFetch.github.gateway.js';
 import { GitLabDiffStatsFetchGateway } from '@/modules/statistics-insights/interface-adapters/gateways/diffStatsFetch.gitlab.gateway.js';
+import { FileSystemPreventiveActionFileGateway } from '@/modules/statistics-insights/interface-adapters/gateways/fileSystem/preventiveActionFile.fileSystem.gateway.js';
+import { FileSystemTeamIntelligenceStateGateway } from '@/modules/statistics-insights/interface-adapters/gateways/fileSystem/teamIntelligenceState.fileSystem.gateway.js';
+import { ApplyPreventiveActionUseCase } from '@/modules/statistics-insights/usecases/teamIntelligence/applyPreventiveAction.usecase.js';
+import { GetTeamIntelligenceUseCase } from '@/modules/statistics-insights/usecases/teamIntelligence/getTeamIntelligence.usecase.js';
+import { ToggleCoReviewerPairingUseCase } from '@/modules/statistics-insights/usecases/teamIntelligence/toggleCoReviewerPairing.usecase.js';
 import { BUDGET_DEFAULT_USD } from '@/modules/token-accounting/entities/budget/budgetConfig.schema.js';
 import { budgetRoutes } from '@/modules/token-accounting/interface-adapters/controllers/http/budget.routes.js';
 import { tokenUsageRoutes } from '@/modules/token-accounting/interface-adapters/controllers/http/tokenUsage.routes.js';
@@ -185,6 +200,7 @@ import { SizeBlockListPresenter } from '@/modules/tracking/interface-adapters/pr
 import { CheckFollowupNeededUseCase } from '@/modules/tracking/usecases/tracking/checkFollowupNeeded.usecase.js';
 import { CloseDormantMergeRequestsUseCase } from '@/modules/tracking/usecases/tracking/closeDormantMergeRequests.usecase.js';
 import { ForceLaunchBlockedReviewUseCase } from '@/modules/tracking/usecases/tracking/forceLaunchBlockedReview.usecase.js';
+import { GetProjectSlaSummaryUseCase } from '@/modules/tracking/usecases/tracking/getProjectSlaSummary.usecase.js';
 import { HandlePlatformApprovalUseCase } from '@/modules/tracking/usecases/tracking/handlePlatformApproval.usecase.js';
 import { NudgeAuthorsUseCase } from '@/modules/tracking/usecases/tracking/nudgeAuthors.usecase.js';
 import { ParkMergeRequestsUseCase } from '@/modules/tracking/usecases/tracking/parkMergeRequests.usecase.js';
@@ -196,6 +212,11 @@ import { SyncThreadsUseCase } from '@/modules/tracking/usecases/tracking/syncThr
 import { TrackAssignmentUseCase } from '@/modules/tracking/usecases/tracking/trackAssignment.usecase.js';
 import { TransitionStateUseCase } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
 import { UnparkMergeRequestsUseCase } from '@/modules/tracking/usecases/tracking/unparkMergeRequests.usecase.js';
+import { tribunalRoutes } from '@/modules/tribunal/interface-adapters/controllers/http/tribunal.routes.js';
+import { TribunalJobSourceCompositeGateway } from '@/modules/tribunal/interface-adapters/gateways/tribunalJobSource.composite.gateway.js';
+import { TribunalTranscriptFileSystemGateway } from '@/modules/tribunal/interface-adapters/gateways/tribunalTranscript.fileSystem.gateway.js';
+import { GetTribunalHearingUseCase } from '@/modules/tribunal/usecases/getTribunalHearing.usecase.js';
+import { ListProjectTribunalHearingsUseCase } from '@/modules/tribunal/usecases/listProjectTribunalHearings.usecase.js';
 import type {
   RemoveResult,
   WorktreeIdentity,
@@ -205,6 +226,7 @@ import { detectDegradedWorktrees } from '@/modules/worktree-management/usecases/
 import { resolveTransportGuardConfig } from '@/security/transportGuardConfig.js';
 import { getConfigDir } from '@/shared/services/configDir.js';
 import { WORKTREE_BASE_DIR } from '@/shared/services/daemonPaths.js';
+import { jobContextDirectory } from '@/shared/services/mcpJobContext.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -324,6 +346,7 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
     getQualityThreshold: (projectPath: string) =>
       loadProjectConfig(projectPath)?.qualityThreshold ?? null,
     getDormantThresholdDays: (projectPath: string) => getProjectDormantThresholdDays(projectPath),
+    getReviewSla: (projectPath: string) => getProjectReviewSla(projectPath),
     statsGateway: deps.statsGateway,
     getSyncSummary: (projectPath: string) => deps.syncSummaryGateway.get(projectPath),
     reviewContextGateway: deps.reviewContextGateway,
@@ -334,6 +357,55 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
   });
 
   const tokenUsageGateway = new FilesystemTokenUsageGateway();
+  const mapQueueJobForTribunal = (
+    job: ReturnType<typeof getJobsStatus>['active'][number] & { completedAt?: string },
+  ) => {
+    const matchedRepo = deps.config.repositories.find(
+      (repo) =>
+        repo.name === job.project ||
+        repo.localPath === job.project ||
+        repo.localPath.endsWith(`/${job.project}`),
+    );
+    const platform: 'gitlab' | 'github' = job.id.startsWith('gitlab') ? 'gitlab' : 'github';
+    return {
+      id: job.id,
+      platform,
+      projectPath: job.project,
+      localPath: matchedRepo?.localPath ?? '',
+      mrNumber: job.mrNumber,
+      title: job.title,
+      mrUrl: job.mrUrl,
+      status: job.status,
+      jobType: job.jobType,
+      startedAt: job.startedAt,
+      completedAt: job.completedAt,
+    };
+  };
+  const tribunalJobSourceGateway = new TribunalJobSourceCompositeGateway({
+    getJobsStatus: () => {
+      const status = getJobsStatus();
+      return {
+        active: status.active.map(mapQueueJobForTribunal),
+        recent: status.recent.map(mapQueueJobForTribunal),
+      };
+    },
+    roleSessionJobGateway: new RoleSessionJobFileSystemGateway(jobContextDirectory()),
+    tokenUsageGateway,
+    trackingGateway: deps.reviewRequestTrackingGateway,
+    getRepositories: () => deps.config.repositories,
+  });
+  await app.register(tribunalRoutes, {
+    listProjectTribunalHearings: new ListProjectTribunalHearingsUseCase({
+      jobSourceGateway: tribunalJobSourceGateway,
+    }),
+    getTribunalHearing: new GetTribunalHearingUseCase({
+      jobSourceGateway: tribunalJobSourceGateway,
+      roleSessionGateway: new RoleSessionClaudeCliGateway(runClaude),
+      tokenUsageGateway,
+      transcriptGateway: new TribunalTranscriptFileSystemGateway(),
+    }),
+    getRepositories: () => deps.config.repositories,
+  });
   await app.register(tokenUsageRoutes, {
     summarizeTokenUsage: new SummarizeTokenUsageUseCase(tokenUsageGateway),
     presenter: new TokenUsageSummaryPresenter(),
@@ -569,8 +641,49 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
     language: getDefaultLanguage(),
   });
 
+  const teamIntelligenceStateGateway = new FileSystemTeamIntelligenceStateGateway();
+  const preventiveActionFileGateway = new FileSystemPreventiveActionFileGateway();
+  await app.register(teamIntelligenceRoutes, {
+    getTeamIntelligence: new GetTeamIntelligenceUseCase({
+      statsGateway: deps.statsGateway,
+      trackingGateway: deps.reviewRequestTrackingGateway,
+      stateGateway: teamIntelligenceStateGateway,
+      getReviewSla: (projectPath: string) => getProjectReviewSla(projectPath),
+      getMaxDiffLines: (projectPath: string) =>
+        loadProjectConfig(projectPath)?.maxDiffLines ?? null,
+    }),
+    toggleCoReviewerPairing: new ToggleCoReviewerPairingUseCase({
+      stateGateway: teamIntelligenceStateGateway,
+    }),
+    applyPreventiveAction: new ApplyPreventiveActionUseCase({
+      stateGateway: teamIntelligenceStateGateway,
+      preventiveActionFileGateway,
+      updateProjectMaxDiffLines: (projectPath: string, maxDiffLines: number) => {
+        const result = updateProjectConfig.execute({
+          path: projectPath,
+          patch: { maxDiffLines },
+        });
+        if (result.status === 'success') {
+          return { ok: true, maxDiffLines: result.config.maxDiffLines ?? maxDiffLines };
+        }
+        return {
+          ok: false,
+          reason:
+            'reason' in result ? result.reason : `Impossible de mettre à jour (${result.status})`,
+        };
+      },
+    }),
+    logger: deps.logger,
+  });
+
   await app.register(logsRoutes);
   await app.register(cliStatusRoutes);
+  await app.register(aiEngineStatusRoutes, {
+    checkAiEngineHealth: new CheckAiEngineHealthUseCase({
+      healthGateway: new RuntimeAiEngineHealthGateway(),
+      projectConfigGateway,
+    }),
+  });
   await app.register(projectConfigRoutes, {
     updateProjectConfig,
     onSaved: () => {
@@ -973,11 +1086,18 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
     configPath: repositoriesConfigPath,
   });
 
+  const getProjectSlaSummary = new GetProjectSlaSummaryUseCase({
+    reviewRequestTrackingGateway: deps.reviewRequestTrackingGateway,
+    getReviewSla: (projectPath: string) => getProjectReviewSla(projectPath),
+    getDormantThresholdDays: (projectPath: string) => getProjectDormantThresholdDays(projectPath),
+  });
+
   await app.register(repositoriesRoutes, {
     getRepositories: () => deps.config.repositories,
     addRepository: (input) => addRepositoryFromDashboard.execute(input),
     removeRepository: (input) => removeRepositoryFromDashboard.execute(input),
     patchRepository: (input) => updateRepositoryEnabledFromDashboard.execute(input),
+    getProjectSlaSummary: (localPath) => getProjectSlaSummary.execute({ projectPath: localPath }),
   });
 
   app.get('/api', async () => {

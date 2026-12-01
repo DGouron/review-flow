@@ -75,7 +75,7 @@ describe('renderLiveReviewsHtml', () => {
     setLanguage('fr');
     const html = renderLiveReviewsHtml(buildLiveReviewsModel([job()], NOW), t);
 
-    expect(html).toContain('Claude vérifie les correctifs');
+    expect(html).toContain('L&#39;IA vérifie les correctifs');
     expect(html).toContain('step is-now');
     expect(html).toContain('1 min 11 s');
     expect(html).toContain('data-action="cancel" data-job-id="github:org/app:1526"');

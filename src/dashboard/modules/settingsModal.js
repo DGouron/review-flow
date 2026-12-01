@@ -9,12 +9,34 @@
  * Visual DNA: "Agentic OS" — see project_agentic_os_design_dna.md.
  */
 
+import {
+  AI_PROVIDER_CATALOG,
+  AI_PROVIDER_IDS,
+  DEFAULT_AI_PROVIDER,
+  getProviderDescriptor,
+  INVALID_AI_MODEL_ERROR,
+  isModelValidForProvider,
+  isSupportedProvider,
+  UNSUPPORTED_AI_PROVIDER_ERROR,
+} from './aiProviderCatalog.js';
 import { escapeHtml } from './html.js';
 import { t } from './i18n.js';
+import {
+  DEFAULT_REVIEW_SLA_HOURS,
+  DEFAULT_REVIEW_SLA_WARNING_PERCENT,
+  MAX_REVIEW_SLA_HOURS,
+  MAX_REVIEW_SLA_WARNING_PERCENT,
+  MIN_REVIEW_SLA_HOURS,
+  MIN_REVIEW_SLA_WARNING_PERCENT,
+  REVIEW_SLA_TARGET_HOURS_ERROR,
+  REVIEW_SLA_WARNING_PERCENT_ERROR,
+} from './reviewSla.js';
 
 const EDITABLE_KEYS = [
   'language',
   'defaultModel',
+  'provider',
+  'model',
   'reviewSkill',
   'reviewFollowupSkill',
   'externalLink',
@@ -23,6 +45,8 @@ const EDITABLE_KEYS = [
   'maxDiffLines',
   'reviewMode',
   'dormantThresholdDays',
+  'reviewSlaHours',
+  'reviewSlaWarningPercent',
 ];
 
 const SUPPORTED_LANGUAGES = ['fr', 'en'];
@@ -47,6 +71,8 @@ const DEFAULT_MAX_CONCURRENT_REVIEWS = 2;
 /**
  * @typedef {Object} SettingsModalConfigInput
  * @property {'haiku' | 'sonnet' | 'opus'} defaultModel
+ * @property {string} [provider]
+ * @property {string} [model]
  * @property {string} reviewSkill
  * @property {string} reviewFollowupSkill
  * @property {'en' | 'fr'} language
@@ -56,6 +82,8 @@ const DEFAULT_MAX_CONCURRENT_REVIEWS = 2;
  * @property {number} [maxDiffLines]
  * @property {{ mode?: 'single' | 'orchestrated' | null }} [review]
  * @property {14 | 30 | 45 | 60} [dormantThresholdDays]
+ * @property {number} [reviewSlaHours]
+ * @property {number} [reviewSlaWarningPercent]
  * @property {boolean} [github]
  * @property {boolean} [gitlab]
  * @property {number} [retentionDays]
@@ -71,6 +99,8 @@ const DEFAULT_MAX_CONCURRENT_REVIEWS = 2;
  * @typedef {Object} SettingsModalViewModel
  * @property {'en' | 'fr'} language
  * @property {'haiku' | 'sonnet' | 'opus'} defaultModel
+ * @property {string} [provider]
+ * @property {string} [model]
  * @property {string} reviewSkill
  * @property {string} reviewFollowupSkill
  * @property {string} externalLink
@@ -79,6 +109,8 @@ const DEFAULT_MAX_CONCURRENT_REVIEWS = 2;
  * @property {string} maxDiffLines
  * @property {'single' | 'orchestrated'} [reviewMode]
  * @property {string} [dormantThresholdDays]
+ * @property {string} [reviewSlaHours]
+ * @property {string} [reviewSlaWarningPercent]
  * @property {string} projectName
  */
 
@@ -92,9 +124,19 @@ export function buildSettingsViewModel(input) {
     typeof config.dormantThresholdDays === 'number'
       ? String(config.dormantThresholdDays)
       : DEFAULT_DORMANT_THRESHOLD_DAYS;
+  const resolvedProvider = isSupportedProvider(config.provider)
+    ? config.provider
+    : DEFAULT_AI_PROVIDER;
+  const descriptor = getProviderDescriptor(resolvedProvider);
+  const resolvedModel =
+    typeof config.model === 'string' && config.model.trim().length > 0
+      ? config.model.trim()
+      : config.defaultModel || descriptor.defaultModel;
   return {
     language: config.language,
     defaultModel: config.defaultModel,
+    provider: resolvedProvider,
+    model: resolvedModel,
     reviewSkill: config.reviewSkill,
     reviewFollowupSkill: config.reviewFollowupSkill,
     externalLink: typeof config.externalLink === 'string' ? config.externalLink : '',
@@ -108,6 +150,14 @@ export function buildSettingsViewModel(input) {
     dormantThresholdDays: DORMANT_THRESHOLD_OPTIONS.includes(rawDormantThreshold)
       ? rawDormantThreshold
       : DEFAULT_DORMANT_THRESHOLD_DAYS,
+    reviewSlaHours:
+      typeof config.reviewSlaHours === 'number'
+        ? String(config.reviewSlaHours)
+        : String(DEFAULT_REVIEW_SLA_HOURS),
+    reviewSlaWarningPercent:
+      typeof config.reviewSlaWarningPercent === 'number'
+        ? String(config.reviewSlaWarningPercent)
+        : String(DEFAULT_REVIEW_SLA_WARNING_PERCENT),
     projectName:
       typeof input.projectName === 'string' && input.projectName.length > 0
         ? input.projectName
@@ -130,6 +180,46 @@ function renderLanguageRadios(viewModel) {
         </label>
       `.trim();
   }).join('');
+}
+
+/**
+ * @param {string} provider
+ * @param {string | null} [selectedModel]
+ * @returns {string}
+ */
+export function renderModelOptionsForProvider(provider, selectedModel = null) {
+  const descriptor = getProviderDescriptor(provider) ?? AI_PROVIDER_CATALOG[DEFAULT_AI_PROVIDER];
+  const options = descriptor.models.includes(selectedModel)
+    ? descriptor.models
+    : selectedModel && descriptor.acceptedModels.includes(selectedModel)
+      ? [selectedModel, ...descriptor.models]
+      : descriptor.models;
+  const active =
+    selectedModel && options.includes(selectedModel) ? selectedModel : descriptor.defaultModel;
+  return options
+    .map((value) => {
+      const selected = active === value ? ' selected' : '';
+      return `<option value="${escapeHtml(value)}"${selected}>${escapeHtml(value)}</option>`;
+    })
+    .join('');
+}
+
+function renderProviderOptions(selectedProvider) {
+  return AI_PROVIDER_IDS.map((id) => {
+    const descriptor = AI_PROVIDER_CATALOG[id];
+    const selected = selectedProvider === id ? ' selected' : '';
+    return `<option value="${escapeHtml(id)}"${selected}>${escapeHtml(descriptor.displayName)}</option>`;
+  }).join('');
+}
+
+export function validateProvider(value) {
+  if (isSupportedProvider(value)) return { ok: true };
+  return { ok: false, message: UNSUPPORTED_AI_PROVIDER_ERROR };
+}
+
+export function validateModelForProvider(provider, model) {
+  if (isModelValidForProvider(provider, model)) return { ok: true };
+  return { ok: false, message: INVALID_AI_MODEL_ERROR };
 }
 
 /**
@@ -205,6 +295,20 @@ export function renderSettingsModalHtml(viewModel) {
       </fieldset>
 
       <label class="settings-modal__field">
+        <span class="settings-modal__label">${escapeHtml(t('settings.aiProvider'))}</span>
+        <select name="provider" class="settings-modal__select">
+          ${renderProviderOptions(viewModel.provider ?? DEFAULT_AI_PROVIDER)}
+        </select>
+      </label>
+
+      <label class="settings-modal__field">
+        <span class="settings-modal__label">${escapeHtml(t('settings.aiModel'))}</span>
+        <select name="model" class="settings-modal__select">
+          ${renderModelOptionsForProvider(viewModel.provider ?? DEFAULT_AI_PROVIDER, viewModel.model)}
+        </select>
+      </label>
+
+      <label class="settings-modal__field">
         <span class="settings-modal__label">${escapeHtml(t('settings.defaultModel'))}</span>
         <select name="defaultModel" class="settings-modal__select">
           ${renderModelOptions(viewModel)}
@@ -273,6 +377,18 @@ export function renderSettingsModalHtml(viewModel) {
         <span class="settings-modal__hint">${escapeHtml(t('settings.dormantThresholdDaysHint'))}</span>
       </label>
 
+      <label class="settings-modal__field">
+        <span class="settings-modal__label">${escapeHtml(t('settings.reviewSlaHours'))}</span>
+        <input name="reviewSlaHours" type="number" value="${escapeHtml(viewModel.reviewSlaHours ?? String(DEFAULT_REVIEW_SLA_HOURS))}" min="${MIN_REVIEW_SLA_HOURS}" max="${MAX_REVIEW_SLA_HOURS}" step="1" class="settings-modal__input" />
+        <span class="settings-modal__hint">${escapeHtml(t('settings.reviewSlaHoursHint'))}</span>
+      </label>
+
+      <label class="settings-modal__field">
+        <span class="settings-modal__label">${escapeHtml(t('settings.reviewSlaWarningPercent'))}</span>
+        <input name="reviewSlaWarningPercent" type="number" value="${escapeHtml(viewModel.reviewSlaWarningPercent ?? String(DEFAULT_REVIEW_SLA_WARNING_PERCENT))}" min="${MIN_REVIEW_SLA_WARNING_PERCENT}" max="${MAX_REVIEW_SLA_WARNING_PERCENT}" step="1" class="settings-modal__input" />
+        <span class="settings-modal__hint">${escapeHtml(t('settings.reviewSlaWarningPercentHint'))}</span>
+      </label>
+
       <p class="settings-modal__error" aria-live="polite"></p>
 
       <div class="settings-modal__actions">
@@ -286,6 +402,46 @@ export function renderSettingsModalHtml(viewModel) {
 export function validateDormantThresholdDays(value) {
   if (DORMANT_THRESHOLD_OPTIONS.includes(String(value))) return { ok: true };
   return { ok: false, message: DORMANT_THRESHOLD_ERROR };
+}
+
+/**
+ * Validates reviewSlaHours input: empty string resets to default (24h),
+ * otherwise integer in [4, 120]. Mirrors server-side validation.
+ *
+ * @param {string} value
+ * @returns {{ ok: true } | { ok: false; message: string }}
+ */
+export function validateReviewSlaHours(value) {
+  const trimmed = String(value).trim();
+  if (trimmed === '') return { ok: true };
+  if (!/^-?\d+$/.test(trimmed)) {
+    return { ok: false, message: REVIEW_SLA_TARGET_HOURS_ERROR };
+  }
+  const parsed = Number(trimmed);
+  if (parsed < MIN_REVIEW_SLA_HOURS || parsed > MAX_REVIEW_SLA_HOURS) {
+    return { ok: false, message: REVIEW_SLA_TARGET_HOURS_ERROR };
+  }
+  return { ok: true };
+}
+
+/**
+ * Validates reviewSlaWarningPercent input: empty string resets to default (75%),
+ * otherwise integer in [50, 90]. Mirrors server-side validation.
+ *
+ * @param {string} value
+ * @returns {{ ok: true } | { ok: false; message: string }}
+ */
+export function validateReviewSlaWarningPercent(value) {
+  const trimmed = String(value).trim();
+  if (trimmed === '') return { ok: true };
+  if (!/^-?\d+$/.test(trimmed)) {
+    return { ok: false, message: REVIEW_SLA_WARNING_PERCENT_ERROR };
+  }
+  const parsed = Number(trimmed);
+  if (parsed < MIN_REVIEW_SLA_WARNING_PERCENT || parsed > MAX_REVIEW_SLA_WARNING_PERCENT) {
+    return { ok: false, message: REVIEW_SLA_WARNING_PERCENT_ERROR };
+  }
+  return { ok: true };
 }
 
 /**

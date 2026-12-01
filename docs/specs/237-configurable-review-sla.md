@@ -1,6 +1,6 @@
 # Configure a per-project review SLA and highlight breaches in the queue
 
-## Status: drafted
+## Status: implemented
 
 ## Context
 
@@ -59,3 +59,11 @@ When a repository accumulates 50 to 100+ open pull requests, showing only the ag
 | warning threshold | Percentage of the SLA target at which a pull request turns amber before breaching |
 | breach (hors SLA) | Active pull request whose wait time since last activity exceeds the project's SLA target |
 | overrun | Amount of time elapsed past the project's SLA target |
+
+## Implementation
+
+- **Plan**: [237-configurable-review-sla.plan.md](../plans/237-configurable-review-sla.plan.md)
+- **Report**: [237-configurable-review-sla.report.md](../reports/237-configurable-review-sla.report.md)
+- **Acceptance test**: `src/tests/acceptance/237-configurable-review-sla.acceptance.test.ts` (9 scenarios)
+- **Endpoints**: extended `PATCH /api/project-config` (`reviewSlaHours`, `reviewSlaWarningPercent`), `GET /api/mr-tracking` (`reviewSla`), and `GET /api/repositories` (`slaSummary`)
+- **Decisions**: Flat config fields on `ProjectConfig` with exact integer-scaled millisecond boundary checks in `reviewSla.ts` / `reviewSla.js`; dormant & parked rows carry `sla: null` and are strictly excluded from breach counts.

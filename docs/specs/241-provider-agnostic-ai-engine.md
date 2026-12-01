@@ -1,6 +1,6 @@
 # Decouple review execution and dashboard UI from a single AI vendor
 
-## Status: drafted
+## Status: implemented
 
 ## Context
 

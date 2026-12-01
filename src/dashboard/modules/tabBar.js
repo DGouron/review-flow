@@ -13,10 +13,19 @@ const OVERVIEW_TAB_ID = 'overview';
 const OVERVIEW_TAB_LABEL = 'Overview';
 
 /**
+ * @typedef {Object} TabBarSlaSummary
+ * @property {number} activeCount
+ * @property {number} breachCount
+ * @property {number} [targetHours]
+ * @property {number} [warningPercent]
+ */
+
+/**
  * @typedef {Object} TabBarRepositoryInput
  * @property {string} name
  * @property {string} localPath
  * @property {boolean} enabled
+ * @property {TabBarSlaSummary} [slaSummary]
  */
 
 /**
@@ -32,6 +41,7 @@ const OVERVIEW_TAB_LABEL = 'Overview';
  * @property {string} label
  * @property {boolean} isActive
  * @property {boolean} enabled
+ * @property {TabBarSlaSummary | null} [slaSummary]
  */
 
 /**
@@ -61,9 +71,20 @@ export function buildTabBarModel(input) {
     label: repository.name,
     isActive: effectiveActiveId === repository.localPath,
     enabled: repository.enabled !== false,
+    ...(repository.slaSummary ? { slaSummary: repository.slaSummary } : {}),
   }));
 
   return { tabs: [overviewTab, ...projectTabs] };
+}
+
+/**
+ * @param {TabBarSlaSummary | null | undefined} slaSummary
+ * @returns {string}
+ */
+function renderTabSlaCountsHtml(slaSummary) {
+  if (!slaSummary) return '';
+  const breachClass = slaSummary.breachCount > 0 ? ' is-breach' : '';
+  return `<span class="dashboard-tab-counts"><span class="dashboard-tab-count mono">${slaSummary.activeCount}</span><span class="dashboard-tab-breach mono${breachClass}" data-sla-breach-count="${slaSummary.breachCount}">${slaSummary.breachCount}</span></span>`;
 }
 
 /**
@@ -75,7 +96,8 @@ export function renderTabBarHtml(viewModel) {
     .map((tab) => {
       const activeClass = tab.isActive ? ' is-active' : '';
       const enabledAttribute = tab.enabled ? 'true' : 'false';
-      return `<button type="button" class="dashboard-tab${activeClass}" data-tab-id="${escapeHtml(tab.id)}" data-enabled="${enabledAttribute}" role="tab" aria-selected="${tab.isActive ? 'true' : 'false'}">${escapeHtml(tab.label)}</button>`;
+      const countsHtml = renderTabSlaCountsHtml(tab.slaSummary);
+      return `<button type="button" class="dashboard-tab${activeClass}" data-tab-id="${escapeHtml(tab.id)}" data-enabled="${enabledAttribute}" role="tab" aria-selected="${tab.isActive ? 'true' : 'false'}">${escapeHtml(tab.label)}${countsHtml}</button>`;
     })
     .join('');
   return `<nav class="dashboard-tab-bar" role="tablist">${buttons}</nav>`;

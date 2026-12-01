@@ -869,4 +869,64 @@ describe('projectConfigRoutes — PATCH /api/project-config', () => {
     expect(response.statusCode).toBe(400);
     await app.close();
   });
+
+  it('persists valid reviewSlaHours and reviewSlaWarningPercent (numeric or string) through PATCH', async () => {
+    const gateway = new StubProjectConfigGateway();
+    gateway.set('/repo/A', baseConfig());
+    const app = await buildAppWithPatch(gateway);
+
+    const numericResponse = await app.inject({
+      method: 'PATCH',
+      url: '/api/project-config?path=' + encodeURIComponent('/repo/A'),
+      payload: { reviewSlaHours: 48, reviewSlaWarningPercent: 80 },
+    });
+    expect(numericResponse.statusCode).toBe(200);
+    expect(numericResponse.json().config.reviewSlaHours).toBe(48);
+    expect(numericResponse.json().config.reviewSlaWarningPercent).toBe(80);
+
+    const stringResponse = await app.inject({
+      method: 'PATCH',
+      url: '/api/project-config?path=' + encodeURIComponent('/repo/A'),
+      payload: { reviewSlaHours: '12', reviewSlaWarningPercent: '60' },
+    });
+    expect(stringResponse.statusCode).toBe(200);
+    expect(stringResponse.json().config.reviewSlaHours).toBe(12);
+    expect(stringResponse.json().config.reviewSlaWarningPercent).toBe(60);
+    await app.close();
+  });
+
+  it('returns 400 with exact French error messages on invalid reviewSlaHours or reviewSlaWarningPercent', async () => {
+    const gateway = new StubProjectConfigGateway();
+    gateway.set('/repo/A', baseConfig());
+    const app = await buildAppWithPatch(gateway);
+
+    const invalidHours = await app.inject({
+      method: 'PATCH',
+      url: '/api/project-config?path=' + encodeURIComponent('/repo/A'),
+      payload: { reviewSlaHours: 2 },
+    });
+    expect(invalidHours.statusCode).toBe(400);
+    expect(invalidHours.json().error).toBe('Le délai SLA doit être compris entre 4 et 120 heures');
+
+    const nonNumericHours = await app.inject({
+      method: 'PATCH',
+      url: '/api/project-config?path=' + encodeURIComponent('/repo/A'),
+      payload: { reviewSlaHours: 'abc' },
+    });
+    expect(nonNumericHours.statusCode).toBe(400);
+    expect(nonNumericHours.json().error).toBe(
+      'Le délai SLA doit être compris entre 4 et 120 heures',
+    );
+
+    const invalidWarning = await app.inject({
+      method: 'PATCH',
+      url: '/api/project-config?path=' + encodeURIComponent('/repo/A'),
+      payload: { reviewSlaWarningPercent: 95 },
+    });
+    expect(invalidWarning.statusCode).toBe(400);
+    expect(invalidWarning.json().error).toBe(
+      "Le seuil d'alerte doit être compris entre 50 % et 90 %",
+    );
+    await app.close();
+  });
 });

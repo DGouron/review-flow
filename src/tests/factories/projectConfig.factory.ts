@@ -4,6 +4,8 @@ export interface ProjectConfigOverrides {
   github?: boolean;
   gitlab?: boolean;
   defaultModel?: 'haiku' | 'sonnet' | 'opus';
+  provider?: string;
+  model?: string;
   reviewSkill?: string;
   reviewFollowupSkill?: string;
   reviewFocus?: string;
@@ -38,6 +40,12 @@ function buildPayload(overrides: ProjectConfigOverrides): Record<string, unknown
     }
   }
 
+  if (overrides.provider !== undefined) {
+    payload.provider = overrides.provider;
+  }
+  if (overrides.model !== undefined) {
+    payload.model = overrides.model;
+  }
   if (overrides.language !== undefined) {
     payload.language = overrides.language;
   }

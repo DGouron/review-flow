@@ -16,6 +16,10 @@ import type {
   Platform,
   ReviewRequestTrackingGateway,
 } from '@/modules/tracking/entities/tracking/reviewRequestTracking.gateway.js';
+import {
+  DEFAULT_REVIEW_SLA_CONFIG,
+  type ReviewSlaConfig,
+} from '@/modules/tracking/entities/tracking/reviewSla.js';
 import { MrDiffStatsPresenter } from '@/modules/tracking/interface-adapters/presenters/mrDiffStats.presenter.js';
 import { MarkReviewAsMergedUseCase } from '@/modules/tracking/usecases/tracking/markReviewAsMerged.usecase.js';
 import { TransitionStateUseCase } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
@@ -25,6 +29,7 @@ interface MrTrackingRoutesOptions {
   reviewRequestTrackingGateway: ReviewRequestTrackingGateway;
   getQualityThreshold?: (projectPath: string) => QualityGrade | null;
   getDormantThresholdDays?: (projectPath: string) => DormantThresholdDays;
+  getReviewSla?: (projectPath: string) => ReviewSlaConfig;
   statsGateway?: StatsGateway;
   getSyncSummary?: (projectPath: string) => SyncSummary | null;
   reviewContextGateway: ReviewContextGateway;
@@ -57,6 +62,7 @@ export const mrTrackingRoutes: FastifyPluginAsync<MrTrackingRoutesOptions> = asy
     reviewRequestTrackingGateway,
     getQualityThreshold,
     getDormantThresholdDays,
+    getReviewSla,
     statsGateway,
     getSyncSummary,
     reviewContextGateway,
@@ -97,6 +103,7 @@ export const mrTrackingRoutes: FastifyPluginAsync<MrTrackingRoutesOptions> = asy
         closed: mrDiffStatsPresenter.present(closed, stats),
         dormantThresholdDays:
           getDormantThresholdDays?.(validation.path) ?? DEFAULT_DORMANT_THRESHOLD_DAYS,
+        reviewSla: getReviewSla?.(validation.path) ?? { ...DEFAULT_REVIEW_SLA_CONFIG },
         sync: getSyncSummary?.(validation.path) ?? null,
       };
     } catch (error) {

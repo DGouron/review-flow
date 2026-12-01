@@ -14,6 +14,11 @@ import {
   isReviewFocus,
   reviewSkillForFocus,
 } from '@/modules/review-execution/entities/progress/reviewFocus.type.js';
+import {
+  DEFAULT_AI_PROVIDER,
+  getAiProviderDescriptor,
+  isAiProviderId,
+} from '@/modules/shared-kernel/entities/aiProvider/aiProvider.js';
 
 interface ProjectConfigRoutesOptions {
   updateProjectConfig?: UpdateProjectConfigUseCase;
@@ -26,6 +31,8 @@ const patchBodySchema = z
   .object({
     language: z.unknown().optional(),
     defaultModel: z.unknown().optional(),
+    provider: z.unknown().optional(),
+    model: z.unknown().optional(),
     reviewSkill: z.unknown().optional(),
     reviewFollowupSkill: z.unknown().optional(),
     externalLink: z.unknown().optional(),
@@ -34,6 +41,8 @@ const patchBodySchema = z
     maxDiffLines: z.unknown().optional(),
     review: z.unknown().optional(),
     dormantThresholdDays: z.unknown().optional(),
+    reviewSlaHours: z.unknown().optional(),
+    reviewSlaWarningPercent: z.unknown().optional(),
   })
   .passthrough();
 
@@ -60,6 +69,31 @@ function getErrorMessage(error: unknown): string {
   return String(error);
 }
 
+function assignNullableIntegerField(
+  body: Record<string, unknown>,
+  patch: ProjectConfigPatch,
+  field: 'dormantThresholdDays' | 'reviewSlaHours' | 'reviewSlaWarningPercent',
+): void {
+  if (!(field in body)) return;
+  const raw = body[field];
+  if (raw === null) {
+    patch[field] = null;
+  } else if (typeof raw === 'number') {
+    patch[field] = raw;
+  } else if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (trimmed === '') {
+      patch[field] = null;
+    } else if (/^-?\d+$/.test(trimmed)) {
+      patch[field] = Number(trimmed);
+    } else {
+      Object.assign(patch, { [field]: raw });
+    }
+  } else {
+    Object.assign(patch, { [field]: raw });
+  }
+}
+
 function extractPatch(body: Record<string, unknown>): ProjectConfigPatch {
   const patch: ProjectConfigPatch = {};
   if ('language' in body && typeof body.language === 'string') {
@@ -75,6 +109,12 @@ function extractPatch(body: Record<string, unknown>): ProjectConfigPatch {
     ) {
       patch.defaultModel = body.defaultModel;
     }
+  }
+  if ('provider' in body && body.provider !== undefined) {
+    patch.provider = body.provider;
+  }
+  if ('model' in body && body.model !== undefined) {
+    patch.model = body.model;
   }
   if ('reviewSkill' in body && typeof body.reviewSkill === 'string') {
     patch.reviewSkill = body.reviewSkill;
@@ -138,25 +178,9 @@ function extractPatch(body: Record<string, unknown>): ProjectConfigPatch {
   if ('review' in body && isPlainObject(body.review) && 'mode' in body.review) {
     patch.review = { mode: body.review.mode };
   }
-  if ('dormantThresholdDays' in body) {
-    const raw = body.dormantThresholdDays;
-    if (raw === null) {
-      patch.dormantThresholdDays = null;
-    } else if (typeof raw === 'number') {
-      patch.dormantThresholdDays = raw;
-    } else if (typeof raw === 'string') {
-      const trimmed = raw.trim();
-      if (trimmed === '') {
-        patch.dormantThresholdDays = null;
-      } else if (/^-?\d+$/.test(trimmed)) {
-        patch.dormantThresholdDays = Number(trimmed);
-      } else {
-        Object.assign(patch, { dormantThresholdDays: raw });
-      }
-    } else {
-      Object.assign(patch, { dormantThresholdDays: raw });
-    }
-  }
+  assignNullableIntegerField(body, patch, 'dormantThresholdDays');
+  assignNullableIntegerField(body, patch, 'reviewSlaHours');
+  assignNullableIntegerField(body, patch, 'reviewSlaWarningPercent');
   return patch;
 }
 
@@ -201,8 +225,14 @@ export const projectConfigRoutes: FastifyPluginAsync<ProjectConfigRoutesOptions>
         };
       }
 
-      const baseRequiredFields = ['github', 'gitlab', 'defaultModel', 'reviewFollowupSkill'];
+      const baseRequiredFields = ['github', 'gitlab', 'reviewFollowupSkill'];
       const missingBase = baseRequiredFields.filter((field) => !(field in config));
+      const hasModelField =
+        ('defaultModel' in config && config.defaultModel !== undefined) ||
+        (typeof config.model === 'string' && config.model.trim().length > 0);
+      if (!hasModelField) {
+        missingBase.push('defaultModel');
+      }
       if (missingBase.length > 0) {
         return { success: false, error: `Missing fields: ${missingBase.join(', ')}` };
       }
@@ -262,8 +292,21 @@ export const projectConfigRoutes: FastifyPluginAsync<ProjectConfigRoutesOptions>
         return { success: false, error: skillErrors.join(' | ') };
       }
 
-      logInfo('Project config loaded', { projectPath, config });
-      return { success: true, config, path: configPath };
+      const normalizedProvider = isAiProviderId(config.provider)
+        ? config.provider
+        : DEFAULT_AI_PROVIDER;
+      const normalizedModel =
+        typeof config.model === 'string' && config.model.trim().length > 0
+          ? config.model.trim()
+          : (config.defaultModel ?? getAiProviderDescriptor(normalizedProvider).defaultModel);
+      const normalizedConfig = {
+        ...config,
+        provider: normalizedProvider,
+        model: normalizedModel,
+      };
+
+      logInfo('Project config loaded', { projectPath, config: normalizedConfig });
+      return { success: true, config: normalizedConfig, path: configPath };
     } catch (error) {
       if (getErrorCode(error) === 'ENOENT') {
         return { success: false, error: 'config.json file not found in .claude/reviews/' };

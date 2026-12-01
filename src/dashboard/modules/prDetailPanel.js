@@ -8,6 +8,7 @@
 import { escapeHtml, sanitizeHttpUrl } from './html.js';
 import { icon } from './icons.js';
 import { formatIdleAge } from './reviewQueueView.js';
+import { renderSlaDetailProgress } from './reviewSla.js';
 
 function nextKeyOf(row, mergeRequest) {
   if (row.lane === 'review') return 'panel.next.review';
@@ -42,6 +43,7 @@ export function buildPrDetailModel(row, mergeRequest) {
     url: row.url,
     author: row.author,
     idleDays: row.idleDays,
+    sla: row.sla ?? null,
     grade: row.outcome.grade,
     verdict: row.outcome.verdict,
     reviews: countOf(mergeRequest?.totalReviews),
@@ -114,6 +116,11 @@ function renderActions(model, t) {
       `<button type="button" class="btn btn-ghost" data-action="open-history" data-mr-id="${mrId}">${icon('history')}${escapeHtml(t('panel.history'))}</button>`,
     );
   }
+  if (model.jobId || model.isTracked) {
+    actions.push(
+      `<button type="button" class="btn btn-ghost" data-action="open-tribunal" data-job-id="${escapeHtml(model.jobId ?? '')}" data-mr-number="${model.mrNumber}">${escapeHtml(t('tribunal.cta'))}</button>`,
+    );
+  }
   actions.push(
     `<a class="btn btn-ghost" href="${sanitizeHttpUrl(model.url)}" target="_blank" rel="noopener noreferrer">${icon('external-link')}${escapeHtml(t('queue.action.open'))}</a>`,
   );
@@ -151,6 +158,7 @@ export function renderPrDetailHtml(model, t) {
   return `<div class="panel-body">
   <div class="panel-head"><div class="panel-title"><span class="mr-number">${escapeHtml(model.prefix)}${model.mrNumber}</span>${escapeHtml(model.subject)}</div><button type="button" class="btn btn-ghost btn-icon" data-action="close-detail" aria-label="${escapeHtml(t('panel.close'))}">${icon('x')}</button></div>
   ${renderMeta(model, t)}
+  ${renderSlaDetailProgress(model.sla, t)}
   <div id="pr-brief-slot" class="pr-brief-slot"></div>
   ${renderVerdict(model, t)}
   ${renderStats(model, t)}
