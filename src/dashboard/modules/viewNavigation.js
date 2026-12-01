@@ -28,7 +28,11 @@ export function renderViewNavHtml(activeView, badges, t) {
       view === 'tribunal' && badges?.tribunalLive
         ? '<span class="dot dot-live tribunal-live-dot" aria-hidden="true"></span>'
         : '';
-    const badge = badges?.[view] ? `<span class="count">${badges[view]}</span>` : '';
+    const liveBadge =
+      view === 'tribunal' && badges?.tribunalLive
+        ? '<span class="nav-live-pill mono">LIVE</span>'
+        : '';
+    const badge = badges?.[view] ? `<span class="count">${badges[view]}</span>` : liveBadge;
     return `<button type="button" class="nav-button${isActive ? ' is-active' : ''}" data-action="view" data-view="${view}" aria-current="${isActive ? 'page' : 'false'}">${liveDot}${escapeHtml(t(`shell.view.${view}`))}${badge}</button>`;
   }).join('');
 }

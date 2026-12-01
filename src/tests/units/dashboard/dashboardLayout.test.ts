@@ -70,6 +70,20 @@ describe('SPEC-230 — dashboard shell layout', () => {
       expect(headerBlock).toMatch(/id="header-capacity-badge-slot"/);
     });
 
+    it('loads the live hearing state with the project so the Tribunal LIVE chip shows from any view', () => {
+      const projectLoad = extractBlock(
+        inlineScript,
+        /async function loadProjectConfigFromPath[\s\S]*?const statsSheetButton/,
+      );
+      const socketState = extractBlock(inlineScript, /case 'state':[\s\S]*?break;/);
+
+      expect(inlineScript).toMatch(
+        /async function refreshTribunalLiveState\(\)[\s\S]*?tribunalOverview = await fetchTribunalOverview\(currentProjectPath\);[\s\S]*?renderViewNav\(\);/,
+      );
+      expect(projectLoad).toContain('refreshTribunalLiveState();');
+      expect(socketState).toContain('refreshTribunalLiveState();');
+    });
+
     it('keeps logs, Claude costs and settings one click away', () => {
       expect(headerBlock).toMatch(/id="toggle-logs-btn"[^>]*onclick="toggleLogs\(\)"/);
       expect(headerBlock).toMatch(
@@ -102,12 +116,12 @@ describe('SPEC-230 — dashboard shell layout', () => {
       expect(indexHtml).toMatch(/id="view-worktrees"[^>]*data-view="worktrees"/);
     });
 
-    it('keeps the live reviews, pending confirmations, size blocks and overview in the queue view', () => {
+    it('keeps the live reviews and overview in the queue view, confirmations and size blocks being lanes of the queue', () => {
       const queueView = extractElementSubtree(indexHtml, '<div id="view-queue"');
+      expect(queueView).not.toMatch(/id="pending-reviews-section"/);
+      expect(queueView).not.toMatch(/id="size-block-section"/);
       for (const id of [
         'live-reviews',
-        'pending-reviews-section',
-        'size-block-section',
         'overview-section',
         'review-queue',
         'completed-reviews-section',
@@ -190,8 +204,9 @@ describe('SPEC-230 — dashboard shell layout', () => {
       expect(escapeHandler).toMatch(/closePopovers\(\)/);
     });
 
-    it('still hides the pending reviews section when nothing waits', () => {
-      expect(inlineScript).toMatch(/shouldHidePendingReviewsSection\(/);
+    it('routes pending reviews into the review queue instead of a separate section', () => {
+      expect(inlineScript).toMatch(/pendingReviews: currentData\.pendingReviews/);
+      expect(inlineScript).not.toMatch(/shouldHidePendingReviewsSection\(/);
     });
 
     it('carries no "//" label prefix in the markup', () => {

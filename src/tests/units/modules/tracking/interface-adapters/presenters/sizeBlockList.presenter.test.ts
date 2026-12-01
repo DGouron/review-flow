@@ -20,6 +20,7 @@ describe('SizeBlockListPresenter', () => {
       title: 'MR A',
       url: 'https://gitlab.com/group/a/-/merge_requests/1',
       platform: 'gitlab',
+      author: { username: 'lucas.morel', displayName: 'Lucas Morel' },
       sizeBlock: {
         countedLines: 2500,
         budget: 2000,
@@ -40,6 +41,7 @@ describe('SizeBlockListPresenter', () => {
         title: 'MR A',
         url: 'https://gitlab.com/group/a/-/merge_requests/1',
         platform: 'gitlab',
+        author: { username: 'lucas.morel', displayName: 'Lucas Morel' },
         projectName: 'Project A',
         projectPath: '/repo/a',
         countedLines: 2500,

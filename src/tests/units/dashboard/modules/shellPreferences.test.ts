@@ -88,7 +88,9 @@ describe('shellPreferences module', () => {
 
     const sizeHtml = renderTextSizeToggleHtml('large', t);
     expect(sizeHtml).toContain('data-action="cycle-text-size"');
-    expect(sizeHtml).toContain('a/A');
+    expect(sizeHtml).toContain(
+      '<span class="text-size-glyph" aria-hidden="true"><span class="text-size-glyph-small">a</span>/<span class="text-size-glyph-large">A</span></span>',
+    );
     expect(sizeHtml).toContain('115%');
   });
 });

@@ -14,12 +14,14 @@ import { t } from './i18n.js';
  * @typedef {Object} HeaderCapacityInput
  * @property {number} running
  * @property {number} max
+ * @property {number} [queued]
  */
 
 /**
  * @typedef {Object} HeaderCapacityViewModel
  * @property {number} runningCount
  * @property {number} totalCapacity
+ * @property {number} queuedCount
  * @property {string} label
  * @property {boolean} isSaturated
  */
@@ -31,9 +33,11 @@ import { t } from './i18n.js';
 export function buildHeaderCapacityViewModel(input) {
   const running = Number.isFinite(input.running) ? input.running : 0;
   const max = Number.isFinite(input.max) ? input.max : 0;
+  const queued = Number.isFinite(input.queued) ? input.queued : 0;
   return {
     runningCount: running,
     totalCapacity: max,
+    queuedCount: queued,
     label: `${running} / ${max}`,
     isSaturated: max > 0 && running >= max,
   };
@@ -48,7 +52,7 @@ export function renderHeaderCapacityBadgeHtml(viewModel) {
   const titleText = viewModel.isSaturated
     ? t('shell.capacity.saturated')
     : t('shell.capacity.title');
-  return `<button type="button" id="header-capacity-badge" class="pill header-capacity-badge${saturatedClass}" data-action="toggle-capacity" aria-expanded="false" aria-controls="capacity-popover" title="${escapeHtml(titleText)}"><span class="mono">${viewModel.runningCount}/${viewModel.totalCapacity}</span><span class="pill-hint">${escapeHtml(t('shell.capacity.parallel'))}</span></button>`;
+  return `<button type="button" id="header-capacity-badge" class="pill header-capacity-badge${saturatedClass}" data-action="toggle-capacity" aria-expanded="false" aria-controls="capacity-popover" title="${escapeHtml(titleText)}"><span class="live-radar" aria-hidden="true"></span><span class="mono"><strong>${viewModel.runningCount}</strong>/${viewModel.totalCapacity} · <span class="header-capacity-queued">${viewModel.queuedCount ?? 0}</span></span></button>`;
 }
 
 /**

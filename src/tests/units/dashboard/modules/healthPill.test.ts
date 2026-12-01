@@ -87,7 +87,7 @@ describe('renderHealthPillHtml', () => {
     const html = renderHealthPillHtml(buildHealthModel(healthyInput()), t);
 
     expect(html).toContain('dot-ok');
-    expect(html).toContain('Opérationnel');
+    expect(html).toContain('Système OK');
   });
 });
 
@@ -101,7 +101,15 @@ describe('renderHealthLinesHtml', () => {
     expect(html).toContain('Moteur IA');
     expect(html).toContain('@octocat');
     expect(html).toContain('2 actifs · 745 MB');
-    expect(html).toContain('En direct (WebSocket)');
+    expect(html).toContain('Temps réel');
+    expect(html).toContain('WebSocket');
+  });
+
+  it('shows an up-to-date version in the success tone', () => {
+    setLanguage('fr');
+    const html = renderHealthLinesHtml(buildHealthModel(healthyInput()), t);
+
+    expect(html).toContain('<span class="health-line-value tone-ok">v3.56.2 · À jour</span>');
   });
 
   it('escapes service details and tells when a newer version waits', () => {
@@ -116,7 +124,9 @@ describe('renderHealthLinesHtml', () => {
     );
 
     expect(html).toContain('&lt;b&gt;down&lt;/b&gt;');
-    expect(html).toContain('3.56.2 · 3.57.0 available');
+    expect(html).toContain(
+      '<span class="health-line-value tone-warn">v3.56.2 · 3.57.0 available</span>',
+    );
   });
 
   it('shows a check in progress instead of an empty value', () => {

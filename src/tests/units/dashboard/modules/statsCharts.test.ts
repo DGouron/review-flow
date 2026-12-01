@@ -4,6 +4,7 @@ import {
   animateCounter,
   drawBugsByCategoryChart,
   drawReviewsPerMonthChart,
+  gradeTrendSeries,
 } from '@/dashboard/modules/statsCharts.js';
 
 /**
@@ -313,5 +314,46 @@ describe('drawReviewsPerMonthChart', () => {
     installCanvas('other-id');
 
     expect(() => drawReviewsPerMonthChart('stats-reviews-per-month', trailingMonths)).not.toThrow();
+  });
+});
+
+describe('gradeTrendSeries', () => {
+  const judgedReview = (timestamp: string, grade: string, type = 'review') => ({
+    timestamp,
+    verdict: grade === 'A' || grade === 'B' ? 'ready' : 'changes',
+    grade,
+    type,
+  });
+
+  it('keeps one point per judged review while the history is short', () => {
+    const series = gradeTrendSeries([
+      judgedReview('2026-11-03T10:00:00.000Z', 'D'),
+      judgedReview('2026-11-02T10:00:00.000Z', 'A', 'followup'),
+      { timestamp: '2026-11-04T10:00:00.000Z', score: null },
+    ]);
+
+    expect(series).toEqual([
+      { rank: 4, timestamp: '2026-11-02T10:00:00.000Z', type: 'followup' },
+      { rank: 1, timestamp: '2026-11-03T10:00:00.000Z', type: 'review' },
+    ]);
+  });
+
+  it('averages a long history per week so the trend stays readable', () => {
+    const mondayWeek = Array.from({ length: 30 }, (_, index) =>
+      judgedReview(
+        `2026-11-02T${String(index % 24).padStart(2, '0')}:00:00.000Z`,
+        index % 2 === 0 ? 'A' : 'C',
+      ),
+    );
+    const nextWeek = Array.from({ length: 20 }, () =>
+      judgedReview('2026-11-10T09:00:00.000Z', 'D'),
+    );
+
+    const series = gradeTrendSeries([...nextWeek, ...mondayWeek]);
+
+    expect(series).toEqual([
+      { rank: 3, timestamp: '2026-11-02T00:00:00.000Z', type: 'week' },
+      { rank: 1, timestamp: '2026-11-09T00:00:00.000Z', type: 'week' },
+    ]);
   });
 });

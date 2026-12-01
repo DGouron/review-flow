@@ -76,11 +76,35 @@ describe('renderWorktreeViewHtml', () => {
     setLanguage('fr');
     const html = renderWorktreeViewHtml(pool(), t, options);
 
-    expect(html.match(/class="metric-cell"/g)).toHaveLength(5);
+    expect(html.match(/class="wt-counter"/g)).toHaveLength(5);
     expect(html).toContain('744.8 MB');
     expect(html).toContain('#1526');
     expect(html).toContain('Record the &lt;session&gt;');
     expect(html).toContain('il y a 30 min');
+  });
+
+  it('puts the sweep and the purge next to the view title', () => {
+    const html = renderWorktreeViewHtml(pool(), t, options);
+
+    expect(html.startsWith('<div class="view-header">')).toBe(true);
+    expect(html).toContain('<h2 id="i18n-view-worktrees">Worktrees</h2>');
+    expect(html).toContain(
+      '<button type="button" class="view-header-button is-primary" data-action="sweep">',
+    );
+  });
+
+  it('shows each worktree status as a toned pill', () => {
+    const html = renderWorktreeViewHtml(pool(), t, options);
+
+    expect(html).toContain('<span class="wt-status is-active mono">Active</span>');
+  });
+
+  it('tags the counters so a changed value can be highlighted', () => {
+    const html = renderWorktreeViewHtml(pool(), t, options);
+
+    expect(html).toContain(
+      '<div class="wt-counter-value mono worktree-metric-value" data-metric="active">2</div>',
+    );
   });
 
   it('keeps long paths in a scrollable, truncating table with the full path on hover', () => {

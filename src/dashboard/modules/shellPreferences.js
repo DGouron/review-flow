@@ -163,5 +163,5 @@ export function renderTextSizeToggleHtml(size, t) {
   const percent = textSizePercentOf(normalized);
   const scaleLabel = t(`shell.textSize.${normalized}`);
   const title = t('shell.textSize.title', { label: scaleLabel, percent });
-  return `<button type="button" class="pill pill-toggle text-size-toggle" data-action="cycle-text-size" data-text-size="${normalized}" aria-label="${escapeHtml(title)}" title="${escapeHtml(title)}"><span class="text-size-glyph" aria-hidden="true">a/A</span><span class="mono pill-hint">${percent}%</span></button>`;
+  return `<button type="button" class="pill pill-toggle text-size-toggle" data-action="cycle-text-size" data-text-size="${normalized}" aria-label="${escapeHtml(title)}" title="${escapeHtml(title)}"><span class="text-size-glyph" aria-hidden="true"><span class="text-size-glyph-small">a</span>/<span class="text-size-glyph-large">A</span></span><span class="mono pill-hint">${percent}%</span></button>`;
 }

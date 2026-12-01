@@ -9,6 +9,13 @@ export const tribunalTranslations = {
     'tribunal.cta': '3D Hearing',
     'tribunal.header.selectPr': 'Target pull request',
     'tribunal.header.noHearings': 'No orchestrated hearing recorded on this project yet.',
+    'tribunal.header.live': 'Live hearing',
+    'tribunal.header.closed': 'Closed hearing',
+    'tribunal.header.subtitle':
+      'Read-only multi-agent orchestration: the Clerk dispatches 4 lots, then Contradiction and the Arbiter deliberate.',
+    'tribunal.header.prLabel': 'PR on trial:',
+    'tribunal.header.openDetail': 'Open PR detail',
+    'tribunal.stage.agents': '{{provider}} · {{count}} agents',
     'tribunal.mode.3d': '3D Stage',
     'tribunal.mode.2d': '2D Schematic',
     'tribunal.singleMode.banner':
@@ -57,6 +64,13 @@ export const tribunalTranslations = {
     'tribunal.cta': 'Audience 3D',
     'tribunal.header.selectPr': 'Pull request ciblée',
     'tribunal.header.noHearings': 'Aucune audience orchestrée enregistrée sur ce projet.',
+    'tribunal.header.live': 'Audience en direct',
+    'tribunal.header.closed': 'Audience close',
+    'tribunal.header.subtitle':
+      'Orchestration multi-agents en lecture seule : le Greffier dispatche 4 lots, puis Contradiction et Arbitre délibèrent.',
+    'tribunal.header.prLabel': 'PR en audience :',
+    'tribunal.header.openDetail': 'Voir le détail de la PR',
+    'tribunal.stage.agents': '{{provider}} · {{count}} agents',
     'tribunal.mode.3d': 'Vue 3D',
     'tribunal.mode.2d': 'Schéma 2D',
     'tribunal.singleMode.banner':

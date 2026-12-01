@@ -6,14 +6,11 @@ import { escapeHtml } from './html.js';
  * @returns {string}
  */
 export function renderVersionUpdateArea(versionData, translate) {
-  const versionLabel = `<span class="version-label">v${escapeHtml(versionData.currentVersion)}</span>`;
-
-  const checkButton = `<button id="version-check-btn" class="btn btn-icon" title="${escapeHtml(translate('version.checkTooltip'))}" onclick="checkForUpdates()">
-    <i data-lucide="refresh-cw"></i>
-  </button>`;
-
   if (!versionData.updateAvailable || !versionData.latestVersion) {
-    return `${versionLabel}${checkButton}`;
+    const checkLabel = translate('version.check');
+    return `<button id="version-check-btn" class="btn btn-update" title="${escapeHtml(translate('version.checkTooltip'))}" data-default-label="${escapeHtml(checkLabel)}" onclick="checkForUpdates()">
+    <i data-lucide="download"></i> <span>${escapeHtml(checkLabel)}</span>
+  </button>`;
   }
 
   const label = translate('version.updateAvailable', { version: versionData.latestVersion });
@@ -22,7 +19,7 @@ export function renderVersionUpdateArea(versionData, translate) {
     <i data-lucide="download"></i> <span>${escapeHtml(label)}</span>
   </button>`;
 
-  return `${versionLabel}${updateButton}${checkButton}`;
+  return updateButton;
 }
 
 /**
@@ -43,11 +40,11 @@ export function setVersionCheckState(status, translate) {
   const updateBtn = document.getElementById('version-update-btn');
 
   if (status === 'checking' && checkBtn) {
-    checkBtn.classList.add('spinning');
     checkBtn.disabled = true;
+    setButtonLabel(checkBtn, translate('version.checking'));
   } else if (checkBtn) {
-    checkBtn.classList.remove('spinning');
     checkBtn.disabled = false;
+    setButtonLabel(checkBtn, checkBtn.dataset.defaultLabel ?? '');
   }
 
   if (status === 'updating' && updateBtn) {

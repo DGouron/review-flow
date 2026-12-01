@@ -11,13 +11,16 @@ const translate = (key: string, params?: Record<string, string | number>) =>
   params?.version ? `${key}:${params.version}` : key;
 
 describe('renderVersionUpdateArea', () => {
-  it('renders only the current version label when no update is available', () => {
+  it('offers a check-for-updates button when no update is available', () => {
     const html = renderVersionUpdateArea(
       { currentVersion: '3.10.0', updateAvailable: false, latestVersion: null },
       translate,
     );
-    expect(html).toContain('v3.10.0');
+    expect(html).toContain('id="version-check-btn"');
+    expect(html).toContain('checkForUpdates()');
+    expect(html).toContain('<span>version.check</span>');
     expect(html).not.toContain('version-update-btn');
+    expect(html).not.toContain('version-label');
   });
 
   it('renders an update button mentioning the latest version when available', () => {
@@ -25,10 +28,10 @@ describe('renderVersionUpdateArea', () => {
       { currentVersion: '3.10.0', updateAvailable: true, latestVersion: '4.0.0' },
       translate,
     );
-    expect(html).toContain('v3.10.0');
     expect(html).toContain('4.0.0');
     expect(html).toContain('version-update-btn');
     expect(html).toContain('triggerVersionUpdate()');
+    expect(html).not.toContain('version-check-btn');
   });
 
   it('never renders the removed source-checkout info button', () => {
@@ -66,6 +69,21 @@ function stubDocument(elements: Record<string, FakeElement>): void {
 }
 
 describe('setVersionCheckState', () => {
+  it('disables the check button and shows the checking label while checking', () => {
+    const checkBtn = createFakeButton('Check updates');
+    stubDocument({ 'version-check-btn': checkBtn });
+
+    setVersionCheckState('checking', t);
+
+    expect(checkBtn.disabled).toBe(true);
+    expect(checkBtn.querySelector('span')?.textContent).toBe(t('version.checking'));
+
+    setVersionCheckState('idle', t);
+
+    expect(checkBtn.disabled).toBe(false);
+    expect(checkBtn.querySelector('span')?.textContent).toBe('Check updates');
+  });
+
   it('disables the update button and shows the updating label while updating', () => {
     const updateBtn = createFakeButton('Update to v4.0.0');
     stubDocument({ 'version-update-btn': updateBtn });

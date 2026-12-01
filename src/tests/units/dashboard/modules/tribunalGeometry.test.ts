@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  computeArcPoint,
+  AMPHITHEATER_POSITIONS,
+  computeArcPoint3D,
   createDefaultCamera,
   layoutCourtroomScene,
   orbitCamera,
@@ -32,8 +33,38 @@ describe('tribunalGeometry', () => {
     if (!greffe || !bugs) throw new Error('Expected greffe and lot:bugs nodes');
     expect(pickAvatarAtPoint(scene.nodes, greffe.screenX, greffe.screenY)).toBe('greffe');
     expect(pickAvatarAtPoint(scene.nodes, 0, 0)).toBeNull();
+  });
 
-    const mid = computeArcPoint(greffe, bugs, 0.5);
-    expect(mid.y).toBeLessThan(Math.min(greffe.screenY, bugs.screenY));
+  it('frames the courtroom like the mockup camera', () => {
+    expect(createDefaultCamera()).toEqual({
+      yaw: -0.08,
+      pitch: 0.25,
+      zoom: 1.04,
+      autoOrbit: false,
+    });
+  });
+
+  it('gives the clerk and the arbiter a larger medallion than the lots', () => {
+    const snapshot = TribunalHearingFactory.createSnapshot();
+    const scene = layoutCourtroomScene(snapshot.roles, createDefaultCamera(), {
+      width: 1240,
+      height: 500,
+    });
+    const radiusOf = (role: string) =>
+      scene.nodes.find((node: { role: string }) => node.role === role)?.radius ?? 0;
+
+    expect(radiusOf('greffe')).toBeGreaterThan(radiusOf('lot:architecture'));
+    expect(radiusOf('greffe')).toBeLessThanOrEqual(40);
+  });
+
+  it('arcs a message above the straight line between both speakers', () => {
+    const from = AMPHITHEATER_POSITIONS.greffe;
+    const to = AMPHITHEATER_POSITIONS['lot:bugs'];
+
+    const start = computeArcPoint3D(from, to, 0);
+    const middle = computeArcPoint3D(from, to, 0.5);
+
+    expect(start).toEqual(from);
+    expect(middle.y).toBeGreaterThan((from.y + to.y) / 2);
   });
 });

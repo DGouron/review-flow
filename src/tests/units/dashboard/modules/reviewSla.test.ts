@@ -96,6 +96,37 @@ describe('dashboard reviewSla module', () => {
     expect(formatSlaOverrun(5000)).toBe('+1m');
   });
 
+  it('reads long waits in days, then months, with localised units', () => {
+    const french = { day: 'j', month: 'mois' };
+    const DAY_MS = 24 * HOUR_MS;
+
+    expect(formatSlaDuration(23 * HOUR_MS, french)).toBe('23h');
+    expect(formatSlaDuration(54 * HOUR_MS, french)).toBe('2j 6h');
+    expect(formatSlaDuration(2 * DAY_MS, french)).toBe('2j');
+    expect(formatSlaDuration(5 * DAY_MS + 3 * HOUR_MS, french)).toBe('5j');
+    expect(formatSlaDuration(65 * DAY_MS, french)).toBe('2 mois');
+    expect(formatSlaOverrun(60 * HOUR_MS, french)).toBe('+2j 12h');
+    expect(formatSlaDuration(30 * HOUR_MS)).toBe('1d 6h');
+  });
+
+  it('flags a breach with a flame and a wait with a clock in the compact indicator', () => {
+    const breach = evaluateRowSla({
+      lastActivityAt: hoursAgo(30),
+      nowMs: NOW,
+      targetHours: 24,
+      warningPercent: 75,
+    });
+    const onTrack = evaluateRowSla({
+      lastActivityAt: hoursAgo(2),
+      nowMs: NOW,
+      targetHours: 24,
+      warningPercent: 75,
+    });
+
+    expect(renderSlaCompactIndicator(breach, translate)).toContain('data-lucide="flame"');
+    expect(renderSlaCompactIndicator(onTrack, translate)).toContain('data-lucide="clock"');
+  });
+
   it('sorts by SLA urgency: breaches by longest overrun desc, then remaining by ratio desc', () => {
     const items = [
       {

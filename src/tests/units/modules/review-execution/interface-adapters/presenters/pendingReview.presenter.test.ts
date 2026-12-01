@@ -50,4 +50,25 @@ describe('PendingReviewPresenter', () => {
 
     expect(viewModel.triggerSourceLabel).toBe('Manuel');
   });
+
+  it('exposes the raw title, platform and creation date so the queue can place the request', () => {
+    const presenter = new PendingReviewPresenter();
+    const base = PendingReviewRequestFactory.github();
+    const pending = PendingReviewRequestFactory.github({
+      job: { ...base.job, title: 'feat(cart): split basket' },
+      createdAt: '2026-05-22T08:00:00.000Z',
+    });
+
+    const viewModel = presenter.present(pending);
+
+    expect(viewModel.title).toBe('feat(cart): split basket');
+    expect(viewModel.platform).toBe('github');
+    expect(viewModel.createdAt).toBe('2026-05-22T08:00:00.000Z');
+  });
+
+  it('exposes an empty title when the platform sent none', () => {
+    const viewModel = new PendingReviewPresenter().present(PendingReviewRequestFactory.create());
+
+    expect(viewModel.title).toBe('');
+  });
 });

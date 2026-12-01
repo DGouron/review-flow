@@ -87,6 +87,8 @@ describe('SPEC-230 — dashboard review queue shell', () => {
     expect(model.lanes).toEqual([
       { key: 'approve', count: 1 },
       { key: 'fix', count: 1 },
+      { key: 'pending', count: 0 },
+      { key: 'oversized', count: 0 },
       { key: 'review', count: 1 },
       { key: 'dormant', count: 1 },
       { key: 'parked', count: 0 },
@@ -179,11 +181,15 @@ describe('SPEC-230 — dashboard review queue shell', () => {
     expect(model.lines).toHaveLength(5);
   });
 
-  it('capacity reads "x/5 in parallel"', () => {
+  it('capacity reads "running/total · queued"', () => {
     setLanguage('fr');
     expect(
-      renderHeaderCapacityBadgeHtml(buildHeaderCapacityViewModel({ running: 1, max: 5 })),
-    ).toContain('<span class="mono">1/5</span><span class="pill-hint">en parallèle</span>');
+      renderHeaderCapacityBadgeHtml(
+        buildHeaderCapacityViewModel({ running: 1, max: 5, queued: 2 }),
+      ),
+    ).toContain(
+      '<span class="mono"><strong>1</strong>/5 · <span class="header-capacity-queued">2</span></span>',
+    );
   });
 
   it('model, trigger and timeout live in the settings', () => {

@@ -4,6 +4,7 @@
  */
 
 import { escapeHtml } from './html.js';
+import { icon } from './icons.js';
 import { HEARING_PHASES } from './tribunalCourtroom.js';
 import { buildTribunalPortraitSvg } from './tribunalPortraits.js';
 
@@ -36,6 +37,23 @@ function renderSingleModeBanner(overview, t) {
 </div>`;
 }
 
+function referenceOf(hearing) {
+  return `${hearing.platform === 'gitlab' ? '!' : '#'}${hearing.mrNumber}`;
+}
+
+function formatHearingClock(timestamp, startedAt) {
+  const elapsedMs = Date.parse(timestamp) - Date.parse(startedAt);
+  if (!Number.isFinite(elapsedMs) || elapsedMs < 0) return formatTimeShort(timestamp);
+  const totalSeconds = Math.floor(elapsedMs / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  return `${String(minutes).padStart(2, '0')}:${String(totalSeconds % 60).padStart(2, '0')}`;
+}
+
+function roleNames(hearing, roles) {
+  const roleMap = new Map((hearing?.roles ?? []).map((entry) => [entry.role, entry]));
+  return roles.map((role) => roleMap.get(role)?.persona.displayName ?? role).join(', ');
+}
+
 function renderHeader(state, t) {
   const hearings = state.overview?.hearings ?? [];
   const selectedJobId = state.hearing?.jobId ?? state.overview?.defaultJobId ?? '';
@@ -51,79 +69,99 @@ function renderHeader(state, t) {
           .join('')
       : `<option value="">${escapeHtml(t('tribunal.header.noHearings'))}</option>`;
 
-  const is3d = state.mode !== '2d';
-  return `<header class="tribunal-header card">
-  <div class="tribunal-header-left">
-    <label class="tribunal-pr-select-wrap">
-      <span class="visually-hidden">${escapeHtml(t('tribunal.header.selectPr'))}</span>
-      <select class="tribunal-pr-select" data-action="tribunal-select-pr" aria-label="${escapeHtml(t('tribunal.header.selectPr'))}">${optionsHtml}</select>
+  const hearing = state.hearing;
+  const liveDot = hearing?.isLive
+    ? '<span class="tribunal-live-dot" aria-hidden="true"></span>'
+    : '';
+  const titleText = hearing
+    ? `Tribunal — ${t(hearing.isLive ? 'tribunal.header.live' : 'tribunal.header.closed')} — ${referenceOf(hearing)}`
+    : 'Tribunal';
+  const detailButton = hearing
+    ? `<button type="button" class="view-header-button is-ember" data-action="open-history" data-mr-id="${escapeHtml(`${hearing.platform}-${hearing.projectPath}-${hearing.mrNumber}`)}">${escapeHtml(t('tribunal.header.openDetail'))}</button>`
+    : '';
+  return `<div class="view-header tribunal-header">
+  <div class="view-header-text">
+    <h2 class="tribunal-title">${liveDot}${escapeHtml(titleText)}</h2>
+    <p class="view-header-subtitle">${escapeHtml(t('tribunal.header.subtitle'))}</p>
+  </div>
+  <div class="view-header-actions">
+    <label class="tribunal-pr-select-wrap" for="tribunal-pr-select">
+      <span class="tribunal-pr-label">${escapeHtml(t('tribunal.header.prLabel'))}</span>
+      <select id="tribunal-pr-select" name="tribunalPr" class="tribunal-pr-select mono" data-action="tribunal-select-pr" aria-label="${escapeHtml(t('tribunal.header.selectPr'))}">${optionsHtml}</select>
     </label>
-    ${state.hearing ? `<span class="chip chip-mono">${escapeHtml(state.hearing.providerLabel)}</span>` : ''}
+    ${detailButton}
   </div>
-  <div class="tribunal-header-right">
-    <div class="tribunal-mode-switch" role="group">
-      <button type="button" class="btn${is3d ? ' btn-primary' : ' btn-ghost'}" data-action="tribunal-mode" data-mode="3d" aria-pressed="${is3d ? 'true' : 'false'}">${escapeHtml(t('tribunal.mode.3d'))}</button>
-      <button type="button" class="btn${is3d ? ' btn-ghost' : ' btn-primary'}" data-action="tribunal-mode" data-mode="2d" aria-pressed="${is3d ? 'false' : 'true'}">${escapeHtml(t('tribunal.mode.2d'))}</button>
-    </div>
-  </div>
-</header>`;
+</div>`;
+}
+
+function phaseStateClass(phase, activePhase) {
+  const phaseIndex = HEARING_PHASES.indexOf(phase);
+  const activeIndex = HEARING_PHASES.indexOf(activePhase);
+  if (phaseIndex === activeIndex) return ' is-active';
+  return phaseIndex < activeIndex ? ' is-done' : '';
 }
 
 function renderStepperAndPlayback(courtroom, t) {
   const activePhase = courtroom?.activePhase ?? 'opening';
   const phasesHtml = HEARING_PHASES.map(
     (phase) =>
-      `<button type="button" class="tribunal-phase-btn${phase === activePhase ? ' is-active' : ''}" data-action="tribunal-phase" data-phase="${phase}" aria-pressed="${phase === activePhase ? 'true' : 'false'}">${escapeHtml(t(`tribunal.phase.${phase}`))}</button>`,
+      `<button type="button" class="tribunal-phase-btn${phaseStateClass(phase, activePhase)}" data-action="tribunal-phase" data-phase="${phase}" aria-pressed="${phase === activePhase ? 'true' : 'false'}"><span class="tribunal-phase-dot" aria-hidden="true"></span>${escapeHtml(t(`tribunal.phase.${phase}`))}</button>`,
   ).join('');
 
-  const playLabel = courtroom?.isPlaying
-    ? t('tribunal.playback.pause')
-    : t('tribunal.playback.play');
+  const isPlaying = courtroom?.isPlaying === true;
+  const playLabel = isPlaying ? t('tribunal.playback.pause') : t('tribunal.playback.play');
   const speed = courtroom?.speed ?? 1;
 
   return `<div class="tribunal-controls-bar">
   <div class="tribunal-stepper" role="group">${phasesHtml}</div>
   <div class="tribunal-playback">
-    <button type="button" class="btn btn-ghost" data-action="tribunal-play-toggle">${escapeHtml(playLabel)}</button>
-    <button type="button" class="btn btn-ghost mono" data-action="tribunal-speed">${speed}×</button>
-    <button type="button" class="btn btn-ghost" data-action="tribunal-replay">${escapeHtml(t('tribunal.playback.replay'))}</button>
+    <button type="button" class="tribunal-control is-primary" data-action="tribunal-play-toggle">${icon(isPlaying ? 'pause' : 'play')}${escapeHtml(playLabel)}</button>
+    <button type="button" class="tribunal-control mono" data-action="tribunal-speed">${speed}×</button>
+    <button type="button" class="tribunal-control" data-action="tribunal-replay">${icon('rotate-ccw')}${escapeHtml(t('tribunal.playback.replay'))}</button>
   </div>
 </div>`;
 }
 
-function renderVoiceDock(courtroom, t) {
+function renderVoiceDock(hearing, courtroom, t) {
   const event = courtroom?.activeEvent ?? null;
   const speaker = courtroom?.activeSpeaker ?? null;
-  const counter = `${courtroom?.eventIndex ?? 0}/${courtroom?.eventCount ?? 0}`;
 
   if (!event || !speaker) {
-    return `<section class="card tribunal-voice-dock" aria-label="${escapeHtml(t('tribunal.voiceDock.title'))}">
+    return `<div class="tribunal-voice-dock" aria-label="${escapeHtml(t('tribunal.voiceDock.title'))}">
   <div class="tribunal-voice-empty">${escapeHtml(t('tribunal.voiceDock.idle'))}</div>
-</section>`;
+</div>`;
   }
 
+  const accent = escapeHtml(speaker.persona.accentColor);
   const portrait = buildTribunalPortraitSvg(
     speaker.persona.portraitPreset,
     speaker.persona.accentColor,
-    46,
+    58,
   );
-  return `<section class="card tribunal-voice-dock" aria-label="${escapeHtml(t('tribunal.voiceDock.title'))}">
-  <div class="tribunal-voice-avatar">${portrait}</div>
+  const recipients =
+    event.recipients.length > 0
+      ? `<span class="tribunal-muted">→ ${escapeHtml(roleNames(hearing, event.recipients))}</span>`
+      : '';
+  const soundBars = courtroom?.isPlaying
+    ? '<span class="tribunal-sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>'
+    : '';
+  return `<div class="tribunal-voice-dock" aria-label="${escapeHtml(t('tribunal.voiceDock.title'))}" style="--speaker-accent: ${accent}">
+  <div class="tribunal-voice-avatar">${portrait}<span class="tribunal-voice-clock mono">${escapeHtml(formatHearingClock(event.timestamp, hearing?.startedAt))}</span></div>
   <div class="tribunal-voice-body">
     <div class="tribunal-voice-meta">
-      <span class="tribunal-voice-kicker">${escapeHtml(t('tribunal.voiceDock.title'))}</span>
-      <strong>${escapeHtml(speaker.persona.displayName)}</strong>
-      <span class="tribunal-tag-badge" data-tag="${escapeHtml(event.tag)}">${escapeHtml(t(`tribunal.tag.${event.tag}`))}</span>
-      <span class="mono view-subtitle">${escapeHtml(formatTimeShort(event.timestamp))}</span>
+      <span class="tribunal-voice-kicker mono">${escapeHtml(t('tribunal.voiceDock.title'))}</span>
+      <strong class="tribunal-voice-name">${escapeHtml(`${speaker.persona.displayName} · ${speaker.persona.titleFr}`)}</strong>
+      ${recipients}
+      <span class="tribunal-tag-badge mono" data-tag="${escapeHtml(event.tag)}">${escapeHtml(t(`tribunal.tag.${event.tag}`))}</span>
+      ${soundBars}
     </div>
-    <p class="tribunal-voice-quote">“${escapeHtml(event.text)}”</p>
+    <p class="tribunal-voice-quote">« ${escapeHtml(event.text)} »</p>
   </div>
   <div class="tribunal-voice-nav">
-    <span class="mono view-subtitle">${escapeHtml(counter)}</span>
-    <button type="button" class="btn btn-ghost" data-action="tribunal-step" data-delta="-1" aria-label="${escapeHtml(t('tribunal.playback.prev'))}">←</button>
-    <button type="button" class="btn btn-ghost" data-action="tribunal-step" data-delta="1" aria-label="${escapeHtml(t('tribunal.playback.next'))}">→</button>
+    <button type="button" class="tribunal-control" data-action="tribunal-step" data-delta="-1" aria-label="${escapeHtml(t('tribunal.playback.prev'))}">←</button>
+    <button type="button" class="tribunal-control" data-action="tribunal-step" data-delta="1" aria-label="${escapeHtml(t('tribunal.playback.next'))}">→</button>
   </div>
-</section>`;
+</div>`;
 }
 
 function renderSchematic2D(hearing, selectedRole, t) {
@@ -152,54 +190,72 @@ function renderSchematic2D(hearing, selectedRole, t) {
   return `<div class="tribunal-schematic-grid" role="region" aria-label="${escapeHtml(t('tribunal.mode.2d'))}">${cards}</div>`;
 }
 
-function renderStage(state, t) {
-  if (state.mode === '2d') {
-    return renderSchematic2D(state.hearing, state.selectedRole, t);
-  }
-  const reducedNote = state.reducedMotion
-    ? `<span class="view-subtitle">${escapeHtml(t('tribunal.reducedMotion.note'))}</span>`
+function renderStageActions(state, t) {
+  const is3d = state.mode !== '2d';
+  const cameraButtons = is3d
+    ? `<button type="button" class="tribunal-control" data-action="tribunal-toggle-orbit" aria-pressed="${state.autoOrbit ? 'true' : 'false'}">${escapeHtml(t('tribunal.camera.orbit'))}</button>
+      <button type="button" class="tribunal-control" data-action="tribunal-reset-camera">${escapeHtml(t('tribunal.camera.reset'))}</button>`
     : '';
-  return `<div class="tribunal-stage-wrap card">
-  <div class="tribunal-camera-toolbar">
-    <span class="view-subtitle">${escapeHtml(t('tribunal.camera.hint'))}</span>
-    <div class="tribunal-camera-actions">
-      ${reducedNote}
-      <button type="button" class="btn btn-ghost" data-action="tribunal-toggle-orbit" aria-pressed="${state.autoOrbit ? 'true' : 'false'}">${escapeHtml(t('tribunal.camera.orbit'))}</button>
-      <button type="button" class="btn btn-ghost" data-action="tribunal-reset-camera">${escapeHtml(t('tribunal.camera.reset'))}</button>
-    </div>
+  const nextMode = is3d ? '2d' : '3d';
+  return `<div class="tribunal-camera-actions">
+      ${cameraButtons}
+      <button type="button" class="tribunal-control is-strong" data-action="tribunal-mode" data-mode="${nextMode}" aria-pressed="false">${escapeHtml(t(`tribunal.mode.${nextMode}`))}</button>
+    </div>`;
+}
+
+function renderStage(state, t) {
+  const hearing = state.hearing;
+  const branch = hearing.sourceBranch
+    ? `<span class="mono tribunal-muted">${escapeHtml(`${hearing.sourceBranch} → ${hearing.targetBranch}`)}</span>`
+    : '';
+  const reducedNote = state.reducedMotion
+    ? `<span class="tribunal-muted">${escapeHtml(t('tribunal.reducedMotion.note'))}</span>`
+    : '';
+  const scene =
+    state.mode === '2d'
+      ? renderSchematic2D(hearing, state.selectedRole, t)
+      : '<canvas id="tribunal-canvas" class="tribunal-canvas" width="960" height="520"></canvas>';
+  return `<section class="tribunal-stage" aria-label="${escapeHtml(hearing.title)}">
+  <div class="tribunal-stage-head">
+    <div class="tribunal-stage-pr"><span class="tribunal-pr-chip mono">${escapeHtml(referenceOf(hearing))}</span><span class="tribunal-stage-title">${escapeHtml(hearing.title)}</span>${branch}</div>
+    ${renderStageActions(state, t)}
   </div>
-  <canvas id="tribunal-canvas" class="tribunal-canvas" width="960" height="520"></canvas>
-</div>`;
+  <div class="tribunal-scene">${scene}<div class="tribunal-stage-foot mono"><span>${escapeHtml(t('tribunal.camera.hint'))}${reducedNote ? ' · ' : ''}${reducedNote}</span><span>${escapeHtml(t('tribunal.stage.agents', { provider: hearing.providerLabel, count: hearing.roles.length }))}</span></div></div>
+  ${renderVoiceDock(hearing, state.courtroom, t)}
+</section>`;
 }
 
 function renderTranscriptPanel(hearing, courtroom, t) {
   const events = courtroom?.visibleEvents ?? [];
   if (events.length === 0) {
-    return `<p class="view-subtitle">${escapeHtml(t('tribunal.side.emptyTranscript'))}</p>`;
+    return `<p class="tribunal-muted">${escapeHtml(t('tribunal.side.emptyTranscript'))}</p>`;
   }
   const roleMap = new Map((hearing?.roles ?? []).map((entry) => [entry.role, entry]));
-  return `<ol class="tribunal-transcript-list">${events
-    .map((event, index) => {
-      const sender = roleMap.get(event.sender);
-      const portrait = sender
-        ? buildTribunalPortraitSvg(sender.persona.portraitPreset, sender.persona.accentColor, 30)
+  const items = events.map((event, index) => {
+    const sender = roleMap.get(event.sender);
+    const portrait = sender
+      ? buildTribunalPortraitSvg(sender.persona.portraitPreset, sender.persona.accentColor, 36)
+      : '';
+    const active = courtroom?.activeEvent?.id === event.id;
+    const accent = escapeHtml(sender?.persona.accentColor ?? 'var(--accent)');
+    const recipients =
+      event.recipients.length > 0
+        ? ` <span class="tribunal-muted">→ ${escapeHtml(roleNames(hearing, event.recipients))}</span>`
         : '';
-      const active = courtroom?.activeEvent?.id === event.id;
-      return `<li class="tribunal-transcript-item${active ? ' is-active' : ''}">
+    return `<li class="tribunal-transcript-item${active ? ' is-active' : ''}" style="--speaker-accent: ${accent}">
   <button type="button" class="tribunal-transcript-btn" data-action="tribunal-select-event" data-index="${index}">
     <span class="tribunal-transcript-avatar">${portrait}</span>
     <span class="tribunal-transcript-content">
       <span class="tribunal-transcript-meta">
-        <strong>${escapeHtml(sender?.persona.displayName ?? event.sender)}</strong>
-        <span class="tribunal-tag-badge" data-tag="${escapeHtml(event.tag)}">${escapeHtml(t(`tribunal.tag.${event.tag}`))}</span>
-        <span class="mono view-subtitle">${escapeHtml(formatTimeShort(event.timestamp))}</span>
+        <span><strong style="color: ${accent}">${escapeHtml(sender?.persona.displayName ?? event.sender)}</strong>${recipients}</span>
+        <span class="mono tribunal-transcript-stamp">${escapeHtml(formatHearingClock(event.timestamp, hearing?.startedAt))} · ${escapeHtml(t(`tribunal.tag.${event.tag}`))}</span>
       </span>
-      <span class="tribunal-transcript-text">${escapeHtml(event.text)}</span>
+      <span class="tribunal-transcript-text">« ${escapeHtml(event.text)} »</span>
     </span>
   </button>
 </li>`;
-    })
-    .join('')}</ol>`;
+  });
+  return `<ol class="tribunal-transcript-list">${items.toReversed().join('')}</ol>`;
 }
 
 function renderAgentDossier(hearing, selectedRole, t) {
@@ -242,13 +298,22 @@ function renderAgentDossier(hearing, selectedRole, t) {
 
 function renderSidePanel(state, t) {
   const isTranscript = state.sideTab !== 'dossier';
-  return `<aside class="card tribunal-side-panel">
+  const courtroom = state.courtroom;
+  const transcriptLabel = `${t('tribunal.side.transcript')} (${courtroom?.eventIndex ?? 0}/${courtroom?.eventCount ?? 0})`;
+  const selected =
+    (state.hearing?.roles ?? []).find((entry) => entry.role === state.selectedRole) ??
+    state.hearing?.roles?.[0] ??
+    null;
+  const dossierLabel = selected
+    ? `<span class="tribunal-role-dot" style="background: ${escapeHtml(selected.persona.accentColor)}" aria-hidden="true"></span>${escapeHtml(`${t('tribunal.side.dossier')} · ${selected.persona.displayName}`)}`
+    : escapeHtml(t('tribunal.side.dossier'));
+  return `<aside class="tribunal-side-panel">
   <div class="tribunal-side-tabs" role="tablist">
-    <button type="button" role="tab" class="team-tab${isTranscript ? ' active' : ''}" aria-selected="${isTranscript ? 'true' : 'false'}" data-action="tribunal-side-tab" data-side-tab="transcript">${escapeHtml(t('tribunal.side.transcript'))}</button>
-    <button type="button" role="tab" class="team-tab${isTranscript ? '' : ' active'}" aria-selected="${isTranscript ? 'false' : 'true'}" data-action="tribunal-side-tab" data-side-tab="dossier">${escapeHtml(t('tribunal.side.dossier'))}</button>
+    <button type="button" role="tab" class="tribunal-side-tab${isTranscript ? ' active' : ''}" aria-selected="${isTranscript ? 'true' : 'false'}" data-action="tribunal-side-tab" data-side-tab="transcript">${escapeHtml(transcriptLabel)}</button>
+    <button type="button" role="tab" class="tribunal-side-tab${isTranscript ? '' : ' active'}" aria-selected="${isTranscript ? 'false' : 'true'}" data-action="tribunal-side-tab" data-side-tab="dossier">${dossierLabel}</button>
   </div>
   <div class="tribunal-side-body">
-    ${isTranscript ? renderTranscriptPanel(state.hearing, state.courtroom, t) : renderAgentDossier(state.hearing, state.selectedRole, t)}
+    ${isTranscript ? renderTranscriptPanel(state.hearing, courtroom, t) : renderAgentDossier(state.hearing, state.selectedRole, t)}
   </div>
 </aside>`;
 }
@@ -265,10 +330,7 @@ ${banner}
 ${banner}
 ${renderStepperAndPlayback(state.courtroom, t)}
 <div class="tribunal-workspace">
-  <div class="tribunal-main-stage">
-    ${renderStage(state, t)}
-    ${renderVoiceDock(state.courtroom, t)}
-  </div>
+  ${renderStage(state, t)}
   ${renderSidePanel(state, t)}
 </div>`;
 }

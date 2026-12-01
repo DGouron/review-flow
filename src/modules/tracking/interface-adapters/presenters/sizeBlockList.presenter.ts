@@ -1,4 +1,7 @@
-import type { TrackedMr } from '@/modules/tracking/entities/tracking/trackedMr.js';
+import type {
+  MergeRequestAuthor,
+  TrackedMr,
+} from '@/modules/tracking/entities/tracking/trackedMr.js';
 
 export interface SizeBlockEntry {
   mr: TrackedMr;
@@ -16,6 +19,7 @@ export interface SizeBlockViewModel {
   title: string;
   url: string;
   platform: 'gitlab' | 'github';
+  author: MergeRequestAuthor | null;
   projectName: string;
   projectPath: string;
   countedLines: number;
@@ -38,6 +42,7 @@ function toViewModel(entry: SizeBlockEntry): SizeBlockViewModel | null {
     title: entry.mr.title,
     url: entry.mr.url,
     platform: entry.mr.platform,
+    author: entry.mr.author ?? null,
     projectName: entry.projectName,
     projectPath: entry.projectPath,
     countedLines: sizeBlock.countedLines,

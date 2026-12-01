@@ -20,6 +20,14 @@ describe('trackSessionAction', () => {
     expect(secondActionState.actionBreakdown.open).toBe(1);
   });
 
+  it('should count parked pull requests separately so the footer can show them', () => {
+    const parkedOnce = trackSessionAction(createSessionMetricsState(1000), 'park', 1500);
+    const parkedTwice = trackSessionAction(parkedOnce, 'park', 1600);
+
+    expect(parkedTwice.actionBreakdown.park).toBe(2);
+    expect(parkedTwice.actionBreakdown.other).toBe(0);
+  });
+
   it('should fallback unknown action types to other', () => {
     const initialState = createSessionMetricsState(1000);
     const nextState = trackSessionAction(initialState, 'custom-action', 1500);

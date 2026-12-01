@@ -67,7 +67,7 @@ function worktreesLine(worktrees) {
 }
 
 function versionLine(version) {
-  const tone = version.updateAvailable ? 'warn' : 'neutral';
+  const tone = version.updateAvailable ? 'warn' : 'ok';
   return {
     key: 'version',
     labelKey: 'health.version',
@@ -128,8 +128,12 @@ function lineValue(line, t) {
       ? `${summary} · ${t('health.worktrees.failed', { count: line.worktrees.failed })}`
       : summary;
   }
-  if (line.key === 'version' && line.version?.updateAvailable && line.version.latest) {
-    return `${line.version.current} · ${t('health.version.available', { version: line.version.latest })}`;
+  if (line.key === 'version' && line.version) {
+    const status =
+      line.version.updateAvailable && line.version.latest
+        ? t('health.version.available', { version: line.version.latest })
+        : t('health.version.upToDate');
+    return `v${line.version.current} · ${status}`;
   }
   if (line.tone === 'checking') return t('health.checking');
   return line.value ?? '';
@@ -153,7 +157,7 @@ export function renderHealthLinesHtml(model, t) {
   return model.lines
     .map(
       (line) =>
-        `<div class="health-line"><span class="dot dot-${line.tone}" aria-hidden="true"></span><span class="health-line-label">${escapeHtml(t(line.labelKey))}</span><span class="health-line-value">${escapeHtml(lineValue(line, t))}</span></div>`,
+        `<div class="health-line"><span class="dot dot-${line.tone}" aria-hidden="true"></span><span class="health-line-label">${escapeHtml(t(line.labelKey))}</span><span class="health-line-value${line.key === 'version' ? ` tone-${line.tone}` : ''}">${escapeHtml(lineValue(line, t))}</span></div>`,
     )
     .join('');
 }

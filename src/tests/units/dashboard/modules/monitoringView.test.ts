@@ -185,10 +185,44 @@ describe('renderMonitoringViewHtml', () => {
     const html = renderMonitoringViewHtml(buildMonitoringViewModel(snapshot(), t), t);
 
     expect(html).toContain('Serveur');
-    expect(html).toContain('Processus ReviewFlow (PID 4242)');
+    expect(html).toContain('Processus ReviewFlow');
     expect(html).toContain('Machine');
-    expect(html).toContain('<td class="mono">github-acme-app-1526</td>');
+    expect(html).toContain('<td>github-acme-app-1526</td>');
     expect(html).toContain('dot-ok');
+  });
+
+  it('puts the process id and the server status in the card headers', () => {
+    setLanguage('fr');
+
+    const html = renderMonitoringViewHtml(buildMonitoringViewModel(snapshot(), t), t);
+
+    expect(html).toContain('<span class="mon-card-meta mono">PID 4242</span>');
+    expect(html).toContain(
+      '<span class="mon-status tone-ok mono"><span class="dot dot-ok" aria-hidden="true"></span>Opérationnel</span>',
+    );
+  });
+
+  it('titles the session table with the session count, the AI engine and the concurrency limit', () => {
+    setLanguage('fr');
+
+    const html = renderMonitoringViewHtml(
+      buildMonitoringViewModel(snapshot(), t, {
+        activeEngineLabel: 'Anthropic / sonnet-4',
+        concurrencyLimit: 3,
+      }),
+      t,
+    );
+
+    expect(html).toContain('Sessions IA actives (1 · Anthropic / sonnet-4)');
+    expect(html).toContain('Limite de concurrence : 3');
+  });
+
+  it('reads the free host memory against the total', () => {
+    setLanguage('fr');
+
+    const html = renderMonitoringViewHtml(buildMonitoringViewModel(snapshot(), t), t);
+
+    expect(html).toContain('2.00 GB libre / 8.00 GB');
   });
 
   it('says when no review session is active', () => {

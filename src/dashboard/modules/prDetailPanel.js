@@ -156,14 +156,14 @@ function renderMeta(model, t) {
 export function renderPrDetailHtml(model, t) {
   if (model === null) return `<div class="panel-empty">${escapeHtml(t('panel.empty'))}</div>`;
   return `<div class="panel-body">
-  <div class="panel-head"><div class="panel-title"><span class="mr-number">${escapeHtml(model.prefix)}${model.mrNumber}</span>${escapeHtml(model.subject)}</div><button type="button" class="btn btn-ghost btn-icon" data-action="close-detail" aria-label="${escapeHtml(t('panel.close'))}">${icon('x')}</button></div>
+  <div class="panel-head"><div class="panel-title"><span class="mr-number">${escapeHtml(model.prefix)}${model.mrNumber}</span>${escapeHtml(model.subject)}</div></div>
   ${renderMeta(model, t)}
   ${renderSlaDetailProgress(model.sla, t)}
-  <div id="pr-brief-slot" class="pr-brief-slot"></div>
   ${renderVerdict(model, t)}
   ${renderStats(model, t)}
-  <div class="next-step"><div class="next-step-label">${escapeHtml(t('panel.next'))}</div><div class="next-step-value">${escapeHtml(t(model.nextKey))}</div></div>
   ${renderActions(model, t)}
+  <div class="next-step"><div class="next-step-label">${escapeHtml(t('panel.next'))}</div><div class="next-step-value">${escapeHtml(t(model.nextKey))}</div></div>
+  <div id="pr-brief-slot" class="pr-brief-slot"></div>
 </div>`;
 }
 
@@ -178,5 +178,5 @@ export function renderPanelTabsHtml(state, t) {
     ? t('panel.tab.prNumber', { prefix: state.selection.prefix, number: state.selection.mrNumber })
     : t('panel.tab.pr');
   const prActive = state.activeTab === 'pr' && hasSelection;
-  return `<button type="button" role="tab" class="segment${prActive ? ' is-active' : ''}" data-action="panel-tab" data-tab="pr" aria-selected="${prActive ? 'true' : 'false'}"${hasSelection ? '' : ' disabled'}>${escapeHtml(prLabel)}</button><button type="button" role="tab" class="segment${prActive ? '' : ' is-active'}" data-action="panel-tab" data-tab="ember" aria-selected="${prActive ? 'false' : 'true'}">${icon('gem')}${escapeHtml(t('panel.tab.ember'))}</button>`;
+  return `<button type="button" role="tab" class="segment${prActive ? ' is-active' : ''}" data-action="panel-tab" data-tab="pr" aria-selected="${prActive ? 'true' : 'false'}"${hasSelection ? '' : ' disabled'}>${escapeHtml(prLabel)}</button><button type="button" role="tab" class="segment${prActive ? '' : ' is-active'}" data-action="panel-tab" data-tab="ember" aria-selected="${prActive ? 'false' : 'true'}">${icon('sparkles')}${escapeHtml(t('panel.tab.ember'))}</button>`;
 }

@@ -37,6 +37,11 @@ describe('headerCapacityBadge — buildHeaderCapacityViewModel', () => {
     expect(viewModel.isSaturated).toBe(false);
   });
 
+  it('counts queued jobs, defaulting to zero when absent', () => {
+    expect(buildHeaderCapacityViewModel({ running: 2, max: 2, queued: 13 }).queuedCount).toBe(13);
+    expect(buildHeaderCapacityViewModel({ running: 2, max: 2 }).queuedCount).toBe(0);
+  });
+
   it('coerces non-finite inputs to zero', () => {
     const viewModel = buildHeaderCapacityViewModel({
       running: Number.NaN,
@@ -53,16 +58,17 @@ describe('headerCapacityBadge — buildHeaderCapacityViewModel', () => {
 describe('headerCapacityBadge — renderHeaderCapacityBadgeHtml', () => {
   afterEach(() => setLanguage('en'));
 
-  it('renders "running/total in parallel" with the number in mono', () => {
+  it('renders "running/total · queued" in mono behind a live radar dot', () => {
     setLanguage('fr');
     const html = renderHeaderCapacityBadgeHtml(
-      buildHeaderCapacityViewModel({ running: 1, max: 5 }),
+      buildHeaderCapacityViewModel({ running: 1, max: 5, queued: 3 }),
     );
 
     expect(html).toContain('id="header-capacity-badge"');
-    expect(html).toContain('<span class="mono">1/5</span>');
-    expect(html).toContain('en parallèle');
-    expect(html).not.toContain('//');
+    expect(html).toContain('class="live-radar"');
+    expect(html).toContain(
+      '<span class="mono"><strong>1</strong>/5 · <span class="header-capacity-queued">3</span></span>',
+    );
     expect(html).not.toContain('header-capacity-badge--saturated');
   });
 
