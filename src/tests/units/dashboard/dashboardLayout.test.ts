@@ -158,7 +158,41 @@ describe('SPEC-230 — dashboard shell layout', () => {
       expect(panel).toMatch(/id="panel-tabs"/);
       expect(panel).toMatch(/id="panel-pr"/);
       expect(panel).toMatch(/id="ember-chat-panel"/);
-      expect(panel).toMatch(/id="ember-context"/);
+    });
+
+    it('steps through the queue from the drawer head, next to the close button', () => {
+      const head = extractBlock(
+        indexHtml,
+        /<div class="side-drawer-head">[\s\S]*?<\/div>\s*<div id="panel-pr"/,
+      );
+      expect(head).toMatch(/data-action="drawer-step" data-step="-1"/);
+      expect(head).toMatch(/data-action="drawer-step" data-step="1"/);
+      expect(head).toMatch(/data-action="close-drawer"/);
+      expect(inlineScript).toMatch(/case 'drawer-step':/);
+    });
+
+    it('heads the Ember chat with a context card holding the questions to ask', () => {
+      const ember = extractBlock(indexHtml, /<section id="ember-chat-panel"[\s\S]*?<\/section>/);
+      const card = extractBlock(
+        ember,
+        /<div class="ember-context-card">[\s\S]*?id="ember-suggestions"/,
+      );
+      for (const id of [
+        'ember-avatar',
+        'ember-context-title',
+        'ember-context-engine',
+        'ember-context-summary',
+      ]) {
+        expect(card).toMatch(new RegExp(`id="${id}"`));
+      }
+      expect(ember).not.toMatch(/id="ember-context"/);
+      expect(ember).not.toMatch(/ember-chat-panel__header/);
+    });
+
+    it('opens Ember on the pull request under the cursor when none is selected', () => {
+      const openEmber = extractBlock(inlineScript, /case 'open-ember':[\s\S]*?return true;/);
+      expect(openEmber).toMatch(/selectedMrId === null/);
+      expect(openEmber).toMatch(/selectedMrId = cursorMrId/);
     });
   });
 

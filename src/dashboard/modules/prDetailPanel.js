@@ -174,9 +174,6 @@ export function renderPrDetailHtml(model, t) {
  */
 export function renderPanelTabsHtml(state, t) {
   const hasSelection = state.selection !== null;
-  const prLabel = hasSelection
-    ? t('panel.tab.prNumber', { prefix: state.selection.prefix, number: state.selection.mrNumber })
-    : t('panel.tab.pr');
   const prActive = state.activeTab === 'pr' && hasSelection;
-  return `<button type="button" role="tab" class="segment${prActive ? ' is-active' : ''}" data-action="panel-tab" data-tab="pr" aria-selected="${prActive ? 'true' : 'false'}"${hasSelection ? '' : ' disabled'}>${escapeHtml(prLabel)}</button><button type="button" role="tab" class="segment${prActive ? '' : ' is-active'}" data-action="panel-tab" data-tab="ember" aria-selected="${prActive ? 'false' : 'true'}">${icon('sparkles')}${escapeHtml(t('panel.tab.ember'))}</button>`;
+  return `<button type="button" role="tab" class="segment${prActive ? ' is-active' : ''}" data-action="panel-tab" data-tab="pr" aria-selected="${prActive ? 'true' : 'false'}"${hasSelection ? '' : ' disabled'}>${escapeHtml(t('panel.tab.pr'))}</button><button type="button" role="tab" class="segment${prActive ? '' : ' is-active'}" data-action="panel-tab" data-tab="ember" aria-selected="${prActive ? 'false' : 'true'}">✦ ${escapeHtml(t('panel.tab.ember'))}</button>`;
 }

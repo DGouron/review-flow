@@ -133,26 +133,30 @@
       <aside class="card side-panel" id="side-panel" data-drawer="true" aria-label="Side panel" aria-hidden="true">
         <div class="side-drawer-head">
           <div id="panel-tabs" class="segments" role="tablist"></div>
-          <button type="button" class="btn btn-ghost btn-icon side-drawer-close" data-action="close-drawer" aria-label="Close"><i data-lucide="x"></i></button>
+          <button type="button" id="drawer-step-previous" class="side-drawer-icon" data-action="drawer-step" data-step="-1">↑</button>
+          <button type="button" id="drawer-step-next" class="side-drawer-icon" data-action="drawer-step" data-step="1">↓</button>
+          <button type="button" id="drawer-close" class="side-drawer-icon side-drawer-close" data-action="close-drawer" aria-label="Close">✕</button>
         </div>
         <div id="panel-pr" class="panel-pr" role="tabpanel"></div>
         <section id="ember-chat-panel" class="ember-chat-panel" role="tabpanel" aria-label="Ember" hidden>
-          <div class="ember-chat-panel__header">
-            <canvas id="ember-avatar" class="ember-chat-panel__avatar" width="360" height="360" aria-hidden="true"></canvas>
-            <div>
-              <div class="ember-chat-panel__name" id="i18n-ember-title"></div>
-              <div class="ember-chat-panel__subtitle" id="i18n-ember-subtitle"></div>
+          <div class="ember-context-card">
+            <div class="ember-context-card__head">
+              <span class="ember-context-card__title">
+                <canvas id="ember-avatar" class="ember-context-card__avatar" width="120" height="120" aria-hidden="true"></canvas>
+                <span id="ember-context-title"></span>
+              </span>
+              <span id="ember-context-engine" class="ember-context-card__engine"></span>
             </div>
+            <p id="ember-context-summary" class="ember-context-card__summary"></p>
+            <div id="ember-suggestions" class="ember-context-card__suggestions"></div>
           </div>
           <div id="ember-thread" class="ember-chat-panel__thread" role="log" aria-live="polite" aria-label="Ember"></div>
-          <div id="ember-suggestions" class="ember-chat-panel__suggestions"></div>
           <div id="ember-status" class="ember-chat-panel__status visually-hidden" role="status" aria-live="polite"></div>
           <button type="button" id="ember-retry" class="btn btn-ghost ember-chat-panel__retry" hidden></button>
           <form id="ember-form" class="ember-chat-panel__form" autocomplete="off">
-            <span id="ember-context" class="ember-context" hidden></span>
             <label class="visually-hidden" for="ember-question" id="i18n-ember-input-label"></label>
             <input type="text" id="ember-question" class="ember-chat-panel__input" />
-            <button type="submit" class="btn btn-primary" id="i18n-ember-send"></button>
+            <button type="submit" class="ember-chat-panel__send" id="i18n-ember-send"></button>
           </form>
         </section>
       </aside>
@@ -350,7 +354,8 @@
       renderQueueToolbarHtml,
       renderReviewQueueHtml,
     } from './modules/reviewQueueView.js';
-    import { resolveQueueShortcut } from './modules/queueKeyboard.js';
+    import { adjacentRowId, resolveQueueShortcut } from './modules/queueKeyboard.js';
+    import { buildEmberContext } from './modules/emberContext.js';
     import {
       nextTextSize,
       readLanguage,
@@ -2642,8 +2647,10 @@
       setText('i18n-economics-token-usage', 'economics.tokenUsage');
       setText('i18n-economics-monthly-budget', 'economics.monthlyBudget');
       setText('i18n-empty-team', 'team.noData');
-      setText('i18n-ember-title', 'ember.title');
-      setText('i18n-ember-subtitle', 'ember.subtitle');
+      const stepPrevious = document.getElementById('drawer-step-previous');
+      const stepNext = document.getElementById('drawer-step-next');
+      if (stepPrevious) stepPrevious.setAttribute('aria-label', t('panel.stepPrevious'));
+      if (stepNext) stepNext.setAttribute('aria-label', t('panel.stepNext'));
       setText('i18n-ember-input-label', 'ember.inputLabel');
       setText('i18n-ember-send', 'ember.send');
       setText('ember-retry', 'ember.retry');
@@ -3333,11 +3340,7 @@
       }
       if (emberPanel) emberPanel.hidden = showPr;
       emberSelection = row ? { prefix: row.prefix, mrNumber: row.mrNumber, subject: row.subject } : null;
-      const contextChip = document.getElementById('ember-context');
-      if (contextChip) {
-        contextChip.hidden = emberSelection === null;
-        contextChip.textContent = emberSelection ? t('ember.context', { prefix: emberSelection.prefix, number: emberSelection.mrNumber }) : '';
-      }
+      renderEmberContext(row);
       if (panelChanged) refreshIcons();
     }
 
@@ -3600,6 +3603,7 @@
           renderReviewQueue();
           return true;
         case 'open-ember':
+          if (selectedMrId === null && activeView === 'queue') selectedMrId = cursorMrId;
           openSideDrawer('ember');
           return true;
         case 'toggle-language': {
@@ -3907,6 +3911,9 @@
         case 'ember-suggestion':
           askEmber(element.dataset.question ?? element.textContent ?? '');
           return true;
+        case 'drawer-step':
+          stepDrawerSelection(Number(element.dataset.step));
+          return true;
         default:
           return false;
       }
@@ -3981,12 +3988,43 @@
       });
     }
 
+    function renderEmberContext(row) {
+      const context = buildEmberContext(
+        {
+          selection: row ? { prefix: row.prefix, mrNumber: row.mrNumber, subject: row.subject, scope: row.scope } : null,
+          projectName: resolveActiveProjectName(),
+          engineLabel: activeEngineLabel(),
+        },
+        t,
+      );
+      const title = document.getElementById('ember-context-title');
+      const engine = document.getElementById('ember-context-engine');
+      const summary = document.getElementById('ember-context-summary');
+      const suggestions = document.getElementById('ember-suggestions');
+      if (title) title.textContent = context.title;
+      if (engine) engine.textContent = context.engine;
+      if (summary) setHtmlIfChanged(summary, context.summaryHtml);
+      if (suggestions) {
+        setHtmlIfChanged(
+          suggestions,
+          context.suggestions
+            .map((key) => `<button type="button" class="ember-suggestion" data-action="ember-suggestion">${escapeHtml(t(key))}</button>`)
+            .join(''),
+        );
+      }
+    }
+
     function renderEmberSuggestions() {
-      const container = document.getElementById('ember-suggestions');
-      if (!container) return;
-      container.innerHTML = ['ember.suggestion.oldest', 'ember.suggestion.followups', 'ember.suggestion.week']
-        .map((key) => `<button type="button" class="suggestion" data-action="ember-suggestion">${escapeHtml(t(key))}</button>`)
-        .join('');
+      renderEmberContext(selectedQueueRow());
+    }
+
+    function stepDrawerSelection(step) {
+      const rowIds = (lastQueueModel?.pageRows ?? []).map((row) => row.id);
+      const nextId = adjacentRowId(rowIds, selectedMrId ?? cursorMrId, step);
+      if (nextId === null) return;
+      selectedMrId = nextId;
+      cursorMrId = nextId;
+      renderReviewQueue();
     }
 
     let askEmber = () => {};
@@ -4499,13 +4537,23 @@
 
       const avatar = mountEmberAvatar({ canvas, initialState: 'idle' });
 
+      const scrollToLatest = () => {
+        if (panel) panel.scrollTop = panel.scrollHeight;
+      };
+
       const appendBubble = (role, text) => {
         const bubble = document.createElement('div');
         bubble.className = 'ember-chat-panel__msg ember-chat-panel__msg--' + role;
-        bubble.textContent = text;
+        const author = document.createElement('div');
+        author.className = 'ember-chat-panel__author';
+        author.textContent = role === 'ember' ? `✦ ${t('ember.title')}` : t('ember.you');
+        const body = document.createElement('div');
+        body.className = 'ember-chat-panel__body';
+        body.textContent = text;
+        bubble.append(author, body);
         thread.appendChild(bubble);
-        thread.scrollTop = thread.scrollHeight;
-        return bubble;
+        scrollToLatest();
+        return { bubble, body };
       };
 
       let lastQuestion = '';
@@ -4524,23 +4572,23 @@
         appendBubble('user', question);
         input.value = '';
         input.disabled = true;
-        const answerBubble = appendBubble('ember', '');
+        const { bubble: answerBubble, body: answerBody } = appendBubble('ember', '');
         answerBubble.classList.add('is-generating');
-        answerBubble.innerHTML = '<span class="ember-typing" aria-hidden="true"><i></i><i></i><i></i></span>';
+        answerBody.innerHTML = '<span class="ember-typing" aria-hidden="true"><i></i><i></i><i></i></span>';
         let errored = false;
         await connectEmberStream({
           question: contextualQuestion(question, emberSelection, t),
-          onAnswer: (text) => { answerBubble.innerHTML = markdownToHtml(text); thread.scrollTop = thread.scrollHeight; },
+          onAnswer: (text) => { answerBody.innerHTML = markdownToHtml(text); scrollToLatest(); },
           onAvatarState: (state) => { avatar.setState(state); if (state === 'error') errored = true; },
           onAnnounce: (text) => {
             status.textContent = text;
-            if (errored) answerBubble.innerHTML = markdownToHtml(text);
+            if (errored) answerBody.innerHTML = markdownToHtml(text);
           },
           onRetryVisible: (visible) => { retry.hidden = !visible; },
         });
         answerBubble.classList.remove('is-generating');
         answerBubble.classList.add(errored ? 'is-error' : 'is-answered');
-        thread.scrollTop = thread.scrollHeight;
+        scrollToLatest();
         input.disabled = false;
         input.focus();
       };

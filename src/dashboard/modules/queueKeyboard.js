@@ -17,6 +17,22 @@ export function isEditableTarget(target) {
 }
 
 /**
+ * Row reached by stepping from the current one, clamped to the page edges.
+ *
+ * @param {string[]} rowIds
+ * @param {string | null} currentId
+ * @param {number} step
+ * @returns {string | null}
+ */
+export function adjacentRowId(rowIds, currentId, step) {
+  if (rowIds.length === 0) return null;
+  const currentIndex = currentId === null ? -1 : rowIds.indexOf(currentId);
+  if (currentIndex < 0) return rowIds[0];
+  const nextIndex = Math.min(rowIds.length - 1, Math.max(0, currentIndex + step));
+  return rowIds[nextIndex];
+}
+
+/**
  * @param {{
  *   key: string,
  *   ctrlKey?: boolean,
@@ -52,17 +68,8 @@ export function resolveQueueShortcut(event, context) {
 
   const rows = context.pageRowIds;
   if (event.key === 'j' || event.key === 'k') {
-    if (rows.length === 0) return null;
-    const currentIndex = context.cursorId === null ? -1 : rows.indexOf(context.cursorId);
-    const nextIndex =
-      event.key === 'j'
-        ? currentIndex < 0
-          ? 0
-          : Math.min(rows.length - 1, currentIndex + 1)
-        : currentIndex <= 0
-          ? 0
-          : currentIndex - 1;
-    return { type: 'move-cursor', mrId: rows[nextIndex] };
+    const mrId = adjacentRowId(rows, context.cursorId, event.key === 'j' ? 1 : -1);
+    return mrId === null ? null : { type: 'move-cursor', mrId };
   }
 
   if (event.key === 'x') {
