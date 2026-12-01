@@ -19,7 +19,8 @@ Usage:
   reviewflow [command] [options]
 
 Commands:
-  init                     Interactive setup wizard
+  setup [path]             Guided setup: dependencies, Claude sign-in, daemon, project
+  init                     Interactive setup wizard (configuration only)
   start                    Start the review server (default)
   stop                     Stop the running daemon
   status                   Show server status
@@ -27,6 +28,7 @@ Commands:
   validate                 Validate configuration
   discover                 Scan and add repositories to existing config
   followup-importants      Trigger followups for pending-approval MRs with Important issues
+  version                  Print the installed version
   session launch           Launch a read-only role session of an orchestrated review
   session end <id>         Stop then remove one role session
   session sweep            Remove orphan role sessions and those older than 2 hours
@@ -49,6 +51,14 @@ Session await options:
 Discover options:
   --scan-path <path>       Custom scan path (repeatable)
   --max-depth <n>          Max directory depth (default: 3)
+
+Setup options:
+  --path <dir>             Target project directory (default: current directory)
+  --json                   JSON event stream on stdout, answers read from stdin
+  --force                  Overwrite existing project files (backs up config.json)
+  --ai                     AI-assisted fallback for ambiguous prompts
+  -y, --yes                Accept suggested defaults
+  --show-secrets           Print full secret values
 
 Init options:
   -y, --yes                Accept all defaults (non-interactive)
