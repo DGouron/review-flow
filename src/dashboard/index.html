@@ -1790,7 +1790,8 @@
           fetchMrTracking();
           fetchTeamInsights();
           refreshTokenUsageTile();
-          refreshTribunalLiveState();
+          if (activeView === 'tribunal') tribunalPoller.start();
+          else refreshTribunalLiveState();
 
           const statsSheetButton = document.getElementById('open-stats-sheet-btn');
           if (statsSheetButton) {

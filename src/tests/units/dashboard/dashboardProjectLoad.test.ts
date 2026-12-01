@@ -15,4 +15,8 @@ describe('dashboard project load', () => {
   it('never writes the global model setting when a project is opened', () => {
     expect(loadProjectConfig).not.toContain('changeModel(');
   });
+
+  it('restarts the Courtroom poller once the project is known, so a reload on that view is not blank', () => {
+    expect(loadProjectConfig).toMatch(/if \(activeView === 'tribunal'\) tribunalPoller\.start\(\);/);
+  });
 });
