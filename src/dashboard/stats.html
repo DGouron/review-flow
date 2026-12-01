@@ -46,7 +46,7 @@
   <script type="module">
     import { t, setLanguage, getLanguage } from './modules/i18n.js';
     import { refreshIcons } from './modules/icons.js';
-    import { readLanguage, readTextSize } from './modules/shellPreferences.js';
+    import { readTextSize, resolveLanguage } from './modules/shellPreferences.js';
     import { renderStatsPageHtml } from './modules/statsPage.js';
     import {
       drawGradeTrendChart,
@@ -69,23 +69,21 @@
       document.getElementById('stats-project-label').textContent = t('stats.project');
     }
 
-    async function loadLanguage() {
-      const storedLanguage = readLanguage();
-      if (storedLanguage) {
-        setLanguage(storedLanguage);
-        document.documentElement.lang = storedLanguage;
-        return;
-      }
+    async function fetchServerLanguage() {
       try {
         const response = await fetch(`${API_URL}/api/settings`);
         const data = await response.json();
-        if (data.language) {
-          setLanguage(data.language);
-          document.documentElement.lang = data.language;
-        }
+        return data.language;
       } catch {
-        /* default language stays */
+        return null;
       }
+    }
+
+    async function loadLanguage() {
+      const language = resolveLanguage(await fetchServerLanguage());
+      if (!language) return;
+      setLanguage(language);
+      document.documentElement.lang = language;
     }
 
     async function loadProjects() {

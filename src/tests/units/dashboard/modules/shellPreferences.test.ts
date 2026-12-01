@@ -12,6 +12,7 @@ import {
   readTextSize,
   renderLanguageToggleHtml,
   renderTextSizeToggleHtml,
+  resolveLanguage,
   textSizePercentOf,
   toggleLanguageValue,
   writeLanguage,
@@ -92,5 +93,41 @@ describe('shellPreferences module', () => {
       '<span class="text-size-glyph" aria-hidden="true"><span class="text-size-glyph-small">a</span>/<span class="text-size-glyph-large">A</span></span>',
     );
     expect(sizeHtml).toContain('115%');
+  });
+});
+
+describe('resolveLanguage', () => {
+  function stubStoredLanguage(stored: string | null): Map<string, string> {
+    const store = new Map<string, string>();
+    if (stored !== null) store.set('review-flow-language', stored);
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => store.set(key, value),
+    });
+    return store;
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('lets the server language win over the browser copy and refreshes that copy', () => {
+    const store = stubStoredLanguage('fr');
+
+    expect(resolveLanguage('en')).toBe('en');
+    expect(store.get('review-flow-language')).toBe('en');
+  });
+
+  it('falls back to the browser copy when the server gives no usable language', () => {
+    stubStoredLanguage('fr');
+
+    expect(resolveLanguage(undefined)).toBe('fr');
+    expect(resolveLanguage('de')).toBe('fr');
+  });
+
+  it('returns null when neither the server nor the browser knows the language', () => {
+    stubStoredLanguage(null);
+
+    expect(resolveLanguage(null)).toBeNull();
   });
 });
