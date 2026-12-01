@@ -19,7 +19,9 @@ const referenceSidebar: DefaultTheme.SidebarItem[] = [
 		text: "Reference",
 		items: [
 			{ text: "Overview", link: "/reference/" },
+			{ text: "CLI", link: "/reference/cli" },
 			{ text: "Configuration", link: "/reference/config" },
+			{ text: "HTTP API", link: "/reference/api" },
 			{ text: "Markers", link: "/reference/markers" },
 			{ text: "MCP Tools", link: "/reference/mcp-tools" },
 			{

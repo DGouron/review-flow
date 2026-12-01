@@ -2,46 +2,33 @@
 title: Review Skills Guide
 ---
 
-# Review Skills Guide
+# Review Skills
 
-This guide explains how to create custom code review skills for Reviewflow.
+A review skill is a Claude Code `SKILL.md` that says what to audit. Reviewflow runs it in the MR worktree; the skill rules its findings through the [`record_verdict`](../reference/mcp-tools.md#record-verdict) MCP tool and prints the marker it returns.
 
-## Overview
+## How a verdict is computed
 
-### What are Review Skills?
+![Findings are ruled, each dimension takes its worst retained finding, the overall grade takes the worst dimension](/media/verdict-rules.svg)
 
-Review skills are Claude Code skills (SKILL.md files) that define how automated code reviews should be performed. They contain:
+| Rule | Value |
+|------|-------|
+| Severity → grade | `blocking` D · `important` C · `suggestion` B · `note` A |
+| Retained findings | `maintained` and `boy-scout` only |
+| Dimension grade | Worst retained finding of the dimension; `sante` also takes `health`, the only source of E |
+| Overall grade | Worst dimension grade |
+| Verdict | `changes` when a `blocking` or `important` finding is retained, otherwise `ready` |
 
-- **Persona definition**: Who the reviewer is and their approach
-- **Review criteria**: What to check for in the code
-- **Output format**: How to structure the review report
-- **Markers**: Special tags that trigger platform actions
+Change the findings below; the result comes from the same `recordVerdict` function the server runs.
 
-### How Does Reviewflow Work?
+<ClientOnly>
+  <VerdictPlayground />
+</ClientOnly>
 
-```
-┌─────────────────┐    ┌──────────────────┐    ┌─────────────────┐
-│ GitLab/GitHub   │───▶│ Review Automation │───▶│  Claude Code    │
-│ Webhook         │    │ Server            │    │  + Your Skill   │
-└─────────────────┘    └──────────────────┘    └─────────────────┘
-        │                      │                       │
-        │ 1. MR/PR event       │ 2. Queue job          │ 3. Run skill
-        │    (review_requested)│    & invoke Claude    │    against MR
-        │                      │                       │
-        ▼                      ▼                       ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                         4. Post-processing                       │
-│  • Parse [REVIEW_STATS:...] for metrics                         │
-│  • Parse [THREAD_RESOLVE:...] for platform actions              │
-│  • Execute glab/gh commands                                     │
-└─────────────────────────────────────────────────────────────────┘
-```
+**Quality gate**: with `qualityThreshold` set in the [project config](./project-config.md), approval needs a verdict, no open blocker, `ready`, and a grade within the threshold.
 
-## Quick Start
+## Minimal skill
 
-### Minimal Skill Example
-
-Create a file at `.claude/skills/my-review/SKILL.md`:
+`.claude/skills/my-review/SKILL.md`:
 
 ```markdown
 ---
@@ -51,35 +38,29 @@ description: My project's code review skill
 
 # Code Review
 
-Review the merge request for code quality issues.
-
-## Instructions
-
 1. Read the changed files
-2. Check for obvious bugs, security issues, and code smells
+2. Check for bugs, security issues and code smells
 3. Rule every finding, then call the `record_verdict` MCP tool once
-4. Output a summary with blocking issues and suggestions, ending with the `marker` returned by `record_verdict`
+4. Write the report, ending with the `marker` returned by `record_verdict`
 
 ## Output Format
 
 # Review Report
-
 ## Summary
-[One sentence assessment]
-
 ## Blocking Issues
-- Issue 1
-- Issue 2
-
 ## Suggestions
-- Suggestion 1
 
 [REVIEW_STATS:...]   ← the marker returned by record_verdict, printed as is
 ```
 
-### Required config.json Fields
+| Frontmatter | Required | Description |
+|-------------|----------|-------------|
+| `name` | Yes | Unique identifier, kebab-case |
+| `description` | Yes | Shown in the Claude Code skill list |
 
-Create `.claude/reviews/config.json` in your project:
+## Point the project at it
+
+`.claude/reviews/config.json`:
 
 ```json
 {
@@ -93,74 +74,17 @@ Create `.claude/reviews/config.json` in your project:
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `github` | boolean | Enable GitHub integration |
-| `gitlab` | boolean | Enable GitLab integration |
-| `provider` | string | AI provider: `anthropic` (default), `openai`, `gemini`, `ollama` |
-| `model` | string | Model from the provider catalog (e.g. `sonnet-4`, `gpt-5`) |
-| `reviewSkill` | string | Skill name for initial reviews |
-| `reviewFollowupSkill` | string | (Optional) Skill for follow-up reviews |
+| `github` / `gitlab` | boolean | Platforms to enable |
+| `provider` | string | `anthropic` (default) runs reviews; `openai`, `gemini` and `ollama` are selectable but cannot run reviews yet |
+| `model` | string | Model from the provider catalog, e.g. `sonnet-4` |
+| `reviewSkill` | string | Skill for first reviews |
+| `reviewFollowupSkill` | string | Optional skill for follow-ups |
 
-### Your First Review
+Full schema: [Project Configuration](./project-config.md).
 
-1. Create the skill file as shown above
-2. Create the config.json
-3. Assign a reviewer to your MR/PR that matches your webhook configuration
-4. The review will run automatically and post results
+## Progress agents
 
-## Markers Reference
-
-Skills communicate with the automation server through MCP tools and markers (`[MARKER_TYPE:params]`) in their output. The most important marker is `[REVIEW_STATS:...]`: it carries the verdict (`ready` / `changes`), the `A`–`E` grades and the counts behind the stats. With a `qualityThreshold` in the project config, approval requires the `ready` verdict and a grade within the threshold. Get it from the `record_verdict` MCP tool instead of writing it by hand.
-
-For full marker syntax, parameters, and platform commands, see [Markers Reference](../reference/markers.md). For the MCP tool equivalent, see [MCP Tools Reference](../reference/mcp-tools.md).
-
-## Skill Structure
-
-### SKILL.md Anatomy
-
-```markdown
----
-name: skill-name          # Unique identifier (kebab-case)
-description: Brief desc   # Shown in Claude Code skill list
----
-
-# Skill Title
-
-## Context
-Define the reviewer persona and approach.
-
-## Instructions
-Step-by-step review process.
-
-## Output Format
-Expected output structure with markers.
-
-## Examples
-Sample outputs for reference.
-```
-
-### Frontmatter Fields
-
-| Field | Required | Description |
-|-------|----------|-------------|
-| `name` | Yes | Unique skill identifier (kebab-case) |
-| `description` | Yes | Brief description for skill list |
-
-### Best Practices
-
-1. **Be specific**: Define clear review criteria for your project
-2. **Use markers**: Always include `[REVIEW_STATS:...]` for metrics
-3. **Structure output**: Use consistent markdown headings
-4. **Provide examples**: Include sample outputs in your skill
-
-## Platform-Specific Commands
-
-The server automatically translates markers to platform API calls (GitLab `glab` / GitHub `gh`). See [Markers Reference](../reference/markers.md) for the full command mapping and thread ID format per platform.
-
-## Advanced Topics
-
-### Custom Agents for Progress Tracking
-
-Define custom agents in your config.json:
+Declare agents in `config.json`, then emit matching markers from the skill; the dashboard tracks each one.
 
 ```json
 {
@@ -172,45 +96,23 @@ Define custom agents in your config.json:
 }
 ```
 
-Your skill should emit matching progress markers:
-
 ```
 [PROGRESS:architecture:started]
 ... analysis ...
 [PROGRESS:architecture:completed]
 ```
 
-### Error Handling
+## Thread actions and errors
 
-- Thread action failures are logged but don't block subsequent actions
-- Invalid thread IDs result in 404 errors (logged, not fatal)
-- Always check server logs for action execution results
+Markers and MCP actions become `glab` / `gh` calls; see the [Markers Reference](../reference/markers.md) for every command and thread ID format. A failed thread action is logged and never blocks the next one; an invalid thread ID logs a 404.
 
-### Testing Your Skill Locally
+## Test locally
 
-1. Run Claude Code manually:
-   ```bash
-   cd /path/to/your/repo
-   claude -p "/my-review 123"
-   ```
+```bash
+cd /path/to/your/repo
+claude -p "/my-review 123"
+```
 
-2. Check the output for:
-   - Correct markdown structure
-   - Valid markers
-   - Expected statistics
+Check the report structure, the `[REVIEW_STATS:...]` line and the thread IDs.
 
-3. Verify markers are parsed:
-   - `[REVIEW_STATS:...]` appears in output
-   - Thread markers have valid IDs
-
-## Troubleshooting
-
-See [Troubleshooting](./troubleshooting.md) for common issues. For skill-specific debugging, test locally with `claude -p "/my-review 123"` and grep for `\[` to verify markers.
-
----
-
-## See Also
-
-- [Markers Reference](../reference/markers.md) - Complete markers reference
-- [Configuration Reference](../reference/config.md) - Configuration options
-- [Example Skills](https://github.com/DGouron/review-flow/tree/master/examples/skills) - Example skills
+**See also**: [Markers](../reference/markers.md) · [MCP Tools](../reference/mcp-tools.md) · [Configuration](../reference/config.md) · [Example skills](https://github.com/DGouron/review-flow/tree/master/examples/skills) · [Troubleshooting](./troubleshooting.md)
