@@ -14,6 +14,11 @@ import {
   isReviewFocus,
   reviewSkillForFocus,
 } from '@/modules/review-execution/entities/progress/reviewFocus.type.js';
+import {
+  DEFAULT_AI_PROVIDER,
+  getAiProviderDescriptor,
+  isAiProviderId,
+} from '@/modules/shared-kernel/entities/aiProvider/aiProvider.js';
 
 interface ProjectConfigRoutesOptions {
   updateProjectConfig?: UpdateProjectConfigUseCase;
@@ -26,6 +31,8 @@ const patchBodySchema = z
   .object({
     language: z.unknown().optional(),
     defaultModel: z.unknown().optional(),
+    provider: z.unknown().optional(),
+    model: z.unknown().optional(),
     reviewSkill: z.unknown().optional(),
     reviewFollowupSkill: z.unknown().optional(),
     externalLink: z.unknown().optional(),
@@ -102,6 +109,12 @@ function extractPatch(body: Record<string, unknown>): ProjectConfigPatch {
     ) {
       patch.defaultModel = body.defaultModel;
     }
+  }
+  if ('provider' in body && body.provider !== undefined) {
+    patch.provider = body.provider;
+  }
+  if ('model' in body && body.model !== undefined) {
+    patch.model = body.model;
   }
   if ('reviewSkill' in body && typeof body.reviewSkill === 'string') {
     patch.reviewSkill = body.reviewSkill;
@@ -212,8 +225,14 @@ export const projectConfigRoutes: FastifyPluginAsync<ProjectConfigRoutesOptions>
         };
       }
 
-      const baseRequiredFields = ['github', 'gitlab', 'defaultModel', 'reviewFollowupSkill'];
+      const baseRequiredFields = ['github', 'gitlab', 'reviewFollowupSkill'];
       const missingBase = baseRequiredFields.filter((field) => !(field in config));
+      const hasModelField =
+        ('defaultModel' in config && config.defaultModel !== undefined) ||
+        (typeof config.model === 'string' && config.model.trim().length > 0);
+      if (!hasModelField) {
+        missingBase.push('defaultModel');
+      }
       if (missingBase.length > 0) {
         return { success: false, error: `Missing fields: ${missingBase.join(', ')}` };
       }
@@ -273,8 +292,21 @@ export const projectConfigRoutes: FastifyPluginAsync<ProjectConfigRoutesOptions>
         return { success: false, error: skillErrors.join(' | ') };
       }
 
-      logInfo('Project config loaded', { projectPath, config });
-      return { success: true, config, path: configPath };
+      const normalizedProvider = isAiProviderId(config.provider)
+        ? config.provider
+        : DEFAULT_AI_PROVIDER;
+      const normalizedModel =
+        typeof config.model === 'string' && config.model.trim().length > 0
+          ? config.model.trim()
+          : (config.defaultModel ?? getAiProviderDescriptor(normalizedProvider).defaultModel);
+      const normalizedConfig = {
+        ...config,
+        provider: normalizedProvider,
+        model: normalizedModel,
+      };
+
+      logInfo('Project config loaded', { projectPath, config: normalizedConfig });
+      return { success: true, config: normalizedConfig, path: configPath };
     } catch (error) {
       if (getErrorCode(error) === 'ENOENT') {
         return { success: false, error: 'config.json file not found in .claude/reviews/' };

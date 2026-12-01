@@ -71,6 +71,17 @@ function renderModelRow(model) {
   `;
 }
 
+function renderProviderRow(provider) {
+  return `
+    <div class="token-usage-model-row token-usage-provider-row">
+      <span class="token-usage-model-name">${escapeHtml(provider.displayName)}</span>
+      <span class="token-usage-model-count">${formatTokenCount(provider.totalTokens)} tokens</span>
+      <span class="token-usage-model-cost">${escapeHtml(provider.costUsd)}</span>
+      <span class="token-usage-model-share">${escapeHtml(provider.costShare)}</span>
+    </div>
+  `;
+}
+
 function renderJobTypeRow(jobType, translate) {
   return `
     <div class="token-usage-model-row">
@@ -103,6 +114,10 @@ export function renderTokenUsageTile(viewModel, translate = t) {
   }
 
   const modelsHtml = viewModel.models.map(renderModelRow).join('');
+  const providersHtml =
+    Array.isArray(viewModel.providers) && viewModel.providers.length > 0
+      ? `<div class="token-usage-models token-usage-providers">${viewModel.providers.map(renderProviderRow).join('')}</div>`
+      : '';
 
   return `
     <div class="token-usage-tile">
@@ -111,6 +126,7 @@ export function renderTokenUsageTile(viewModel, translate = t) {
         <span class="token-usage-cost">${escapeHtml(viewModel.totalCostUsd)}</span>
         <span class="token-usage-meta">${escapeHtml(translate('tokenUsage.sessions', { count: viewModel.recordCount }))} · ${formatTokenCount(viewModel.totalTokens)} tokens</span>
       </div>
+      ${providersHtml}
       <div class="token-usage-models">
         ${(viewModel.jobTypes ?? []).map((jobType) => renderJobTypeRow(jobType, translate)).join('')}
       </div>

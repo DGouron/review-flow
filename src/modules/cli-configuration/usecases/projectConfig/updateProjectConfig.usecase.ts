@@ -5,6 +5,16 @@ import {
 } from '@/modules/claude-invocation/entities/roleSession/reviewOrchestration.js';
 import { validateProjectConcurrencyCap } from '@/modules/cli-configuration/entities/projectConcurrencyCap/projectConcurrencyCap.valueObject.js';
 import type { ProjectConfigGateway } from '@/modules/cli-configuration/entities/projectConfig/projectConfig.gateway.js';
+import {
+  DEFAULT_AI_PROVIDER,
+  getAiProviderDescriptor,
+  INVALID_AI_MODEL_ERROR,
+  isAiProviderId,
+  isModelValidForProvider,
+  toLegacyClaudeModel,
+  UNSUPPORTED_AI_PROVIDER_ERROR,
+  type AiProviderId,
+} from '@/modules/shared-kernel/entities/aiProvider/aiProvider.js';
 import type { Language } from '@/modules/shared-kernel/entities/language/language.schema.js';
 import {
   type QualityGrade,
@@ -25,6 +35,8 @@ import type { UseCase } from '@/shared/foundation/usecase.base.js';
 export const EDITABLE_PROJECT_CONFIG_KEYS = [
   'language',
   'defaultModel',
+  'provider',
+  'model',
   'reviewSkill',
   'reviewFollowupSkill',
   'externalLink',
@@ -52,6 +64,8 @@ export type ProjectConfigPatch = Partial<
     'language' | 'defaultModel' | 'reviewSkill' | 'reviewFollowupSkill' | 'externalLink'
   >
 > & {
+  provider?: unknown;
+  model?: unknown;
   qualityThreshold?: QualityGrade | number | string | null;
   maxConcurrentReviews?: number | null;
   maxDiffLines?: number | null;
@@ -134,6 +148,24 @@ function mergeConfig(current: ProjectConfig, patch: ProjectConfigPatch): Project
   }
   if (patch.defaultModel !== undefined && isSupportedModel(patch.defaultModel)) {
     merged.defaultModel = patch.defaultModel;
+    if (patch.provider === undefined && patch.model === undefined) {
+      merged.provider = merged.provider ?? DEFAULT_AI_PROVIDER;
+      if (merged.provider === 'anthropic') {
+        merged.model = patch.defaultModel;
+      }
+    }
+  }
+  if (patch.provider !== undefined || patch.model !== undefined) {
+    const nextProvider: AiProviderId = isAiProviderId(patch.provider)
+      ? patch.provider
+      : (merged.provider ?? DEFAULT_AI_PROVIDER);
+    const nextModel =
+      typeof patch.model === 'string' && patch.model.trim().length > 0
+        ? patch.model.trim()
+        : getAiProviderDescriptor(nextProvider).defaultModel;
+    merged.provider = nextProvider;
+    merged.model = nextModel;
+    merged.defaultModel = toLegacyClaudeModel(nextModel);
   }
   if (patch.reviewSkill !== undefined) {
     merged.reviewSkill = patch.reviewSkill;
@@ -283,12 +315,35 @@ export class UpdateProjectConfigUseCase implements UseCase<
       }
     }
 
+    if (Object.prototype.hasOwnProperty.call(sanitized, 'provider')) {
+      if (!isAiProviderId(sanitized.provider)) {
+        return { status: 'invalid', reason: UNSUPPORTED_AI_PROVIDER_ERROR };
+      }
+    }
+
     const readResult = this.gateway.read(input.path);
     if (readResult.status === 'not-found') {
       return { status: 'not-found' };
     }
     if (readResult.status === 'malformed') {
       return { status: 'malformed' };
+    }
+
+    if (
+      Object.prototype.hasOwnProperty.call(sanitized, 'provider') ||
+      Object.prototype.hasOwnProperty.call(sanitized, 'model')
+    ) {
+      const effectiveProvider: AiProviderId = isAiProviderId(sanitized.provider)
+        ? sanitized.provider
+        : (readResult.config.provider ?? DEFAULT_AI_PROVIDER);
+      if (Object.prototype.hasOwnProperty.call(sanitized, 'model')) {
+        if (
+          typeof sanitized.model !== 'string' ||
+          !isModelValidForProvider(effectiveProvider, sanitized.model)
+        ) {
+          return { status: 'invalid', reason: INVALID_AI_MODEL_ERROR };
+        }
+      }
     }
 
     const merged = mergeConfig(readResult.config, sanitized);

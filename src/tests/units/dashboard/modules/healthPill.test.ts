@@ -25,7 +25,7 @@ describe('buildHealthModel', () => {
     expect(model.tone).toBe('ok');
     expect(model.labelKey).toBe('health.label.ok');
     expect(model.lines.map((line) => line.key)).toEqual([
-      'claude',
+      'aiEngine',
       'platform',
       'updates',
       'worktrees',

@@ -67,7 +67,7 @@
     <div id="claude-login-section" class="notice notice-danger hidden">
       <strong><i data-lucide="alert-triangle"></i> <span id="i18n-claude-login-title"></span></strong>
       <p id="i18n-claude-login-instruction"></p>
-      <p><code>claude login</code></p>
+      <p><code id="ai-engine-remediation"></code></p>
       <p id="i18n-claude-login-reload"></p>
     </div>
 
@@ -294,12 +294,16 @@
       fetchBudgetStatus,
       submitBudget,
     } from './modules/budgetSettings.js';
+    import { formatActiveEngineLabel } from './modules/aiProviderCatalog.js';
     import {
       buildSettingsViewModel,
       renderGlobalSettingsHtml,
+      renderModelOptionsForProvider,
       renderSettingsModalHtml,
       validateDormantThresholdDays,
       validateExternalLink,
+      validateModelForProvider,
+      validateProvider,
       validateQualityThreshold,
       validateMaxConcurrentReviews,
       validateMaxDiffLines,
@@ -773,20 +777,46 @@
       }
     }
 
+    function activeEngineLabel() {
+      return formatActiveEngineLabel(
+        currentProjectConfig?.provider ?? 'anthropic',
+        currentProjectConfig?.model ?? currentProjectConfig?.defaultModel ?? 'sonnet-4',
+      );
+    }
+
+    function renderActiveEngineFooter() {
+      const info = document.getElementById('config-info');
+      if (!info) return;
+      if (!currentProjectConfig) {
+        info.classList.add('hidden');
+        return;
+      }
+      info.textContent = activeEngineLabel();
+      info.classList.remove('hidden');
+    }
+
     async function checkClaudeStatus() {
       const loginSection = document.getElementById('claude-login-section');
+      const remediationEl = document.getElementById('ai-engine-remediation');
       claudeHealth = { state: 'checking', detail: null };
       renderHealth();
       try {
-        const response = await fetch(`${API_URL}/api/claude/status`);
+        const params = new URLSearchParams();
+        if (currentProjectPath) params.set('projectPath', currentProjectPath);
+        const query = params.toString() ? `?${params.toString()}` : '';
+        const response = await fetch(`${API_URL}/api/ai-engine/status${query}`);
         const data = await response.json();
         if (data.available) {
-          claudeHealth = { state: 'ok', detail: String(data.version ?? '') };
-          loginSection.classList.add('hidden');
+          const summary = data.statusLabel
+            ? `${data.statusLabel} (${data.engineLabel ?? activeEngineLabel()})`
+            : String(data.version ?? '');
+          claudeHealth = { state: 'ok', detail: summary };
+          loginSection?.classList.add('hidden');
         } else {
-          const message = String(data.message ?? '');
+          const message = String(data.statusLabel ?? data.message ?? '');
           claudeHealth = { state: 'error', detail: message };
-          if (message.includes('authentifié') || message.includes('login') || message.includes('authenticated')) {
+          if (remediationEl) remediationEl.textContent = data.remediation ?? '';
+          if (data.remediation && loginSection) {
             loginSection.classList.remove('hidden');
           }
         }
@@ -1776,6 +1806,8 @@
           }
 
           activePlatform = data.config.gitlab ? 'gitlab' : (data.config.github ? 'github' : null);
+          renderActiveEngineFooter();
+          checkClaudeStatus();
           updateGitCliUI();
 
           fetchReviewFiles();
@@ -1982,11 +2014,30 @@
         });
       }
       if (!form) return;
+      const providerSelect = form.querySelector('select[name="provider"]');
+      const modelSelect = form.querySelector('select[name="model"]');
+      if (providerSelect && modelSelect) {
+        providerSelect.addEventListener('change', (event) => {
+          modelSelect.innerHTML = renderModelOptionsForProvider(event.target.value);
+        });
+      }
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
         if (errorEl) errorEl.textContent = '';
         const formData = new FormData(form);
         const payload = extractFormPayload(formData);
+        if (payload.provider !== undefined) {
+          const providerValidation = validateProvider(payload.provider);
+          if (!providerValidation.ok) {
+            if (errorEl) errorEl.textContent = providerValidation.message;
+            return;
+          }
+          const modelValidation = validateModelForProvider(payload.provider, payload.model ?? '');
+          if (!modelValidation.ok) {
+            if (errorEl) errorEl.textContent = modelValidation.message;
+            return;
+          }
+        }
         const linkValidation = validateExternalLink(payload.externalLink ?? '');
         if (!linkValidation.ok) {
           if (errorEl) errorEl.textContent = linkValidation.message;
@@ -2061,6 +2112,8 @@
             };
           }
           closeSettingsModal();
+          renderActiveEngineFooter();
+          checkClaudeStatus();
           renderReviewQueue();
           await fetchAvailableRepositories();
           renderDashboardTabs();
@@ -2864,7 +2917,18 @@
         return;
       }
       const offlineNotice = monitoringOffline ? renderMonitoringStatusHtml(t('monitoring.offline')) : '';
-      if (setHtmlIfChanged(section, offlineNotice + renderMonitoringViewHtml(buildMonitoringViewModel(lastMonitoringSnapshot, t), t))) {
+      if (
+        setHtmlIfChanged(
+          section,
+          offlineNotice +
+            renderMonitoringViewHtml(
+              buildMonitoringViewModel(lastMonitoringSnapshot, t, {
+                activeEngineLabel: activeEngineLabel(),
+              }),
+              t,
+            ),
+        )
+      ) {
         refreshIcons();
       }
     }
@@ -3011,7 +3075,15 @@
         const briefSlot = showPr ? prPanel.querySelector('#pr-brief-slot') : null;
         if (briefSlot) {
           panelChanged =
-            setHtmlIfChanged(briefSlot, renderBriefHtml(briefStates.get(row.id) ?? { status: 'idle' }, t, getLanguage())) ||
+            setHtmlIfChanged(
+              briefSlot,
+              renderBriefHtml(
+                briefStates.get(row.id) ?? { status: 'idle' },
+                t,
+                getLanguage(),
+                activeEngineLabel(),
+              ),
+            ) ||
             panelChanged;
         }
       }

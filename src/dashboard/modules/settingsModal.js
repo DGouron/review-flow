@@ -9,6 +9,16 @@
  * Visual DNA: "Agentic OS" — see project_agentic_os_design_dna.md.
  */
 
+import {
+  AI_PROVIDER_CATALOG,
+  AI_PROVIDER_IDS,
+  DEFAULT_AI_PROVIDER,
+  getProviderDescriptor,
+  INVALID_AI_MODEL_ERROR,
+  isModelValidForProvider,
+  isSupportedProvider,
+  UNSUPPORTED_AI_PROVIDER_ERROR,
+} from './aiProviderCatalog.js';
 import { escapeHtml } from './html.js';
 import { t } from './i18n.js';
 import {
@@ -25,6 +35,8 @@ import {
 const EDITABLE_KEYS = [
   'language',
   'defaultModel',
+  'provider',
+  'model',
   'reviewSkill',
   'reviewFollowupSkill',
   'externalLink',
@@ -59,6 +71,8 @@ const DEFAULT_MAX_CONCURRENT_REVIEWS = 2;
 /**
  * @typedef {Object} SettingsModalConfigInput
  * @property {'haiku' | 'sonnet' | 'opus'} defaultModel
+ * @property {string} [provider]
+ * @property {string} [model]
  * @property {string} reviewSkill
  * @property {string} reviewFollowupSkill
  * @property {'en' | 'fr'} language
@@ -85,6 +99,8 @@ const DEFAULT_MAX_CONCURRENT_REVIEWS = 2;
  * @typedef {Object} SettingsModalViewModel
  * @property {'en' | 'fr'} language
  * @property {'haiku' | 'sonnet' | 'opus'} defaultModel
+ * @property {string} [provider]
+ * @property {string} [model]
  * @property {string} reviewSkill
  * @property {string} reviewFollowupSkill
  * @property {string} externalLink
@@ -108,9 +124,19 @@ export function buildSettingsViewModel(input) {
     typeof config.dormantThresholdDays === 'number'
       ? String(config.dormantThresholdDays)
       : DEFAULT_DORMANT_THRESHOLD_DAYS;
+  const resolvedProvider = isSupportedProvider(config.provider)
+    ? config.provider
+    : DEFAULT_AI_PROVIDER;
+  const descriptor = getProviderDescriptor(resolvedProvider);
+  const resolvedModel =
+    typeof config.model === 'string' && config.model.trim().length > 0
+      ? config.model.trim()
+      : config.defaultModel || descriptor.defaultModel;
   return {
     language: config.language,
     defaultModel: config.defaultModel,
+    provider: resolvedProvider,
+    model: resolvedModel,
     reviewSkill: config.reviewSkill,
     reviewFollowupSkill: config.reviewFollowupSkill,
     externalLink: typeof config.externalLink === 'string' ? config.externalLink : '',
@@ -154,6 +180,46 @@ function renderLanguageRadios(viewModel) {
         </label>
       `.trim();
   }).join('');
+}
+
+/**
+ * @param {string} provider
+ * @param {string | null} [selectedModel]
+ * @returns {string}
+ */
+export function renderModelOptionsForProvider(provider, selectedModel = null) {
+  const descriptor = getProviderDescriptor(provider) ?? AI_PROVIDER_CATALOG[DEFAULT_AI_PROVIDER];
+  const options = descriptor.models.includes(selectedModel)
+    ? descriptor.models
+    : selectedModel && descriptor.acceptedModels.includes(selectedModel)
+      ? [selectedModel, ...descriptor.models]
+      : descriptor.models;
+  const active =
+    selectedModel && options.includes(selectedModel) ? selectedModel : descriptor.defaultModel;
+  return options
+    .map((value) => {
+      const selected = active === value ? ' selected' : '';
+      return `<option value="${escapeHtml(value)}"${selected}>${escapeHtml(value)}</option>`;
+    })
+    .join('');
+}
+
+function renderProviderOptions(selectedProvider) {
+  return AI_PROVIDER_IDS.map((id) => {
+    const descriptor = AI_PROVIDER_CATALOG[id];
+    const selected = selectedProvider === id ? ' selected' : '';
+    return `<option value="${escapeHtml(id)}"${selected}>${escapeHtml(descriptor.displayName)}</option>`;
+  }).join('');
+}
+
+export function validateProvider(value) {
+  if (isSupportedProvider(value)) return { ok: true };
+  return { ok: false, message: UNSUPPORTED_AI_PROVIDER_ERROR };
+}
+
+export function validateModelForProvider(provider, model) {
+  if (isModelValidForProvider(provider, model)) return { ok: true };
+  return { ok: false, message: INVALID_AI_MODEL_ERROR };
 }
 
 /**
@@ -227,6 +293,20 @@ export function renderSettingsModalHtml(viewModel) {
         <legend class="settings-modal__legend">${escapeHtml(t('settings.claudePromptsLanguage'))}</legend>
         ${renderLanguageRadios(viewModel)}
       </fieldset>
+
+      <label class="settings-modal__field">
+        <span class="settings-modal__label">${escapeHtml(t('settings.aiProvider'))}</span>
+        <select name="provider" class="settings-modal__select">
+          ${renderProviderOptions(viewModel.provider ?? DEFAULT_AI_PROVIDER)}
+        </select>
+      </label>
+
+      <label class="settings-modal__field">
+        <span class="settings-modal__label">${escapeHtml(t('settings.aiModel'))}</span>
+        <select name="model" class="settings-modal__select">
+          ${renderModelOptionsForProvider(viewModel.provider ?? DEFAULT_AI_PROVIDER, viewModel.model)}
+        </select>
+      </label>
 
       <label class="settings-modal__field">
         <span class="settings-modal__label">${escapeHtml(t('settings.defaultModel'))}</span>
