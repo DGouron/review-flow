@@ -26,4 +26,21 @@ describe('RecordPushUseCase', () => {
 
     expect(result).toBeNull();
   });
+
+  it('should automatically unpark a parked MR when a new push arrives', () => {
+    const gateway = new InMemoryReviewRequestTrackingGateway();
+    const mr = TrackedMrFactory.create({
+      id: 'gitlab-my/project-42',
+      mrNumber: 42,
+      platform: 'gitlab',
+      parkedAt: '2026-11-10T10:00:00Z',
+    });
+    gateway.create('/project', mr);
+    const useCase = new RecordPushUseCase(gateway);
+
+    const result = useCase.execute({ projectPath: '/project', mrNumber: 42, platform: 'gitlab' });
+
+    expect(result?.parkedAt).toBeNull();
+    expect(gateway.getById('/project', 'gitlab-my/project-42')?.parkedAt).toBeNull();
+  });
 });

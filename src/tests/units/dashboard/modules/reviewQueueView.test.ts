@@ -81,7 +81,7 @@ describe('renderReviewQueueHtml', () => {
   it('renders one tab per actor with its count, as the only row of counters', () => {
     const html = renderReviewQueueHtml(modelFor({ pendingApproval: [trackedMr()] }), t);
 
-    expect(html.match(/class="queue-tab( is-active)?"/g)).toHaveLength(4);
+    expect(html.match(/class="queue-tab( is-active)?"/g)).toHaveLength(5);
     expect(html).toContain('To approve<span class="count">1</span>');
     expect(html).toContain('by the author');
   });
@@ -182,5 +182,67 @@ describe('renderReviewQueueHtml', () => {
     );
 
     expect(html).toContain('data-action="cancel" data-job-id="github:org/app:9"');
+  });
+
+  it('uses dynamic dormantThresholdDays in lane tab and context text', () => {
+    setLanguage('fr');
+    const html = renderReviewQueueHtml(
+      modelFor({ activeLane: 'dormant', dormantThresholdDays: 14 }),
+      t,
+    );
+
+    expect(html).toContain('+ de 14 j');
+    expect(html).toContain('plus de 14 jours');
+  });
+
+  it('renders dormant concentration banner in Dormantes with filter, park-author, and close triggers', () => {
+    setLanguage('fr');
+    const thomasMrs = Array.from({ length: 6 }, (_, index) =>
+      trackedMr({
+        id: `github-org/app-${400 + index}`,
+        mrNumber: 400 + index,
+        author: { username: 'thomas', displayName: 'Thomas' },
+        createdAt: daysAgo(60),
+        lastReviewAt: daysAgo(45),
+      }),
+    );
+
+    const html = renderReviewQueueHtml(
+      modelFor({ activeLane: 'dormant', pendingApproval: thomasMrs }),
+      t,
+    );
+
+    expect(html).toContain('queue-concentration-banner');
+    expect(html).toContain('data-action="author" data-author="thomas"');
+    expect(html).toContain('data-action="park-author" data-author="thomas"');
+    expect(html).toContain('data-action="open-close-dormant" data-author="thomas"');
+    expect(html).toContain('Fermer sur GitHub');
+  });
+
+  it('renders row checkboxes, bulk selection bar, and park/unpark row buttons', () => {
+    setLanguage('fr');
+    const dormantModel = modelFor({
+      activeLane: 'dormant',
+      pendingApproval: [trackedMr({ createdAt: daysAgo(60), lastReviewAt: daysAgo(45) })],
+    });
+    const dormantHtml = renderReviewQueueHtml(dormantModel, t, {
+      selectedIds: ['github-org/app-21'],
+    });
+
+    expect(dormantHtml).toContain('data-action="toggle-select" data-mr-id="github-org/app-21"');
+    expect(dormantHtml).toContain('data-action="park" data-mr-id="github-org/app-21"');
+    expect(dormantHtml).toContain('data-action="bulk-park"');
+    expect(dormantHtml).toContain('data-action="open-close-selected"');
+
+    const parkedModel = modelFor({
+      activeLane: 'parked',
+      parked: [trackedMr({ parkedAt: daysAgo(1) })],
+    });
+    const parkedHtml = renderReviewQueueHtml(parkedModel, t, {
+      selectedIds: ['github-org/app-21'],
+    });
+
+    expect(parkedHtml).toContain('data-action="unpark" data-mr-id="github-org/app-21"');
+    expect(parkedHtml).toContain('data-action="bulk-unpark"');
   });
 });

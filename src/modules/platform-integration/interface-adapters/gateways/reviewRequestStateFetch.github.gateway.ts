@@ -14,7 +14,7 @@ const openPullRequestsGuard = createGuard(
   z.array(
     z.object({
       number: z.number().int().positive(),
-      author: z.object({ login: z.string(), name: z.string() }),
+      author: z.object({ login: z.string(), name: z.string().nullish() }),
     }),
   ),
   'githubOpenPullRequests',

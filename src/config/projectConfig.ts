@@ -27,6 +27,11 @@ import {
   type QualityGrade,
   qualityThresholdOf,
 } from '@/modules/shared-kernel/entities/reviewVerdict/reviewVerdict.js';
+import {
+  DEFAULT_DORMANT_THRESHOLD_DAYS,
+  type DormantThresholdDays,
+  parseDormantThresholdDays,
+} from '@/modules/tracking/entities/tracking/dormantPolicy.js';
 
 export interface ProjectConfig {
   github: boolean;
@@ -45,6 +50,7 @@ export interface ProjectConfig {
   qualityThreshold?: QualityGrade;
   maxConcurrentReviews?: number;
   maxDiffLines?: number;
+  dormantThresholdDays?: DormantThresholdDays;
   review?: ReviewOrchestrationSettings;
 }
 
@@ -291,6 +297,10 @@ export function parseProjectConfig(parsed: Record<string, unknown>): ProjectConf
     config.maxDiffLines = maxDiffLines;
   }
 
+  if (parsed.dormantThresholdDays !== undefined && parsed.dormantThresholdDays !== null) {
+    config.dormantThresholdDays = parseDormantThresholdDays(parsed.dormantThresholdDays);
+  }
+
   if (parsed.review !== undefined && parsed.review !== null) {
     config.review = parseReviewOrchestrationSettings(parsed.review);
   }
@@ -382,5 +392,14 @@ export function getFollowupAgents(localPath: string): AgentDefinition[] | undefi
     return config?.followupAgents;
   } catch {
     return undefined;
+  }
+}
+
+export function getProjectDormantThresholdDays(localPath: string): DormantThresholdDays {
+  try {
+    const config = loadProjectConfig(localPath);
+    return config?.dormantThresholdDays ?? DEFAULT_DORMANT_THRESHOLD_DAYS;
+  } catch {
+    return DEFAULT_DORMANT_THRESHOLD_DAYS;
   }
 }

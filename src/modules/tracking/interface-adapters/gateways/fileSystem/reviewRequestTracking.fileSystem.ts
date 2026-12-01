@@ -41,6 +41,14 @@ export class FileSystemReviewRequestTrackingGateway implements ReviewRequestTrac
 
       if (!Array.isArray(data.mrs)) {
         data.mrs = [];
+      } else {
+        data.mrs = data.mrs.map((mr) => ({
+          ...mr,
+          author: mr.author ?? null,
+          bypass: mr.bypass ?? null,
+          sizeBlock: mr.sizeBlock ?? null,
+          parkedAt: mr.parkedAt ?? null,
+        }));
       }
       if (!data.stats) {
         data.stats = createEmptyStats();
@@ -141,7 +149,7 @@ export class FileSystemReviewRequestTrackingGateway implements ReviewRequestTrac
     const index = data.mrs.findIndex((mr) => mr.id === reviewRequestId);
     if (index === -1) return false;
 
-    data.mrs[index] = { ...data.mrs[index], state: 'closed' };
+    data.mrs[index] = { ...data.mrs[index], state: 'closed', parkedAt: null };
     this.saveTracking(projectPath, data);
     return true;
   }

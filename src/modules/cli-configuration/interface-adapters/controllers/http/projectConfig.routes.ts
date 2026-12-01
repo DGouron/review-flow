@@ -33,6 +33,7 @@ const patchBodySchema = z
     maxConcurrentReviews: z.unknown().optional(),
     maxDiffLines: z.unknown().optional(),
     review: z.unknown().optional(),
+    dormantThresholdDays: z.unknown().optional(),
   })
   .passthrough();
 
@@ -136,6 +137,25 @@ function extractPatch(body: Record<string, unknown>): ProjectConfigPatch {
   }
   if ('review' in body && isPlainObject(body.review) && 'mode' in body.review) {
     patch.review = { mode: body.review.mode };
+  }
+  if ('dormantThresholdDays' in body) {
+    const raw = body.dormantThresholdDays;
+    if (raw === null) {
+      patch.dormantThresholdDays = null;
+    } else if (typeof raw === 'number') {
+      patch.dormantThresholdDays = raw;
+    } else if (typeof raw === 'string') {
+      const trimmed = raw.trim();
+      if (trimmed === '') {
+        patch.dormantThresholdDays = null;
+      } else if (/^-?\d+$/.test(trimmed)) {
+        patch.dormantThresholdDays = Number(trimmed);
+      } else {
+        Object.assign(patch, { dormantThresholdDays: raw });
+      }
+    } else {
+      Object.assign(patch, { dormantThresholdDays: raw });
+    }
   }
   return patch;
 }

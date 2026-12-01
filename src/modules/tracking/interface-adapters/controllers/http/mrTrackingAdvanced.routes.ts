@@ -505,7 +505,7 @@ export const mrTrackingAdvancedRoutes: FastifyPluginAsync<MrTrackingAdvancedRout
       for (const repo of repos) {
         const mrs = reviewRequestTrackingGateway.getByState(repo.localPath, 'pending-approval');
         for (const mr of mrs) {
-          if (mr.totalWarnings > 0) {
+          if (mr.parkedAt === null && mr.totalWarnings > 0) {
             candidates.push({ mr, projectPath: repo.localPath });
           }
         }

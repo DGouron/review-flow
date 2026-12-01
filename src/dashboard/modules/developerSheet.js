@@ -167,13 +167,37 @@ function renderAiAnalysisSection(aiDeveloper, translate) {
   `;
 }
 
+function renderDormantSection(developerName, dormantContext, translate) {
+  const count = Number(dormantContext?.dormantCount) || 0;
+  if (count <= 0) return '';
+  const author = escapeHtml(developerName);
+  return `
+    <div class="sheet-section dev-sheet-dormant">
+      <div class="sheet-section-title">${icon('clock')} ${escapeHtml(translate('devSheet.dormant.title'))}</div>
+      <div class="dev-sheet-dormant-row">
+        <span class="dev-sheet-dormant-count">${escapeHtml(translate('devSheet.dormant.count', { count }))}</span>
+        <div class="dev-sheet-dormant-actions">
+          <button type="button" class="btn btn-ghost" data-action="filter-member" data-author="${author}" data-lane="dormant">${escapeHtml(translate('devSheet.dormant.view'))}</button>
+          <button type="button" class="btn" data-action="park-author" data-author="${author}">${escapeHtml(translate('devSheet.dormant.parkAll', { count }))}</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 /**
  * @param {object} developer
  * @param {(key: string, params?: Record<string, string|number>) => string} translate
  * @param {object|null} [aiDeveloper]
+ * @param {{ dormantCount: number, dormantMrIds: string[] } | null} [dormantContext]
  * @returns {string}
  */
-export function renderDeveloperSheetContent(developer, translate, aiDeveloper) {
+export function renderDeveloperSheetContent(
+  developer,
+  translate,
+  aiDeveloper,
+  dormantContext = null,
+) {
   const initial = developer.developerName.charAt(0).toUpperCase();
   const avatarBorderClass = getAvatarBorderClass(developer.overallLevel);
 
@@ -213,6 +237,11 @@ export function renderDeveloperSheetContent(developer, translate, aiDeveloper) {
     : `<div class="dev-sheet-title">${translate('title.' + developer.title)}</div>`;
 
   const aiSectionHtml = renderAiAnalysisSection(aiDeveloper || null, translate);
+  const dormantSectionHtml = renderDormantSection(
+    developer.developerName,
+    dormantContext,
+    translate,
+  );
 
   return `
     <button class="sheet-close" onclick="closeDevSheet()" aria-label="Close">
@@ -227,6 +256,8 @@ export function renderDeveloperSheetContent(developer, translate, aiDeveloper) {
       </div>
       ${renderLevelRing(developer.overallLevel, 64, translate('team.overallLevel') + ' ' + developer.overallLevel + '/10')}
     </div>
+
+    ${dormantSectionHtml}
 
     ${metricsHtml}
 

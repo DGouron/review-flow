@@ -69,6 +69,29 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
       });
     });
 
+    it('normalizes missing nullable fields on legacy tracked merge requests to null', () => {
+      const legacyMergeRequest = TrackedMrFactory.create({ id: 'mr-legacy' });
+      Reflect.deleteProperty(legacyMergeRequest, 'sizeBlock');
+      Reflect.deleteProperty(legacyMergeRequest, 'bypass');
+      Reflect.deleteProperty(legacyMergeRequest, 'author');
+      Reflect.deleteProperty(legacyMergeRequest, 'parkedAt');
+
+      writeRaw(
+        projectPath,
+        JSON.stringify({
+          mrs: [legacyMergeRequest],
+          lastUpdated: '2024-01-01T00:00:00Z',
+        }),
+      );
+
+      const result = gateway.loadTracking(projectPath);
+
+      expect(result?.mrs[0]?.sizeBlock).toBeNull();
+      expect(result?.mrs[0]?.bypass).toBeNull();
+      expect(result?.mrs[0]?.author).toBeNull();
+      expect(result?.mrs[0]?.parkedAt).toBeNull();
+    });
+
     it('round-trips data written through saveTracking', () => {
       const trackedMr = TrackedMrFactory.create({ id: 'mr-roundtrip' });
       const data = MrTrackingDataFactory.withMrs([trackedMr]);
@@ -261,6 +284,21 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
       gateway.archive(projectPath, 'mr-archive');
 
       expect(gateway.getByState(projectPath, 'closed').map((mr) => mr.id)).toEqual(['mr-archive']);
+    });
+
+    it('clears parkedAt when archiving a parked MR', () => {
+      gateway.create(
+        projectPath,
+        TrackedMrFactory.create({
+          id: 'mr-parked-archive',
+          state: 'pending-approval',
+          parkedAt: '2026-11-01T10:00:00Z',
+        }),
+      );
+
+      gateway.archive(projectPath, 'mr-parked-archive');
+
+      expect(gateway.getById(projectPath, 'mr-parked-archive')?.parkedAt).toBeNull();
     });
   });
 

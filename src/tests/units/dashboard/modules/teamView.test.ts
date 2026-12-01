@@ -164,4 +164,23 @@ describe('renderTeamViewHtml', () => {
       renderTeamViewHtml(buildTeamViewModel({ isEmpty: true, developers: [] }, [], NOW), t),
     ).toContain('team-empty');
   });
+
+  it('renders each waiting counter including dormant as an independent clickable jump button without nested buttons', () => {
+    setLanguage('fr');
+    const rows = [
+      { id: 'a', lane: 'fix', author: { username: 'carol' } },
+      { id: 'b', lane: 'dormant', author: { username: 'carol' } },
+      { id: 'c', lane: 'dormant', author: { username: 'carol' } },
+      { id: 'd', lane: 'parked', author: { username: 'carol' } },
+    ];
+    const model = buildTeamViewModel(insights(), rows, NOW);
+    expect(model.members[0]?.waiting.dormant).toBe(2);
+
+    const html = renderTeamViewHtml(model, t);
+    expect(html).toContain('data-action="filter-member" data-author="carol" data-lane="dormant"');
+    expect(html).toContain('2 dormantes');
+    expect(html).not.toMatch(
+      /<button[^>]*class="member-main"[\s\S]*?<button[\s\S]*?<\/button>\s*<\/button>/,
+    );
+  });
 });

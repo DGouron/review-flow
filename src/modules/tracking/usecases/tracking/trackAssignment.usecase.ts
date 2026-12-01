@@ -57,6 +57,7 @@ export class TrackAssignmentUseCase implements UseCase<TrackAssignmentInput, Tra
         assignedAt: now,
       },
       author: author ?? existing.author ?? null,
+      parkedAt: null,
       ...(shouldResetState ? { state: 'pending-review' } : {}),
     });
 
@@ -104,6 +105,7 @@ export class TrackAssignmentUseCase implements UseCase<TrackAssignmentInput, Tra
       autoFollowup: true,
       bypass: null,
       sizeBlock: null,
+      parkedAt: null,
     };
 
     this.trackingGateway.create(projectPath, trackedMr);

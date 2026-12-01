@@ -17,6 +17,7 @@ interface BuildAppOptions {
   gateway: InMemoryReviewRequestTrackingGateway;
   qualityThreshold: QualityGrade | null;
   statsGateway?: InMemoryStatsGateway;
+  dormantThresholdDays?: 14 | 30 | 45 | 60;
 }
 
 async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
@@ -24,6 +25,9 @@ async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
   await app.register(mrTrackingRoutes, {
     reviewRequestTrackingGateway: options.gateway,
     getQualityThreshold: () => options.qualityThreshold,
+    ...(options.dormantThresholdDays !== undefined
+      ? { getDormantThresholdDays: () => options.dormantThresholdDays ?? 30 }
+      : {}),
     statsGateway: options.statsGateway,
     reviewContextGateway: new StubReviewContextGateway(),
     cancelJob: () => false,
@@ -319,5 +323,53 @@ describe('mrTrackingRoutes — GET /api/mr-tracking sync summary', () => {
     });
 
     expect(response.json()).toMatchObject({ success: true, sync: null });
+  });
+});
+
+describe('mrTrackingRoutes — GET /api/mr-tracking parked separation and dormantThresholdDays', () => {
+  const projectPath = '/repo/project';
+
+  it('separates parked MRs from pendingFix and pendingApproval and returns dormantThresholdDays', async () => {
+    const gateway = new InMemoryReviewRequestTrackingGateway();
+    gateway.create(
+      projectPath,
+      TrackedMrFactory.create({ id: 'active-fix', state: 'pending-fix', parkedAt: null }),
+    );
+    gateway.create(
+      projectPath,
+      TrackedMrFactory.create({
+        id: 'parked-fix',
+        state: 'pending-fix',
+        parkedAt: '2026-11-20T10:00:00Z',
+      }),
+    );
+    gateway.create(
+      projectPath,
+      TrackedMrFactory.create({
+        id: 'parked-approval',
+        state: 'pending-approval',
+        parkedAt: '2026-11-20T10:00:00Z',
+      }),
+    );
+    const app = await buildApp({
+      gateway,
+      qualityThreshold: null,
+      dormantThresholdDays: 14,
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/api/mr-tracking?path=${encodeURIComponent(projectPath)}`,
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = response.json();
+    expect(body.pendingFix.map((mr: { id: string }) => mr.id)).toEqual(['active-fix']);
+    expect(body.pendingApproval).toEqual([]);
+    expect(body.parked.map((mr: { id: string }) => mr.id).sort()).toEqual([
+      'parked-approval',
+      'parked-fix',
+    ]);
+    expect(body.dormantThresholdDays).toBe(14);
   });
 });

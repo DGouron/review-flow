@@ -175,4 +175,17 @@ describe('ReconcileWithPlatformUseCase', () => {
 
     expect(syncSummaryGateway.get(localPath)).toEqual(summary);
   });
+
+  it('clears parkedAt when a parked PR is reconciled as merged or closed on the platform', () => {
+    const mergedId = track(2101, { parkedAt: '2026-11-01T10:00:00Z' });
+    const closedId = track(2102, { parkedAt: '2026-11-01T10:00:00Z' });
+    platform.givenPlatformState(2101, 'merged').givenPlatformState(2102, 'closed');
+
+    reconcile.execute({ localPath, project });
+
+    expect(stateOf(mergedId)?.state).toBe('merged');
+    expect(stateOf(mergedId)?.parkedAt).toBeNull();
+    expect(stateOf(closedId)?.state).toBe('closed');
+    expect(stateOf(closedId)?.parkedAt).toBeNull();
+  });
 });

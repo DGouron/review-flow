@@ -78,12 +78,16 @@ export class ReconcileWithPlatformUseCase implements UseCase<
       this.dependencies.trackingGateway.update(localPath, mr.id, {
         state: 'merged',
         mergedAt: syncedAt,
+        parkedAt: null,
       });
       return true;
     }
 
     if (platformState === 'closed') {
-      this.dependencies.trackingGateway.update(localPath, mr.id, { state: 'closed' });
+      this.dependencies.trackingGateway.update(localPath, mr.id, {
+        state: 'closed',
+        parkedAt: null,
+      });
       return true;
     }
 

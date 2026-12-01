@@ -5,6 +5,7 @@ import {
   buildSettingsViewModel,
   renderGlobalSettingsHtml,
   renderSettingsModalHtml,
+  validateDormantThresholdDays,
   validateExternalLink,
   validateMaxDiffLines,
   validateQualityThreshold,
@@ -449,5 +450,55 @@ describe('settingsModal — review mode', () => {
     const payload = extractFormPayload(new Map([['reviewMode', 'orchestrated']]));
 
     expect(payload.reviewMode).toBe('orchestrated');
+  });
+});
+
+describe('settingsModal — dormantThresholdDays', () => {
+  it('defaults dormantThresholdDays to "30" when absent and preserves explicit allowed value', () => {
+    const defaultVm = buildSettingsViewModel({
+      config: {
+        github: true,
+        gitlab: false,
+        defaultModel: 'sonnet',
+        reviewSkill: 'review-front',
+        reviewFollowupSkill: 'review-followup',
+        language: 'fr',
+        retentionDays: 14,
+      },
+      projectName: 'A',
+    });
+    expect(defaultVm.dormantThresholdDays).toBe('30');
+
+    const customVm = buildSettingsViewModel({
+      config: {
+        github: true,
+        gitlab: false,
+        defaultModel: 'sonnet',
+        reviewSkill: 'review-front',
+        reviewFollowupSkill: 'review-followup',
+        language: 'fr',
+        retentionDays: 14,
+        dormantThresholdDays: 14,
+      },
+      projectName: 'A',
+    });
+    expect(customVm.dormantThresholdDays).toBe('14');
+    const html = renderSettingsModalHtml(customVm);
+    expect(html).toMatch(/<select[^>]+name="dormantThresholdDays"/);
+    expect(html).toContain('<option value="14" selected>');
+    for (const days of ['14', '30', '45', '60']) {
+      expect(html).toContain(`value="${days}"`);
+    }
+  });
+
+  it('validates allowed dormantThresholdDays values and extracts it from form payload', () => {
+    for (const value of ['14', '30', '45', '60']) {
+      expect(validateDormantThresholdDays(value)).toEqual({ ok: true });
+    }
+    expect(validateDormantThresholdDays('21').ok).toBe(false);
+    expect(validateDormantThresholdDays('abc').ok).toBe(false);
+
+    const form = new Map([['dormantThresholdDays', '45']]);
+    expect(extractFormPayload(form).dormantThresholdDays).toBe('45');
   });
 });

@@ -831,4 +831,42 @@ describe('projectConfigRoutes — PATCH /api/project-config', () => {
     expect(response.json().error).toMatch(/review\.mode/);
     await app.close();
   });
+
+  it('persists a valid dormantThresholdDays (numeric or string) through PATCH', async () => {
+    const gateway = new StubProjectConfigGateway();
+    gateway.set('/repo/A', baseConfig());
+    const app = await buildAppWithPatch(gateway);
+
+    const numericResponse = await app.inject({
+      method: 'PATCH',
+      url: '/api/project-config?path=' + encodeURIComponent('/repo/A'),
+      payload: { dormantThresholdDays: 14 },
+    });
+    expect(numericResponse.statusCode).toBe(200);
+    expect(numericResponse.json().config.dormantThresholdDays).toBe(14);
+
+    const stringResponse = await app.inject({
+      method: 'PATCH',
+      url: '/api/project-config?path=' + encodeURIComponent('/repo/A'),
+      payload: { dormantThresholdDays: '45' },
+    });
+    expect(stringResponse.statusCode).toBe(200);
+    expect(stringResponse.json().config.dormantThresholdDays).toBe(45);
+    await app.close();
+  });
+
+  it('returns 400 when dormantThresholdDays is outside allowed values', async () => {
+    const gateway = new StubProjectConfigGateway();
+    gateway.set('/repo/A', baseConfig());
+    const app = await buildAppWithPatch(gateway);
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/api/project-config?path=' + encodeURIComponent('/repo/A'),
+      payload: { dormantThresholdDays: 20 },
+    });
+
+    expect(response.statusCode).toBe(400);
+    await app.close();
+  });
 });

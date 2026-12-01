@@ -71,4 +71,16 @@ describe('SizeBlockListPresenter', () => {
     expect(viewModel.blocks).toHaveLength(1);
     expect(viewModel.blocks[0]?.mrId).toBe('gitlab-group/a-1');
   });
+
+  it('skips legacy entries whose sizeBlock field is missing', () => {
+    const legacyMergeRequest = TrackedMrFactory.create({ id: 'gitlab-group/a-3' });
+    Reflect.deleteProperty(legacyMergeRequest, 'sizeBlock');
+
+    const viewModel = presenter.present({
+      entries: [{ mr: legacyMergeRequest, projectName: 'Project A', projectPath: '/repo/a' }],
+    });
+
+    expect(viewModel.isEmpty).toBe(true);
+    expect(viewModel.blocks).toEqual([]);
+  });
 });

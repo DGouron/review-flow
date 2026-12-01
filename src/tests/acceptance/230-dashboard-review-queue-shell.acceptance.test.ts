@@ -89,6 +89,7 @@ describe('SPEC-230 — dashboard review queue shell', () => {
       { key: 'fix', count: 1 },
       { key: 'review', count: 1 },
       { key: 'dormant', count: 1 },
+      { key: 'parked', count: 0 },
     ]);
   });
 

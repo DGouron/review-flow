@@ -527,4 +527,38 @@ describe('UpdateProjectConfigUseCase', () => {
       });
     });
   });
+
+  it('merges a valid dormantThresholdDays (14, 30, 45, 60) into the persisted config', () => {
+    const gateway = new StubProjectConfigGateway();
+    gateway.set('/repo/A', base());
+    const usecase = new UpdateProjectConfigUseCase(gateway);
+
+    const result = usecase.execute({ path: '/repo/A', patch: { dormantThresholdDays: 14 } });
+
+    expect(result.status).toBe('success');
+    if (result.status === 'success') {
+      expect(result.config.dormantThresholdDays).toBe(14);
+    }
+  });
+
+  it('rejects a disallowed dormantThresholdDays value', () => {
+    const gateway = new StubProjectConfigGateway();
+    gateway.set('/repo/A', base());
+    const usecase = new UpdateProjectConfigUseCase(gateway);
+
+    const result = usecase.execute({ path: '/repo/A', patch: { dormantThresholdDays: 21 } });
+
+    expect(result.status).toBe('invalid');
+  });
+
+  it('null dormantThresholdDays removes the key so default 30 applies', () => {
+    const gateway = new StubProjectConfigGateway();
+    gateway.set('/repo/A', base({ dormantThresholdDays: 14 }));
+    const usecase = new UpdateProjectConfigUseCase(gateway);
+
+    const result = usecase.execute({ path: '/repo/A', patch: { dormantThresholdDays: null } });
+
+    expect(result.status).toBe('success');
+    expect(gateway.get('/repo/A')?.dormantThresholdDays).toBeUndefined();
+  });
 });

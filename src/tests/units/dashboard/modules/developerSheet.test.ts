@@ -282,4 +282,29 @@ describe('renderDeveloperSheetContent', () => {
 
     expect(html).toContain('dev-sheet-insights-grid');
   });
+
+  it('should render dormant summary with park-author and filter-member actions when dormantContext has dormant PRs', () => {
+    const developer = createDeveloperViewModel({ developerName: 'thomas' });
+
+    const html = renderDeveloperSheetContent(developer, translate, null, {
+      dormantCount: 12,
+      dormantMrIds: ['id-1', 'id-2'],
+    });
+
+    expect(html).toContain('dev-sheet-dormant');
+    expect(html).toContain('data-action="park-author" data-author="thomas"');
+    expect(html).toContain('data-action="filter-member" data-author="thomas" data-lane="dormant"');
+  });
+
+  it('should omit dormant summary when dormantContext is absent or has 0 dormant PRs', () => {
+    const developer = createDeveloperViewModel({ developerName: 'alice' });
+
+    expect(renderDeveloperSheetContent(developer, translate)).not.toContain('dev-sheet-dormant');
+    expect(
+      renderDeveloperSheetContent(developer, translate, null, {
+        dormantCount: 0,
+        dormantMrIds: [],
+      }),
+    ).not.toContain('dev-sheet-dormant');
+  });
 });

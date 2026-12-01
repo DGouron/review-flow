@@ -195,4 +195,31 @@ describe('TransitionStateUseCase', () => {
     const updated = gateway.getById('/project', 'mr-1');
     expect(updated?.state).toBe('merged');
   });
+
+  it('should clear parkedAt when transitioning a parked MR to merged or closed', () => {
+    const gateway = new InMemoryReviewRequestTrackingGateway();
+    gateway.create(
+      '/project',
+      TrackedMrFactory.create({
+        id: 'mr-merged',
+        state: 'pending-approval',
+        parkedAt: '2026-11-10T10:00:00Z',
+      }),
+    );
+    gateway.create(
+      '/project',
+      TrackedMrFactory.create({
+        id: 'mr-closed',
+        state: 'pending-fix',
+        parkedAt: '2026-11-10T10:00:00Z',
+      }),
+    );
+    const useCase = new TransitionStateUseCase(gateway);
+
+    useCase.execute({ projectPath: '/project', mrId: 'mr-merged', targetState: 'merged' });
+    useCase.execute({ projectPath: '/project', mrId: 'mr-closed', targetState: 'closed' });
+
+    expect(gateway.getById('/project', 'mr-merged')?.parkedAt).toBeNull();
+    expect(gateway.getById('/project', 'mr-closed')?.parkedAt).toBeNull();
+  });
 });

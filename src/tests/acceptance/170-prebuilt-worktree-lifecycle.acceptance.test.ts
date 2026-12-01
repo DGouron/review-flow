@@ -230,6 +230,7 @@ describe('Acceptance — SPEC-170: Pre-built Worktree Lifecycle', () => {
         bypass: null,
         author: null,
         sizeBlock: null,
+        parkedAt: null,
       };
     }
 

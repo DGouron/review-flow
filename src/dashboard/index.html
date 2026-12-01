@@ -227,6 +227,7 @@
   </div>
 
   <dialog id="settings-modal" class="settings-modal" aria-labelledby="settings-modal-title"></dialog>
+  <dialog id="dormant-close-modal" class="settings-modal dormant-close-modal"></dialog>
 
   <select id="language-select" style="display:none" aria-hidden="true" onchange="changeLanguage(this.value)">
     <option value="en">English</option>
@@ -238,6 +239,7 @@
     import { formatTime, formatDuration, formatPhase, formatLogTime } from './modules/formatting.js';
     import { springIn } from './modules/animations.js';
     import { escapeHtml, markdownToHtml, sanitizeHttpUrl } from './modules/html.js';
+    import { setHtmlIfChanged } from './modules/domPatch.js';
     import { getAgentIcon, icon, refreshIcons } from './modules/icons.js';
     import { MAX_RECONNECT_ATTEMPTS, RECONNECT_DELAY, STORAGE_KEY_CURRENT, DEFAULT_TARGET_GRADE } from './modules/constants.js';
     import { buildTabBarModel, renderTabBarHtml, readActiveTab, writeActiveTab } from './modules/tabBar.js';
@@ -284,6 +286,7 @@
       buildSettingsViewModel,
       renderGlobalSettingsHtml,
       renderSettingsModalHtml,
+      validateDormantThresholdDays,
       validateExternalLink,
       validateQualityThreshold,
       validateMaxConcurrentReviews,
@@ -303,6 +306,11 @@
     import { connectEmberStream, contextualQuestion, shouldSendQuestion } from './modules/emberChat.js';
     import { buildReviewQueueModel, parseConventionalTitle, projectSlugOf } from './modules/reviewQueue.js';
     import { renderReviewQueueHtml } from './modules/reviewQueueView.js';
+    import {
+      buildDormantCloseModalModel,
+      renderDormantCloseModalHtml,
+      validateCloseComment,
+    } from './modules/dormantCloseModal.js';
     import { buildPrDetailModel, renderPanelTabsHtml, renderPrDetailHtml } from './modules/prDetailPanel.js';
     import { buildLiveReviewsModel, formatElapsed, renderLiveReviewsHtml } from './modules/liveReviews.js';
     import { buildHealthModel, renderHealthLinesHtml, renderHealthPillHtml } from './modules/healthPill.js';
@@ -317,7 +325,8 @@
     let reconnectAttempts = 0;
     let logsVisible = false;
 
-    let currentData = { activeReviews: [], recentReviews: [], logs: [], reviewFiles: [], pendingFix: [], pendingApproval: [], merged: [], closed: [], pendingReviews: [] };
+    let currentData = { activeReviews: [], recentReviews: [], logs: [], reviewFiles: [], pendingFix: [], pendingApproval: [], parked: [], merged: [], closed: [], pendingReviews: [], dormantThresholdDays: 30 };
+    const selectedMrIds = new Set();
     const mrDataStore = new Map();
     let loadedReviews = {};
     let currentStatsReviews = [];
@@ -1029,8 +1038,16 @@
         (aiDev) => aiDev.developerName === developerName
       ) || null;
 
+      const dormantRows = (lastQueueModel?.allRows ?? []).filter(
+        (row) => row.lane === 'dormant' && row.author?.username === developerName,
+      );
+      const dormantContext = {
+        dormantCount: dormantRows.length,
+        dormantMrIds: dormantRows.map((row) => row.id),
+      };
+
       const contentEl = document.getElementById('dev-sheet-content');
-      contentEl.innerHTML = renderDeveloperSheetContent(developer, t, aiDeveloper);
+      contentEl.innerHTML = renderDeveloperSheetContent(developer, t, aiDeveloper, dormantContext);
 
       document.getElementById('dev-sheet-overlay').classList.add('open');
       document.getElementById('dev-sheet').classList.add('open');
@@ -1133,6 +1150,7 @@
       mrDataStore.clear();
       currentData.pendingFix.forEach((mergeRequest) => mrDataStore.set(mergeRequest.id, { ...mergeRequest, _sheetType: 'pending-fix' }));
       currentData.pendingApproval.forEach((mergeRequest) => mrDataStore.set(mergeRequest.id, { ...mergeRequest, _sheetType: 'pending-approval' }));
+      currentData.parked.forEach((mergeRequest) => mrDataStore.set(mergeRequest.id, { ...mergeRequest, _sheetType: 'parked' }));
       const rankedPendingFix = rankPendingFixForNowLane(currentData.pendingFix, { targetGrade: activeTargetGrade() });
       sessionMetrics = updatePriorityItemTracking(sessionMetrics, {
         nowLaneItemId: rankedPendingFix[0]?.id ?? null,
@@ -1257,8 +1275,11 @@
       if (!currentProjectPath) {
         currentData.pendingFix = [];
         currentData.pendingApproval = [];
+        currentData.parked = [];
         currentData.merged = [];
         currentData.closed = [];
+        currentData.dormantThresholdDays = 30;
+        selectedMrIds.clear();
         setLoadingFlag('mrTracking', false);
         updateMrTrackingUI();
         return;
@@ -1270,8 +1291,11 @@
         if (data.success) {
           currentData.pendingFix = data.pendingFix || [];
           currentData.pendingApproval = data.pendingApproval || [];
+          currentData.parked = data.parked || [];
           currentData.merged = data.merged || [];
           currentData.closed = data.closed || [];
+          currentData.dormantThresholdDays =
+            typeof data.dormantThresholdDays === 'number' ? data.dormantThresholdDays : 30;
         }
       } catch (error) {
         console.error('Error fetching MR tracking:', error);
@@ -1935,11 +1959,18 @@
           if (errorEl) errorEl.textContent = maxDiffLinesValidation.message;
           return;
         }
+        const dormantThresholdRaw = payload.dormantThresholdDays ?? '30';
+        const dormantThresholdValidation = validateDormantThresholdDays(dormantThresholdRaw);
+        if (!dormantThresholdValidation.ok) {
+          if (errorEl) errorEl.textContent = dormantThresholdValidation.message;
+          return;
+        }
         const { reviewMode, ...editableFields } = payload;
         const requestBody = { ...editableFields, review: { mode: reviewMode } };
         requestBody.qualityThreshold = thresholdRaw === '' ? null : thresholdRaw;
         requestBody.maxConcurrentReviews = Number(capRaw);
         requestBody.maxDiffLines = maxDiffLinesRaw === '' ? null : Number(maxDiffLinesRaw);
+        requestBody.dormantThresholdDays = Number(dormantThresholdRaw);
         try {
           const response = await fetch(
             `${API_URL}/api/project-config?path=${encodeURIComponent(activeTabId)}`,
@@ -1957,8 +1988,10 @@
           const updated = await response.json().catch(() => null);
           if (updated?.config) {
             currentProjectConfig = updated.config;
+            currentData.dormantThresholdDays = updated.config.dormantThresholdDays ?? 30;
           }
           closeSettingsModal();
+          renderReviewQueue();
           refreshOverviewSection();
           refreshHeaderCapacityBadge();
         } catch {
@@ -2355,19 +2388,31 @@
       }
     }
 
-    function showToast(message, type) {
+    function showToast(message, type, options = {}) {
       const container = document.getElementById('toast-container');
       const iconName = type === 'success' ? 'check-circle' : type === 'info' ? 'info' : 'alert-circle';
       const toast = document.createElement('div');
       toast.className = `toast ${type}`;
-      toast.innerHTML = `<i data-lucide="${iconName}"></i> ${escapeHtml(message)}`;
+      toast.innerHTML = `<i data-lucide="${iconName}"></i> <span>${escapeHtml(message)}</span>`;
+      const dismiss = () => {
+        toast.classList.remove('visible');
+        setTimeout(() => toast.remove(), 300);
+      };
+      if (options.actionLabel && typeof options.onAction === 'function') {
+        const actionBtn = document.createElement('button');
+        actionBtn.type = 'button';
+        actionBtn.className = 'toast-action';
+        actionBtn.textContent = options.actionLabel;
+        actionBtn.addEventListener('click', () => {
+          dismiss();
+          options.onAction();
+        });
+        toast.appendChild(actionBtn);
+      }
       container.appendChild(toast);
       refreshIcons();
       requestAnimationFrame(() => toast.classList.add('visible'));
-      setTimeout(() => {
-        toast.classList.remove('visible');
-        setTimeout(() => toast.remove(), 300);
-      }, 3000);
+      setTimeout(dismiss, options.durationMs ?? 3000);
     }
 
     function renderStaticLabels() {
@@ -2622,10 +2667,15 @@
 
     function renderViewNav() {
       const nav = document.getElementById('view-nav');
-      if (!nav) return;
+      if (!nav) return false;
       const approveCount = lastQueueModel?.lanes.find((lane) => lane.key === 'approve')?.count ?? 0;
       nav.setAttribute('aria-label', t('shell.views'));
-      nav.innerHTML = renderViewNavHtml(activeView, { queue: approveCount, worktrees: worktreeHealth?.active ?? 0 }, t);
+      const changed = setHtmlIfChanged(
+        nav,
+        renderViewNavHtml(activeView, { queue: approveCount, worktrees: worktreeHealth?.active ?? 0 }, t),
+      );
+      if (changed) refreshIcons();
+      return changed;
     }
 
     function setActiveView(view) {
@@ -2634,6 +2684,7 @@
       document.querySelectorAll('.view').forEach((element) => {
         element.hidden = element.dataset.view !== activeView;
       });
+      window.scrollTo(0, 0);
       renderViewNav();
       renderSidePanel();
       if (activeView === 'worktrees') refreshWorktreeSection({ animate: true });
@@ -2651,11 +2702,15 @@
       const section = document.getElementById('monitoring-section');
       if (!section) return;
       if (lastMonitoringSnapshot === null) {
-        section.innerHTML = renderMonitoringStatusHtml(t(monitoringOffline ? 'monitoring.offline' : 'monitoring.loading'));
+        if (setHtmlIfChanged(section, renderMonitoringStatusHtml(t(monitoringOffline ? 'monitoring.offline' : 'monitoring.loading')))) {
+          refreshIcons();
+        }
         return;
       }
       const offlineNotice = monitoringOffline ? renderMonitoringStatusHtml(t('monitoring.offline')) : '';
-      section.innerHTML = offlineNotice + renderMonitoringViewHtml(buildMonitoringViewModel(lastMonitoringSnapshot, t), t);
+      if (setHtmlIfChanged(section, offlineNotice + renderMonitoringViewHtml(buildMonitoringViewModel(lastMonitoringSnapshot, t), t))) {
+        refreshIcons();
+      }
     }
 
     async function refreshMonitoringSection() {
@@ -2674,7 +2729,7 @@
       const aliases = new Set();
       const slug = projectSlugOf(repository?.remoteUrl);
       if (slug) aliases.add(slug);
-      [...currentData.pendingFix, ...currentData.pendingApproval].forEach((mergeRequest) => {
+      [...currentData.pendingFix, ...currentData.pendingApproval, ...currentData.parked].forEach((mergeRequest) => {
         if (typeof mergeRequest.project === 'string') aliases.add(mergeRequest.project);
       });
       return [...aliases];
@@ -2683,7 +2738,9 @@
     function renderLiveReviews() {
       const container = document.getElementById('live-reviews');
       if (!container) return;
-      container.innerHTML = renderLiveReviewsHtml(buildLiveReviewsModel(currentData.activeReviews, Date.now()), t);
+      if (setHtmlIfChanged(container, renderLiveReviewsHtml(buildLiveReviewsModel(currentData.activeReviews, Date.now()), t))) {
+        refreshIcons();
+      }
     }
 
     function renderReviewQueue() {
@@ -2695,33 +2752,41 @@
       if (completedSection) completedSection.hidden = isOverview;
       const overviewSection = document.getElementById('overview-section');
       if (overviewSection) overviewSection.hidden = !isOverview;
+      let queueChanged = false;
       if (isOverview) {
         lastQueueModel = null;
       } else {
         lastQueueModel = buildReviewQueueModel({
           pendingFix: currentData.pendingFix,
           pendingApproval: currentData.pendingApproval,
+          parked: currentData.parked,
           activeJobs: currentData.activeReviews,
           projectAliases: currentProjectAliases(),
           nowMs: Date.now(),
           activeLane,
           authorFilter,
+          dormantThresholdDays: currentData.dormantThresholdDays,
         });
         container.setAttribute('aria-label', t('queue.lanesLabel'));
-        container.innerHTML = renderReviewQueueHtml(lastQueueModel, t, {
-          selectedId: selectedMrId,
-          armedNudge,
-          isLoading: loadingState.mrTracking > 0,
-          briefStatusById: Object.fromEntries([...briefStates].map(([mrId, state]) => [mrId, state.status])),
-        });
+        queueChanged = setHtmlIfChanged(
+          container,
+          renderReviewQueueHtml(lastQueueModel, t, {
+            selectedId: selectedMrId,
+            selectedIds: [...selectedMrIds],
+            armedNudge,
+            isLoading: loadingState.mrTracking > 0,
+            briefStatusById: Object.fromEntries([...briefStates].map(([mrId, state]) => [mrId, state.status])),
+          }),
+        );
       }
       renderViewNav();
       renderSidePanel();
+      if (queueChanged) refreshIcons();
       if (activeView === 'team') renderTeamView();
     }
 
     function trackedMergeRequestById(mrId) {
-      return [...currentData.pendingFix, ...currentData.pendingApproval].find((mergeRequest) => mergeRequest.id === mrId) ?? null;
+      return [...currentData.pendingFix, ...currentData.pendingApproval, ...currentData.parked].find((mergeRequest) => mergeRequest.id === mrId) ?? null;
     }
 
     function selectedQueueRow() {
@@ -2732,18 +2797,26 @@
     function renderSidePanel() {
       const row = selectedQueueRow();
       const showPr = panelTab === 'pr' && row !== null;
+      let panelChanged = false;
       const tabs = document.getElementById('panel-tabs');
       if (tabs) {
         tabs.setAttribute('aria-label', t('panel.label'));
-        tabs.innerHTML = renderPanelTabsHtml({ activeTab: showPr ? 'pr' : 'ember', selection: row }, t);
+        panelChanged =
+          setHtmlIfChanged(tabs, renderPanelTabsHtml({ activeTab: showPr ? 'pr' : 'ember', selection: row }, t)) ||
+          panelChanged;
       }
       const prPanel = document.getElementById('panel-pr');
       const emberPanel = document.getElementById('ember-chat-panel');
       if (prPanel) {
         prPanel.hidden = !showPr;
-        prPanel.innerHTML = showPr ? renderPrDetailHtml(buildPrDetailModel(row, trackedMergeRequestById(row.id)), t) : '';
+        const prHtml = showPr ? renderPrDetailHtml(buildPrDetailModel(row, trackedMergeRequestById(row.id)), t) : '';
+        panelChanged = setHtmlIfChanged(prPanel, prHtml) || panelChanged;
         const briefSlot = showPr ? prPanel.querySelector('#pr-brief-slot') : null;
-        if (briefSlot) briefSlot.innerHTML = renderBriefHtml(briefStates.get(row.id) ?? { status: 'idle' }, t, getLanguage());
+        if (briefSlot) {
+          panelChanged =
+            setHtmlIfChanged(briefSlot, renderBriefHtml(briefStates.get(row.id) ?? { status: 'idle' }, t, getLanguage())) ||
+            panelChanged;
+        }
       }
       if (emberPanel) emberPanel.hidden = showPr;
       emberSelection = row ? { prefix: row.prefix, mrNumber: row.mrNumber, subject: row.subject } : null;
@@ -2752,7 +2825,7 @@
         contextChip.hidden = emberSelection === null;
         contextChip.textContent = emberSelection ? t('ember.context', { prefix: emberSelection.prefix, number: emberSelection.mrNumber }) : '';
       }
-      refreshIcons();
+      if (panelChanged) refreshIcons();
     }
 
     function selectMergeRequest(mrId) {
@@ -2798,6 +2871,140 @@
         console.error('Error nudging authors:', error);
         showToast(t('queue.toast.nudgeFailed'), 'error');
       }
+    }
+
+    async function parkMergeRequests(mrIds) {
+      if (!currentProjectPath || mrIds.length === 0) return;
+      try {
+        const response = await fetch(`${API_URL}/api/mr-tracking/park`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ projectPath: currentProjectPath, mrIds }),
+        });
+        const data = await response.json();
+        const parkedIds = Array.isArray(data?.parked) ? data.parked : [];
+        if (data?.success && parkedIds.length > 0) {
+          parkedIds.forEach((id) => selectedMrIds.delete(id));
+          await fetchMrTracking();
+          showToast(t('queue.toast.parked', { count: parkedIds.length }), 'success', {
+            actionLabel: t('queue.action.undo'),
+            onAction: () => unparkMergeRequests(parkedIds),
+            durationMs: 6000,
+          });
+        } else {
+          showToast(t('queue.toast.parkFailed'), 'error');
+        }
+      } catch (error) {
+        console.error('Error parking merge requests:', error);
+        showToast(t('queue.toast.parkFailed'), 'error');
+      }
+    }
+
+    async function unparkMergeRequests(mrIds) {
+      if (!currentProjectPath || mrIds.length === 0) return;
+      try {
+        const response = await fetch(`${API_URL}/api/mr-tracking/unpark`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ projectPath: currentProjectPath, mrIds }),
+        });
+        const data = await response.json();
+        const unparkedIds = Array.isArray(data?.unparked) ? data.unparked : [];
+        if (data?.success && unparkedIds.length > 0) {
+          unparkedIds.forEach((id) => selectedMrIds.delete(id));
+          await fetchMrTracking();
+          showToast(t('queue.toast.unparked', { count: unparkedIds.length }), 'success');
+        } else {
+          showToast(t('queue.toast.unparkFailed'), 'error');
+        }
+      } catch (error) {
+        console.error('Error unparking merge requests:', error);
+        showToast(t('queue.toast.unparkFailed'), 'error');
+      }
+    }
+
+    function dormantMrIdsForAuthor(author) {
+      return (lastQueueModel?.allRows ?? [])
+        .filter((row) => row.lane === 'dormant' && row.author?.username === author)
+        .map((row) => row.id);
+    }
+
+    function closeDormantCloseModal() {
+      const dialog = document.getElementById('dormant-close-modal');
+      if (dialog && dialog.open) dialog.close();
+    }
+
+    function openDormantCloseModal(mrIds, authorOverride = null) {
+      const dialog = document.getElementById('dormant-close-modal');
+      if (!dialog || !currentProjectPath || mrIds.length === 0) return;
+      const rows = (lastQueueModel?.allRows ?? []).filter((row) => mrIds.includes(row.id));
+      if (rows.length === 0) return;
+      const distinctAuthors = [...new Set(rows.map((row) => row.author?.username).filter(Boolean))];
+      const author = authorOverride ?? (distinctAuthors.length === 1 ? distinctAuthors[0] : null);
+      const firstTracked = trackedMergeRequestById(rows[0].id);
+      const repository = firstTracked?.project ?? resolveActiveProjectName();
+      const platform = rows[0].platform === 'gitlab' ? 'gitlab' : 'github';
+      const modalModel = buildDormantCloseModalModel({
+        author,
+        count: rows.length,
+        repository,
+        platform,
+        mrIds: rows.map((row) => row.id),
+        language: getLanguage(),
+      });
+      dialog.innerHTML = renderDormantCloseModalHtml(modalModel, t);
+      const form = dialog.querySelector('form.dormant-close-modal__form');
+      const cancelButton = dialog.querySelector('.dormant-close-modal__cancel');
+      const submitButton = dialog.querySelector('.dormant-close-modal__submit');
+      const errorEl = dialog.querySelector('.dormant-close-modal__error');
+      cancelButton?.addEventListener('click', (event) => {
+        event.preventDefault();
+        closeDormantCloseModal();
+      });
+      form?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (errorEl) errorEl.textContent = '';
+        const comment = String(new FormData(form).get('comment') ?? '');
+        const validation = validateCloseComment(comment);
+        if (!validation.ok) {
+          if (errorEl) errorEl.textContent = validation.message;
+          return;
+        }
+        if (submitButton) {
+          submitButton.disabled = true;
+          submitButton.textContent = t('dormantClose.closing');
+        }
+        try {
+          const response = await fetch(`${API_URL}/api/mr-tracking/close-dormant`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              projectPath: currentProjectPath,
+              mrIds: modalModel.mrIds,
+              comment: comment.trim(),
+            }),
+          });
+          const data = await response.json();
+          const closedCount = Array.isArray(data?.closed) ? data.closed.length : 0;
+          const failedCount = Array.isArray(data?.failed) ? data.failed.length : 0;
+          closeDormantCloseModal();
+          modalModel.mrIds.forEach((id) => selectedMrIds.delete(id));
+          await fetchMrTracking();
+          if (closedCount > 0) {
+            showToast(t('queue.toast.closed', { count: closedCount }), 'success');
+          }
+          if (failedCount > 0 || !data?.success) {
+            showToast(
+              data?.error || 'Impossible de fermer certaines pull requests sur la plateforme',
+              'error',
+            );
+          }
+        } catch {
+          closeDormantCloseModal();
+          showToast('Impossible de fermer certaines pull requests sur la plateforme', 'error');
+        }
+      });
+      dialog.showModal();
     }
 
     async function explainMergeRequest(mrId, refresh) {
@@ -2878,6 +3085,45 @@
           if (armedNudge === 'all') nudgeAuthors(lastQueueModel?.dormantIds ?? []);
           else armNudge('all');
           return true;
+        case 'park':
+          if (mrId) parkMergeRequests([mrId]);
+          return true;
+        case 'unpark':
+          if (mrId) unparkMergeRequests([mrId]);
+          return true;
+        case 'bulk-park': {
+          const visibleIds = new Set((lastQueueModel?.rows ?? []).map((row) => row.id));
+          parkMergeRequests([...selectedMrIds].filter((id) => visibleIds.has(id)));
+          return true;
+        }
+        case 'bulk-unpark': {
+          const visibleIds = new Set((lastQueueModel?.rows ?? []).map((row) => row.id));
+          unparkMergeRequests([...selectedMrIds].filter((id) => visibleIds.has(id)));
+          return true;
+        }
+        case 'park-author': {
+          const author = element.dataset.author ?? '';
+          const authorDormantIds = dormantMrIdsForAuthor(author);
+          closeDevSheet();
+          if (authorDormantIds.length > 0) parkMergeRequests(authorDormantIds);
+          return true;
+        }
+        case 'open-close-dormant': {
+          const author = element.dataset.author ?? '';
+          const authorDormantIds = dormantMrIdsForAuthor(author);
+          if (authorDormantIds.length > 0) openDormantCloseModal(authorDormantIds, author);
+          return true;
+        }
+        case 'open-close-selected': {
+          const visibleIds = new Set((lastQueueModel?.rows ?? []).map((row) => row.id));
+          const selected = [...selectedMrIds].filter((id) => visibleIds.has(id));
+          if (selected.length > 0) openDormantCloseModal(selected);
+          return true;
+        }
+        case 'clear-selection':
+          selectedMrIds.clear();
+          renderReviewQueue();
+          return true;
         case 'sync-threads':
           syncGitLabThreads(element);
           return true;
@@ -2918,6 +3164,7 @@
           digIntoBrief(selectedMrId);
           return true;
         case 'filter-member':
+          closeDevSheet();
           showMemberQueue(element.dataset.author, element.dataset.lane);
           return true;
         case 'open-developer':
@@ -2953,8 +3200,18 @@
       });
       document.addEventListener('change', (event) => {
         const input = event.target;
-        if (!(input instanceof HTMLInputElement) || input.dataset.action !== 'toggle-auto-followup') return;
-        toggleAutoFollowup(encodeURIComponent(input.dataset.mrId ?? ''), input.checked);
+        if (!(input instanceof HTMLInputElement)) return;
+        if (input.dataset.action === 'toggle-auto-followup') {
+          toggleAutoFollowup(encodeURIComponent(input.dataset.mrId ?? ''), input.checked);
+          return;
+        }
+        if (input.dataset.action === 'toggle-select') {
+          const id = input.dataset.mrId ?? '';
+          if (!id) return;
+          if (input.checked) selectedMrIds.add(id);
+          else selectedMrIds.delete(id);
+          renderReviewQueue();
+        }
       });
     }
 
@@ -2982,7 +3239,7 @@
     }
 
     function worktreeTitleOf(projectPath, mrNumber) {
-      const tracked = [...currentData.pendingFix, ...currentData.pendingApproval]
+      const tracked = [...currentData.pendingFix, ...currentData.pendingApproval, ...currentData.parked]
         .find((mergeRequest) => mergeRequest.project === projectPath && mergeRequest.mrNumber === mrNumber);
       const job = currentData.activeReviews.find((review) => review.project === projectPath && review.mrNumber === mrNumber);
       const title = tracked?.title ?? job?.title ?? null;

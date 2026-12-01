@@ -49,10 +49,12 @@ export class TransitionStateUseCase implements UseCase<
     }
 
     const timestampField = TIMESTAMP_BY_STATE[input.targetState];
+    const isTerminalState = input.targetState === 'merged' || input.targetState === 'closed';
 
     this.trackingGateway.update(input.projectPath, input.mrId, {
       state: input.targetState,
       ...(timestampField ? { [timestampField]: new Date().toISOString() } : {}),
+      ...(isTerminalState ? { parkedAt: null } : {}),
     });
 
     return { ok: true };
