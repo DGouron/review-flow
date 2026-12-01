@@ -363,6 +363,7 @@
       readTextSize,
       renderLanguageToggleHtml,
       renderTextSizeToggleHtml,
+      resolveLanguage,
       toggleLanguageValue,
       writeLanguage,
       writeQueueDensity,
@@ -1706,7 +1707,8 @@
       try {
         const response = await fetch(`${API_URL}/api/settings`);
         const data = await response.json();
-        if (data.language) applyLanguage(data.language);
+        const language = resolveLanguage(data.language);
+        if (language) applyLanguage(language);
       } catch (error) {
         console.error('Error loading language setting:', error);
       }
@@ -1778,10 +1780,6 @@
 
           showConfigStatus(escapeHtml(projectPath), 'success');
 
-          if (data.config.defaultModel) {
-            changeModel(data.config.defaultModel);
-          }
-
           activePlatform = data.config.gitlab ? 'gitlab' : (data.config.github ? 'github' : null);
           renderActiveEngineFooter();
           checkClaudeStatus();
@@ -1792,7 +1790,8 @@
           fetchMrTracking();
           fetchTeamInsights();
           refreshTokenUsageTile();
-          refreshTribunalLiveState();
+          if (activeView === 'tribunal') tribunalPoller.start();
+          else refreshTribunalLiveState();
 
           const statsSheetButton = document.getElementById('open-stats-sheet-btn');
           if (statsSheetButton) {

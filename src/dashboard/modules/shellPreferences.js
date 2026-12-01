@@ -55,6 +55,19 @@ export function writeLanguage(language) {
 }
 
 /**
+ * The server language is shared by every browser and drives the AI briefs, so it wins;
+ * the browser copy only covers a server that has not answered.
+ * @param {unknown} serverLanguage
+ * @returns {'fr' | 'en' | null}
+ */
+export function resolveLanguage(serverLanguage) {
+  const fromServer = normalizeLanguage(serverLanguage);
+  if (fromServer === null) return readLanguage();
+  writeLanguage(fromServer);
+  return fromServer;
+}
+
+/**
  * @param {string} current
  * @returns {'fr' | 'en'}
  */
