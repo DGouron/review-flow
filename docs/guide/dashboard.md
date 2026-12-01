@@ -15,6 +15,7 @@ Built to stay legible with 100+ open pull requests on a single repository:
 - **Five actor-oriented lanes**: `To approve`, `To fix`, `In review`, `Dormant`, and `Parked`.
 - **Single-line toolbar**: instant search (`/`), author `<select>`, `Over SLA` breach filter pill, sort selector (`SLA urgency`, `Oldest first`, `Newest first`), and `Compact` (18 rows/page) / `Comfort` (11 rows/page) density toggle.
 - **Keyboard triage**: `j` / `k` move row cursor, `x` toggles row selection, `Enter` opens the PR detail drawer, `/` focuses search, `Escape` closes drawers/popovers.
+- **Parking**: parking is local to Reviewflow, can be undone, and wakes the PR up automatically on new activity.
 - **Floating bulk bar**: batch `Follow-up`, `Nudge`, `Park`, `Unpark`, or explicit opt-in `Close on GitHub/GitLab` (with confirmation modal and editable polite message; remote branches are never deleted).
 - **On-demand right drawer**: closed by default so the queue occupies full width. Clicking a row or `? Explain` opens the structured 5-section **PR Brief** (`What it does`, `Problem solved`, `Risky parts`, `Check by hand`, `Size`) and the **Ember** conversational assistant.
 
@@ -26,6 +27,7 @@ Visualizes orchestrated reviews (`review.mode: "orchestrated"`) for a single tar
 - **Zero-dependency 3D stage**: wide 3-tier amphitheater rendered on 2D Canvas with offline editorial neon SVG character bust medallions framed by counter-rotating 3D wireframe gyroscopic rings, curved 3D `SendMessage` particle arcs, and automatic nameplate collision avoidance.
 - **Custom personas**: configure per-project display names (for example `Dave` for `greffe`, `Zaz` for `contradiction`) under `tribunal.personas` in `.claude/reviews/config.json`.
 - **Zero-occlusion voice dock & 2-tab side panel**: below-stage `Now speaking` / `À la parole` dock bar with step arrows (`←` / `→`), paired with `Court Transcript` and `Agent Dossier` tabs plus a 4-phase replay stepper (`Play/Pause`, `1×/2×`, `Replay`).
+- **Secret-safe transcripts**: defense-in-depth redaction strips tokens, Bearer headers, PEM keys, env secrets and raw tool stdout before any statement reaches the browser.
 - **Accessibility**: switch between `3D Stage` and `2D Schematic` anytime; OS `prefers-reduced-motion: reduce` automatically pauses continuous 3D motion.
 
 ## 3. Team (Actionable, Blameless Team Intelligence)
