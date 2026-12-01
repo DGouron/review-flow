@@ -11,6 +11,16 @@
 
 import { escapeHtml } from './html.js';
 import { t } from './i18n.js';
+import {
+  DEFAULT_REVIEW_SLA_HOURS,
+  DEFAULT_REVIEW_SLA_WARNING_PERCENT,
+  MAX_REVIEW_SLA_HOURS,
+  MAX_REVIEW_SLA_WARNING_PERCENT,
+  MIN_REVIEW_SLA_HOURS,
+  MIN_REVIEW_SLA_WARNING_PERCENT,
+  REVIEW_SLA_TARGET_HOURS_ERROR,
+  REVIEW_SLA_WARNING_PERCENT_ERROR,
+} from './reviewSla.js';
 
 const EDITABLE_KEYS = [
   'language',
@@ -23,6 +33,8 @@ const EDITABLE_KEYS = [
   'maxDiffLines',
   'reviewMode',
   'dormantThresholdDays',
+  'reviewSlaHours',
+  'reviewSlaWarningPercent',
 ];
 
 const SUPPORTED_LANGUAGES = ['fr', 'en'];
@@ -56,6 +68,8 @@ const DEFAULT_MAX_CONCURRENT_REVIEWS = 2;
  * @property {number} [maxDiffLines]
  * @property {{ mode?: 'single' | 'orchestrated' | null }} [review]
  * @property {14 | 30 | 45 | 60} [dormantThresholdDays]
+ * @property {number} [reviewSlaHours]
+ * @property {number} [reviewSlaWarningPercent]
  * @property {boolean} [github]
  * @property {boolean} [gitlab]
  * @property {number} [retentionDays]
@@ -79,6 +93,8 @@ const DEFAULT_MAX_CONCURRENT_REVIEWS = 2;
  * @property {string} maxDiffLines
  * @property {'single' | 'orchestrated'} [reviewMode]
  * @property {string} [dormantThresholdDays]
+ * @property {string} [reviewSlaHours]
+ * @property {string} [reviewSlaWarningPercent]
  * @property {string} projectName
  */
 
@@ -108,6 +124,14 @@ export function buildSettingsViewModel(input) {
     dormantThresholdDays: DORMANT_THRESHOLD_OPTIONS.includes(rawDormantThreshold)
       ? rawDormantThreshold
       : DEFAULT_DORMANT_THRESHOLD_DAYS,
+    reviewSlaHours:
+      typeof config.reviewSlaHours === 'number'
+        ? String(config.reviewSlaHours)
+        : String(DEFAULT_REVIEW_SLA_HOURS),
+    reviewSlaWarningPercent:
+      typeof config.reviewSlaWarningPercent === 'number'
+        ? String(config.reviewSlaWarningPercent)
+        : String(DEFAULT_REVIEW_SLA_WARNING_PERCENT),
     projectName:
       typeof input.projectName === 'string' && input.projectName.length > 0
         ? input.projectName
@@ -273,6 +297,18 @@ export function renderSettingsModalHtml(viewModel) {
         <span class="settings-modal__hint">${escapeHtml(t('settings.dormantThresholdDaysHint'))}</span>
       </label>
 
+      <label class="settings-modal__field">
+        <span class="settings-modal__label">${escapeHtml(t('settings.reviewSlaHours'))}</span>
+        <input name="reviewSlaHours" type="number" value="${escapeHtml(viewModel.reviewSlaHours ?? String(DEFAULT_REVIEW_SLA_HOURS))}" min="${MIN_REVIEW_SLA_HOURS}" max="${MAX_REVIEW_SLA_HOURS}" step="1" class="settings-modal__input" />
+        <span class="settings-modal__hint">${escapeHtml(t('settings.reviewSlaHoursHint'))}</span>
+      </label>
+
+      <label class="settings-modal__field">
+        <span class="settings-modal__label">${escapeHtml(t('settings.reviewSlaWarningPercent'))}</span>
+        <input name="reviewSlaWarningPercent" type="number" value="${escapeHtml(viewModel.reviewSlaWarningPercent ?? String(DEFAULT_REVIEW_SLA_WARNING_PERCENT))}" min="${MIN_REVIEW_SLA_WARNING_PERCENT}" max="${MAX_REVIEW_SLA_WARNING_PERCENT}" step="1" class="settings-modal__input" />
+        <span class="settings-modal__hint">${escapeHtml(t('settings.reviewSlaWarningPercentHint'))}</span>
+      </label>
+
       <p class="settings-modal__error" aria-live="polite"></p>
 
       <div class="settings-modal__actions">
@@ -286,6 +322,46 @@ export function renderSettingsModalHtml(viewModel) {
 export function validateDormantThresholdDays(value) {
   if (DORMANT_THRESHOLD_OPTIONS.includes(String(value))) return { ok: true };
   return { ok: false, message: DORMANT_THRESHOLD_ERROR };
+}
+
+/**
+ * Validates reviewSlaHours input: empty string resets to default (24h),
+ * otherwise integer in [4, 120]. Mirrors server-side validation.
+ *
+ * @param {string} value
+ * @returns {{ ok: true } | { ok: false; message: string }}
+ */
+export function validateReviewSlaHours(value) {
+  const trimmed = String(value).trim();
+  if (trimmed === '') return { ok: true };
+  if (!/^-?\d+$/.test(trimmed)) {
+    return { ok: false, message: REVIEW_SLA_TARGET_HOURS_ERROR };
+  }
+  const parsed = Number(trimmed);
+  if (parsed < MIN_REVIEW_SLA_HOURS || parsed > MAX_REVIEW_SLA_HOURS) {
+    return { ok: false, message: REVIEW_SLA_TARGET_HOURS_ERROR };
+  }
+  return { ok: true };
+}
+
+/**
+ * Validates reviewSlaWarningPercent input: empty string resets to default (75%),
+ * otherwise integer in [50, 90]. Mirrors server-side validation.
+ *
+ * @param {string} value
+ * @returns {{ ok: true } | { ok: false; message: string }}
+ */
+export function validateReviewSlaWarningPercent(value) {
+  const trimmed = String(value).trim();
+  if (trimmed === '') return { ok: true };
+  if (!/^-?\d+$/.test(trimmed)) {
+    return { ok: false, message: REVIEW_SLA_WARNING_PERCENT_ERROR };
+  }
+  const parsed = Number(trimmed);
+  if (parsed < MIN_REVIEW_SLA_WARNING_PERCENT || parsed > MAX_REVIEW_SLA_WARNING_PERCENT) {
+    return { ok: false, message: REVIEW_SLA_WARNING_PERCENT_ERROR };
+  }
+  return { ok: true };
 }
 
 /**

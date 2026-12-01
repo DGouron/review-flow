@@ -8,6 +8,7 @@
 import { escapeHtml, sanitizeHttpUrl } from './html.js';
 import { icon } from './icons.js';
 import { formatIdleAge } from './reviewQueueView.js';
+import { renderSlaDetailProgress } from './reviewSla.js';
 
 function nextKeyOf(row, mergeRequest) {
   if (row.lane === 'review') return 'panel.next.review';
@@ -42,6 +43,7 @@ export function buildPrDetailModel(row, mergeRequest) {
     url: row.url,
     author: row.author,
     idleDays: row.idleDays,
+    sla: row.sla ?? null,
     grade: row.outcome.grade,
     verdict: row.outcome.verdict,
     reviews: countOf(mergeRequest?.totalReviews),
@@ -151,6 +153,7 @@ export function renderPrDetailHtml(model, t) {
   return `<div class="panel-body">
   <div class="panel-head"><div class="panel-title"><span class="mr-number">${escapeHtml(model.prefix)}${model.mrNumber}</span>${escapeHtml(model.subject)}</div><button type="button" class="btn btn-ghost btn-icon" data-action="close-detail" aria-label="${escapeHtml(t('panel.close'))}">${icon('x')}</button></div>
   ${renderMeta(model, t)}
+  ${renderSlaDetailProgress(model.sla, t)}
   <div id="pr-brief-slot" class="pr-brief-slot"></div>
   ${renderVerdict(model, t)}
   ${renderStats(model, t)}

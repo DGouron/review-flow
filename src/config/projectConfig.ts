@@ -32,6 +32,14 @@ import {
   type DormantThresholdDays,
   parseDormantThresholdDays,
 } from '@/modules/tracking/entities/tracking/dormantPolicy.js';
+import {
+  DEFAULT_REVIEW_SLA_CONFIG,
+  DEFAULT_REVIEW_SLA_HOURS,
+  DEFAULT_REVIEW_SLA_WARNING_PERCENT,
+  parseReviewSlaHours,
+  parseReviewSlaWarningPercent,
+  type ReviewSlaConfig,
+} from '@/modules/tracking/entities/tracking/reviewSla.js';
 
 export interface ProjectConfig {
   github: boolean;
@@ -51,6 +59,8 @@ export interface ProjectConfig {
   maxConcurrentReviews?: number;
   maxDiffLines?: number;
   dormantThresholdDays?: DormantThresholdDays;
+  reviewSlaHours?: number;
+  reviewSlaWarningPercent?: number;
   review?: ReviewOrchestrationSettings;
 }
 
@@ -301,6 +311,14 @@ export function parseProjectConfig(parsed: Record<string, unknown>): ProjectConf
     config.dormantThresholdDays = parseDormantThresholdDays(parsed.dormantThresholdDays);
   }
 
+  if (parsed.reviewSlaHours !== undefined && parsed.reviewSlaHours !== null) {
+    config.reviewSlaHours = parseReviewSlaHours(parsed.reviewSlaHours);
+  }
+
+  if (parsed.reviewSlaWarningPercent !== undefined && parsed.reviewSlaWarningPercent !== null) {
+    config.reviewSlaWarningPercent = parseReviewSlaWarningPercent(parsed.reviewSlaWarningPercent);
+  }
+
   if (parsed.review !== undefined && parsed.review !== null) {
     config.review = parseReviewOrchestrationSettings(parsed.review);
   }
@@ -401,5 +419,17 @@ export function getProjectDormantThresholdDays(localPath: string): DormantThresh
     return config?.dormantThresholdDays ?? DEFAULT_DORMANT_THRESHOLD_DAYS;
   } catch {
     return DEFAULT_DORMANT_THRESHOLD_DAYS;
+  }
+}
+
+export function getProjectReviewSla(localPath: string): ReviewSlaConfig {
+  try {
+    const config = loadProjectConfig(localPath);
+    return {
+      targetHours: config?.reviewSlaHours ?? DEFAULT_REVIEW_SLA_HOURS,
+      warningPercent: config?.reviewSlaWarningPercent ?? DEFAULT_REVIEW_SLA_WARNING_PERCENT,
+    };
+  } catch {
+    return { ...DEFAULT_REVIEW_SLA_CONFIG };
   }
 }

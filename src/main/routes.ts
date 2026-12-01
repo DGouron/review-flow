@@ -7,7 +7,11 @@ import fastifyStatic from '@fastify/static';
 import type { FastifyInstance } from 'fastify';
 
 import { findRepositoryByProjectPath } from '@/config/loader.js';
-import { getProjectDormantThresholdDays, loadProjectConfig } from '@/config/projectConfig.js';
+import {
+  getProjectDormantThresholdDays,
+  getProjectReviewSla,
+  loadProjectConfig,
+} from '@/config/projectConfig.js';
 import { defaultProcessRunner, buildMcpConfigJson } from '@/frameworks/claude/claudeInvoker.js';
 import {
   createDefaultClaudeInvokerDependencies,
@@ -185,6 +189,7 @@ import { SizeBlockListPresenter } from '@/modules/tracking/interface-adapters/pr
 import { CheckFollowupNeededUseCase } from '@/modules/tracking/usecases/tracking/checkFollowupNeeded.usecase.js';
 import { CloseDormantMergeRequestsUseCase } from '@/modules/tracking/usecases/tracking/closeDormantMergeRequests.usecase.js';
 import { ForceLaunchBlockedReviewUseCase } from '@/modules/tracking/usecases/tracking/forceLaunchBlockedReview.usecase.js';
+import { GetProjectSlaSummaryUseCase } from '@/modules/tracking/usecases/tracking/getProjectSlaSummary.usecase.js';
 import { HandlePlatformApprovalUseCase } from '@/modules/tracking/usecases/tracking/handlePlatformApproval.usecase.js';
 import { NudgeAuthorsUseCase } from '@/modules/tracking/usecases/tracking/nudgeAuthors.usecase.js';
 import { ParkMergeRequestsUseCase } from '@/modules/tracking/usecases/tracking/parkMergeRequests.usecase.js';
@@ -324,6 +329,7 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
     getQualityThreshold: (projectPath: string) =>
       loadProjectConfig(projectPath)?.qualityThreshold ?? null,
     getDormantThresholdDays: (projectPath: string) => getProjectDormantThresholdDays(projectPath),
+    getReviewSla: (projectPath: string) => getProjectReviewSla(projectPath),
     statsGateway: deps.statsGateway,
     getSyncSummary: (projectPath: string) => deps.syncSummaryGateway.get(projectPath),
     reviewContextGateway: deps.reviewContextGateway,
@@ -973,11 +979,18 @@ export async function registerRoutes(app: FastifyInstance, deps: Dependencies): 
     configPath: repositoriesConfigPath,
   });
 
+  const getProjectSlaSummary = new GetProjectSlaSummaryUseCase({
+    reviewRequestTrackingGateway: deps.reviewRequestTrackingGateway,
+    getReviewSla: (projectPath: string) => getProjectReviewSla(projectPath),
+    getDormantThresholdDays: (projectPath: string) => getProjectDormantThresholdDays(projectPath),
+  });
+
   await app.register(repositoriesRoutes, {
     getRepositories: () => deps.config.repositories,
     addRepository: (input) => addRepositoryFromDashboard.execute(input),
     removeRepository: (input) => removeRepositoryFromDashboard.execute(input),
     patchRepository: (input) => updateRepositoryEnabledFromDashboard.execute(input),
+    getProjectSlaSummary: (localPath) => getProjectSlaSummary.execute({ projectPath: localPath }),
   });
 
   app.get('/api', async () => {

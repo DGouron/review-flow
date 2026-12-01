@@ -413,3 +413,46 @@ describe('repositoriesRoutes — PATCH /api/repositories', () => {
     await app.close();
   });
 });
+
+describe('repositoriesRoutes — SLA summary projection', () => {
+  it('attaches isolated per-repository slaSummary when getProjectSlaSummary is provided', async () => {
+    const app = Fastify();
+    const repositories = [
+      RepositoryConfigFactory.create({ name: 'core', localPath: '/repo/core' }),
+      RepositoryConfigFactory.create({ name: 'tools', localPath: '/repo/tools' }),
+    ];
+    await app.register(repositoriesRoutes, {
+      getRepositories: () => repositories,
+      addRepository: () => ({ status: 'ok', repositories }),
+      removeRepository: () => ({ status: 'ok', repositories }),
+      patchRepository: () => ({ status: 'ok', repositories }),
+      getProjectSlaSummary: (localPath) =>
+        localPath === '/repo/core'
+          ? { activeCount: 5, breachCount: 2, targetHours: 24, warningPercent: 75 }
+          : { activeCount: 3, breachCount: 0, targetHours: 48, warningPercent: 75 },
+    });
+
+    const response = await app.inject({ method: 'GET', url: '/api/repositories' });
+    expect(response.statusCode).toBe(200);
+    const body = response.json() as {
+      repositories: Array<{
+        name: string;
+        slaSummary: { activeCount: number; breachCount: number; targetHours: number };
+      }>;
+    };
+    expect(body.repositories[0].slaSummary).toEqual({
+      activeCount: 5,
+      breachCount: 2,
+      targetHours: 24,
+      warningPercent: 75,
+    });
+    expect(body.repositories[1].slaSummary).toEqual({
+      activeCount: 3,
+      breachCount: 0,
+      targetHours: 48,
+      warningPercent: 75,
+    });
+
+    await app.close();
+  });
+});
