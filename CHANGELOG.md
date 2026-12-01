@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.1](https://github.com/DGouron/review-flow/compare/reviewflow-v4.0.0...reviewflow-v4.0.1) (2026-12-01)
+
+
+### Fixed
+
+* **cli:** list setup and version in the help output ([f8b0357](https://github.com/DGouron/review-flow/commit/f8b035726311446cfdcdefda05f6069734a7d8a5))
+* **dashboard:** render the Courtroom after a reload on that view ([f8b0357](https://github.com/DGouron/review-flow/commit/f8b035726311446cfdcdefda05f6069734a7d8a5))
+* **dashboard:** resolve the UI language the same way on both pages ([f8b0357](https://github.com/DGouron/review-flow/commit/f8b035726311446cfdcdefda05f6069734a7d8a5))
+* **dashboard:** stop writing the global model when a project opens ([f8b0357](https://github.com/DGouron/review-flow/commit/f8b035726311446cfdcdefda05f6069734a7d8a5))
+* **docs:** serve logo, favicon and social image ([#496](https://github.com/DGouron/review-flow/issues/496)) ([7acac00](https://github.com/DGouron/review-flow/commit/7acac000035a33595a0bb37da856d02aae8b52ce))
+
 ## [4.0.0](https://github.com/DGouron/review-flow/compare/reviewflow-v3.63.0...reviewflow-v4.0.0) (2026-12-01)
 
 
