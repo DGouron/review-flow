@@ -6,7 +6,7 @@ const description =
 	"AI-powered code review automation for GitLab and GitHub";
 
 export const head: HeadConfig[] = [
-	["link", { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" }],
+	["link", { rel: "icon", href: "/review-flow/favicon.svg", type: "image/svg+xml" }],
 	["meta", { name: "theme-color", content: "#f4a93d" }],
 
 	// Open Graph

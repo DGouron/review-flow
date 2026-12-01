@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b0d12"/>
+      <stop offset="100%" stop-color="#12151e"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f4a93d"/>
+      <stop offset="100%" stop-color="#f97316"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <circle cx="200" cy="200" r="300" fill="#f4a93d" opacity="0.08"/>
+  <circle cx="1000" cy="400" r="250" fill="#34d399" opacity="0.05"/>
+  <text x="600" y="260" text-anchor="middle" font-family="system-ui, sans-serif" font-size="72" font-weight="700" fill="url(#accent)">AI-Powered</text>
+  <text x="600" y="350" text-anchor="middle" font-family="system-ui, sans-serif" font-size="64" font-weight="700" fill="#e6e9f0">Code Review Automation</text>
+  <text x="600" y="430" text-anchor="middle" font-family="system-ui, sans-serif" font-size="28" fill="#8b93a7">Automated code reviews for GitLab &amp; GitHub with Claude</text>
+  <rect x="100" y="560" width="1000" height="3" rx="2" fill="url(#accent)" opacity="0.5"/>
+</svg>
