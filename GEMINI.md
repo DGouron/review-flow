@@ -11,6 +11,7 @@ This file enables **Antigravity** and **Gemini CLI** to work on ReviewFlow in pa
   - `.claude/rules/prompt-structure.md`
   - `.claude/rules/scope-discipline.md`
   - `.claude/rules/coding-standards.md`
+  - `.claude/rules/claude-mods.md` (Claude Code mods in `.claude/mods/`: visibility only, never a rule's only enforcement)
 - **Skills**: `.claude/skills/*/SKILL.md` (loaded automatically in Antigravity via `.agents/skills.json`, and exposed in Gemini CLI via `.gemini/commands/*.toml`)
 - **Commands**: `.claude/commands/status.md` and `.claude/commands/test.md` (exposed as Antigravity skills in `.agents/skills/` and Gemini CLI commands in `.gemini/commands/`)
 - **Roles**: `.claude/roles/*.md`
