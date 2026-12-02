@@ -44,7 +44,7 @@ export function resolveReviewflowCliPath(location: CliLocation): string {
 export function buildOrchestratedReviewDirective(input: OrchestratedReviewDirectiveInput): string {
   const launchCommand = `${input.cliCommand} session launch --job ${input.jobId}`;
   const awaitCommand = `${input.cliCommand} session await --job ${input.jobId} --max-wait ${AWAIT_MAX_WAIT_SECONDS}`;
-  return `## ORCHESTRATED REVIEW — YOU ARE THE CLERK (DAVE)
+  return `## ORCHESTRATED REVIEW — YOU ARE THE CLERK
 
 This review runs in orchestrated mode: the skill was called with the argument \`orchestre\`.
 Use these four values exactly as written: \`reviewflow\` may not be on this session's PATH.
