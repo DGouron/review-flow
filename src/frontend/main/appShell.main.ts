@@ -203,6 +203,7 @@ export function mountAppShell(
         openTribunal: new IntentChannel(),
         focusReviewQueue: new IntentChannel(),
         openPullRequestDetail: new IntentChannel(),
+        openMergeRequestDetail: new IntentChannel(),
       },
     },
     start() {

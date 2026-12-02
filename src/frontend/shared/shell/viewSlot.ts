@@ -35,12 +35,18 @@ export type FocusReviewQueueRequest = {
   readonly search: string | null;
 };
 
+/** Tribunal → PR detail (legacy `open-history` → `openMrSheet`): lot 249 opens `#mr-sheet` on that id. */
+export type OpenMergeRequestDetailRequest = {
+  readonly mergeRequestId: string;
+};
+
 /** Requests between views that never import each other; the receiving lot subscribes, the sender requests. */
 export type ShellIntents = {
   readonly openTribunal: IntentChannel<OpenTribunalRequest>;
   readonly focusReviewQueue: IntentChannel<FocusReviewQueueRequest>;
   /** 248 `request`s it when a queue row is selected or explained; 249 subscribes. */
   readonly openPullRequestDetail: IntentChannel<PullRequestDetailRequest>;
+  readonly openMergeRequestDetail: IntentChannel<OpenMergeRequestDetailRequest>;
 };
 
 /** Everything the shell hands to a view slot. Instantiated once by `app.main.ts`. */

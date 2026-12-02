@@ -59,6 +59,21 @@ export class TribunalHearingSnapshotBuilder extends EntityBuilder<
     return this;
   }
 
+  withMergeRequestNumber(mrNumber: number): this {
+    this.props.mrNumber = mrNumber;
+    return this;
+  }
+
+  closed(): this {
+    this.props.isLive = false;
+    return this;
+  }
+
+  withEvents(events: TribunalHearingSnapshot['events']): this {
+    this.props.events = structuredClone(events);
+    return this;
+  }
+
   build(): TribunalHearingSnapshot {
     return structuredClone(this.props);
   }
@@ -90,6 +105,27 @@ export class TribunalProjectOverviewBuilder extends EntityBuilder<
       ],
       personas: resolveRolePersonaRoster(),
     });
+  }
+
+  inSingleMode(): this {
+    this.props.reviewMode = 'single';
+    return this;
+  }
+
+  withoutActiveReview(): this {
+    this.props.hasActiveOrchestratedReview = false;
+    return this;
+  }
+
+  withNoHearings(): this {
+    this.props.hearings = [];
+    this.props.defaultJobId = null;
+    return this;
+  }
+
+  withHearing(hearing: TribunalProjectOverview['hearings'][number]): this {
+    this.props.hearings = [...this.props.hearings, structuredClone(hearing)];
+    return this;
   }
 
   build(): TribunalProjectOverview {
