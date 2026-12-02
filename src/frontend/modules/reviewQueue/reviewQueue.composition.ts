@@ -95,6 +95,8 @@ export type ReviewQueueModuleDependencies = {
   readonly focus: QueueFocus;
   readonly dialogs: BrowserDialogs;
   readonly sparks: SparkEffects;
+  /** Published by the PR detail panel (lot 249): rows whose brief is loading. */
+  readonly explainingPullRequests: ReadableValue<readonly string[]>;
 };
 
 export type ReviewQueuePageRegions = {
@@ -175,6 +177,7 @@ export function composeReviewQueue(dependencies: ReviewQueueModuleDependencies):
     dialogs: dependencies.dialogs,
     sparks: dependencies.sparks,
     prompts: modals,
+    explainingPullRequests: dependencies.explainingPullRequests,
   });
   const queue = queueController;
   const liveReviews = new LiveReviewsController({
@@ -207,6 +210,11 @@ export function composeReviewQueue(dependencies: ReviewQueueModuleDependencies):
         liveReviews.mount(regions.liveReviews),
         queue.mount(regions.queue),
         completedReviews.mount(regions.completedReviews),
+        dependencies.intents.reviewQueueCommand.subscribe((command) => {
+          if (command.kind === 'markMerged')
+            modals.promptMarkMerged(command.mrId, command.mrNumber);
+          else queue.runCommand(command);
+        }),
       ];
       return () => stops.forEach((stop) => stop());
     },

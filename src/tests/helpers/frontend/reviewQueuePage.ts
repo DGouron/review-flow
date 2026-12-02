@@ -3,9 +3,11 @@ import { reviewQueueTranslations } from '@/frontend/modules/reviewQueue/reviewQu
 import type { Language } from '@/frontend/shared/foundation/translator.js';
 import { DictionaryTranslator } from '@/frontend/shared/foundation/translator.js';
 import type { ReviewJobsSnapshot } from '@/frontend/shared/shell/activityPorts.js';
+import { ExplainingPullRequestsChannel } from '@/frontend/shared/shell/explainingPullRequests.js';
 import { IntentChannel, ObservableValue } from '@/frontend/shared/shell/observableValue.js';
 import type { Repository } from '@/frontend/shared/shell/projectSelection.js';
 import type { PullRequestDetailRequest } from '@/frontend/shared/shell/pullRequestDetail.js';
+import type { ReviewQueueCommand } from '@/frontend/shared/shell/reviewQueueCommand.js';
 import type {
   FocusReviewQueueRequest,
   OpenMergeRequestDetailRequest,
@@ -98,7 +100,9 @@ export function reviewQueuePage(options: ReviewQueuePageOptions = {}) {
     focusReviewQueue: new IntentChannel<FocusReviewQueueRequest>(),
     openPullRequestDetail: new IntentChannel<PullRequestDetailRequest>(),
     openMergeRequestDetail: new IntentChannel<OpenMergeRequestDetailRequest>(),
+    reviewQueueCommand: new IntentChannel<ReviewQueueCommand>(),
   };
+  const explainingPullRequests = new ExplainingPullRequestsChannel();
   const tribunalRequests: OpenTribunalRequest[] = [];
   const detailRequests: PullRequestDetailRequest[] = [];
   intents.openTribunal.subscribe((request) => tribunalRequests.push(request));
@@ -145,6 +149,7 @@ export function reviewQueuePage(options: ReviewQueuePageOptions = {}) {
     focus,
     dialogs,
     sparks,
+    explainingPullRequests,
   });
   const unmount = module.mount({
     queue: { queue, page },
@@ -167,6 +172,7 @@ export function reviewQueuePage(options: ReviewQueuePageOptions = {}) {
     reviewJobs,
     repositories,
     intents,
+    explainingPullRequests,
     tribunalRequests,
     detailRequests,
     focus,

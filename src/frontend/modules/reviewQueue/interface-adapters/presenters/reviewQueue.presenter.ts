@@ -25,6 +25,8 @@ export type ReviewQueueScreen = {
   readonly checkedIds: readonly string[];
   readonly armedNudge: ArmedNudge | null;
   readonly isLoading: boolean;
+  /** Rows whose brief is loading in the PR detail panel (lot 249). */
+  readonly explainingIds: readonly string[];
 };
 
 function platformLabelOf(platform: PullRequestPlatform | null): string {
@@ -187,6 +189,7 @@ export class ReviewQueuePresenter implements Presenter<ReviewQueueScreen, Review
           isChecked: checked.has(row.id),
           isCursor: row.id === screen.cursorId,
           isNudgeArmed: screen.armedNudge === row.id,
+          isExplaining: screen.explainingIds.includes(row.id),
         }),
       ),
     };

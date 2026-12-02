@@ -123,6 +123,26 @@ export class CanvasSceneRecorder {
     this.recorded.push({ kind: 'stroke' });
   }
 
+  save(): void {
+    this.recorded.push({ kind: 'save' });
+  }
+
+  restore(): void {
+    this.recorded.push({ kind: 'restore' });
+  }
+
+  clip(): void {
+    this.recorded.push({ kind: 'clip' });
+  }
+
+  roundRect(corner: CanvasPoint, width: number, height: number, radius: number): void {
+    this.recorded.push({ kind: 'roundRect', x: corner.x, y: corner.y, width, height, radius });
+  }
+
+  fillRect(corner: CanvasPoint, width: number, height: number): void {
+    this.recorded.push({ kind: 'fillRect', x: corner.x, y: corner.y, width, height });
+  }
+
   fillText(text: string, position: CanvasPoint): void {
     this.recorded.push({ kind: 'fillText', text, x: position.x, y: position.y });
   }

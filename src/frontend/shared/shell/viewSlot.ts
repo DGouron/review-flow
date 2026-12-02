@@ -11,6 +11,7 @@ import type {
   SessionActivity,
 } from '@/frontend/shared/shell/activityPorts.js';
 import type { ClipboardWriter, IconRenderer } from '@/frontend/shared/shell/browserPorts.js';
+import type { ExplainingPullRequestsPort } from '@/frontend/shared/shell/explainingPullRequests.js';
 import type { LanguagePort } from '@/frontend/shared/shell/languageSwitch.js';
 import type { NavigationBadgesPort, NavigationPort } from '@/frontend/shared/shell/navigation.js';
 import type { IntentChannel, ReadableValue } from '@/frontend/shared/shell/observableValue.js';
@@ -19,6 +20,7 @@ import type {
   RepositoriesPort,
 } from '@/frontend/shared/shell/projectSelection.js';
 import type { PullRequestDetailRequest } from '@/frontend/shared/shell/pullRequestDetail.js';
+import type { ReviewQueueCommand } from '@/frontend/shared/shell/reviewQueueCommand.js';
 import type { ReviewQueueRowsPort } from '@/frontend/shared/shell/reviewQueueRows.js';
 import type { SlaImpactPreview } from '@/frontend/shared/shell/slaImpactPreview.js';
 import type { WorktreeHealthPort } from '@/frontend/shared/shell/worktreeHealth.js';
@@ -50,6 +52,8 @@ export type ShellIntents = {
   /** 248 `request`s it when a queue row is selected or explained; 249 subscribes. */
   readonly openPullRequestDetail: IntentChannel<PullRequestDetailRequest>;
   readonly openMergeRequestDetail: IntentChannel<OpenMergeRequestDetailRequest>;
+  /** 249 `request`s the queue actions its drawer buttons share with the queue; 248 subscribes. */
+  readonly reviewQueueCommand: IntentChannel<ReviewQueueCommand>;
 };
 
 /** Everything the shell hands to a view slot. Instantiated once by `app.main.ts`. */
@@ -78,6 +82,8 @@ export type ShellPorts = {
   readonly worktreeHealth: WorktreeHealthPort;
   /** Review queue (248) provides the SLA breach preview, the settings dialog (252) reads it. */
   readonly slaImpactPreview: SlaImpactPreview;
+  /** PR detail (249) publishes the pull requests whose brief is loading, the queue (248) reads them. */
+  readonly explainingPullRequests: ExplainingPullRequestsPort;
 };
 
 /**

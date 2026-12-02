@@ -17,6 +17,7 @@ export type QueueRowInput = {
   readonly isChecked: boolean;
   readonly isCursor: boolean;
   readonly isNudgeArmed: boolean;
+  readonly isExplaining: boolean;
 };
 
 const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
@@ -99,6 +100,7 @@ export class QueueRowPresenter implements Presenter<QueueRowInput, QueueRowViewM
           : {
               label: this.text('brief.explain'),
               ariaLabel: this.text('brief.explainRow', { number }),
+              isBusy: input.isExplaining,
             },
       openLabel: this.text('action.open'),
       url: sanitizeHttpUrl(row.url),

@@ -42,6 +42,7 @@ import type {
   PageControl,
   VisualEffects,
 } from '@/frontend/shared/shell/browserPorts.js';
+import { ExplainingPullRequestsChannel } from '@/frontend/shared/shell/explainingPullRequests.js';
 import { LanguageSwitch } from '@/frontend/shared/shell/languageSwitch.js';
 import { IntentChannel, ObservableValue } from '@/frontend/shared/shell/observableValue.js';
 import { ReviewQueueRowsChannel } from '@/frontend/shared/shell/reviewQueueRows.js';
@@ -211,10 +212,12 @@ export function mountAppShell(
         focusReviewQueue: new IntentChannel(),
         openPullRequestDetail: new IntentChannel(),
         openMergeRequestDetail: new IntentChannel(),
+        reviewQueueCommand: new IntentChannel(),
       },
       reviewCapacity,
       worktreeHealth,
       slaImpactPreview: new SlaImpactPreview(),
+      explainingPullRequests: new ExplainingPullRequestsChannel(),
     },
     start() {
       stops.push(notifications.reviewNotifications.start(), serverActivity.controller.start());
