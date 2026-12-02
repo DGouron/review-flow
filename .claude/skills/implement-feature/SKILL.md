@@ -93,7 +93,7 @@ Validate this plan?
 Delegate to the **feature-implementer** agent:
 - Pass the complete spec + the validated plan
 - The agent has `tdd` and `clean-architecture` preloaded
-- It implements with TDD inside-out (RED-GREEN-REFACTOR)
+- It implements with TDD inside-out (RED → SUPER GREEN → REFINING)
 - It self-reviews and fixes autonomously (self-review loop)
 - It returns a report with files created, tests passed, violations corrected
 

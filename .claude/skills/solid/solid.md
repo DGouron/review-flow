@@ -19,7 +19,7 @@
 
 ```typescript
 // GOOD: Separated responsibilities
-// src/usecases/triggerReview.usecase.ts
+// src/modules/review-execution/usecases/triggerReview.usecase.ts (illustrative)
 export class TriggerReviewUseCase implements UseCase<TriggerReviewInput, void> {
   constructor(private reviewGateway: ReviewGateway) {}
 
@@ -28,7 +28,7 @@ export class TriggerReviewUseCase implements UseCase<TriggerReviewInput, void> {
   }
 }
 
-// src/interface-adapters/gateways/gitlabThread.gateway.ts
+// src/modules/platform-integration/interface-adapters/gateways/threadFetch.gitlab.gateway.ts
 export class GitLabThreadFetchGateway implements ThreadFetchGateway {
   // Only handles fetching threads from GitLab API
 }
@@ -43,11 +43,11 @@ export class ReviewService {
 
 | Module | Single responsibility |
 |--------|---------------------|
-| `entities/reviewContext/` | Review context data shape and validation |
-| `usecases/triggerReview.usecase.ts` | Triggering a code review |
-| `usecases/tracking/` | MR assignment tracking |
-| `gateways/claudeInvoker.ts` | Invoking Claude CLI |
-| `controllers/webhook/` | Translating webhook payloads to use case calls |
+| `src/modules/review-execution/entities/reviewContext/` | Review context data shape and validation |
+| `src/modules/review-execution/usecases/` | One review action per use case (cancel, confirm, execute, …) |
+| `src/modules/tracking/usecases/tracking/` | Review request tracking |
+| `src/modules/claude-invocation/` | Invoking the Claude CLI |
+| `src/modules/*/interface-adapters/controllers/` | Translating webhook / HTTP / MCP inputs to use case calls |
 
 ---
 
@@ -190,8 +190,8 @@ export interface ReviewPlatformGateway {
 ### In ReviewFlow
 
 - Use cases define the interfaces they need (gateway contracts)
-- Concrete implementations live in `interface-adapters/gateways/`
-- The composition root (`src/main/routes.ts`) wires everything together
+- Concrete implementations live in `src/modules/<context>/interface-adapters/gateways/`
+- The composition roots (`src/main/routes.ts` and the `src/main/*Wiring.ts` / `dependencies.ts` files) wire everything together; in `src/frontend/`, `<boundedContext>.composition.ts` and `main/<page>.main.ts`
 
 ### Example
 
@@ -229,14 +229,17 @@ export class TriggerReviewUseCase {
 
 ```
 src/
-├── entities/              # Domain types and validation (no dependencies)
-├── usecases/              # Business logic (depends on gateway interfaces)
-├── interface-adapters/
-│   ├── gateways/          # Concrete implementations of gateway interfaces
-│   ├── controllers/       # Inbound: webhook/HTTP -> use case calls
-│   └── presenters/        # Outbound: domain -> external format
+├── modules/<context>/         # One bounded context per vertical slice
+│   ├── entities/              # Domain types, validation, gateway contracts (no outward dependency)
+│   ├── usecases/              # Business logic (depends on gateway contracts)
+│   └── interface-adapters/
+│       ├── gateways/          # Concrete implementations of gateway contracts
+│       ├── controllers/       # Inbound: webhook / HTTP / MCP -> use case calls
+│       └── presenters/        # Outbound: domain -> view model
+├── shared/foundation/         # UseCase, Guard, gateway bases, rule violations
+├── frontend/                  # The TypeScript dashboard (same rule, own composition roots)
 └── main/
-    └── routes.ts          # Composition root — wires concrete deps
+    └── routes.ts              # Composition root — wires concrete deps
 ```
 
 ---

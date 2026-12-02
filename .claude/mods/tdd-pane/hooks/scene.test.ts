@@ -14,14 +14,19 @@ describe('sceneOf', () => {
     expect(arrowAt(2)).toBeGreaterThan(arrowAt(0));
   });
 
-  test('grows a sprout that blooms over the frames once the test is GREEN', () => {
-    expect(sceneOf('GREEN', 0).join('\n')).not.toContain('✿');
-    expect(sceneOf('GREEN', 3).join('\n')).toContain('✿');
+  test('grows a sprout that blooms over the frames once the test is SUPER GREEN', () => {
+    expect(sceneOf('SUPER GREEN', 0).join('\n')).not.toContain('✿');
+    expect(sceneOf('SUPER GREEN', 3).join('\n')).toContain('✿');
   });
 
-  test('strikes a hammer on the anvil, sparks on every other frame, while REFACTOR', () => {
-    expect(sceneOf('REFACTOR', 0).join('\n')).not.toContain('✦');
-    expect(sceneOf('REFACTOR', 1).join('\n')).toContain('✦');
+  test('strikes a hammer on the anvil, sparks on every other frame, while REFINING', () => {
+    expect(sceneOf('REFINING', 0).join('\n')).not.toContain('✦');
+    expect(sceneOf('REFINING', 1).join('\n')).toContain('✦');
+  });
+
+  test('turns a compass needle, one point per frame, during DISCOVERY', () => {
+    expect(sceneOf('DISCOVERY', 0).join('\n')).toContain('↑');
+    expect(sceneOf('DISCOVERY', 2).join('\n')).toContain('→');
   });
 
   test('draws nothing while the cycle is IDLE', () => {
