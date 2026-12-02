@@ -8,26 +8,48 @@ import { SkillTemplateFileSystemGateway } from '@/modules/setup-wizard/interface
 
 const MCP_SERVER_PATH = '/opt/reviewflow/dist/mcpServer.js';
 
+function seedTemplate(templatesDirectory: string, relativePath: string, content: string): void {
+  const path = join(templatesDirectory, relativePath, 'SKILL.md');
+  mkdirSync(join(templatesDirectory, relativePath), { recursive: true });
+  writeFileSync(path, content, 'utf-8');
+}
+
 describe('SkillTemplateFileSystemGateway (integration with real filesystem)', () => {
   let projectPath: string;
+  let templatesDirectory: string;
   let gateway: SkillTemplateFileSystemGateway;
 
   beforeEach(() => {
     projectPath = mkdtempSync(join(tmpdir(), 'skill-template-'));
-    gateway = new SkillTemplateFileSystemGateway({ mcpServerPath: MCP_SERVER_PATH });
+    templatesDirectory = mkdtempSync(join(tmpdir(), 'skill-templates-source-'));
+    gateway = new SkillTemplateFileSystemGateway({
+      mcpServerPath: MCP_SERVER_PATH,
+      templatesDirectory,
+    });
   });
 
   afterEach(() => {
     rmSync(projectPath, { recursive: true, force: true });
+    rmSync(templatesDirectory, { recursive: true, force: true });
   });
 
-  it('writes a rendered SKILL.md under .claude/skills for the given language', () => {
-    gateway.writeSkill(projectPath, 'review-back', 'en');
+  it('copies the chosen template in the chosen language, named after the skill', () => {
+    seedTemplate(
+      templatesDirectory,
+      'fr/review-orchestrated',
+      '---\nname: review-orchestrated\ndescription: Revue orchestrée\n---\n\n# Greffe\n',
+    );
 
-    const skillPath = join(projectPath, '.claude', 'skills', 'review-back', 'SKILL.md');
-    expect(existsSync(skillPath)).toBe(true);
-    expect(readFileSync(skillPath, 'utf-8')).toContain('# Skill: review-back');
-    expect(readFileSync(skillPath, 'utf-8')).toContain('# Goal');
+    gateway.writeSkill(projectPath, {
+      skillName: 'review-code',
+      template: 'review-orchestrated',
+      language: 'fr',
+    });
+
+    const skillPath = join(projectPath, '.claude', 'skills', 'review-code', 'SKILL.md');
+    expect(readFileSync(skillPath, 'utf-8')).toBe(
+      '---\nname: review-code\ndescription: Revue orchestrée\n---\n\n# Greffe\n',
+    );
   });
 
   it('does not overwrite an existing SKILL.md', () => {
@@ -35,7 +57,11 @@ describe('SkillTemplateFileSystemGateway (integration with real filesystem)', ()
     mkdirSync(join(projectPath, '.claude', 'skills', 'review-back'), { recursive: true });
     writeFileSync(skillPath, 'PRESERVED', 'utf-8');
 
-    gateway.writeSkill(projectPath, 'review-back', 'fr');
+    gateway.writeSkill(projectPath, {
+      skillName: 'review-back',
+      template: 'review-basic',
+      language: 'fr',
+    });
 
     expect(readFileSync(skillPath, 'utf-8')).toBe('PRESERVED');
   });

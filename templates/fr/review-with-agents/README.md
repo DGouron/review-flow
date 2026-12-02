@@ -1,54 +1,44 @@
 # review-with-agents
 
-Un skill de code review avancé avec plusieurs agents séquentiels.
+Un skill de revue qui mène un audit séquentiel par agent configuré pour le projet.
 
 ## Vue d'ensemble
 
-Ce template fournit une structure de review multi-agents :
-- Exécution séquentielle pour éviter les problèmes mémoire
-- Chaque agent se concentre sur un aspect
-- Scores individuels par agent
-- Suivi de progression en temps réel via le dashboard
+- Les audits sont les `agents` de `.claude/reviews/config.json` (sans `threads` ni `report`) ; ReviewFlow les transmet à la revue comme son **REVIEW AUDIT SCOPE**
+- Chaque audit est suivi avec `start_agent` / `complete_agent` sous son `name` exact
+- Les audits tournent l'un après l'autre, jamais en parallèle, pour éviter les pics mémoire
+- Le verdict et la note viennent de l'outil MCP `record_verdict`
 
 ## Installation
 
-1. Copier ce dossier dans votre projet :
+`reviewflow setup` l'écrit pour vous avec le preset **Backend**, **Frontend**, **Fullstack** ou **Custom**, avec les `agents` correspondants. À la main :
+
+1. Copiez ce dossier dans votre projet :
    ```bash
-   cp -r templates/fr/review-with-agents .claude/skills/ma-review
+   cp -r templates/fr/review-with-agents .claude/skills/ma-revue
    ```
-
-2. Renommer le skill dans le frontmatter de `SKILL.md`
-
-3. Personnaliser les agents dans les sections `<!-- CUSTOMIZE: -->`
-
-4. Configurer les agents dans `.claude/reviews/config.json` :
+2. Mettez `ma-revue` comme nom dans le frontmatter de `SKILL.md`.
+3. Adaptez le tableau des audits dans la section `<!-- CUSTOMIZE: -->`.
+4. Configurez les audits dans `.claude/reviews/config.json` :
    ```json
    {
-     "reviewSkill": "ma-review",
+     "reviewSkill": "ma-revue",
      "agents": [
-       { "name": "architecture", "displayName": "Architecture" },
+       { "name": "clean-architecture", "displayName": "Clean Archi" },
        { "name": "testing", "displayName": "Testing" },
-       { "name": "code-quality", "displayName": "Code Quality" }
+       { "name": "code-quality", "displayName": "Code Quality" },
+       { "name": "report", "displayName": "Rapport" }
      ]
    }
    ```
 
-## Ajouter/Supprimer des Agents
+## Ajouter un audit
 
-Pour ajouter un nouvel agent :
+1. Ajoutez `{ "name": "<name>", "displayName": "<libellé>" }` à `agents`.
+2. Ajoutez une ligne pour `<name>` au tableau des audits de `SKILL.md` : quoi vérifier et sa `dimension`.
 
-1. Ajouter une nouvelle section dans `SKILL.md`
-2. Mettre à jour le tableau `agents` dans config.json
-3. Mettre à jour la section synthèse pour inclure le nouvel agent
+## Voir aussi
 
-## Gestion Mémoire
-
-L'architecture séquentielle est critique :
-- **Ne jamais exécuter les agents en parallèle**
-- Chaque agent doit terminer avant que le suivant ne commence
-- Cela évite les pics mémoire (2GB au lieu de 17GB)
-
-## Voir Aussi
-
-- [review-basic](../review-basic/) - Template simple en une passe
-- [REVIEW-SKILLS-GUIDE.md](../../../docs/REVIEW-SKILLS-GUIDE.md)
+- [review-basic](../review-basic/) - Template plus simple, une seule passe
+- [review-orchestrated](../review-orchestrated/) - Le tribunal : lots, contradiction, arbitre
+- [Guide des skills de revue](https://dgouron.github.io/review-flow/guide/review-skills)

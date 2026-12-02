@@ -28,6 +28,7 @@ const projectConfigSchema = z.object({
   reviewFollowupSkill: z.string().min(1),
   language: z.enum(['en', 'fr']),
   agents: z.array(projectConfigAgentSchema).optional(),
+  review: z.object({ mode: z.enum(['single', 'orchestrated']) }).optional(),
 });
 
 function resolveConfigPath(projectPath: string): string {

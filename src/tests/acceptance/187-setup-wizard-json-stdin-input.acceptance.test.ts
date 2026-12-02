@@ -158,6 +158,7 @@ describe('Acceptance — SPEC-187: Read setup wizard answers from stdin in JSON 
         '"custom"', // pipeline preset choice
         '["solid","testing"]', // pipeline multiSelect agents
         '"en"', // pipeline language choice
+        '"single"', // pipeline review mode choice
       ],
     });
 
@@ -175,7 +176,7 @@ describe('Acceptance — SPEC-187: Read setup wizard answers from stdin in JSON 
     const orchestrator = new OrchestrateSetupUseCase();
     const { context, events } = buildContext({
       ambiguousPlatform: true,
-      lines: ['"gitlab"', '"backend"', '"en"'],
+      lines: ['"gitlab"', '"backend"', '"en"', '"single"'],
     });
 
     await orchestrator.execute({ context, steps: buildSteps() });
@@ -232,7 +233,7 @@ describe('Acceptance — SPEC-187: Read setup wizard answers from stdin in JSON 
     const orchestrator = new OrchestrateSetupUseCase();
     const { context, events } = buildContext({
       ambiguousPlatform: true,
-      lines: ['"mobile"', '"gitlab"', '"backend"', '"en"'],
+      lines: ['"mobile"', '"gitlab"', '"backend"', '"en"', '"single"'],
     });
 
     const result = await orchestrator.execute({ context, steps: buildSteps() });
@@ -254,7 +255,7 @@ describe('Acceptance — SPEC-187: Read setup wizard answers from stdin in JSON 
   it('re-announces and accepts the next line when a multiSelect value is not offered', async () => {
     const orchestrator = new OrchestrateSetupUseCase();
     const { context, events } = buildContext({
-      lines: ['"custom"', '["solid","mobile"]', '["solid"]', '"en"'],
+      lines: ['"custom"', '["solid","mobile"]', '["solid"]', '"en"', '"single"'],
     });
 
     const result = await orchestrator.execute({ context, steps: buildSteps() });
@@ -273,7 +274,7 @@ describe('Acceptance — SPEC-187: Read setup wizard answers from stdin in JSON 
     const orchestrator = new OrchestrateSetupUseCase();
     const { context, events } = buildContext({
       ambiguousPlatform: true,
-      lines: ['{not json', '"github"', '"backend"', '"en"'],
+      lines: ['{not json', '"github"', '"backend"', '"en"', '"single"'],
     });
 
     const result = await orchestrator.execute({ context, steps: buildSteps() });

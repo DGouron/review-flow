@@ -12,6 +12,10 @@ export const languageSchema = z.enum(['en', 'fr']);
 
 export type Language = z.infer<typeof languageSchema>;
 
+export const reviewModeSchema = z.enum(['single', 'orchestrated']);
+
+export type ReviewMode = z.infer<typeof reviewModeSchema>;
+
 export const agentDefinitionSchema = z.object({
   name: z.string(),
   displayName: z.string(),
@@ -25,6 +29,7 @@ export const projectContextSchema = z.object({
   remoteUrl: z.string().nullable(),
   // Optional: absent from state files persisted before this field existed.
   agents: z.array(agentDefinitionSchema).nullable().optional(),
+  reviewMode: reviewModeSchema.nullable().optional(),
 });
 
 export type ProjectContext = z.infer<typeof projectContextSchema>;

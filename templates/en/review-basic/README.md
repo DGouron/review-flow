@@ -1,75 +1,43 @@
 # review-basic
 
-A minimal code review skill template for Reviewflow.
+A minimal code review skill template for Reviewflow: one analysis pass, findings ruled through `record_verdict`.
 
 ## Overview
 
-This template provides a basic structure for code reviews with:
-- Single-pass analysis
-- Standard issue categorization (blocking/warning/suggestion)
-- Simple report format
-- Standardized markers for automation
+- Single-pass analysis, tracked as the `analysis` agent, then the `report`
+- Three severities (blocking / important / suggestion), each finding in one dimension
+- The verdict and grade come from the `record_verdict` MCP tool; the report ends with the marker it returns
+- Report and inline comments posted with the `add_action` MCP tool
 
 ## Installation
+
+`reviewflow setup` writes it for you when you pick the **Basic** preset. By hand:
 
 1. Copy this folder to your project:
    ```bash
    cp -r templates/en/review-basic .claude/skills/my-review
    ```
-
-2. Rename the skill in `SKILL.md` frontmatter:
-   ```yaml
-   ---
-   name: my-review
-   description: Code review for my project
-   ---
-   ```
-
-3. Customize the review rules in the `<!-- CUSTOMIZE: -->` sections
-
-4. Add to your project config (`.claude/reviews/config.json`):
+2. Set the skill name in the `SKILL.md` frontmatter to `my-review`.
+3. Customize the `<!-- CUSTOMIZE: -->` sections: reviewer persona, checklist, analysis categories.
+4. Point the project at it in `.claude/reviews/config.json`:
    ```json
    {
      "github": true,
      "gitlab": false,
-     "reviewSkill": "my-review"
+     "defaultModel": "sonnet",
+     "reviewSkill": "my-review",
+     "reviewFollowupSkill": "review-followup",
+     "agents": [
+       { "name": "analysis", "displayName": "Analyse" },
+       { "name": "report", "displayName": "Rapport" }
+     ]
    }
    ```
 
-## Customization
-
-Look for `<!-- CUSTOMIZE: -->` comments in `SKILL.md`:
-
-1. **Reviewer persona**: Define who the reviewer is
-2. **Review checklist**: Add project-specific rules
-3. **Analysis categories**: Customize what to check for
-
-## Markers Used
-
-| Marker | Purpose |
-|--------|---------|
-| `[PHASE:...]` | Track review phase |
-| `[PROGRESS:...:started/completed]` | Track step progress |
-| `[POST_COMMENT:...]` | Post review comment |
-| `[REVIEW_STATS:...]` | Report statistics |
-
-## Example Config
-
-```json
-{
-  "github": false,
-  "gitlab": true,
-  "defaultModel": "sonnet",
-  "reviewSkill": "my-review",
-  "agents": [
-    { "name": "context", "displayName": "Context" },
-    { "name": "analysis", "displayName": "Analysis" },
-    { "name": "report", "displayName": "Report" }
-  ]
-}
-```
+Keep `agents` as above: ReviewFlow turns it into the audit scope of the review. Without it, the system prompt asks for its default audit list instead of a single pass.
 
 ## See Also
 
-- [REVIEW-SKILLS-GUIDE.md](../../../docs/REVIEW-SKILLS-GUIDE.md) - Full documentation
-- [MARKERS-REFERENCE.md](../../../docs/MARKERS-REFERENCE.md) - Markers reference
+- [review-with-agents](../review-with-agents/) - One audit per configured agent
+- [Review skills guide](https://dgouron.github.io/review-flow/guide/review-skills) - How a verdict is computed
+- [MCP tools](https://dgouron.github.io/review-flow/reference/mcp-tools) - `set_phase`, `start_agent`, `add_action`, `record_verdict`

@@ -1,6 +1,7 @@
 import type {
   Preset,
   Language,
+  ReviewMode,
 } from '@/modules/setup-wizard/entities/projectContext/projectContext.schema.js';
 import type { SetupStep } from '@/modules/setup-wizard/entities/setupStep/setupStep.js';
 import { succeeded, blocked } from '@/modules/setup-wizard/entities/stepOutcome/stepOutcome.js';
@@ -10,6 +11,7 @@ import {
   getAgentsForPreset,
   getFullAgentCatalog,
   buildCustomAgents,
+  getTribunalAgents,
 } from '@/modules/setup-wizard/services/agentPresetCatalog.js';
 
 function isPreset(value: string): value is Preset {
@@ -75,14 +77,27 @@ export class ConfigurePipelineStep implements SetupStep {
         ]);
     const language = isLanguage(languageChoice) ? languageChoice : 'en';
 
+    const reviewModeChoice = context.flags.yes
+      ? 'single'
+      : await context.gateways.prompt.askChoice('Mode de review:', [
+          { label: 'Single (une session, rapide)', value: 'single' },
+          {
+            label: 'Orchestrated (tribunal: 4 lots, contradiction, arbitre)',
+            value: 'orchestrated',
+          },
+        ]);
+    const reviewMode: ReviewMode = reviewModeChoice === 'orchestrated' ? 'orchestrated' : 'single';
+
     context.project.preset = presetChoice;
     context.project.language = language;
-    context.project.agents = agents;
+    context.project.agents = reviewMode === 'orchestrated' ? getTribunalAgents() : agents;
+    context.project.reviewMode = reviewMode;
 
-    return succeeded(`Pipeline configuré: ${presetChoice} / ${language}`, {
+    return succeeded(`Pipeline configuré: ${presetChoice} / ${language} / ${reviewMode}`, {
       preset: presetChoice,
       language,
-      agents: agents.map((agent) => agent.name),
+      reviewMode,
+      agents: context.project.agents.map((agent) => agent.name),
     });
   }
 }

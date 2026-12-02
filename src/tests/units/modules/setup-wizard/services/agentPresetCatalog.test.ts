@@ -24,8 +24,11 @@ describe('agentPresetCatalog', () => {
     expect(names(getAgentsForPreset('frontend'))).toContain('react-best-practices');
   });
 
-  it('returns an empty list for the basic preset', () => {
-    expect(getAgentsForPreset('basic')).toEqual([]);
+  it('scopes the basic preset to its single analysis pass and the report', () => {
+    expect(getAgentsForPreset('basic')).toEqual([
+      { name: 'analysis', displayName: 'Analyse' },
+      { name: 'report', displayName: 'Rapport' },
+    ]);
   });
 
   it('returns an empty list for the custom preset (user picks manually)', () => {

@@ -1,59 +1,43 @@
 # review-basic
 
-Un template de skill de code review minimal pour Reviewflow.
+Un template minimal de skill de revue pour Reviewflow : une passe d'analyse, des constats jugés via `record_verdict`.
 
 ## Vue d'ensemble
 
-Ce template fournit une structure basique pour les code reviews avec :
-- Analyse en une passe
-- Catégorisation standard des issues (bloquant/important/suggestion)
-- Format de rapport simple
-- Marqueurs standardisés pour l'automatisation
+- Analyse en une passe, suivie comme l'agent `analysis`, puis le `report`
+- Trois sévérités (bloquant / important / suggestion), chaque constat dans une dimension
+- Le verdict et la note viennent de l'outil MCP `record_verdict` ; le rapport se termine par le marqueur qu'il renvoie
+- Rapport et commentaires inline postés avec l'outil MCP `add_action`
 
 ## Installation
 
-1. Copier ce dossier dans votre projet :
+`reviewflow setup` l'écrit pour vous quand vous choisissez le preset **Basic**. À la main :
+
+1. Copiez ce dossier dans votre projet :
    ```bash
-   cp -r templates/fr/review-basic .claude/skills/ma-review
+   cp -r templates/fr/review-basic .claude/skills/ma-revue
    ```
-
-2. Renommer le skill dans le frontmatter de `SKILL.md` :
-   ```yaml
-   ---
-   name: ma-review
-   description: Code review pour mon projet
-   ---
-   ```
-
-3. Personnaliser les règles de review dans les sections `<!-- CUSTOMIZE: -->`
-
-4. Ajouter dans la config du projet (`.claude/reviews/config.json`) :
+2. Mettez `ma-revue` comme nom dans le frontmatter de `SKILL.md`.
+3. Adaptez les sections `<!-- CUSTOMIZE: -->` : persona du reviewer, checklist, catégories d'analyse.
+4. Pointez le projet dessus dans `.claude/reviews/config.json` :
    ```json
    {
-     "github": false,
-     "gitlab": true,
-     "reviewSkill": "ma-review"
+     "github": true,
+     "gitlab": false,
+     "defaultModel": "sonnet",
+     "reviewSkill": "ma-revue",
+     "reviewFollowupSkill": "review-followup",
+     "agents": [
+       { "name": "analysis", "displayName": "Analyse" },
+       { "name": "report", "displayName": "Rapport" }
+     ]
    }
    ```
 
-## Personnalisation
+Gardez `agents` tel quel : ReviewFlow en tire le périmètre d'audit de la revue. Sans lui, le prompt système demande sa liste d'audits par défaut au lieu d'une passe unique.
 
-Chercher les commentaires `<!-- CUSTOMIZE: -->` dans `SKILL.md` :
+## Voir aussi
 
-1. **Persona du reviewer** : Définir qui est le reviewer
-2. **Checklist de review** : Ajouter les règles spécifiques au projet
-3. **Catégories d'analyse** : Personnaliser ce qu'il faut vérifier
-
-## Marqueurs Utilisés
-
-| Marqueur | Usage |
-|----------|-------|
-| `[PHASE:...]` | Suivre la phase de review |
-| `[PROGRESS:...:started/completed]` | Suivre la progression |
-| `[POST_COMMENT:...]` | Poster le commentaire de review |
-| `[REVIEW_STATS:...]` | Rapporter les statistiques |
-
-## Voir Aussi
-
-- [REVIEW-SKILLS-GUIDE.md](../../../docs/REVIEW-SKILLS-GUIDE.md) - Documentation complète
-- [MARKERS-REFERENCE.md](../../../docs/MARKERS-REFERENCE.md) - Référence des marqueurs
+- [review-with-agents](../review-with-agents/) - Un audit par agent configuré
+- [Guide des skills de revue](https://dgouron.github.io/review-flow/guide/review-skills) - Comment un verdict est calculé
+- [Outils MCP](https://dgouron.github.io/review-flow/reference/mcp-tools) - `set_phase`, `start_agent`, `add_action`, `record_verdict`

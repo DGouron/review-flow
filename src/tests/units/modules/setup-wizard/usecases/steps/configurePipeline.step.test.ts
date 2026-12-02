@@ -71,13 +71,14 @@ describe('ConfigurePipelineStep', () => {
     expect(context.project.language).toBe('en');
   });
 
-  it('uses defaults under -y mode (backend / en)', async () => {
+  it('uses defaults under -y mode (backend / en / single)', async () => {
     const prompt = new StubPromptGateway();
     const context = buildContext(prompt, true);
     const outcome = await step.execute(context);
     expect(outcome.status).toBe('succeeded');
     expect(context.project.preset).toBe('backend');
     expect(context.project.language).toBe('en');
+    expect(context.project.reviewMode).toBe('single');
   });
 
   it('blocks custom preset when zero agents are selected', async () => {
@@ -87,6 +88,35 @@ describe('ConfigurePipelineStep', () => {
     const outcome = await step.execute(buildContext(prompt));
     expect(outcome.status).toBe('blocked');
     expect(outcome.message).toContain('agent');
+  });
+
+  it('records the orchestrated review mode when the user picks it', async () => {
+    const prompt = new StubPromptGateway();
+    prompt.queueChoice('backend');
+    prompt.queueChoice('en');
+    prompt.queueChoice('orchestrated');
+    const context = buildContext(prompt);
+    const outcome = await step.execute(context);
+    expect(outcome.status).toBe('succeeded');
+    expect(context.project.reviewMode).toBe('orchestrated');
+  });
+
+  it('tracks the tribunal steps as agents when the review is orchestrated', async () => {
+    const prompt = new StubPromptGateway();
+    prompt.queueChoice('backend');
+    prompt.queueChoice('en');
+    prompt.queueChoice('orchestrated');
+    const context = buildContext(prompt);
+    await step.execute(context);
+    expect(context.project.agents?.map((agent) => agent.name)).toEqual([
+      'lot-bugs',
+      'lot-architecture',
+      'lot-lisibilite',
+      'lot-tests',
+      'contradiction',
+      'arbitre',
+      'report',
+    ]);
   });
 
   it('honors French language selection', async () => {

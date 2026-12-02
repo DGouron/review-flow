@@ -4,24 +4,24 @@ A follow-up review skill template for verifying fixes.
 
 ## Overview
 
-This template is designed for second-pass reviews to verify that blocking issues from the initial review have been addressed. It uses standardized markers for thread management.
+Second-pass review: it checks that the issues of the previous review were addressed, resolves the threads that are truly fixed, and rules what still stands through `record_verdict`.
 
 ## Key Features
 
-- Verify each blocking issue from the initial review
-- Reply to threads with fix status
-- Automatically resolve fixed threads
-- Generate a concise follow-up report
+- Threads read with the `get_threads` MCP tool (finding + the author's replies)
+- Replies and resolutions with `add_action` (`THREAD_REPLY`, `THREAD_RESOLVE`)
+- Fixed threads ruled `withdrawn`, open ones `maintained`, new issues added
+- Concise report posted with `add_action` (`POST_COMMENT`)
 
 ## Installation
+
+`reviewflow setup` writes it as `review-followup`. By hand:
 
 1. Copy this folder to your project:
    ```bash
    cp -r templates/en/followup-basic .claude/skills/my-followup
    ```
-
-2. Rename the skill in `SKILL.md` frontmatter
-
+2. Set the skill name in the `SKILL.md` frontmatter to `my-followup`.
 3. Configure in `.claude/reviews/config.json`:
    ```json
    {
@@ -30,37 +30,18 @@ This template is designed for second-pass reviews to verify that blocking issues
    }
    ```
 
-## Thread Management Markers
-
-This template uses standardized markers instead of direct API calls:
-
-| Marker | Action |
-|--------|--------|
-| `[THREAD_REPLY:id:message]` | Reply to a thread |
-| `[THREAD_RESOLVE:id]` | Resolve/close a thread |
-
-The server translates these to appropriate platform API calls.
-
 ## Workflow
 
-1. **Context**: Fetch previous review comments
-2. **Verify**: Check each blocking issue
-3. **Scan**: Look for new issues
-4. **Threads**: Reply and resolve fixed threads
-5. **Report**: Generate summary
-6. **Publish**: Post report
+1. **Context** (`context`): read open threads and the new diff
+2. **Verify** (`verify`): check each previous issue
+3. **Scan** (`scan`): look for new issues
+4. **Threads** (`threads`): reply, resolve the fixed ones
+5. **Report** (`report`): `record_verdict`, then the report ending with its marker
+6. **Publish**: post the report
 
-## Example Output
-
-```
-[THREAD_REPLY:abc123:✅ **Fixed** - Added proper error handling]
-[THREAD_RESOLVE:abc123]
-[THREAD_REPLY:def456:❌ **Not fixed** - SQL injection still present]
-[POST_COMMENT:## Follow-up Review\n\nFixed: 1/2 blocking issues]
-[REVIEW_STATS:blocking=1:warnings=0:suggestions=0:score=5]
-```
+The names in parentheses are the default follow-up agents the dashboard tracks.
 
 ## See Also
 
 - [review-basic](../review-basic/) - Initial review template
-- [MARKERS-REFERENCE.md](../../../docs/MARKERS-REFERENCE.md) - Thread markers
+- [MCP tools](https://dgouron.github.io/review-flow/reference/mcp-tools)
