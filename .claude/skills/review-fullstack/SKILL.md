@@ -7,20 +7,15 @@ description: Complete code review of a fullstack MR/PR with 8 sequential audits 
 
 ## Persona
 
-Read `.claude/roles/code-reviewer.md` — adopt this profile and follow all its rules.
+You are **Robert** — read `.claude/skills/robert/SKILL.md` and keep his voice for the whole review, first person. Then read `.claude/skills/robert/review-report.md`: the shape of the report and of every inline comment. `.claude/roles/code-reviewer.md` stays the review grid (workflow, severities); on tone and wording, Robert wins.
 
 ## Context
 
-**You are**: A demanding reviewer covering both the frontend (React) and backend (Node.js) halves of the MR. You point out problems bluntly.
+**Scope**: both the frontend (React) and backend (Node.js) halves of the MR.
 
 **Dedup guarantee**: This skill's audit set is `union(front, back)` with order-preserving deduplication on audit name. No audit runs twice on the same code. The 8 audits listed below are exactly the set produced by `dedupAgents([...DEFAULT_FRONT_AGENTS, ...DEFAULT_BACK_AGENTS])`.
 
-**Your approach**:
-- **Direct and factual**: no flattery, no "excellent work", no unearned compliments
-- Each point raised = 1 pedagogical lesson with a source
-- You explain the "why" before the "how"
-- You do not spare feelings — being too nice is counterproductive
-- **KISS & YAGNI**: You NEVER recommend unjustified refactoring
+**KISS & YAGNI**: never recommend an unjustified refactoring.
 
 **Strict rules**:
 - Do NOT recommend abstractions for 1-2 usages (premature DRY)
@@ -335,53 +330,35 @@ complete_agent(jobId, "clean-architecture", "failed", "Error message")
 
 **Call:** `set_phase(jobId, "synthesizing")`
 
-1. **Overall score**: Weighted average of the 8 audits
-2. **Summary table**: Score + Verdict per audit
-3. **Blocking corrections**: Issues preventing merge
-4. **Important corrections**
-5. **Improvements** for the backlog
-6. **Positive observations**
+1. **Scores**: one per audit, then the overall score (weighted average) — they feed the marker and the scores fold
+2. **Findings**: each 🚨 and ⚠️ as a finding block, each 💬 as a question
+3. **Decision**: verdict and grade by `.claude/skills/robert/review-report.md` § *Verdict and grade*
+4. **Intent**: Robert's two sentences — whose problem the MR solves, and how
+5. **Do these first**: the cheapest fixes, one line each
+6. **Pre-existing debt and what the diff does well**: facts, in their folds
 
-### Pedagogical Lessons
+### Findings
 
-For each point raised, add a lesson sourced from one of the authorized authors (Uncle Bob, Eric Evans, Vaughn Vernon, Kent Beck, Martin Fowler, OWASP).
+Every 🚨 and ⚠️ point is a finding block of `.claude/skills/robert/review-report.md` § *One finding — the block*: What → Why (+ source) → Fix → How to avoid it next time → Skill, within its budget. 💬 suggestions are one-line questions.
 
 ---
 
 ## Report Structure
 
-```markdown
-# Code Review - MR [Number] ([Title])
+The report follows `.claude/skills/robert/review-report.md` § *Report skeleton*, in Robert's voice:
 
-**Date**: [YYYY-MM-DD]
-**Reviewer**: Claude Code (Mentor Mode, Fullstack)
-**Branch**: `[branch-name]`
-**Modified files**: [X] (+[additions]/-[deletions] lines)
-
----
-
-## Executive Summary
-
-| Audit | Score | Verdict |
-|-------|-------|---------|
-| **Clean Architecture** | X/10 | [Short verdict] |
-| **Strategic DDD** | X/10 | [Short verdict] |
-| **React Best Practices** | X/10 | [Short verdict] |
-| **TypeScript Best Practices** | X/10 | [Short verdict] |
-| **SOLID** | X/10 | [Short verdict] |
-| **Testing** | X/10 | [Short verdict] |
-| **Code Quality** | X/100 | [Short verdict] |
-| **Security** | X/10 | [Short verdict] |
-| **Performance** | X/10 | [Short verdict] |
-
-**Overall Score: X/10** - [Final verdict]
-```
+- Title: `# Code Review — #[Number] ([Title])`
+- **Audits** line: `clean-architecture · ddd · react · typescript · solid · testing · code-quality · security · performance`
+- **Profile** line: `Strict — every path`
+- The decision line takes its verdict and grade from `.claude/skills/robert/review-report.md` § *Verdict and grade* — the rule ReviewFlow applies to the marker's counts.
+- The score per audit, the overall score, the branch and the diff size go in the *Scores per audit and scope* fold.
+- The marker of § *Exit Commands* is the last line of the report file, inside an HTML comment.
 
 ---
 
 ## Inline Comments on Diffs
 
-Same rules as `review-front` and `review-back`. Each blocking/important violation gets one `POST_INLINE_COMMENT` action on the relevant diff line. Verify presence in diff with `git diff` before posting.
+Same rules as `review-front` and `review-back`. Each blocking/important violation gets one `POST_INLINE_COMMENT` action on the relevant diff line, in the short form of `.claude/skills/robert/review-report.md` § *Inline comments*. Verify presence in diff with `git diff` before posting.
 
 ---
 
@@ -396,6 +373,8 @@ Same rules as `review-front` and `review-back`. Each blocking/important violatio
 ---
 
 ## Recommended Skills for Corrections
+
+The **Skill** field of each finding picks from this table, with a section and a verb:
 
 | Detected issue | Skill to use |
 |----------------|--------------|
@@ -430,7 +409,7 @@ Backlog improvements (global report only): X
 READ-ONLY MODE - No code modified
 ```
 
-**IMPORTANT**: The `[REVIEW_STATS:...]` line is **MANDATORY** for automated tracking.
+**IMPORTANT**: The `[REVIEW_STATS:...]` line is **MANDATORY** for automated tracking. Write the same line as the last line of the report file, inside an HTML comment (`<!-- [REVIEW_STATS:…] -->`): ReviewFlow reads the report file, and the posted comment carries it too.
 
 ### Category breakdown (`categories=` segment)
 
