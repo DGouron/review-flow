@@ -31,7 +31,7 @@ export class LogsSheetPresenter implements Presenter<LogsSheetInput, LogsSheetVi
 
   presentList(logs: readonly LogEntry[]): LogListViewModel {
     return {
-      lines: [...logs].reverse().map((log) => this.presentLine(log)),
+      lines: logs.toReversed().map((log) => this.presentLine(log)),
       emptyLabel: logs.length === 0 ? this.translator.translate('logs.empty') : null,
     };
   }

@@ -54,7 +54,9 @@ describe('LogsSheetController', () => {
     expect(regions.sheet.classList.contains('open')).toBe(true);
     expect(regions.overlay.classList.contains('open')).toBe(true);
     expect(regions.body.styles.get('overflow')).toBe('hidden');
-    expect(regions.content.innerHTML).toContain('<span class="section-header badge-count">1 errors</span>');
+    expect(regions.content.innerHTML).toContain(
+      '<span class="section-header badge-count">1 errors</span>',
+    );
     expect(regions.content.innerHTML.indexOf('Claude crashed')).toBeLessThan(
       regions.content.innerHTML.indexOf('Review queued'),
     );
