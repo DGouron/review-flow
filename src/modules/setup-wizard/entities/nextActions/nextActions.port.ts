@@ -9,11 +9,19 @@ export interface NextActionsInput {
   showSecrets: boolean;
 }
 
+export interface WebhookRemainingSteps {
+  exposeCommands: string[];
+  webhookSettings: string;
+  event: string;
+  followupEvents: string[];
+  reviewTrigger: string;
+}
+
 export interface NextActionsViewModel {
   webhookUrl: string;
-  eventType: string;
   maskedSecret: string;
   fullSecret: string | null;
+  remainingSteps: WebhookRemainingSteps;
   lines: string[];
 }
 

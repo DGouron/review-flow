@@ -14,11 +14,18 @@
 
 ```bash
 npm install -g reviewflow
-reviewflow setup                       # Linux: also installs and starts the daemon
-reviewflow init && reviewflow start    # without systemd
+cd your-repository && reviewflow setup   # secrets, review skill, project config; on Linux also the daemon
+reviewflow start                         # macOS, Windows, or Linux without systemd
 ```
 
-Dashboard on `http://localhost:3847/dashboard/`. Then add the webhook: **[Quick Start guide](https://dgouron.github.io/review-flow/guide/quick-start)**.
+`reviewflow init` stays available to write the server configuration only (no project files). Then wire the webhook:
+
+1. Expose the server: `cloudflared tunnel --url http://localhost:3847` (or `ngrok http 3847`).
+2. Add the webhook `https://<tunnel>/webhooks/github` (or `/webhooks/gitlab`) with the secret `setup` printed.
+3. Tick **Pull requests** on GitHub, **Merge request events** on GitLab.
+4. Trigger a review: add the `needs-review` label (GitHub), or assign yourself as reviewer (GitLab).
+
+Dashboard on `http://localhost:3847/dashboard/`. Details: **[Quick Start guide](https://dgouron.github.io/review-flow/guide/quick-start)**.
 
 ## The dashboard
 

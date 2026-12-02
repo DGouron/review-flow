@@ -41,11 +41,17 @@ export class DisplayNextActionsStep implements SetupStep {
       showSecrets: context.flags.showSecrets,
     });
 
-    context.emitter.emitInstructions(viewModel.lines);
+    context.emitter.emitInstructions(viewModel.lines, {
+      webhook: {
+        url: viewModel.webhookUrl,
+        secret: viewModel.fullSecret ?? viewModel.maskedSecret,
+        ...viewModel.remainingSteps,
+      },
+    });
 
     return succeeded('Prochaines actions affichées', {
       webhookUrl: viewModel.webhookUrl,
-      eventType: viewModel.eventType,
+      remainingSteps: viewModel.remainingSteps,
       maskedSecret: viewModel.maskedSecret,
       fullSecret: viewModel.fullSecret,
       lines: viewModel.lines,

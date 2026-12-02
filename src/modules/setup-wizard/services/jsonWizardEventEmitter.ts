@@ -38,8 +38,8 @@ export class JsonWizardEventEmitter implements WizardEventEmitter {
     this.emit({ step: stepId, status: 'awaiting_input', prompt, kind, options, defaultValue });
   }
 
-  emitInstructions(lines: string[]): void {
-    this.emit({ step: 'instructions', status: 'info', lines });
+  emitInstructions(lines: string[], details: Record<string, unknown> = {}): void {
+    this.emit({ ...details, step: 'instructions', status: 'info', lines });
   }
 
   emitWarning(message: string): void {

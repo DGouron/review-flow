@@ -5,6 +5,8 @@ import type { SetupStateGateway } from '@/modules/setup-wizard/entities/setupSta
 import type { WizardContext } from '@/modules/setup-wizard/entities/wizardContext/wizardContext.js';
 import { NextActionsPresenter } from '@/modules/setup-wizard/interface-adapters/presenters/nextActions.presenter.js';
 import { HumanWizardEventEmitter } from '@/modules/setup-wizard/services/humanWizardEventEmitter.js';
+import { JsonWizardEventEmitter } from '@/modules/setup-wizard/services/jsonWizardEventEmitter.js';
+import type { WizardEventEmitter } from '@/modules/setup-wizard/services/wizardEventEmitter.js';
 import { DisplayNextActionsStep } from '@/modules/setup-wizard/usecases/steps/displayNextActions.step.js';
 import { StubAiFallbackGateway } from '@/tests/stubs/setup-wizard/aiFallback.stub.js';
 import { StubClaudeAuthGateway } from '@/tests/stubs/setup-wizard/claudeAuth.stub.js';
@@ -32,6 +34,7 @@ interface BuildOptions {
   showSecrets?: boolean;
   envFile?: StubEnvFileGateway;
   writer?: (line: string) => void;
+  emitter?: WizardEventEmitter;
 }
 
 function buildContext(options: BuildOptions = {}): WizardContext {
@@ -64,7 +67,7 @@ function buildContext(options: BuildOptions = {}): WizardContext {
       aiFallback: new StubAiFallbackGateway(),
       prompt: new StubPromptGateway(),
     },
-    emitter: new HumanWizardEventEmitter(options.writer ?? (() => undefined)),
+    emitter: options.emitter ?? new HumanWizardEventEmitter(options.writer ?? (() => undefined)),
     now: () => new Date('2026-05-28T10:00:00.000Z'),
   };
 }
@@ -138,5 +141,29 @@ describe('DisplayNextActionsStep', () => {
       }),
     );
     expect(writtenShown.join('\n')).toContain(secret);
+  });
+
+  it('gives the webhook steps as structured fields in --json mode', async () => {
+    const events: unknown[] = [];
+    const emitter = new JsonWizardEventEmitter((line) => events.push(JSON.parse(line)));
+    const envFile = new StubEnvFileGateway();
+    envFile.seedSecrets('/tmp/p');
+
+    await step.execute(buildContext({ platform: 'gitlab', envFile, emitter }));
+
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        step: 'instructions',
+        webhook: expect.objectContaining({
+          url: 'http://YOUR_HOST:3847/webhooks/gitlab',
+          exposeCommands: ['cloudflared tunnel --url http://localhost:3847', 'ngrok http 3847'],
+          webhookSettings: 'Projet GitLab → Settings → Webhooks → Add new webhook',
+          event: 'Merge request events',
+          followupEvents: ['Comments'],
+          reviewTrigger:
+            'Assignez comme reviewer de la merge request le compte configuré (user.gitlabUsername)',
+        }),
+      }),
+    );
   });
 });
