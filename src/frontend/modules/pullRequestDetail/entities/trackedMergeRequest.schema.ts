@@ -33,17 +33,33 @@ const filledTextOrNull = z
   .transform((value) => (typeof value === 'string' && value !== '' ? value : null));
 const record = z.record(z.string(), z.unknown());
 
-const assigneeSchema = record
-  .transform(
-    (assignment) =>
-      filledTextOrNull.parse(assignment.displayName) ?? filledTextOrNull.parse(assignment.username),
-  )
-  .catch(null);
+/** Reads `value` with `schema`, else falls back (a field never fails the whole record). */
+function readOr<Output, Fallback>(
+  schema: z.ZodType<Output>,
+  value: unknown,
+  fallback: Fallback,
+): Output | Fallback {
+  const parsed = schema.safeParse(value);
+  return parsed.success ? parsed.data : fallback;
+}
+
+const assigneeSchema = z.unknown().transform((value) =>
+  readOr(
+    record.transform(
+      (assignment) =>
+        filledTextOrNull.parse(assignment.displayName) ??
+        filledTextOrNull.parse(assignment.username),
+    ),
+    value,
+    null,
+  ),
+);
 
 const diffStatsSchema: z.ZodType<DiffStats | null> = z
-  .object({ commitsCount: count, additions: count, deletions: count })
-  .nullable()
-  .catch(null);
+  .unknown()
+  .transform((value) =>
+    readOr(z.object({ commitsCount: count, additions: count, deletions: count }), value, null),
+  );
 
 const reviewEventSchema: z.ZodType<SheetReviewEvent> = record.transform((event) => ({
   type: eventTypeOf(event.type),
@@ -53,15 +69,12 @@ const reviewEventSchema: z.ZodType<SheetReviewEvent> = record.transform((event) 
   diffStats: diffStatsSchema.parse(event.diffStats),
 }));
 
-const reviewsSchema = z
-  .array(z.unknown())
-  .catch([])
-  .transform((reviews) =>
-    reviews.flatMap((review) => {
-      const parsed = reviewEventSchema.safeParse(review);
-      return parsed.success ? [parsed.data] : [];
-    }),
-  );
+const reviewsSchema = z.unknown().transform((value) =>
+  readOr(z.array(z.unknown()), value, []).flatMap((review) => {
+    const parsed = reviewEventSchema.safeParse(review);
+    return parsed.success ? [parsed.data] : [];
+  }),
+);
 
 /**
  * The one reading of a tracked merge request record: every field falls back on its own (legacy
