@@ -203,7 +203,11 @@ export function mountAppShell(
       reviewJobs: serverActivity.reviewJobs,
       icons,
       clipboard: dependencies.clipboard,
-      intents: { openTribunal: new IntentChannel(), focusReviewQueue: new IntentChannel() },
+      intents: {
+        openTribunal: new IntentChannel(),
+        focusReviewQueue: new IntentChannel(),
+        openPullRequestDetail: new IntentChannel(),
+      },
       reviewCapacity,
       worktreeHealth,
     },

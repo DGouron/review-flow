@@ -14,10 +14,10 @@ describe('statusLine', () => {
   test('stays under 80 characters with the longest phase, a long test and a warning', () => {
     const worst: TddCycle = {
       ...RED,
-      phase: 'REFACTOR',
+      phase: 'REFINING',
       cycle: 128,
       test: 'x'.repeat(120),
-      mismatch: { kind: 'green-fails', phase: 'REFACTOR' },
+      mismatch: { kind: 'green-fails', phase: 'REFINING' },
     };
     const line = statusLine(worst) ?? '';
     expect(line).toMatch(/⚠ the run disagrees$/);

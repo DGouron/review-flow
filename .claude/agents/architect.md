@@ -28,17 +28,16 @@ Run `/architecture`:
 ### Step 3: Implement with TDD
 
 Run `/tdd` — this is NON-NEGOTIABLE:
-1. **RED**: Write ONE failing test for the smallest behavior
-2. **GREEN**: Write MINIMUM code to pass
-3. **REFACTOR**: Simplify without changing behavior
-4. Repeat until the feature is complete
+1. **RED**: Write ONE failing test for the smallest behavior, naming the contradiction it creates
+2. **SUPER GREEN**: Write MINIMUM behavior to pass, written finished the first time
+3. **REFINING**: Apply a named move from `/refactoring` if the cycle revealed one, or nothing
+4. **DISCOVERY**: Update the test list, arm the next test, repeat until the feature is complete
 
 ### For refactoring tasks
 
-1. Run `/refactoring` — choose Mikado or Strangler Fig
-2. Create the tracking file (graph or migration plan)
-3. Implement each leaf/step with `/tdd`
-4. Run `/solid` to validate the result
+1. A spec in `docs/specs/` → `/refactor-feature`; a goal without a spec → `/refactoring-campaign` (net first, Mikado or Strangler Fig, tracking file)
+2. Each step applies the named moves of `/refactoring`, inside `/tdd`
+3. Run `/solid` to validate the result
 
 ### For code review tasks
 

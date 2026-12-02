@@ -116,13 +116,14 @@ elsewhere. A subagent's STOP is left to its caller.
 ### `tdd-pane`
 
 A "TDD · Robert" pane that follows the cycle of the `tdd` skill. The model announces each phase —
-RED, GREEN, REFACTOR, and IDLE when the TDD work stops — through `mcp__tdd-pane__tdd_phase`, with
-the armed test, its TPP transformation, what it contradicts, and the test list at milestones.
+RED, SUPER GREEN, REFINING, DISCOVERY (the cycle closes on what it taught the test list), and IDLE
+when the TDD work stops — through `mcp__tdd-pane__tdd_phase`, with the armed test, its TPP
+transformation, what it contradicts, and the test list at milestones.
 
 Real test runs seen through Bash — `vitest`, `yarn test`, `yarn test:ci`, `yarn verify`,
-`yarn coverage` — confirm the phase or contradict it: a RED that passes proves nothing, a GREEN or
-a REFACTOR that fails is not green yet. Each phase plays its scene (an arrow at a target, a
-sprout, a hammer), Robert reacts in the pane, and the status line gives phase, cycle and test,
+`yarn coverage` — confirm the phase or contradict it: a RED that passes proves nothing, a SUPER
+GREEN or a REFINING that fails is not green yet. Each phase plays its scene (an arrow at a target,
+a sprout, a hammer, a compass), Robert reacts in the pane, and the status line gives phase, cycle and test,
 with a warning when the last run disagrees. `/tdd-pane` opens or closes the pane.
 
 ### `gate-lights`

@@ -45,7 +45,7 @@ All hook scripts live in `scripts/hooks/` — Antigravity reuses them via `scrip
 | Instructions | `CLAUDE.md` | `GEMINI.md` (inlines `CLAUDE.md`) | `GEMINI.md` + `CLAUDE.md` via `.gemini/settings.json` |
 | Universal rules | `.claude/rules/*.md` | `.agents/rules/project-rules.md` (inlines `.claude/rules/`) | Referenced from `GEMINI.md` |
 | Path-scoped rules (frontend, test data) | `.claude/rules/*.md` with `paths:` + `src/frontend/CLAUDE.md` | `.agents/rules/{frontend-rules,test-data-rules}.md` (`trigger: glob`) | Listed in `GEMINI.md`, read manually |
-| Persona Robert | `.claude/skills/robert/` (loaded by 6 agents) | Same skill via `.agents/skills.json` + agent mirrors | `.gemini/commands/robert.toml` |
+| Persona Robert | `.claude/skills/robert/` (loaded by 7 agents) | Same skill via `.agents/skills.json` + agent mirrors | `.gemini/commands/robert.toml` |
 | Skills | `.claude/skills/*/SKILL.md` | `.agents/skills.json` → `.claude/skills` | `.gemini/commands/*.toml` + `/skill <name>` |
 | Commands (`/status`, `/test`) | `.claude/commands/*.md` | `.agents/skills/{status,test}/SKILL.md` | `.gemini/commands/{status,test}.toml` |
 | Subagents | `.claude/agents/*.md` | `.agents/plugins/reviewflow/agents/*.md` | Execute protocols directly |
@@ -61,7 +61,7 @@ All hook scripts live in `scripts/hooks/` — Antigravity reuses them via `scrip
 1. **`/product-manager`** — challenge scope + INVEST + spec DSL → `docs/specs/<slug>.md`
 2. **`/implement-feature docs/specs/XX.md`** — orchestrates planner + TDD implementer agents
 3. The `feature-planner` agent → `docs/plans/<slug>.plan.md`
-4. The `feature-implementer` agent → TDD (Red-Green-Refactor) + `docs/reports/<slug>.report.md`
+4. The `feature-implementer` agent → TDD (RED → SUPER GREEN → REFINING) + `docs/reports/<slug>.report.md`
 5. **`/ship`** — hooks verify spec/tracker → conventional commit + push
 
 Feature tracker: `docs/feature-tracker.md` — statuses: `drafted` → `planned` → `implementing` → `implemented`.
@@ -77,6 +77,18 @@ Feature tracker: `docs/feature-tracker.md` — statuses: `drafted` → `planned`
 | `/tdd` | Always — no production code without a failing test first |
 | `/architecture` | Creating new entity, use case, or gateway |
 | `/anti-overengineering` | Before adding patterns, abstractions, or "improvements" |
+
+### Craft (spec 258)
+
+| Skill | When |
+|-------|------|
+| `/tdd` | The cycle: test list, one armed test, RED → SUPER GREEN → REFINING → DISCOVERY, TPP, STOP; shown live by the `tdd-pane` mod |
+| `/refactoring` | One named move on an observable signal, green before and after |
+| `/refactoring-campaign` | A refactoring goal without a spec, looped to measurable exit criteria (Mikado / Strangler Fig inside) |
+| `/refactor-feature` | A refactoring specified in `docs/specs/` |
+| `/clean-code`, `/solid`, `/typescript` | Writing standard, responsibility placement, type safety |
+| `/naming-audit` | Blind audit of names |
+| `/mutation-testing` | Do the tests catch a change? Stryker on a scoped module |
 
 ### Workflow
 

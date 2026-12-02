@@ -176,24 +176,24 @@
     </div>
   </footer>
 
-  <div id="cancel-modal" class="modal-overlay hidden">
-    <div class="modal-content">
+  <div id="cancel-modal" class="modal-overlay hidden" data-action="close-cancel-modal">
+    <div class="modal-content" data-action="keep-cancel-modal">
       <div class="modal-title" id="cancel-modal-title"></div>
       <div class="modal-message" id="i18n-modal-message"></div>
       <div class="modal-actions">
-        <button class="btn-modal-back" id="i18n-modal-back"></button>
-        <button class="btn-modal-confirm" id="cancel-modal-confirm"></button>
+        <button class="btn-modal-back" id="i18n-modal-back" data-action="close-cancel-modal"></button>
+        <button class="btn-modal-confirm" id="cancel-modal-confirm" data-action="confirm-cancel-review"></button>
       </div>
     </div>
   </div>
 
-  <div id="mark-merged-modal" class="modal-overlay hidden">
-    <div class="modal-content">
+  <div id="mark-merged-modal" class="modal-overlay hidden" data-action="close-mark-merged-modal">
+    <div class="modal-content" data-action="keep-mark-merged-modal">
       <div class="modal-title" id="mark-merged-modal-title"></div>
       <div class="modal-message" id="i18n-mark-merged-modal-message"></div>
       <div class="modal-actions">
-        <button class="btn-modal-back" id="i18n-mark-merged-modal-back"></button>
-        <button class="btn-modal-confirm" id="mark-merged-modal-confirm"></button>
+        <button class="btn-modal-back" id="i18n-mark-merged-modal-back" data-action="close-mark-merged-modal"></button>
+        <button class="btn-modal-confirm" id="mark-merged-modal-confirm" data-action="confirm-mark-merged"></button>
       </div>
     </div>
   </div>

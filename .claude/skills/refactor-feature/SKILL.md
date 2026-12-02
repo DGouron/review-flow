@@ -26,6 +26,14 @@ You do NOT code yourself. You coordinate, present, and validate with the user.
 | **Progression** | Final report | Incremental tracking in `docs/refactor/` |
 | **Main risk** | "it doesn't work" | Regression on existing consumers |
 
+## Boundary with the other refactoring skills
+
+| Entry | Skill |
+|-------|-------|
+| One named move on one signal | `/refactoring` |
+| A goal without a spec (clean a module until measurable criteria hold, pay a debt) | `/refactoring-campaign` |
+| **A refactoring specified in `docs/specs/`** | **`/refactor-feature`** (here) |
+
 ## Agents
 
 | Agent | Role | Skills preloaded |
@@ -37,8 +45,9 @@ You do NOT code yourself. You coordinate, present, and validate with the user.
 
 | Skill | What we use | Phase |
 |-------|-------------|-------|
-| `/refactoring` | Methodology (Mikado / Strangler Fig), tracking file structure, batch workflow | Phase 0 (method choice) + Phase 2 (tracking) |
-| `/tdd` | RED-GREEN-REFACTOR cycle. In Phase 1, twist: GREEN first instead of RED first | Phase 1 (contract tests) + Phase 3 (implementation) |
+| `/refactoring-campaign` | Methodology (Mikado / Strangler Fig, `references/mikado-strangler.md`), net-first and make-it-testable-first, tracking file structure | Phase 0 (method choice) + Phase 2 (tracking) |
+| `/refactoring` | The named moves, their signals and the safety discipline (one move at a time, green before and after) | Phase 3 (inside each batch) |
+| `/tdd` | RED → SUPER GREEN → REFINING cycle. In Phase 1, twist: GREEN first instead of RED first | Phase 1 (contract tests) + Phase 3 (implementation) |
 
 ---
 
@@ -59,7 +68,7 @@ If the spec is vague or missing, suggest `/product-manager` to structure it.
 
 1. Read the spec (file or GitHub issue)
 2. Read the current code of main impacted files
-3. **Choose the method** (`/refactoring` conventions):
+3. **Choose the method** (`/refactoring-campaign` conventions):
    - **Strangler Fig** if old code must stay functional during migration
    - **Mikado** if dependencies are complex to untangle
    - **Import swap** if it's a simple import replacement (sub-case of Strangler)
@@ -178,7 +187,7 @@ PLAN:
 
 **Present the plan to the user. Wait for explicit validation.**
 
-Create the tracking file per `/refactoring` skill conventions:
+Create the tracking file per `/refactoring-campaign` conventions:
 - Location: `docs/refactor/00-[method]-[objective].md`
 - Structure: progress table by batch with status
 - Committed with the code as living documentation
@@ -193,7 +202,7 @@ Pass:
 - The complete spec
 - The current batch plan only
 - The list of contract tests (safety net)
-- Instructions: classic TDD (RED-GREEN-REFACTOR) for modifications
+- Instructions: classic TDD (`/tdd`: RED → SUPER GREEN → REFINING) for modifications, moves from `/refactoring`
 
 #### 3b. Regression check (orchestrator)
 

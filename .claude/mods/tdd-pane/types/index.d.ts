@@ -1,4 +1,4 @@
-export type TddPhase = 'RED' | 'GREEN' | 'REFACTOR' | 'IDLE';
+export type TddPhase = 'RED' | 'SUPER GREEN' | 'REFINING' | 'DISCOVERY' | 'IDLE';
 
 export type TestListState = 'done' | 'armed' | 'candidate' | 'struck';
 
@@ -31,12 +31,20 @@ export type TddCycle = {
   mismatch: Mismatch | null;
 };
 
-export type RobertMood = 'focused' | 'relieved' | 'thoughtful' | 'frowning' | 'dozing' | 'reading';
+export type RobertMood =
+  | 'focused'
+  | 'relieved'
+  | 'thoughtful'
+  | 'proud'
+  | 'frowning'
+  | 'dozing'
+  | 'reading';
 
 export type RobertEvent =
   | 'phase-red'
-  | 'phase-green'
-  | 'phase-refactor'
+  | 'phase-super-green'
+  | 'phase-refining'
+  | 'cycle-completed'
   | 'idle'
   | 'run-red'
   | 'run-green'

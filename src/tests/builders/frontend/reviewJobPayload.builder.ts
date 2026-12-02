@@ -76,6 +76,11 @@ export class ReviewJobPayloadBuilder extends EntityBuilder<ReviewJobPayload, Rev
     return this;
   }
 
+  withAgents(agents: { name: string; status: string }[]): this {
+    this.props.progress = { agents: agents.map((agent) => ({ ...agent })) };
+    return this;
+  }
+
   withTitle(title: string): this {
     this.props.title = title;
     return this;
