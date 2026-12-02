@@ -120,6 +120,7 @@ A review written before verdicts gets its verdict and grade rebuilt from its cou
 - Stats are saved to `.claude/reviews/stats.json`
 - Used for project-level metrics and trends
 - Only one REVIEW_STATS marker is processed per review
+- The shipped templates print it inside an HTML comment (`<!-- [REVIEW_STATS:...] -->`) so the posted comment does not show it; the parser reads it there
 
 **Alternative Format (Fallback)**:
 

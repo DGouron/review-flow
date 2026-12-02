@@ -233,3 +233,39 @@ describe('parseReviewOutput verdict and levels', () => {
     expect(parsed.levels).toEqual({ tests: 'A' });
   });
 });
+
+describe('parseReviewOutput folded report', () => {
+  it('reads the stats line kept in an HTML comment at the end of a folded report', () => {
+    const report = [
+      '# Code Review — #520 (Migrate the detail panel)',
+      '',
+      '**Changes requested · grade C.** 🚨 0 · ⚠️ 1 · 💬 0 — one sink to close.',
+      '',
+      '<details>',
+      '<summary><b>⚠️ 1</b> — Answer reaches <code>innerHTML</code> unescaped · <code>chat.view.ts:36</code></summary>',
+      '',
+      '**What** — quotes are not escaped.',
+      '</details>',
+      '',
+      '<!-- [REVIEW_STATS:blocking=0:warnings=1:suggestions=0:preexisting=0:verdict=changes:grade=C:levels=fiabilite=A,securite=C,conception=A,lisibilite=A,tests=A,sante=A] -->',
+    ].join('\n');
+
+    const parsed = parseReviewOutput(report);
+
+    expect(parsed).toMatchObject({
+      blocking: 0,
+      warnings: 1,
+      suggestions: 0,
+      verdict: 'changes',
+      grade: 'C',
+      levels: {
+        fiabilite: 'A',
+        securite: 'C',
+        conception: 'A',
+        lisibilite: 'A',
+        tests: 'A',
+        sante: 'A',
+      },
+    });
+  });
+});
