@@ -47,6 +47,7 @@ import { IntentChannel, ObservableValue } from '@/frontend/shared/shell/observab
 import { ReviewQueueRowsChannel } from '@/frontend/shared/shell/reviewQueueRows.js';
 import type { ShellElement } from '@/frontend/shared/shell/shellElement.js';
 import { ShellPopovers } from '@/frontend/shared/shell/shellPopovers.js';
+import { SlaImpactPreview } from '@/frontend/shared/shell/slaImpactPreview.js';
 import type { ShellPorts } from '@/frontend/shared/shell/viewSlot.js';
 import { PublishedWorktreeHealth } from '@/frontend/shared/shell/worktreeHealth.js';
 
@@ -213,6 +214,7 @@ export function mountAppShell(
       },
       reviewCapacity,
       worktreeHealth,
+      slaImpactPreview: new SlaImpactPreview(),
     },
     start() {
       stops.push(notifications.reviewNotifications.start(), serverActivity.controller.start());
