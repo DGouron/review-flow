@@ -1,3 +1,4 @@
+import type { TrackedMergeRequest } from '@/frontend/modules/pullRequestDetail/entities/trackedMergeRequest.js';
 import type {
   PullRequestRow,
   QueueLane,
@@ -44,34 +45,15 @@ export type PullRequestDetail = {
   readonly jobId: string | null;
 };
 
-type TrackedRecord = Readonly<Record<string, unknown>>;
-
-function countOf(value: unknown): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
-}
-
-function filledText(value: unknown): string | null {
-  return typeof value === 'string' && value !== '' ? value : null;
-}
-
-function requestedByOf(tracked: TrackedRecord | null): string | null {
-  const assignment = tracked?.assignment;
-  if (typeof assignment !== 'object' || assignment === null) return null;
-  return (
-    filledText(Reflect.get(assignment, 'displayName')) ??
-    filledText(Reflect.get(assignment, 'username'))
-  );
-}
-
-function nextStepOf(row: PullRequestRow, tracked: TrackedRecord | null): NextStep {
+function nextStepOf(row: PullRequestRow, tracked: TrackedMergeRequest | null): NextStep {
   if (row.lane === 'review' || row.lane === 'parked' || row.lane === 'dormant') return row.lane;
   if (row.lane === 'fix') return tracked?.autoFollowup === false ? 'fixManual' : 'fix';
-  return Number(tracked?.totalWarnings) > 0 ? 'approveWarnings' : 'approve';
+  return (tracked?.totalWarnings ?? 0) > 0 ? 'approveWarnings' : 'approve';
 }
 
 export function buildPullRequestDetail(
   row: PullRequestRow,
-  tracked: TrackedRecord | null,
+  tracked: TrackedMergeRequest | null,
 ): PullRequestDetail {
   return {
     id: row.id,
@@ -87,18 +69,16 @@ export function buildPullRequestDetail(
     sla: row.sla,
     grade: row.outcome.grade,
     verdict: row.outcome.verdict,
-    reviews: countOf(tracked?.totalReviews),
-    followups: countOf(tracked?.totalFollowups),
-    blocking: countOf(tracked?.totalBlocking),
-    warnings: countOf(tracked?.totalWarnings),
+    reviews: tracked?.totalReviews ?? 0,
+    followups: tracked?.totalFollowups ?? 0,
+    blocking: tracked?.totalBlocking ?? 0,
+    warnings: tracked?.totalWarnings ?? 0,
     openThreads: row.threads.open,
     totalThreads: row.threads.total,
     nextStep: nextStepOf(row, tracked),
-    requestedBy: requestedByOf(tracked),
-    branches: tracked
-      ? { source: String(tracked.sourceBranch ?? ''), target: String(tracked.targetBranch ?? '') }
-      : null,
-    autoFollowup: tracked?.autoFollowup !== false,
+    requestedBy: tracked?.assignee ?? null,
+    branches: tracked ? { source: tracked.sourceBranch, target: tracked.targetBranch } : null,
+    autoFollowup: tracked?.autoFollowup ?? true,
     jobId: row.jobId,
   };
 }

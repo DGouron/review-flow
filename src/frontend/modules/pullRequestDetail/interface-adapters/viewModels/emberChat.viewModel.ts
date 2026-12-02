@@ -1,3 +1,6 @@
+import type { EmberAvatarState } from '@/frontend/modules/pullRequestDetail/entities/emberConversation.js';
+import type { SafeHtml } from '@/frontend/shared/foundation/html.js';
+
 export type EmberSummaryViewModel =
   | { readonly kind: 'pullRequest'; readonly subject: string; readonly scope: string | null }
   | { readonly kind: 'project'; readonly text: string };
@@ -23,3 +26,10 @@ export type EmberMessageViewModel = {
   readonly author: string;
   readonly text: string;
 };
+
+/** What one step of the streamed answer changes in the conversation. */
+export type EmberAnswerUpdateViewModel =
+  | { readonly kind: 'avatar'; readonly state: EmberAvatarState }
+  | { readonly kind: 'answer'; readonly html: SafeHtml }
+  | { readonly kind: 'announce'; readonly status: string; readonly answerHtml: SafeHtml | null }
+  | { readonly kind: 'retry'; readonly isHidden: boolean };

@@ -2,7 +2,6 @@ import type {
   EmberMessageViewModel,
   EmberSummaryViewModel,
 } from '@/frontend/modules/pullRequestDetail/interface-adapters/viewModels/emberChat.viewModel.js';
-import { markdownToHtml } from '@/frontend/shared/format/markdown.js';
 import type { SafeHtml } from '@/frontend/shared/foundation/html.js';
 import { html } from '@/frontend/shared/foundation/html.js';
 
@@ -29,9 +28,4 @@ export function emberMessageView(message: EmberMessageViewModel): SafeHtml {
 /** The dots shown in an answer bubble until the first chunk arrives. */
 export function emberTypingView(): SafeHtml {
   return html`<span class="ember-typing" aria-hidden="true"><i></i><i></i><i></i></span>`;
-}
-
-/** An answer (or an error message) rendered as markdown, like the review reports. */
-export function emberAnswerView(text: string): SafeHtml {
-  return markdownToHtml(text);
 }

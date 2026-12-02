@@ -1,8 +1,8 @@
 import type { BriefState } from '@/frontend/modules/pullRequestDetail/entities/pullRequestBrief.js';
 import { IDLE_BRIEF } from '@/frontend/modules/pullRequestDetail/entities/pullRequestBrief.js';
+import type { TrackedMergeRequest } from '@/frontend/modules/pullRequestDetail/entities/trackedMergeRequest.js';
 import type { PullRequestRow } from '@/frontend/shared/pullRequest/pullRequestRow.js';
 import type { ShellViewName } from '@/frontend/shared/shell/navigation.js';
-import type { PullRequestDetailRequest } from '@/frontend/shared/shell/pullRequestDetail.js';
 
 export type PanelTab = 'pr' | 'ember';
 
@@ -11,8 +11,13 @@ export type PanelSelection = {
   readonly projectPath: string | null;
   readonly row: PullRequestRow;
   readonly pageRowIds: readonly string[];
-  readonly trackedMergeRequest: Readonly<Record<string, unknown>> | null;
+  readonly trackedMergeRequest: TrackedMergeRequest | null;
 };
+
+/** A queue request for the drawer, its tracked merge request read (legacy selection changes). */
+export type SelectionRequest =
+  | ({ readonly reason: 'select' | 'explain' | 'refresh' } & PanelSelection)
+  | { readonly reason: 'clear' };
 
 /** Legacy `drawerOpen`, `panelTab`, `selectedMrId` (as the queue publishes it) and `briefStates`. */
 export type SidePanelState = {
@@ -35,7 +40,7 @@ export const INITIAL_SIDE_PANEL: SidePanelState = {
  */
 export function followDetailRequest(
   state: SidePanelState,
-  request: PullRequestDetailRequest,
+  request: SelectionRequest,
 ): SidePanelState {
   if (request.reason === 'clear') return { ...state, selection: null, tab: 'ember' };
   const selection: PanelSelection = {
@@ -90,4 +95,10 @@ export function visibleSelection(
 /** The PR tab is active only when chosen and a pull request is shown; otherwise Ember is. */
 export function shownTab(selection: PanelSelection | null, tab: PanelTab): PanelTab {
   return tab === 'pr' && selection !== null ? 'pr' : 'ember';
+}
+
+/** Where the drawer state lives (an `ObservableValue` owned by the composition). */
+export interface SidePanelStore {
+  current(): SidePanelState;
+  set(state: SidePanelState): void;
 }

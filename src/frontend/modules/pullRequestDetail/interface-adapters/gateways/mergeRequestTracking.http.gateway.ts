@@ -1,8 +1,6 @@
 import { z } from 'zod';
 
 import type {
-  DiffStats,
-  SheetReviewEvent,
   SheetType,
   TrackedMergeRequestSheet,
 } from '@/frontend/modules/pullRequestDetail/entities/mergeRequestSheet.js';
@@ -12,11 +10,8 @@ import type {
   MergeRequestTrackingGateway,
   TrackingActionOutcome,
 } from '@/frontend/modules/pullRequestDetail/entities/pullRequestDetail.gateway.js';
+import { parseTrackedMergeRequest } from '@/frontend/modules/pullRequestDetail/entities/trackedMergeRequest.schema.js';
 import type { HttpClient } from '@/frontend/shared/foundation/httpClient.js';
-import {
-  latestReviewOutcome,
-  outcomeOfReviewEvent,
-} from '@/frontend/shared/quality/reviewOutcome.js';
 
 type PayloadRecord = Readonly<Record<string, unknown>>;
 
@@ -32,60 +27,11 @@ function textOrNull(value: unknown): string | null {
   return typeof value === 'string' ? value : null;
 }
 
-function filledTextOrNull(value: unknown): string | null {
-  return typeof value === 'string' && value.length > 0 ? value : null;
-}
-
-function numberOrZero(value: unknown): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
-}
-
-function assigneeOf(value: unknown): string | null {
-  if (!isRecord(value)) return null;
-  return filledTextOrNull(value.displayName) ?? filledTextOrNull(value.username);
-}
-
-function diffStatsOf(value: unknown): DiffStats | null {
-  if (!isRecord(value)) return null;
-  return {
-    commitsCount: numberOrZero(value.commitsCount),
-    additions: numberOrZero(value.additions),
-    deletions: numberOrZero(value.deletions),
-  };
-}
-
-function reviewEventOf(record: PayloadRecord): SheetReviewEvent {
-  return {
-    type: record.type === 'review' ? 'review' : 'followup',
-    timestamp: textOrNull(record.timestamp),
-    blocking: numberOrZero(record.blocking),
-    outcome: outcomeOfReviewEvent(record),
-    diffStats: diffStatsOf(record.diffStats),
-  };
-}
-
-function sheetOf(record: PayloadRecord, sheetType: SheetType): TrackedMergeRequestSheet {
-  const duration = record.totalDurationMs;
-  return {
-    id: record.id === null || record.id === undefined ? '' : String(record.id),
-    sheetType,
-    mrNumber: typeof record.mrNumber === 'number' ? record.mrNumber : null,
-    platform: textOrNull(record.platform),
-    title: record.title === null || record.title === undefined ? '' : String(record.title),
-    url: textOrNull(record.url),
-    project: textOrNull(record.project),
-    assignee: assigneeOf(record.assignment),
-    openThreads: numberOrZero(record.openThreads),
-    totalDurationMilliseconds: typeof duration === 'number' && duration > 0 ? duration : null,
-    totalBlocking: numberOrZero(record.totalBlocking),
-    totalWarnings: numberOrZero(record.totalWarnings),
-    sourceBranch: textOrNull(record.sourceBranch) ?? '',
-    targetBranch: textOrNull(record.targetBranch) ?? '',
-    createdAt: filledTextOrNull(record.createdAt),
-    lastReviewAt: filledTextOrNull(record.lastReviewAt),
-    latestOutcome: latestReviewOutcome(record.reviews),
-    reviews: recordsOf(record.reviews).map(reviewEventOf),
-  };
+function sheetsOf(records: unknown, sheetType: SheetType): TrackedMergeRequestSheet[] {
+  return recordsOf(records).flatMap((record) => {
+    const tracked = parseTrackedMergeRequest(record);
+    return tracked === null ? [] : [{ ...tracked, sheetType }];
+  });
 }
 
 const totalsShape = {
@@ -130,9 +76,9 @@ export class MergeRequestTrackingHttpGateway implements MergeRequestTrackingGate
       const body = response.body;
       if (!isRecord(body) || !body.success) return null;
       return [
-        ...recordsOf(body.pendingFix).map((record) => sheetOf(record, 'pending-fix')),
-        ...recordsOf(body.pendingApproval).map((record) => sheetOf(record, 'pending-approval')),
-        ...recordsOf(body.parked).map((record) => sheetOf(record, 'parked')),
+        ...sheetsOf(body.pendingFix, 'pending-fix'),
+        ...sheetsOf(body.pendingApproval, 'pending-approval'),
+        ...sheetsOf(body.parked, 'parked'),
       ];
     } catch {
       return null;

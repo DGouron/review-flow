@@ -4,7 +4,6 @@ import { PullRequestBriefHttpGateway } from '@/frontend/modules/pullRequestDetai
 import { PullRequestBriefPresenter } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/pullRequestBrief.presenter.js';
 import { briefView } from '@/frontend/modules/pullRequestDetail/interface-adapters/views/pullRequestDetail.view.js';
 import { pullRequestDetailTranslations } from '@/frontend/modules/pullRequestDetail/pullRequestDetail.translations.js';
-import { ExplainPullRequestUseCase } from '@/frontend/modules/pullRequestDetail/usecases/explainPullRequest.usecase.js';
 import type { Language } from '@/frontend/shared/foundation/translator.js';
 import { DictionaryTranslator } from '@/frontend/shared/foundation/translator.js';
 import { PullRequestBriefPayloadBuilder } from '@/tests/builders/frontend/pullRequestBriefPayload.builder.js';
@@ -15,13 +14,15 @@ const BRIEF_URL = '/api/mr-tracking/brief';
 
 async function explain(server: FakeHttpServer, language: Language = 'en') {
   const translator = new DictionaryTranslator(language, [pullRequestDetailTranslations]);
-  const useCase = new ExplainPullRequestUseCase(
-    new PullRequestBriefHttpGateway(server.httpClient(), new ManualScheduler()),
-  );
-  const brief = await useCase.execute({ projectPath: '/repos/api', mrNumber: 42, refresh: true });
+  const gateway = new PullRequestBriefHttpGateway(server.httpClient(), new ManualScheduler());
+  const brief = await gateway.requestBrief({
+    projectPath: '/repos/api',
+    mrNumber: 42,
+    refresh: true,
+  });
   return new PullRequestBriefPresenter(translator).present({
     brief,
-    engineLabel: 'OpenAI / gpt-5',
+    engine: { provider: 'openai', model: 'gpt-5' },
   });
 }
 
@@ -103,8 +104,18 @@ describe('explaining a pull request', () => {
       new DictionaryTranslator('en', [pullRequestDetailTranslations]),
     );
 
-    const idle = briefView(presenter.present({ brief: { status: 'idle' }, engineLabel: '' }));
-    const loading = briefView(presenter.present({ brief: { status: 'loading' }, engineLabel: '' }));
+    const idle = briefView(
+      presenter.present({
+        brief: { status: 'idle' },
+        engine: { provider: 'anthropic', model: 'sonnet-4' },
+      }),
+    );
+    const loading = briefView(
+      presenter.present({
+        brief: { status: 'loading' },
+        engine: { provider: 'anthropic', model: 'sonnet-4' },
+      }),
+    );
 
     expect(idle.toString()).toContain('data-action="explain"');
     expect(idle.toString()).toContain('What it does, the problem it solves');

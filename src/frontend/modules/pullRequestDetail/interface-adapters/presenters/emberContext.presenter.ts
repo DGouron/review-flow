@@ -1,9 +1,8 @@
-import type { EmberSubject } from '@/frontend/modules/pullRequestDetail/entities/emberConversation.js';
+import { activeEngineOf } from '@/frontend/modules/pullRequestDetail/entities/activeEngine.js';
 import type { PanelSelection } from '@/frontend/modules/pullRequestDetail/entities/sidePanelState.js';
 import type {
   EmberContextViewModel,
   EmberFormLabelsViewModel,
-  EmberMessageViewModel,
 } from '@/frontend/modules/pullRequestDetail/interface-adapters/viewModels/emberChat.viewModel.js';
 import { formatActiveEngineLabel } from '@/frontend/shared/aiProviderCatalog.js';
 import type { Presenter } from '@/frontend/shared/foundation/presenter.js';
@@ -12,14 +11,6 @@ import type { ProjectConfig, Repository } from '@/frontend/shared/shell/projectS
 
 const PULL_REQUEST_SUGGESTIONS = ['risks', 'threads'];
 const PROJECT_SUGGESTIONS = ['oldest', 'followups', 'week'];
-
-/** Legacy `activeEngineLabel`: Anthropic / sonnet-4 until a project config says otherwise. */
-export function engineLabelOf(config: ProjectConfig | null): string {
-  return formatActiveEngineLabel(
-    config?.provider ?? 'anthropic',
-    config?.model ?? config?.defaultModel ?? 'sonnet-4',
-  );
-}
 
 export type EmberContextScreen = {
   readonly selection: PanelSelection | null;
@@ -36,7 +27,7 @@ function projectNameOf(projectPath: string | null, repositories: readonly Reposi
   return projectPath.split('/').filter(Boolean).pop() ?? projectPath;
 }
 
-/** Legacy `buildEmberContext`, the Ember form labels, bubbles and the question context. */
+/** Legacy `buildEmberContext` and the Ember form labels. */
 export class EmberContextPresenter implements Presenter<EmberContextScreen, EmberContextViewModel> {
   constructor(private readonly translator: Translator) {}
 
@@ -46,12 +37,13 @@ export class EmberContextPresenter implements Presenter<EmberContextScreen, Embe
 
   present(screen: EmberContextScreen): EmberContextViewModel {
     const row = screen.selection?.row ?? null;
+    const engine = activeEngineOf(screen.config);
     const subject = row
       ? `${row.prefix}${row.mrNumber}`
       : projectNameOf(screen.projectPath, screen.repositories);
     return {
       title: `${this.text('contextLabel')} — ${subject}`,
-      engine: engineLabelOf(screen.config),
+      engine: formatActiveEngineLabel(engine.provider, engine.model),
       summary: row
         ? { kind: 'pullRequest', subject: row.subject, scope: row.scope }
         : { kind: 'project', text: this.text('subtitle') },
@@ -68,25 +60,5 @@ export class EmberContextPresenter implements Presenter<EmberContextScreen, Embe
       retry: this.text('retry'),
       placeholder: this.text('placeholder'),
     };
-  }
-
-  message(role: 'user' | 'ember', text: string): EmberMessageViewModel {
-    return { role, author: role === 'ember' ? `✦ ${this.text('title')}` : this.text('you'), text };
-  }
-
-  /** Legacy `ember.unavailable`, announced when the answer failed without a message. */
-  unavailable(): string {
-    return this.text('unavailable');
-  }
-
-  /** Legacy `contextualQuestion`: the selected pull request is put in front of the question. */
-  contextualQuestion(question: string, subject: EmberSubject | null): string {
-    if (subject === null) return question;
-    const context = this.translator.translate('pullRequestDetail.ember.contextPrompt', {
-      prefix: subject.prefix,
-      number: subject.mrNumber,
-      title: subject.subject,
-    });
-    return `${context}\n${question}`;
   }
 }

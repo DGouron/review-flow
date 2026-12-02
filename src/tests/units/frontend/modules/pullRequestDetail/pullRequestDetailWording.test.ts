@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildPullRequestDetail } from '@/frontend/modules/pullRequestDetail/entities/pullRequestDetail.js';
+import { parseTrackedMergeRequest } from '@/frontend/modules/pullRequestDetail/entities/trackedMergeRequest.schema.js';
 import { PullRequestBriefPresenter } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/pullRequestBrief.presenter.js';
 import { PullRequestDetailPresenter } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/pullRequestDetail.presenter.js';
 import { pullRequestDetailView } from '@/frontend/modules/pullRequestDetail/interface-adapters/views/pullRequestDetail.view.js';
@@ -14,20 +15,16 @@ import { PullRequestRowBuilder } from '@/tests/builders/frontend/pullRequestRow.
 
 const HOUR = 3_600_000;
 
-function present(
-  row: PullRequestRow,
-  tracked: Record<string, unknown> | null,
-  language: Language = 'en',
-) {
+function present(row: PullRequestRow, tracked: unknown, language: Language = 'en') {
   const translator = new DictionaryTranslator(language, [pullRequestDetailTranslations]);
   const presenter = new PullRequestDetailPresenter(
     translator,
     new PullRequestBriefPresenter(translator),
   );
   return presenter.present({
-    detail: buildPullRequestDetail(row, tracked),
+    detail: buildPullRequestDetail(row, parseTrackedMergeRequest(tracked)),
     brief: { status: 'idle' },
-    engineLabel: 'Anthropic / sonnet-4',
+    engine: { provider: 'anthropic', model: 'sonnet-4' },
   });
 }
 

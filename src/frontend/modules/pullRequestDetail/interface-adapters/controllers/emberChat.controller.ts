@@ -11,8 +11,8 @@ import type {
   GlowStrokeCanvas,
 } from '@/frontend/modules/pullRequestDetail/interface-adapters/controllers/emberAvatar.controller.js';
 import type { EmberContextPresenter } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/emberContext.presenter.js';
+import type { EmberConversationPresenter } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/emberConversation.presenter.js';
 import {
-  emberAnswerView,
   emberMessageView,
   emberSuggestionsView,
   emberSummaryView,
@@ -20,6 +20,7 @@ import {
 } from '@/frontend/modules/pullRequestDetail/interface-adapters/views/emberChat.view.js';
 import type {
   AskEmberUseCase,
+  EmberAnswerOutcome,
   EmberProgress,
 } from '@/frontend/modules/pullRequestDetail/usecases/askEmber.usecase.js';
 import { delegateActions } from '@/frontend/shared/foundation/actionDelegation.js';
@@ -83,6 +84,7 @@ export type EmberChatRegions = {
 export type EmberChatControllerDependencies = {
   readonly askEmber: AskEmberUseCase;
   readonly presenter: EmberContextPresenter;
+  readonly conversationPresenter: EmberConversationPresenter;
   readonly avatar: EmberAvatarController;
   readonly state: ObservableValue<SidePanelState>;
   readonly navigation: NavigationPort;
@@ -143,7 +145,7 @@ export class EmberChatController {
     const conversation = this.conversation;
     if (conversation === null) return;
     const { regions, avatar } = conversation;
-    const { presenter, state } = this.dependencies;
+    const { conversationPresenter, state } = this.dependencies;
     const asked = question ?? regions.input.value;
     if (!isSendableQuestion(asked)) {
       regions.input.focus();
@@ -154,40 +156,36 @@ export class EmberChatController {
     regions.section.classList.add('ember-chat-panel--active');
     regions.status.textContent = '';
     regions.retry.hidden = true;
-    regions.thread.append(emberMessageView(presenter.message('user', asked)));
+    regions.thread.append(emberMessageView(conversationPresenter.question(asked)));
     this.scrollToLatest(regions);
     regions.input.value = '';
     regions.input.disabled = true;
-    const answer = regions.thread.append(emberMessageView(presenter.message('ember', '')));
+    const answer = regions.thread.append(emberMessageView(conversationPresenter.pendingAnswer()));
     this.scrollToLatest(regions);
     answer.classList.add('is-generating');
     answer.body.innerHTML = emberTypingView().toString();
-    let errored = false;
     const onProgress = (progress: EmberProgress): void => {
-      if (progress.kind === 'avatar') {
-        avatar.show(progress.state);
-        if (progress.state === 'error') errored = true;
-      } else if (progress.kind === 'answer') {
-        answer.body.innerHTML = emberAnswerView(progress.text).toString();
+      const update = conversationPresenter.progress(progress);
+      if (update.kind === 'avatar') avatar.show(update.state);
+      else if (update.kind === 'answer') {
+        answer.body.innerHTML = update.html.toString();
         this.scrollToLatest(regions);
-      } else if (progress.kind === 'announce') {
-        const text = progress.text ?? presenter.unavailable();
-        regions.status.textContent = text;
-        if (errored) answer.body.innerHTML = emberAnswerView(text).toString();
-      } else {
-        regions.retry.hidden = !progress.visible;
-      }
+      } else if (update.kind === 'announce') {
+        regions.status.textContent = update.status;
+        if (update.answerHtml !== null) answer.body.innerHTML = update.answerHtml.toString();
+      } else regions.retry.hidden = update.isHidden;
     };
+    let outcome: EmberAnswerOutcome;
     try {
-      await this.dependencies.askEmber.execute({
-        question: presenter.contextualQuestion(asked, this.subject()),
+      outcome = await this.dependencies.askEmber.execute({
+        question: conversationPresenter.contextualQuestion(asked, this.subject()),
         onProgress,
       });
     } catch {
       return;
     }
     answer.classList.remove('is-generating');
-    answer.classList.add(errored ? 'is-error' : 'is-answered');
+    answer.classList.add(conversationPresenter.finishedClass(outcome));
     this.scrollToLatest(regions);
     regions.input.disabled = false;
     regions.input.focus();

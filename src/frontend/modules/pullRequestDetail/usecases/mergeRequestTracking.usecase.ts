@@ -1,28 +1,52 @@
 import type { TrackedMergeRequestSheet } from '@/frontend/modules/pullRequestDetail/entities/mergeRequestSheet.js';
-import { findTrackedMergeRequest } from '@/frontend/modules/pullRequestDetail/entities/mergeRequestSheet.js';
+import {
+  findTrackedMergeRequest,
+  targetGradeOf,
+} from '@/frontend/modules/pullRequestDetail/entities/mergeRequestSheet.js';
 import type { MergeRequestTokenUsage } from '@/frontend/modules/pullRequestDetail/entities/mergeRequestTokenUsage.js';
 import type {
+  ActiveProject,
   MergeRequestAction,
   MergeRequestTrackingGateway,
   TrackingActionOutcome,
 } from '@/frontend/modules/pullRequestDetail/entities/pullRequestDetail.gateway.js';
 import type { UseCase } from '@/frontend/shared/foundation/useCase.js';
+import type { QualityGrade } from '@/frontend/shared/quality/qualityGrade.js';
 
-export type SheetRequest = {
-  readonly projectPath: string;
-  readonly mrId: string;
+/** The sheet to show and the grade it is measured against. */
+export type OpenedSheet = {
+  readonly sheet: TrackedMergeRequestSheet;
+  readonly targetGrade: QualityGrade;
 };
 
-/** Legacy `openMrSheet`: the tracked merge request of the project, `null` when unknown. */
-export class OpenMergeRequestSheetUseCase implements UseCase<
-  SheetRequest,
-  Promise<TrackedMergeRequestSheet | null>
-> {
-  constructor(private readonly trackingGateway: MergeRequestTrackingGateway) {}
+/**
+ * Legacy `openMrSheet`: the tracked merge request of the active project, `null` when unknown.
+ * Latest request wins: an answer is dropped once another opening was asked, the pending one was
+ * cancelled (a sheet closed or replaced), or another project was chosen meanwhile.
+ */
+export class OpenMergeRequestSheetUseCase implements UseCase<string, Promise<OpenedSheet | null>> {
+  private latestRequest = 0;
 
-  async execute(request: SheetRequest): Promise<TrackedMergeRequestSheet | null> {
-    const tracked = await this.trackingGateway.fetchTrackedMergeRequests(request.projectPath);
-    return tracked === null ? null : findTrackedMergeRequest(tracked, request.mrId);
+  constructor(
+    private readonly trackingGateway: MergeRequestTrackingGateway,
+    private readonly activeProject: ActiveProject,
+  ) {}
+
+  cancelPending(): void {
+    this.latestRequest += 1;
+  }
+
+  async execute(mrId: string): Promise<OpenedSheet | null> {
+    const projectPath = this.activeProject.path();
+    if (projectPath === null) return null;
+    this.latestRequest += 1;
+    const request = this.latestRequest;
+    const tracked = await this.trackingGateway.fetchTrackedMergeRequests(projectPath);
+    if (request !== this.latestRequest || this.activeProject.path() !== projectPath) return null;
+    const sheet = tracked === null ? null : findTrackedMergeRequest(tracked, mrId);
+    if (sheet === null) return null;
+    const qualityThreshold = this.activeProject.config()?.qualityThreshold ?? null;
+    return { sheet, targetGrade: targetGradeOf(qualityThreshold) };
   }
 }
 
