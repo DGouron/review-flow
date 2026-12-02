@@ -1,6 +1,6 @@
 # Dashboard settings, project management, economics and overview — plan
 
-## Status: planned
+## Status: implemented
 
 Spec: `docs/specs/252-frontend-settings-overview.md`. Master plan: `docs/plans/244-frontend-clean-architecture-migration.plan.md`. Plug contract: `docs/plans/247-frontend-app-shell.plan.md`.
 

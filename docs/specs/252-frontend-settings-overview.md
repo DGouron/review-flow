@@ -1,6 +1,6 @@
 # Dashboard settings, project management, economics and overview on the frontend foundation
 
-## Status: drafted
+## Status: implemented
 
 ## Context
 
