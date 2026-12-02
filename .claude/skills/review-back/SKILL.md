@@ -530,11 +530,11 @@ Short factual description of the problem in 1-2 sentences.
 
 | Detected issue | Skill to use | Why |
 |----------------|--------------|-----|
-| Missing tests | `/tdd` | Guided RED-GREEN-REFACTOR workflow |
+| Missing tests | `/tdd` | Guided RED → SUPER GREEN → REFINING workflow |
 | New component to create | `/architecture` | Clean Architecture structure |
 | Abstraction to challenge | `/anti-overengineering` | Validate YAGNI before extracting |
 | SOLID violation detected | `/solid` | Concrete principles and examples |
-| Massive refactoring | `/refactoring` | Mikado Graph, Strangler Fig |
+| Massive refactoring | `/refactoring-campaign` | Mikado Graph, Strangler Fig |
 | Anemic model (DDD) | `/ddd` | Bounded Context, Rich Entities |
 | Potential secrets | `/security` | Scan before commit |
 

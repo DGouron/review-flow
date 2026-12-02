@@ -4,8 +4,9 @@ import type { Mismatch, TddCycle, TddPhase, TestListEntry, TestListState, TestRu
 
 export const PHASE_LOOK: Record<TddPhase, { glyph: string; color: Color }> = {
   RED: { glyph: '🔴', color: 'error' },
-  GREEN: { glyph: '🟢', color: 'success' },
-  REFACTOR: { glyph: '🔵', color: 'suggestion' },
+  'SUPER GREEN': { glyph: '🟢', color: 'success' },
+  REFINING: { glyph: '🔵', color: 'suggestion' },
+  DISCOVERY: { glyph: '🧭', color: 'merged' },
   IDLE: { glyph: '💤', color: 'inactive' },
 };
 

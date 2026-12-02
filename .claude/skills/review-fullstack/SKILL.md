@@ -403,7 +403,7 @@ Same rules as `review-front` and `review-back`. Each blocking/important violatio
 | New component to create | `/architecture` |
 | Abstraction to challenge | `/anti-overengineering` |
 | SOLID violation | `/solid` |
-| Massive refactoring | `/refactoring` |
+| Massive refactoring | `/refactoring-campaign` |
 | Anemic model | `/ddd` |
 | Potential secrets | `/security` |
 

@@ -18,6 +18,7 @@ import type {
   ProjectSelectionPort,
   RepositoriesPort,
 } from '@/frontend/shared/shell/projectSelection.js';
+import type { PullRequestDetailRequest } from '@/frontend/shared/shell/pullRequestDetail.js';
 import type { SlaImpactPreview } from '@/frontend/shared/shell/slaImpactPreview.js';
 
 /** Queue → tribunal (legacy `openTribunalForPr`): the tribunal lot shows its view on that hearing. */
@@ -37,6 +38,8 @@ export type FocusReviewQueueRequest = {
 export type ShellIntents = {
   readonly openTribunal: IntentChannel<OpenTribunalRequest>;
   readonly focusReviewQueue: IntentChannel<FocusReviewQueueRequest>;
+  /** 248 `request`s it when a queue row is selected or explained; 249 subscribes. */
+  readonly openPullRequestDetail: IntentChannel<PullRequestDetailRequest>;
 };
 
 /** Everything the shell hands to a view slot. Instantiated once by `app.main.ts`. */

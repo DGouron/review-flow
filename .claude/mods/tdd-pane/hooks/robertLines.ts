@@ -7,17 +7,23 @@ export const ROBERT_LINES: Record<RobertEvent, readonly string[]> = {
     'I want to see it fail, and for the right reason.',
     'Write the test you wish you had. Then watch it fail.',
   ],
-  'phase-green': [
-    'The simplest thing that passes. Not one line more.',
-    'Hardcode it if the test allows. The next test will object.',
-    'Make it work. Making it right comes next.',
-    'Small step. If it takes a page of code, the step is too big.',
+  'phase-super-green': [
+    'The minimum that passes, written as if it were the final version.',
+    'Nothing more than what the test asks for.',
+    'A hard-coded value? If the test is happy with it, so am I.',
+    'Clean does not mean complete. Keep a light hand.',
   ],
-  'phase-refactor': [
+  'phase-refining': [
+    'What did this cycle reveal? Nothing is also an answer.',
+    'A named move, or nothing. We do not tidy for tidying.',
+    'I am looking for the third occurrence. Two is chance.',
     'Green before, green after. Otherwise it is not refactoring.',
-    'Names first. A good name removes a comment.',
-    'Leave the code cleaner than you found it.',
-    'Duplication is the enemy. Twice is a hint, three times a rule.',
+  ],
+  'cycle-completed': [
+    'Cycle closed. What did we learn about the list?',
+    'One more. Strike, add or move up, then arm the next one.',
+    'The next test is chosen now, not before.',
+    'Well played. Did the list move? Say it before going on.',
   ],
   idle: [
     'Nothing running. A fine time to write the test list.',
