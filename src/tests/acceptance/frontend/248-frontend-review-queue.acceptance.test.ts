@@ -372,7 +372,12 @@ describe('SPEC-248 frontend review queue', () => {
       await page.openProject();
       page.navigation.show('team');
 
-      page.intents.focusReviewQueue.request({ author: 'alice', lane: 'fix', slaBreachOnly: false });
+      page.intents.focusReviewQueue.request({
+        author: 'alice',
+        lane: 'fix',
+        slaBreachOnly: false,
+        search: null,
+      });
 
       expect(page.navigation.current()).toBe('queue');
       expect(page.queue.slot('toolbar')).toContain(

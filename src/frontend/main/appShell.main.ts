@@ -44,6 +44,7 @@ import type {
 } from '@/frontend/shared/shell/browserPorts.js';
 import { LanguageSwitch } from '@/frontend/shared/shell/languageSwitch.js';
 import { IntentChannel, ObservableValue } from '@/frontend/shared/shell/observableValue.js';
+import { ReviewQueueRowsChannel } from '@/frontend/shared/shell/reviewQueueRows.js';
 import type { ShellElement } from '@/frontend/shared/shell/shellElement.js';
 import { ShellPopovers } from '@/frontend/shared/shell/shellPopovers.js';
 import type { ShellPorts } from '@/frontend/shared/shell/viewSlot.js';
@@ -201,12 +202,14 @@ export function mountAppShell(
       sessionActivity: sessionMetrics,
       loading: dataLoading.loading,
       reviewJobs: serverActivity.reviewJobs,
+      reviewQueueRows: new ReviewQueueRowsChannel(),
       icons,
       clipboard: dependencies.clipboard,
       intents: {
         openTribunal: new IntentChannel(),
         focusReviewQueue: new IntentChannel(),
         openPullRequestDetail: new IntentChannel(),
+        openMergeRequestDetail: new IntentChannel(),
       },
       reviewCapacity,
       worktreeHealth,
