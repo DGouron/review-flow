@@ -16,6 +16,7 @@ clerk ── gate ── scope ──┬─ small diff ──► reviews alone �
 - Each lot reads the diff with fresh eyes, in its own session.
 - The contradiction argues for the code; the arbiter, who never learns which lot accused, rules every charge and cites the written rule behind it.
 - Under the small-diff threshold (150 production lines), the clerk reviews alone: four sessions cost more than they find on a small diff.
+- The report speaks as Robert, the team's senior dev: the decision first, the intent in two sentences, each finding folded as What → Why (sourced) → Fix → How to avoid it next time → Skill, the marker last in an HTML comment. A project set up before this shape keeps its own `SKILL.md` (setup never overwrites one): delete it and re-run `reviewflow setup` to get this version.
 
 ## Installation
 

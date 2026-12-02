@@ -8,6 +8,7 @@ A minimal code review skill template for Reviewflow: one analysis pass, findings
 - Three severities (blocking / important / suggestion), each finding in one dimension
 - The verdict and grade come from the `record_verdict` MCP tool; the report ends with the marker it returns
 - Report and inline comments posted with the `add_action` MCP tool
+- The report speaks as Robert, the team's senior dev: the decision first, the intent in two sentences, each finding folded as What → Why (sourced) → Fix → How to avoid it next time → Skill, the marker last in an HTML comment. A project set up before this shape keeps its own `SKILL.md` (setup never overwrites one): delete it and re-run `reviewflow setup` to get this version.
 
 ## Installation
 

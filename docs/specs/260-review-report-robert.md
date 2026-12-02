@@ -1,6 +1,6 @@
 # Render review reports like practivizio, in Robert's voice
 
-## Status: drafted
+## Status: implemented
 
 ## Context
 
