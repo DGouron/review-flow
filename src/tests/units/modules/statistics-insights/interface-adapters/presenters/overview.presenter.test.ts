@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { OverviewPresenter } from '@/modules/statistics-insights/interface-adapters/presenters/overview.presenter.js';
+import { ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
+import { ProjectStatsApiResponseBuilder } from '@/tests/builders/projectStatsApiResponse.builder.js';
+import { RecentReviewFileBuilder } from '@/tests/builders/recentReviewFile.builder.js';
 import { RepositoryConfigBuilder } from '@/tests/builders/repositoryConfig.builder.js';
-import { ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
-import { ProjectStatsApiResponseFactory } from '@/tests/factories/projectStatsApiResponse.factory.js';
-import { RecentReviewFileFactory } from '@/tests/factories/recentReviewFile.factory.js';
 
 const NOW = new Date('2026-05-25T12:00:00.000Z');
 
@@ -218,13 +218,13 @@ describe('OverviewPresenter', () => {
     it('builds a card per repository with totals from projectStats and the last 10 scores as sparkline points', () => {
       const presenter = new OverviewPresenter({ now: () => NOW });
       const reviews = Array.from({ length: 12 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `r-${index}`,
-          timestamp: new Date(NOW.getTime() - (12 - index) * 60_000).toISOString(),
-          mrNumber: index,
-          verdict: index % 2 === 0 ? 'ready' : 'changes',
-          grade: index % 2 === 0 ? 'B' : 'C',
-        }),
+        new ReviewStatsBuilder()
+          .withId(`r-${index}`)
+          .withTimestamp(new Date(NOW.getTime() - (12 - index) * 60_000).toISOString())
+          .withMrNumber(index)
+          .withVerdict(index % 2 === 0 ? 'ready' : 'changes')
+          .withGrade(index % 2 === 0 ? 'B' : 'C')
+          .build(),
       );
 
       const viewModel = presenter.present({
@@ -236,13 +236,13 @@ describe('OverviewPresenter', () => {
         ],
         activeJobs: [],
         projectStats: [
-          ProjectStatsApiResponseFactory.create({
-            project: 'frontend',
-            path: '/repos/frontend',
-            totalReviews: 12,
-            readyRate: 50,
-            reviews,
-          }),
+          new ProjectStatsApiResponseBuilder()
+            .withProject('frontend')
+            .withPath('/repos/frontend')
+            .withTotalReviews(12)
+            .withReadyRate(50)
+            .withReviews(reviews)
+            .build(),
         ],
         recentReviews: [],
       });
@@ -268,13 +268,13 @@ describe('OverviewPresenter', () => {
         ],
         activeJobs: [],
         projectStats: [
-          ProjectStatsApiResponseFactory.create({
-            project: 'new-project',
-            path: '/repos/new',
-            totalReviews: 0,
-            readyRate: null,
-            reviews: [],
-          }),
+          new ProjectStatsApiResponseBuilder()
+            .withProject('new-project')
+            .withPath('/repos/new')
+            .withTotalReviews(0)
+            .withReadyRate(null)
+            .withReviews([])
+            .build(),
         ],
         recentReviews: [],
       });
@@ -315,31 +315,31 @@ describe('OverviewPresenter', () => {
         ],
         activeJobs: [],
         projectStats: [
-          ProjectStatsApiResponseFactory.create({
-            project: 'frontend',
-            path: '/repos/frontend',
-            totalReviews: 3,
-            readyRate: 50,
-            reviews: [
-              ReviewStatsFactory.create({
-                id: 'a',
-                timestamp: '2026-05-25T11:58:00.000Z',
-                verdict: 'ready',
-                grade: 'A',
-              }),
-              ReviewStatsFactory.create({
-                id: 'b',
-                timestamp: '2026-05-25T11:59:00.000Z',
-                score: null,
-              }),
-              ReviewStatsFactory.create({
-                id: 'c',
-                timestamp: '2026-05-25T12:00:00.000Z',
-                verdict: 'changes',
-                grade: 'D',
-              }),
-            ],
-          }),
+          new ProjectStatsApiResponseBuilder()
+            .withProject('frontend')
+            .withPath('/repos/frontend')
+            .withTotalReviews(3)
+            .withReadyRate(50)
+            .withReviews([
+              new ReviewStatsBuilder()
+                .withId('a')
+                .withTimestamp('2026-05-25T11:58:00.000Z')
+                .withVerdict('ready')
+                .withGrade('A')
+                .build(),
+              new ReviewStatsBuilder()
+                .withId('b')
+                .withTimestamp('2026-05-25T11:59:00.000Z')
+                .withScore(null)
+                .build(),
+              new ReviewStatsBuilder()
+                .withId('c')
+                .withTimestamp('2026-05-25T12:00:00.000Z')
+                .withVerdict('changes')
+                .withGrade('D')
+                .build(),
+            ])
+            .build(),
         ],
         recentReviews: [],
       });
@@ -352,12 +352,12 @@ describe('OverviewPresenter', () => {
     it('orders entries by mtime DESC and caps the feed at 10 items', () => {
       const presenter = new OverviewPresenter({ now: () => NOW });
       const items = Array.from({ length: 12 }, (_, index) =>
-        RecentReviewFileFactory.create({
-          filename: `2026-05-25-MR-${index}.md`,
-          path: `/repos/frontend/.claude/reviews/2026-05-25-MR-${index}.md`,
-          mrNumber: String(index),
-          mtime: new Date(NOW.getTime() - (12 - index) * 60_000).toISOString(),
-        }),
+        new RecentReviewFileBuilder()
+          .withFilename(`2026-05-25-MR-${index}.md`)
+          .withPath(`/repos/frontend/.claude/reviews/2026-05-25-MR-${index}.md`)
+          .withMrNumber(String(index))
+          .withMtime(new Date(NOW.getTime() - (12 - index) * 60_000).toISOString())
+          .build(),
       );
 
       const viewModel = presenter.present({
@@ -391,19 +391,19 @@ describe('OverviewPresenter', () => {
         activeJobs: [],
         projectStats: [],
         recentReviews: [
-          RecentReviewFileFactory.create({
-            filename: '2026-05-25-MR-1.md',
-            path: '/repos/frontend/.claude/reviews/2026-05-25-MR-1.md',
-            mrNumber: '1',
-            mtime: '2026-05-25T11:59:00.000Z',
-          }),
-          RecentReviewFileFactory.create({
-            filename: '2026-05-25-PR-2.md',
-            path: '/repos/api/.claude/reviews/2026-05-25-PR-2.md',
-            mrNumber: '2',
-            type: 'PR',
-            mtime: '2026-05-25T11:58:00.000Z',
-          }),
+          new RecentReviewFileBuilder()
+            .withFilename('2026-05-25-MR-1.md')
+            .withPath('/repos/frontend/.claude/reviews/2026-05-25-MR-1.md')
+            .withMrNumber('1')
+            .withMtime('2026-05-25T11:59:00.000Z')
+            .build(),
+          new RecentReviewFileBuilder()
+            .withFilename('2026-05-25-PR-2.md')
+            .withPath('/repos/api/.claude/reviews/2026-05-25-PR-2.md')
+            .withMrNumber('2')
+            .withType('PR')
+            .withMtime('2026-05-25T11:58:00.000Z')
+            .build(),
         ],
       });
 
@@ -421,11 +421,11 @@ describe('OverviewPresenter', () => {
         activeJobs: [],
         projectStats: [],
         recentReviews: [
-          RecentReviewFileFactory.create({
-            path: '/unknown/.claude/reviews/2026-05-25-MR-1.md',
-            mrNumber: '1',
-            mtime: '2026-05-25T11:59:00.000Z',
-          }),
+          new RecentReviewFileBuilder()
+            .withPath('/unknown/.claude/reviews/2026-05-25-MR-1.md')
+            .withMrNumber('1')
+            .withMtime('2026-05-25T11:59:00.000Z')
+            .build(),
         ],
         // empty repositories with one review means we still want to render
         // a row but cannot derive a project label
@@ -558,19 +558,19 @@ describe('OverviewPresenter', () => {
         ],
         activeJobs: [],
         projectStats: [
-          ProjectStatsApiResponseFactory.create({
-            project: 'frontend',
-            path: '/repos/frontend',
-            totalReviews: 1,
-            readyRate: 100,
-            reviews: [
-              ReviewStatsFactory.create({
-                id: 'r1',
-                timestamp: '2026-05-25T11:59:00.000Z',
-                score: 8,
-              }),
-            ],
-          }),
+          new ProjectStatsApiResponseBuilder()
+            .withProject('frontend')
+            .withPath('/repos/frontend')
+            .withTotalReviews(1)
+            .withReadyRate(100)
+            .withReviews([
+              new ReviewStatsBuilder()
+                .withId('r1')
+                .withTimestamp('2026-05-25T11:59:00.000Z')
+                .withScore(8)
+                .build(),
+            ])
+            .build(),
         ],
         recentReviews: [],
         projectConfigs: {
@@ -621,12 +621,12 @@ describe('OverviewPresenter', () => {
         activeJobs: [],
         projectStats: [],
         recentReviews: [
-          RecentReviewFileFactory.create({
-            path: '/repos/frontend/.claude/reviews/2026-05-25-MR-1.md',
-            mrNumber: '1',
-            mtime: '2026-05-25T11:59:00.000Z',
-            title: undefined,
-          }),
+          new RecentReviewFileBuilder()
+            .withPath('/repos/frontend/.claude/reviews/2026-05-25-MR-1.md')
+            .withMrNumber('1')
+            .withMtime('2026-05-25T11:59:00.000Z')
+            .withoutTitle()
+            .build(),
         ],
       });
 

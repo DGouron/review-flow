@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import type { ReviewStats } from '@/modules/statistics-insights/entities/stats/projectStats.js';
 import { buildAiInsightsPrompt } from '@/modules/statistics-insights/usecases/insights/buildAiInsightsPrompt.js';
 import type { TrackedMr } from '@/modules/tracking/entities/tracking/trackedMr.js';
-import { ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
 
 function createReviewContent(mrNumber: number, score: number): string {
@@ -34,7 +34,7 @@ Some blocking issue description.
 describe('buildAiInsightsPrompt', () => {
   it('should include developer name in the prompt', () => {
     const reviews: ReviewStats[] = [
-      ReviewStatsFactory.create({ assignedBy: 'alice', mrNumber: 1, score: 8 }),
+      new ReviewStatsBuilder().withAssignedBy('alice').withMrNumber(1).withScore(8).build(),
     ];
 
     const prompt = buildAiInsightsPrompt({
@@ -49,10 +49,30 @@ describe('buildAiInsightsPrompt', () => {
 
   it('should include the ready rate and the grades of each developer', () => {
     const reviews: ReviewStats[] = [
-      ReviewStatsFactory.create({ id: 'r1', assignedBy: 'alice', verdict: 'ready', grade: 'A' }),
-      ReviewStatsFactory.create({ id: 'r2', assignedBy: 'alice', verdict: 'changes', grade: 'C' }),
-      ReviewStatsFactory.create({ id: 'r3', assignedBy: 'alice', verdict: 'ready', grade: 'B' }),
-      ReviewStatsFactory.create({ id: 'r4', assignedBy: 'alice', verdict: 'stopped', grade: 'E' }),
+      new ReviewStatsBuilder()
+        .withId('r1')
+        .withAssignedBy('alice')
+        .withVerdict('ready')
+        .withGrade('A')
+        .build(),
+      new ReviewStatsBuilder()
+        .withId('r2')
+        .withAssignedBy('alice')
+        .withVerdict('changes')
+        .withGrade('C')
+        .build(),
+      new ReviewStatsBuilder()
+        .withId('r3')
+        .withAssignedBy('alice')
+        .withVerdict('ready')
+        .withGrade('B')
+        .build(),
+      new ReviewStatsBuilder()
+        .withId('r4')
+        .withAssignedBy('alice')
+        .withVerdict('stopped')
+        .withGrade('E')
+        .build(),
     ];
 
     const prompt = buildAiInsightsPrompt({
@@ -69,9 +89,24 @@ describe('buildAiInsightsPrompt', () => {
 
   it('should include the team ready rate', () => {
     const reviews: ReviewStats[] = [
-      ReviewStatsFactory.create({ id: 'r1', assignedBy: 'alice', verdict: 'ready', grade: 'A' }),
-      ReviewStatsFactory.create({ id: 'r2', assignedBy: 'bob', verdict: 'changes', grade: 'D' }),
-      ReviewStatsFactory.create({ id: 'r3', assignedBy: 'bob', verdict: 'changes', grade: 'C' }),
+      new ReviewStatsBuilder()
+        .withId('r1')
+        .withAssignedBy('alice')
+        .withVerdict('ready')
+        .withGrade('A')
+        .build(),
+      new ReviewStatsBuilder()
+        .withId('r2')
+        .withAssignedBy('bob')
+        .withVerdict('changes')
+        .withGrade('D')
+        .build(),
+      new ReviewStatsBuilder()
+        .withId('r3')
+        .withAssignedBy('bob')
+        .withVerdict('changes')
+        .withGrade('C')
+        .build(),
     ];
 
     const prompt = buildAiInsightsPrompt({
@@ -86,7 +121,13 @@ describe('buildAiInsightsPrompt', () => {
 
   it('should ask the summary to mention the ready rate, never a score out of 10', () => {
     const prompt = buildAiInsightsPrompt({
-      reviews: [ReviewStatsFactory.create({ assignedBy: 'alice', verdict: 'ready', grade: 'A' })],
+      reviews: [
+        new ReviewStatsBuilder()
+          .withAssignedBy('alice')
+          .withVerdict('ready')
+          .withGrade('A')
+          .build(),
+      ],
       reviewContents: new Map(),
       trackedMrs: [],
       language: 'en',
@@ -100,7 +141,12 @@ describe('buildAiInsightsPrompt', () => {
 
   it('should include review content for recent reviews', () => {
     const reviews: ReviewStats[] = [
-      ReviewStatsFactory.create({ id: 'r1', assignedBy: 'alice', mrNumber: 42, score: 8 }),
+      new ReviewStatsBuilder()
+        .withId('r1')
+        .withAssignedBy('alice')
+        .withMrNumber(42)
+        .withScore(8)
+        .build(),
     ];
 
     const reviewContents = new Map<string, string>();
@@ -118,7 +164,7 @@ describe('buildAiInsightsPrompt', () => {
 
   it('should include tracked MR lifecycle data', () => {
     const reviews: ReviewStats[] = [
-      ReviewStatsFactory.create({ assignedBy: 'alice', mrNumber: 1, score: 8 }),
+      new ReviewStatsBuilder().withAssignedBy('alice').withMrNumber(1).withScore(8).build(),
     ];
 
     const trackedMrs: TrackedMr[] = [
@@ -142,7 +188,7 @@ describe('buildAiInsightsPrompt', () => {
 
   it('should specify the output language', () => {
     const reviews: ReviewStats[] = [
-      ReviewStatsFactory.create({ assignedBy: 'alice', mrNumber: 1, score: 8 }),
+      new ReviewStatsBuilder().withAssignedBy('alice').withMrNumber(1).withScore(8).build(),
     ];
 
     const promptFr = buildAiInsightsPrompt({
@@ -166,7 +212,7 @@ describe('buildAiInsightsPrompt', () => {
 
   it('should request JSON output format', () => {
     const reviews: ReviewStats[] = [
-      ReviewStatsFactory.create({ assignedBy: 'alice', mrNumber: 1, score: 8 }),
+      new ReviewStatsBuilder().withAssignedBy('alice').withMrNumber(1).withScore(8).build(),
     ];
 
     const prompt = buildAiInsightsPrompt({
@@ -183,8 +229,18 @@ describe('buildAiInsightsPrompt', () => {
 
   it('should handle multiple developers', () => {
     const reviews: ReviewStats[] = [
-      ReviewStatsFactory.create({ id: 'r1', assignedBy: 'alice', mrNumber: 1, score: 8 }),
-      ReviewStatsFactory.create({ id: 'r2', assignedBy: 'bob', mrNumber: 2, score: 6 }),
+      new ReviewStatsBuilder()
+        .withId('r1')
+        .withAssignedBy('alice')
+        .withMrNumber(1)
+        .withScore(8)
+        .build(),
+      new ReviewStatsBuilder()
+        .withId('r2')
+        .withAssignedBy('bob')
+        .withMrNumber(2)
+        .withScore(6)
+        .build(),
     ];
 
     const prompt = buildAiInsightsPrompt({
@@ -200,8 +256,18 @@ describe('buildAiInsightsPrompt', () => {
 
   it('should skip reviews without assignedBy', () => {
     const reviews: ReviewStats[] = [
-      ReviewStatsFactory.create({ id: 'r1', assignedBy: undefined, mrNumber: 1, score: 8 }),
-      ReviewStatsFactory.create({ id: 'r2', assignedBy: 'alice', mrNumber: 2, score: 7 }),
+      new ReviewStatsBuilder()
+        .withId('r1')
+        .withoutAssignedBy()
+        .withMrNumber(1)
+        .withScore(8)
+        .build(),
+      new ReviewStatsBuilder()
+        .withId('r2')
+        .withAssignedBy('alice')
+        .withMrNumber(2)
+        .withScore(7)
+        .build(),
     ];
 
     const prompt = buildAiInsightsPrompt({
@@ -217,13 +283,13 @@ describe('buildAiInsightsPrompt', () => {
 
   it('should truncate review content for older reviews', () => {
     const reviews: ReviewStats[] = Array.from({ length: 10 }, (_, index) =>
-      ReviewStatsFactory.create({
-        id: `r${index}`,
-        assignedBy: 'alice',
-        mrNumber: index + 1,
-        score: 7,
-        timestamp: new Date(2026, 0, index + 1).toISOString(),
-      }),
+      new ReviewStatsBuilder()
+        .withId(`r${index}`)
+        .withAssignedBy('alice')
+        .withMrNumber(index + 1)
+        .withScore(7)
+        .withTimestamp(new Date(2026, 0, index + 1).toISOString())
+        .build(),
     );
 
     const reviewContents = new Map<string, string>();
@@ -244,8 +310,18 @@ describe('buildAiInsightsPrompt', () => {
 
   it('should report N/A readiness when no review is judged', () => {
     const reviews: ReviewStats[] = [
-      ReviewStatsFactory.create({ id: 'r1', assignedBy: 'alice', mrNumber: 1, score: null }),
-      ReviewStatsFactory.create({ id: 'r2', assignedBy: 'alice', mrNumber: 2, score: null }),
+      new ReviewStatsBuilder()
+        .withId('r1')
+        .withAssignedBy('alice')
+        .withMrNumber(1)
+        .withScore(null)
+        .build(),
+      new ReviewStatsBuilder()
+        .withId('r2')
+        .withAssignedBy('alice')
+        .withMrNumber(2)
+        .withScore(null)
+        .build(),
     ];
 
     const prompt = buildAiInsightsPrompt({
@@ -261,13 +337,13 @@ describe('buildAiInsightsPrompt', () => {
 
   it('should format review duration in hours when at least 60 minutes', () => {
     const reviews: ReviewStats[] = [
-      ReviewStatsFactory.create({
-        id: 'r1',
-        assignedBy: 'alice',
-        mrNumber: 1,
-        score: 7,
-        duration: 5_400_000,
-      }),
+      new ReviewStatsBuilder()
+        .withId('r1')
+        .withAssignedBy('alice')
+        .withMrNumber(1)
+        .withScore(7)
+        .withDuration(5_400_000)
+        .build(),
     ];
 
     const prompt = buildAiInsightsPrompt({
@@ -282,7 +358,12 @@ describe('buildAiInsightsPrompt', () => {
 
   it('should not emit excerpt section when review content has no recognizable sections', () => {
     const reviews: ReviewStats[] = [
-      ReviewStatsFactory.create({ id: 'r1', assignedBy: 'alice', mrNumber: 7, score: 8 }),
+      new ReviewStatsBuilder()
+        .withId('r1')
+        .withAssignedBy('alice')
+        .withMrNumber(7)
+        .withScore(8)
+        .build(),
     ];
 
     const reviewContents = new Map<string, string>();
@@ -301,7 +382,12 @@ describe('buildAiInsightsPrompt', () => {
 
   it('should not emit excerpt section when no content is mapped for the review', () => {
     const reviews: ReviewStats[] = [
-      ReviewStatsFactory.create({ id: 'r1', assignedBy: 'alice', mrNumber: 99, score: 8 }),
+      new ReviewStatsBuilder()
+        .withId('r1')
+        .withAssignedBy('alice')
+        .withMrNumber(99)
+        .withScore(8)
+        .build(),
     ];
 
     const prompt = buildAiInsightsPrompt({
@@ -316,7 +402,7 @@ describe('buildAiInsightsPrompt', () => {
 
   it('should aggregate multiple tracked MRs for the same developer', () => {
     const reviews: ReviewStats[] = [
-      ReviewStatsFactory.create({ assignedBy: 'alice', mrNumber: 1, score: 8 }),
+      new ReviewStatsBuilder().withAssignedBy('alice').withMrNumber(1).withScore(8).build(),
     ];
 
     const trackedMrs: TrackedMr[] = [
@@ -351,7 +437,7 @@ describe('buildAiInsightsPrompt', () => {
 
   it('should not emit MR lifecycle section when developer has no tracked MRs', () => {
     const reviews: ReviewStats[] = [
-      ReviewStatsFactory.create({ assignedBy: 'alice', mrNumber: 1, score: 8 }),
+      new ReviewStatsBuilder().withAssignedBy('alice').withMrNumber(1).withScore(8).build(),
     ];
 
     const trackedMrs: TrackedMr[] = [
@@ -372,7 +458,12 @@ describe('buildAiInsightsPrompt', () => {
 
   it('should extract executive summary and positive observations into the excerpt', () => {
     const reviews: ReviewStats[] = [
-      ReviewStatsFactory.create({ id: 'r1', assignedBy: 'alice', mrNumber: 5, score: 9 }),
+      new ReviewStatsBuilder()
+        .withId('r1')
+        .withAssignedBy('alice')
+        .withMrNumber(5)
+        .withScore(9)
+        .build(),
     ];
 
     const content = `## Synthèse Exécutive
@@ -407,7 +498,7 @@ describe('buildAiInsightsPrompt', () => {
 
   it('should treat missing diffStats as zero additions and deletions', () => {
     const reviews: ReviewStats[] = [
-      ReviewStatsFactory.create({ assignedBy: 'alice', mrNumber: 1, score: 8 }),
+      new ReviewStatsBuilder().withAssignedBy('alice').withMrNumber(1).withScore(8).build(),
     ];
 
     const prompt = buildAiInsightsPrompt({
@@ -422,8 +513,18 @@ describe('buildAiInsightsPrompt', () => {
 
   it('should report a 0% ready rate for legacy reviews that all had findings', () => {
     const reviews: ReviewStats[] = [
-      ReviewStatsFactory.create({ id: 'r1', assignedBy: 'alice', mrNumber: 1, score: 9 }),
-      ReviewStatsFactory.create({ id: 'r2', assignedBy: 'alice', mrNumber: 2, score: 6 }),
+      new ReviewStatsBuilder()
+        .withId('r1')
+        .withAssignedBy('alice')
+        .withMrNumber(1)
+        .withScore(9)
+        .build(),
+      new ReviewStatsBuilder()
+        .withId('r2')
+        .withAssignedBy('alice')
+        .withMrNumber(2)
+        .withScore(6)
+        .build(),
     ];
 
     const prompt = buildAiInsightsPrompt({
@@ -438,7 +539,12 @@ describe('buildAiInsightsPrompt', () => {
 
   it('should label the excerpt MR verdict and grade as N/A when the review is not judged', () => {
     const reviews: ReviewStats[] = [
-      ReviewStatsFactory.create({ id: 'r1', assignedBy: 'alice', mrNumber: 13, score: null }),
+      new ReviewStatsBuilder()
+        .withId('r1')
+        .withAssignedBy('alice')
+        .withMrNumber(13)
+        .withScore(null)
+        .build(),
     ];
 
     const reviewContents = new Map<string, string>();
@@ -456,12 +562,12 @@ describe('buildAiInsightsPrompt', () => {
 
   it('should label the excerpt MR with its verdict and grade', () => {
     const reviews: ReviewStats[] = [
-      ReviewStatsFactory.create({
-        assignedBy: 'alice',
-        mrNumber: 42,
-        verdict: 'changes',
-        grade: 'C',
-      }),
+      new ReviewStatsBuilder()
+        .withAssignedBy('alice')
+        .withMrNumber(42)
+        .withVerdict('changes')
+        .withGrade('C')
+        .build(),
     ];
     const reviewContents = new Map<string, string>();
     reviewContents.set('42', createReviewContent(42, 8));
@@ -479,7 +585,12 @@ describe('buildAiInsightsPrompt', () => {
 
   it('should ignore a blocking-corrections section that has no numbered titles', () => {
     const reviews: ReviewStats[] = [
-      ReviewStatsFactory.create({ id: 'r1', assignedBy: 'alice', mrNumber: 21, score: 8 }),
+      new ReviewStatsBuilder()
+        .withId('r1')
+        .withAssignedBy('alice')
+        .withMrNumber(21)
+        .withScore(8)
+        .build(),
     ];
 
     const content = `## Synthèse Exécutive

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { computeCycleTimeBreakdown } from '@/modules/statistics-insights/entities/teamIntelligence/cycleTimeBreakdown.js';
-import { ReviewEventFactory } from '@/tests/factories/reviewEvent.factory.js';
+import { ReviewEventBuilder } from '@/tests/builders/reviewEvent.builder.js';
 import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
 
 const NOW = new Date('2026-11-30T12:00:00Z');
@@ -28,7 +28,9 @@ function completedMr(
     lastReviewAt: new Date(lastReviewMs).toISOString(),
     approvedAt: new Date(completedMs).toISOString(),
     mergedAt: new Date(completedMs).toISOString(),
-    reviews: [ReviewEventFactory.create({ timestamp: new Date(firstReviewMs).toISOString() })],
+    reviews: [
+      new ReviewEventBuilder().withTimestamp(new Date(firstReviewMs).toISOString()).build(),
+    ],
   });
 }
 

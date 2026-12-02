@@ -6,8 +6,8 @@ import type { ReviewEvent } from '@/modules/tracking/entities/tracking/reviewEve
 import type { ReviewSlaConfig } from '@/modules/tracking/entities/tracking/reviewSla.js';
 import { mrTrackingRoutes } from '@/modules/tracking/interface-adapters/controllers/http/mrTracking.routes.js';
 import type { RemoveResult } from '@/modules/worktree-management/entities/worktree/worktree.schema.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
-import { ReviewEventFactory } from '@/tests/factories/reviewEvent.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
+import { ReviewEventBuilder } from '@/tests/builders/reviewEvent.builder.js';
 import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
 import { createCapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 import { StubReviewContextGateway } from '@/tests/stubs/reviewContextGateway.stub.js';
@@ -73,7 +73,7 @@ describe('mrTrackingRoutes — POST /api/mr-tracking/approve quality gate', () =
       projectPath,
       TrackedMrFactory.create({
         id: 'mr-1',
-        reviews: [ReviewEventFactory.create({ verdict: 'ready', grade: 'B' })],
+        reviews: [new ReviewEventBuilder().withVerdict('ready').withGrade('B').build()],
         openThreads: 0,
       }),
     );
@@ -96,7 +96,7 @@ describe('mrTrackingRoutes — POST /api/mr-tracking/approve quality gate', () =
       projectPath,
       TrackedMrFactory.create({
         id: 'mr-1',
-        reviews: [ReviewEventFactory.create({ verdict: 'ready', grade: 'B' })],
+        reviews: [new ReviewEventBuilder().withVerdict('ready').withGrade('B').build()],
         openThreads: 0,
       }),
     );
@@ -120,7 +120,7 @@ describe('mrTrackingRoutes — POST /api/mr-tracking/approve quality gate', () =
       projectPath,
       TrackedMrFactory.create({
         id: 'mr-1',
-        reviews: [ReviewEventFactory.create({ verdict: 'ready', grade: 'A' })],
+        reviews: [new ReviewEventBuilder().withVerdict('ready').withGrade('A').build()],
         openThreads: 2,
       }),
     );
@@ -160,7 +160,7 @@ describe('mrTrackingRoutes — POST /api/mr-tracking/approve quality gate', () =
       projectPath,
       TrackedMrFactory.create({
         id: 'mr-1',
-        reviews: [ReviewEventFactory.create({ verdict: 'changes', grade: 'C' })],
+        reviews: [new ReviewEventBuilder().withVerdict('changes').withGrade('C').build()],
         openThreads: 0,
       }),
     );
@@ -264,12 +264,14 @@ describe('mrTrackingRoutes — GET /api/mr-tracking diff stats enrichment', () =
     const statsGateway = new InMemoryStatsGateway();
     statsGateway.saveProjectStats(
       projectPath,
-      ProjectStatsFactory.withReviews([
-        ReviewStatsFactory.create({
-          mrNumber: 5438,
-          diffStats: { commitsCount: 3, additions: 120, deletions: 40 },
-        }),
-      ]),
+      new ProjectStatsBuilder()
+        .withAggregatedReviews([
+          new ReviewStatsBuilder()
+            .withMrNumber(5438)
+            .withDiffStats({ commitsCount: 3, additions: 120, deletions: 40 })
+            .build(),
+        ])
+        .build(),
     );
     const app = await buildApp({ gateway, qualityThreshold: null, statsGateway });
 

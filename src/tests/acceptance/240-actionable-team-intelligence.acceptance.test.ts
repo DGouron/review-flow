@@ -17,8 +17,8 @@ import { FileSystemTeamIntelligenceStateGateway } from '@/modules/statistics-ins
 import { ApplyPreventiveActionUseCase } from '@/modules/statistics-insights/usecases/teamIntelligence/applyPreventiveAction.usecase.js';
 import { GetTeamIntelligenceUseCase } from '@/modules/statistics-insights/usecases/teamIntelligence/getTeamIntelligence.usecase.js';
 import { ToggleCoReviewerPairingUseCase } from '@/modules/statistics-insights/usecases/teamIntelligence/toggleCoReviewerPairing.usecase.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
-import { ReviewEventFactory } from '@/tests/factories/reviewEvent.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
+import { ReviewEventBuilder } from '@/tests/builders/reviewEvent.builder.js';
 import { MrTrackingDataFactory, TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
@@ -121,30 +121,33 @@ describe('SPEC-240 — Actionable, blameless team intelligence', () => {
         approvedAt: completedAt,
         mergedAt: completedAt,
         totalFollowups: 1,
-        reviews: [ReviewEventFactory.create({ timestamp: firstReviewAt, blocking: 1 })],
+        reviews: [new ReviewEventBuilder().withTimestamp(firstReviewAt).withBlocking(1).build()],
       });
     });
 
     const reviews = mrs.map((mr, index) =>
-      ReviewStatsFactory.create({
-        id: `rev-${index}`,
-        mrNumber: mr.mrNumber,
-        timestamp: isoOffset(-(index + 1) * DAY_MS),
-        blocking: 2,
-        assignedBy: mr.assignment.username,
-        categoryBreakdown: {
+      new ReviewStatsBuilder()
+        .withId(`rev-${index}`)
+        .withMrNumber(mr.mrNumber)
+        .withTimestamp(isoOffset(-(index + 1) * DAY_MS))
+        .withBlocking(2)
+        .withAssignedBy(mr.assignment.username)
+        .withCategoryBreakdown({
           security: 1,
           logic: 1,
           performance: 0,
           typeSafety: 0,
           style: 0,
           dependencies: 0,
-        },
-      }),
+        })
+        .build(),
     );
 
     trackingGateway.saveTracking(projectPath, MrTrackingDataFactory.withMrs(mrs));
-    statsGateway.saveProjectStats(projectPath, ProjectStatsFactory.withReviews(reviews));
+    statsGateway.saveProjectStats(
+      projectPath,
+      new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
+    );
 
     const response = await app.inject({
       method: 'GET',
@@ -213,7 +216,9 @@ describe('SPEC-240 — Actionable, blameless team intelligence', () => {
         lastReviewAt: new Date(lastReviewMs).toISOString(),
         approvedAt: new Date(completedMs).toISOString(),
         mergedAt: new Date(completedMs).toISOString(),
-        reviews: [ReviewEventFactory.create({ timestamp: new Date(firstReviewMs).toISOString() })],
+        reviews: [
+          new ReviewEventBuilder().withTimestamp(new Date(firstReviewMs).toISOString()).build(),
+        ],
       });
     });
 
@@ -263,26 +268,29 @@ describe('SPEC-240 — Actionable, blameless team intelligence', () => {
       }),
     );
     const reviews = mrs.map((mr, index) =>
-      ReviewStatsFactory.create({
-        id: `pat-rev-${index}`,
-        mrNumber: mr.mrNumber,
-        timestamp: isoOffset(-2 * DAY_MS),
-        blocking: 3,
-        assignedBy: 'claire',
-        diffStats: { commitsCount: 5, additions: 700, deletions: 150 },
-        categoryBreakdown: {
+      new ReviewStatsBuilder()
+        .withId(`pat-rev-${index}`)
+        .withMrNumber(mr.mrNumber)
+        .withTimestamp(isoOffset(-2 * DAY_MS))
+        .withBlocking(3)
+        .withAssignedBy('claire')
+        .withDiffStats({ commitsCount: 5, additions: 700, deletions: 150 })
+        .withCategoryBreakdown({
           security: 2,
           logic: 1,
           performance: 0,
           typeSafety: 0,
           style: 0,
           dependencies: 0,
-        },
-      }),
+        })
+        .build(),
     );
 
     trackingGateway.saveTracking(projectPath, MrTrackingDataFactory.withMrs(mrs));
-    statsGateway.saveProjectStats(projectPath, ProjectStatsFactory.withReviews(reviews));
+    statsGateway.saveProjectStats(
+      projectPath,
+      new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
+    );
 
     const initialPayload = (
       await app.inject({
@@ -372,53 +380,56 @@ describe('SPEC-240 — Actionable, blameless team intelligence', () => {
 
     const reviews = [
       ...checkoutMrs.map((mr, index) =>
-        ReviewStatsFactory.create({
-          id: `silo-rev-${index}`,
-          mrNumber: mr.mrNumber,
-          timestamp: isoOffset(-2 * DAY_MS),
-          blocking: 1,
-          assignedBy: index < 9 ? 'claire' : 'hugo',
-          categoryBreakdown: {
+        new ReviewStatsBuilder()
+          .withId(`silo-rev-${index}`)
+          .withMrNumber(mr.mrNumber)
+          .withTimestamp(isoOffset(-2 * DAY_MS))
+          .withBlocking(1)
+          .withAssignedBy(index < 9 ? 'claire' : 'hugo')
+          .withCategoryBreakdown({
             security: 0,
             logic: 1,
             performance: 0,
             typeSafety: 0,
             style: 0,
             dependencies: 0,
-          },
-        }),
+          })
+          .build(),
       ),
       ...Array.from({ length: 10 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `claire-extra-${index}`,
-          mrNumber: 500 + index,
-          timestamp: isoOffset(-1 * DAY_MS),
-          blocking: 0,
-          assignedBy: 'claire',
-        }),
+        new ReviewStatsBuilder()
+          .withId(`claire-extra-${index}`)
+          .withMrNumber(500 + index)
+          .withTimestamp(isoOffset(-1 * DAY_MS))
+          .withBlocking(0)
+          .withAssignedBy('claire')
+          .build(),
       ),
       ...Array.from({ length: 5 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `hugo-extra-${index}`,
-          mrNumber: 600 + index,
-          timestamp: isoOffset(-1 * DAY_MS),
-          blocking: 0,
-          assignedBy: 'hugo',
-        }),
+        new ReviewStatsBuilder()
+          .withId(`hugo-extra-${index}`)
+          .withMrNumber(600 + index)
+          .withTimestamp(isoOffset(-1 * DAY_MS))
+          .withBlocking(0)
+          .withAssignedBy('hugo')
+          .build(),
       ),
       ...Array.from({ length: 6 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `lea-extra-${index}`,
-          mrNumber: 700 + index,
-          timestamp: isoOffset(-1 * DAY_MS),
-          blocking: 0,
-          assignedBy: 'lea',
-        }),
+        new ReviewStatsBuilder()
+          .withId(`lea-extra-${index}`)
+          .withMrNumber(700 + index)
+          .withTimestamp(isoOffset(-1 * DAY_MS))
+          .withBlocking(0)
+          .withAssignedBy('lea')
+          .build(),
       ),
     ];
 
     trackingGateway.saveTracking(projectPath, MrTrackingDataFactory.withMrs(checkoutMrs));
-    statsGateway.saveProjectStats(projectPath, ProjectStatsFactory.withReviews(reviews));
+    statsGateway.saveProjectStats(
+      projectPath,
+      new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
+    );
 
     const beforePairing = (
       await app.inject({

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { computeDefectPatterns } from '@/modules/statistics-insights/entities/teamIntelligence/defectPatterns.js';
-import { ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
 
 const NOW = new Date('2026-11-30T12:00:00Z');
@@ -27,35 +27,35 @@ describe('computeDefectPatterns', () => {
     ];
 
     const reviews = [
-      ReviewStatsFactory.create({
-        id: 'r1',
-        mrNumber: 1,
-        timestamp: daysAgoIso(3),
-        blocking: 3,
-        diffStats: { commitsCount: 4, additions: 500, deletions: 200 },
-        categoryBreakdown: {
+      new ReviewStatsBuilder()
+        .withId('r1')
+        .withMrNumber(1)
+        .withTimestamp(daysAgoIso(3))
+        .withBlocking(3)
+        .withDiffStats({ commitsCount: 4, additions: 500, deletions: 200 })
+        .withCategoryBreakdown({
           security: 2,
           logic: 1,
           performance: 0,
           typeSafety: 0,
           style: 0,
           dependencies: 0,
-        },
-      }),
-      ReviewStatsFactory.create({
-        id: 'r2',
-        mrNumber: 2,
-        timestamp: daysAgoIso(20),
-        blocking: 1,
-        categoryBreakdown: {
+        })
+        .build(),
+      new ReviewStatsBuilder()
+        .withId('r2')
+        .withMrNumber(2)
+        .withTimestamp(daysAgoIso(20))
+        .withBlocking(1)
+        .withCategoryBreakdown({
           security: 1,
           logic: 0,
           performance: 0,
           typeSafety: 0,
           style: 0,
           dependencies: 0,
-        },
-      }),
+        })
+        .build(),
     ];
 
     const patterns = computeDefectPatterns({
@@ -83,13 +83,13 @@ describe('computeDefectPatterns', () => {
 
   it('marks oversized-pr as applied when currentMaxDiffLines is already <= 600', () => {
     const reviews = [
-      ReviewStatsFactory.create({
-        id: 'r1',
-        mrNumber: 10,
-        timestamp: daysAgoIso(2),
-        blocking: 1,
-        diffStats: { commitsCount: 2, additions: 700, deletions: 0 },
-      }),
+      new ReviewStatsBuilder()
+        .withId('r1')
+        .withMrNumber(10)
+        .withTimestamp(daysAgoIso(2))
+        .withBlocking(1)
+        .withDiffStats({ commitsCount: 2, additions: 700, deletions: 0 })
+        .build(),
     ];
 
     const patterns = computeDefectPatterns({

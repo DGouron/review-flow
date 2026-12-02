@@ -6,7 +6,7 @@ import {
   EmberMemoryBuilder,
   EmberMemoryTurnBuilder,
 } from '@/tests/builders/emberMemory.builder.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 
 const EMPTY_GROUNDING: EmberGrounding = {
   reviewScores: null,
@@ -46,9 +46,16 @@ describe('buildEmberSystemPrompt', () => {
   it('embeds the actual review data so the answer is grounded in it', () => {
     const grounding: EmberGrounding = {
       ...EMPTY_GROUNDING,
-      reviewScores: ProjectStatsFactory.withReviews([
-        ReviewStatsFactory.create({ mrNumber: 42, score: 3, blocking: 4, warnings: 1 }),
-      ]),
+      reviewScores: new ProjectStatsBuilder()
+        .withAggregatedReviews([
+          new ReviewStatsBuilder()
+            .withMrNumber(42)
+            .withScore(3)
+            .withBlocking(4)
+            .withWarnings(1)
+            .build(),
+        ])
+        .build(),
     };
 
     expect(buildEmberSystemPrompt(grounding, PROJECT_PATH)).toContain('42');
@@ -56,11 +63,14 @@ describe('buildEmberSystemPrompt', () => {
 
   it('bounds the prompt under a ceiling even for a huge review history', () => {
     const reviews = Array.from({ length: 500 }, (_, index) =>
-      ReviewStatsFactory.create({ mrNumber: index, score: index % 10 }),
+      new ReviewStatsBuilder()
+        .withMrNumber(index)
+        .withScore(index % 10)
+        .build(),
     );
     const grounding: EmberGrounding = {
       ...EMPTY_GROUNDING,
-      reviewScores: ProjectStatsFactory.withReviews(reviews),
+      reviewScores: new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
     };
 
     expect(buildEmberSystemPrompt(grounding, PROJECT_PATH).length).toBeLessThan(60_000);
@@ -68,11 +78,14 @@ describe('buildEmberSystemPrompt', () => {
 
   it('keeps the aggregates and the most-recent reviews when capping a huge history', () => {
     const reviews = Array.from({ length: 500 }, (_, index) =>
-      ReviewStatsFactory.create({ mrNumber: index, score: index % 10 }),
+      new ReviewStatsBuilder()
+        .withMrNumber(index)
+        .withScore(index % 10)
+        .build(),
     );
     const grounding: EmberGrounding = {
       ...EMPTY_GROUNDING,
-      reviewScores: ProjectStatsFactory.withReviews(reviews),
+      reviewScores: new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
     };
 
     const prompt = buildEmberSystemPrompt(grounding, PROJECT_PATH);
@@ -84,11 +97,14 @@ describe('buildEmberSystemPrompt', () => {
 
   it('does not declare the filesystem off-limits or cap older reviews as a ceiling', () => {
     const reviews = Array.from({ length: 500 }, (_, index) =>
-      ReviewStatsFactory.create({ mrNumber: index, score: index % 10 }),
+      new ReviewStatsBuilder()
+        .withMrNumber(index)
+        .withScore(index % 10)
+        .build(),
     );
     const grounding: EmberGrounding = {
       ...EMPTY_GROUNDING,
-      reviewScores: ProjectStatsFactory.withReviews(reviews),
+      reviewScores: new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
     };
 
     const prompt = buildEmberSystemPrompt(grounding, PROJECT_PATH);
@@ -100,11 +116,14 @@ describe('buildEmberSystemPrompt', () => {
 
   it('permits reading the project review data on demand for items beyond the snapshot', () => {
     const reviews = Array.from({ length: 500 }, (_, index) =>
-      ReviewStatsFactory.create({ mrNumber: index, score: index % 10 }),
+      new ReviewStatsBuilder()
+        .withMrNumber(index)
+        .withScore(index % 10)
+        .build(),
     );
     const grounding: EmberGrounding = {
       ...EMPTY_GROUNDING,
-      reviewScores: ProjectStatsFactory.withReviews(reviews),
+      reviewScores: new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
     };
 
     const prompt = buildEmberSystemPrompt(grounding, PROJECT_PATH);

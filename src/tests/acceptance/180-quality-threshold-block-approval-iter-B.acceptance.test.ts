@@ -87,7 +87,7 @@ import { RecordReviewCompletionUseCase } from '@/modules/tracking/usecases/track
 import { SyncThreadsUseCase } from '@/modules/tracking/usecases/tracking/syncThreads.usecase.js';
 import { TrackAssignmentUseCase } from '@/modules/tracking/usecases/tracking/trackAssignment.usecase.js';
 import { TransitionStateUseCase } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
-import { ReviewEventFactory } from '@/tests/factories/reviewEvent.factory.js';
+import { ReviewEventBuilder } from '@/tests/builders/reviewEvent.builder.js';
 import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { StubNoteCommentPostGateway } from '@/tests/stubs/noteCommentPost.stub.js';
@@ -209,7 +209,7 @@ describe('Acceptance — SPEC-180 Iteration B: Comment-based bypass', () => {
           platform: 'gitlab',
           project: 'test-org/test-project',
           state: 'pending-approval',
-          reviews: [ReviewEventFactory.create({ verdict: 'changes', grade: 'D' })],
+          reviews: [new ReviewEventBuilder().withVerdict('changes').withGrade('D').build()],
           openThreads: 1,
         }),
       );
@@ -257,7 +257,7 @@ describe('Acceptance — SPEC-180 Iteration B: Comment-based bypass', () => {
           platform: 'gitlab',
           project: 'test-org/test-project',
           state: 'pending-approval',
-          reviews: [ReviewEventFactory.create({ verdict: 'changes', grade: 'C' })],
+          reviews: [new ReviewEventBuilder().withVerdict('changes').withGrade('C').build()],
           openThreads: 0,
         }),
       );
@@ -291,7 +291,7 @@ describe('Acceptance — SPEC-180 Iteration B: Comment-based bypass', () => {
           platform: 'gitlab',
           project: 'test-org/test-project',
           state: 'pending-approval',
-          reviews: [ReviewEventFactory.create({ verdict: 'changes', grade: 'C' })],
+          reviews: [new ReviewEventBuilder().withVerdict('changes').withGrade('C').build()],
           openThreads: 0,
           bypass: {
             author: 'alice',
@@ -335,7 +335,7 @@ describe('Acceptance — SPEC-180 Iteration B: Comment-based bypass', () => {
           platform: 'gitlab',
           project: 'test-org/test-project',
           state: 'pending-approval',
-          reviews: [ReviewEventFactory.create({ verdict: 'ready', grade: 'A' })],
+          reviews: [new ReviewEventBuilder().withVerdict('ready').withGrade('A').build()],
           openThreads: 0,
         }),
       );

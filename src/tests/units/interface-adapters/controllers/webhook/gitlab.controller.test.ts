@@ -3,7 +3,7 @@ import { vi } from 'vitest';
 
 import type { RepositoryConfig } from '@/config/loader.js';
 import type { QualityGrade } from '@/modules/shared-kernel/entities/reviewVerdict/reviewVerdict.js';
-import { ReviewEventFactory } from '@/tests/factories/reviewEvent.factory.js';
+import { ReviewEventBuilder } from '@/tests/builders/reviewEvent.builder.js';
 
 const mockConfig = {
   server: { port: 3000 },
@@ -1127,7 +1127,7 @@ describe('handleGitLabWebhook', () => {
         platform: 'gitlab',
         project: 'test-org/test-project',
         state: 'pending-review',
-        reviews: [ReviewEventFactory.create({ verdict: 'changes', grade: 'C' })],
+        reviews: [new ReviewEventBuilder().withVerdict('changes').withGrade('C').build()],
         openThreads: 0,
         bypass: null,
         ...overrides,

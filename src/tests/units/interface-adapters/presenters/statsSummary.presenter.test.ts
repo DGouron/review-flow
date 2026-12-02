@@ -2,23 +2,23 @@ import { describe, it, expect } from 'vitest';
 
 import { StatsSummaryPresenter } from '@/modules/statistics-insights/interface-adapters/presenters/statsSummary.presenter.js';
 import { DiffStatsBuilder } from '@/tests/builders/diffStats.builder.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 
 const presenter = new StatsSummaryPresenter();
 
 describe('StatsSummaryPresenter aggregates', () => {
   it('exposes existing aggregates (totalReviews, durations, readiness, counts)', () => {
-    const stats = ProjectStatsFactory.create({
-      totalReviews: 5,
-      totalDuration: 5 * 60_000,
-      averageDuration: 60_000,
-      reviews: [
-        ReviewStatsFactory.create({ id: 'a', verdict: 'ready', grade: 'B' }),
-        ReviewStatsFactory.create({ id: 'b', verdict: 'changes', grade: 'C' }),
-      ],
-      totalBlocking: 3,
-      totalWarnings: 4,
-    });
+    const stats = new ProjectStatsBuilder()
+      .withTotalReviews(5)
+      .withTotalDuration(5 * 60_000)
+      .withAverageDuration(60_000)
+      .withReviews([
+        new ReviewStatsBuilder().withId('a').withVerdict('ready').withGrade('B').build(),
+        new ReviewStatsBuilder().withId('b').withVerdict('changes').withGrade('C').build(),
+      ])
+      .withTotalBlocking(3)
+      .withTotalWarnings(4)
+      .build();
 
     const summary = presenter.present(stats);
 
@@ -31,14 +31,16 @@ describe('StatsSummaryPresenter aggregates', () => {
   });
 
   it('includes diff aggregates when reviews carry diffStats', () => {
-    const stats = ProjectStatsFactory.withReviews([
-      ReviewStatsFactory.withDiffStats(
-        new DiffStatsBuilder().withAdditions(100).withDeletions(20).build(),
-      ),
-      ReviewStatsFactory.withDiffStats(
-        new DiffStatsBuilder().withAdditions(50).withDeletions(10).build(),
-      ),
-    ]);
+    const stats = new ProjectStatsBuilder()
+      .withAggregatedReviews([
+        new ReviewStatsBuilder()
+          .withDiffStats(new DiffStatsBuilder().withAdditions(100).withDeletions(20).build())
+          .build(),
+        new ReviewStatsBuilder()
+          .withDiffStats(new DiffStatsBuilder().withAdditions(50).withDeletions(10).build())
+          .build(),
+      ])
+      .build();
 
     const summary = presenter.present(stats);
 
@@ -52,7 +54,7 @@ describe('StatsSummaryPresenter aggregates', () => {
   });
 
   it('formats diff averages as "-" when no review carries diffStats', () => {
-    const summary = presenter.present(ProjectStatsFactory.create());
+    const summary = presenter.present(new ProjectStatsBuilder().build());
 
     expect(summary.averageAdditions).toBe('-');
     expect(summary.averageDeletions).toBe('-');
@@ -62,20 +64,20 @@ describe('StatsSummaryPresenter aggregates', () => {
   });
 
   it('renders readyRate as "-" when no review was judged', () => {
-    const stats = ProjectStatsFactory.create({
-      reviews: [ReviewStatsFactory.create({ id: 'a', score: null })],
-    });
+    const stats = new ProjectStatsBuilder()
+      .withReviews([new ReviewStatsBuilder().withId('a').withScore(null).build()])
+      .build();
 
     expect(presenter.present(stats).readyRate).toBe('-');
   });
 
   it('reads a review recorded before verdicts through its counts', () => {
-    const stats = ProjectStatsFactory.create({
-      reviews: [
-        ReviewStatsFactory.create({ id: 'a', score: 9, blocking: 0, warnings: 0 }),
-        ReviewStatsFactory.create({ id: 'b', score: 6, blocking: 1, warnings: 0 }),
-      ],
-    });
+    const stats = new ProjectStatsBuilder()
+      .withReviews([
+        new ReviewStatsBuilder().withId('a').withScore(9).withBlocking(0).withWarnings(0).build(),
+        new ReviewStatsBuilder().withId('b').withScore(6).withBlocking(1).withWarnings(0).build(),
+      ])
+      .build();
 
     expect(presenter.present(stats).readyRate).toBe('50%');
   });
@@ -84,10 +86,10 @@ describe('StatsSummaryPresenter aggregates', () => {
 describe('StatsSummaryPresenter duration formatting', () => {
   it('formats durations including hours when above one hour', () => {
     const summary = presenter.present(
-      ProjectStatsFactory.create({
-        totalDuration: 3 * 3600000 + 25 * 60000,
-        averageDuration: 90 * 60000,
-      }),
+      new ProjectStatsBuilder()
+        .withTotalDuration(3 * 3600000 + 25 * 60000)
+        .withAverageDuration(90 * 60000)
+        .build(),
     );
 
     expect(summary.totalTime).toBe('3h 25m');
@@ -96,7 +98,10 @@ describe('StatsSummaryPresenter duration formatting', () => {
 
   it('formats durations as minutes only when below one hour', () => {
     const summary = presenter.present(
-      ProjectStatsFactory.create({ totalDuration: 45 * 60000, averageDuration: 45 * 60000 }),
+      new ProjectStatsBuilder()
+        .withTotalDuration(45 * 60000)
+        .withAverageDuration(45 * 60000)
+        .build(),
     );
 
     expect(summary.totalTime).toBe('45m');
@@ -107,12 +112,17 @@ describe('StatsSummaryPresenter duration formatting', () => {
 describe('StatsSummaryPresenter trends', () => {
   const reviewsOf = (prefix: string, verdict: 'ready' | 'changes', blocking: number, count = 5) =>
     Array.from({ length: count }, (_, index) =>
-      ReviewStatsFactory.create({ id: `${prefix}${index}`, verdict, grade: 'B', blocking }),
+      new ReviewStatsBuilder()
+        .withId(`${prefix}${index}`)
+        .withVerdict(verdict)
+        .withGrade('B')
+        .withBlocking(blocking)
+        .build(),
     );
 
   it('keeps trends stable when there are too few reviews to compare', () => {
     const summary = presenter.present(
-      ProjectStatsFactory.withReviews(reviewsOf('a', 'ready', 0, 2)),
+      new ProjectStatsBuilder().withAggregatedReviews(reviewsOf('a', 'ready', 0, 2)).build(),
     );
 
     expect(summary.trend.readiness).toBe('stable');
@@ -121,10 +131,9 @@ describe('StatsSummaryPresenter trends', () => {
 
   it('reports readiness up and blocking up when recent reviews improve', () => {
     const summary = presenter.present(
-      ProjectStatsFactory.withReviews([
-        ...reviewsOf('p', 'changes', 3),
-        ...reviewsOf('r', 'ready', 0),
-      ]),
+      new ProjectStatsBuilder()
+        .withAggregatedReviews([...reviewsOf('p', 'changes', 3), ...reviewsOf('r', 'ready', 0)])
+        .build(),
     );
 
     expect(summary.trend.readiness).toBe('up');
@@ -133,10 +142,9 @@ describe('StatsSummaryPresenter trends', () => {
 
   it('reports readiness down and blocking down when recent reviews worsen', () => {
     const summary = presenter.present(
-      ProjectStatsFactory.withReviews([
-        ...reviewsOf('p', 'ready', 0),
-        ...reviewsOf('r', 'changes', 4),
-      ]),
+      new ProjectStatsBuilder()
+        .withAggregatedReviews([...reviewsOf('p', 'ready', 0), ...reviewsOf('r', 'changes', 4)])
+        .build(),
     );
 
     expect(summary.trend.readiness).toBe('down');
@@ -145,20 +153,21 @@ describe('StatsSummaryPresenter trends', () => {
 
   it('keeps readiness stable when no review was judged in either window', () => {
     const unjudged = Array.from({ length: 10 }, (_, index) =>
-      ReviewStatsFactory.create({ id: `u${index}`, score: null, blocking: 1 }),
+      new ReviewStatsBuilder().withId(`u${index}`).withScore(null).withBlocking(1).build(),
     );
 
-    const summary = presenter.present(ProjectStatsFactory.withReviews(unjudged));
+    const summary = presenter.present(
+      new ProjectStatsBuilder().withAggregatedReviews(unjudged).build(),
+    );
 
     expect(summary.trend.readiness).toBe('stable');
   });
 
   it('keeps readiness stable when the share moves by less than ten points', () => {
     const summary = presenter.present(
-      ProjectStatsFactory.withReviews([
-        ...reviewsOf('p', 'ready', 1),
-        ...reviewsOf('r', 'ready', 1),
-      ]),
+      new ProjectStatsBuilder()
+        .withAggregatedReviews([...reviewsOf('p', 'ready', 1), ...reviewsOf('r', 'ready', 1)])
+        .build(),
     );
 
     expect(summary.trend.readiness).toBe('stable');
@@ -168,10 +177,12 @@ describe('StatsSummaryPresenter trends', () => {
 
 describe('StatsSummaryPresenter review period', () => {
   it('reports the first and last review days as ISO dates with the day span', () => {
-    const stats = ProjectStatsFactory.withReviews([
-      ReviewStatsFactory.create({ id: 'a', timestamp: '2024-02-12T10:00:00Z' }),
-      ReviewStatsFactory.create({ id: 'b', timestamp: '2024-06-23T10:00:00Z' }),
-    ]);
+    const stats = new ProjectStatsBuilder()
+      .withAggregatedReviews([
+        new ReviewStatsBuilder().withId('a').withTimestamp('2024-02-12T10:00:00Z').build(),
+        new ReviewStatsBuilder().withId('b').withTimestamp('2024-06-23T10:00:00Z').build(),
+      ])
+      .build();
 
     const summary = presenter.present(stats);
 
@@ -179,10 +190,12 @@ describe('StatsSummaryPresenter review period', () => {
   });
 
   it('orders the period from earliest to latest regardless of review order', () => {
-    const stats = ProjectStatsFactory.withReviews([
-      ReviewStatsFactory.create({ id: 'late', timestamp: '2024-06-23T10:00:00Z' }),
-      ReviewStatsFactory.create({ id: 'early', timestamp: '2024-02-12T10:00:00Z' }),
-    ]);
+    const stats = new ProjectStatsBuilder()
+      .withAggregatedReviews([
+        new ReviewStatsBuilder().withId('late').withTimestamp('2024-06-23T10:00:00Z').build(),
+        new ReviewStatsBuilder().withId('early').withTimestamp('2024-02-12T10:00:00Z').build(),
+      ])
+      .build();
 
     const summary = presenter.present(stats);
 
@@ -191,7 +204,7 @@ describe('StatsSummaryPresenter review period', () => {
   });
 
   it('has no period when the project has no reviews', () => {
-    const summary = presenter.present(ProjectStatsFactory.create());
+    const summary = presenter.present(new ProjectStatsBuilder().build());
 
     expect(summary.period).toBeNull();
   });

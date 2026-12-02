@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 
 import { BugsByCategoryPresenter } from '@/modules/statistics-insights/interface-adapters/presenters/bugsByCategory.presenter.js';
-import { ProjectStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ProjectStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 
 describe('BugsByCategoryPresenter', () => {
-  const present = (stats = ProjectStatsFactory.create()) =>
+  const present = (stats = new ProjectStatsBuilder().build()) =>
     new BugsByCategoryPresenter().present(stats);
 
   it('produces one bar per category, all six present', () => {
@@ -23,16 +23,16 @@ describe('BugsByCategoryPresenter', () => {
 
   it('orders bars from highest count to lowest', () => {
     const viewModel = present(
-      ProjectStatsFactory.create({
-        categoryBreakdown: {
+      new ProjectStatsBuilder()
+        .withCategoryBreakdown({
           security: 3,
           logic: 5,
           performance: 0,
           typeSafety: 0,
           style: 1,
           dependencies: 0,
-        },
-      }),
+        })
+        .build(),
     );
 
     expect(viewModel.bars.map((bar) => bar.categoryKey)).toEqual([
@@ -48,16 +48,16 @@ describe('BugsByCategoryPresenter', () => {
 
   it('breaks ties using the canonical category order', () => {
     const viewModel = present(
-      ProjectStatsFactory.create({
-        categoryBreakdown: {
+      new ProjectStatsBuilder()
+        .withCategoryBreakdown({
           security: 2,
           logic: 2,
           performance: 0,
           typeSafety: 0,
           style: 0,
           dependencies: 0,
-        },
-      }),
+        })
+        .build(),
     );
 
     expect(viewModel.bars.slice(0, 2).map((bar) => bar.categoryKey)).toEqual(['security', 'logic']);
@@ -72,16 +72,16 @@ describe('BugsByCategoryPresenter', () => {
 
   it('is not empty when at least one category has a count', () => {
     const viewModel = present(
-      ProjectStatsFactory.create({
-        categoryBreakdown: {
+      new ProjectStatsBuilder()
+        .withCategoryBreakdown({
           security: 1,
           logic: 0,
           performance: 0,
           typeSafety: 0,
           style: 0,
           dependencies: 0,
-        },
-      }),
+        })
+        .build(),
     );
 
     expect(viewModel.isEmpty).toBe(false);

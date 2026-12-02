@@ -17,7 +17,7 @@ import type { FastifyRequest, FastifyReply } from 'fastify';
 import { vi } from 'vitest';
 
 import type { RepositoryConfig } from '@/config/loader.js';
-import { ReviewEventFactory } from '@/tests/factories/reviewEvent.factory.js';
+import { ReviewEventBuilder } from '@/tests/builders/reviewEvent.builder.js';
 
 const mockRepoConfig: RepositoryConfig = {
   name: 'test-project',
@@ -328,7 +328,7 @@ describe('Acceptance — SPEC-180 Iteration C: Platform approval revoked on non-
           platform: 'gitlab',
           project: 'test-org/test-project',
           state: 'pending-approval',
-          reviews: [ReviewEventFactory.create({ verdict: 'ready', grade: 'B' })],
+          reviews: [new ReviewEventBuilder().withVerdict('ready').withGrade('B').build()],
           openThreads: 0,
           bypass: null,
         }),
@@ -368,7 +368,7 @@ describe('Acceptance — SPEC-180 Iteration C: Platform approval revoked on non-
           platform: 'github',
           project: 'test-org/test-project',
           state: 'pending-approval',
-          reviews: [ReviewEventFactory.create({ verdict: 'ready', grade: 'B' })],
+          reviews: [new ReviewEventBuilder().withVerdict('ready').withGrade('B').build()],
           openThreads: 0,
           bypass: null,
         }),

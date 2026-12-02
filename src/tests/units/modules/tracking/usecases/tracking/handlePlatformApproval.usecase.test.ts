@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 
 import { HandlePlatformApprovalUseCase } from '@/modules/tracking/usecases/tracking/handlePlatformApproval.usecase.js';
-import { ReviewEventFactory } from '@/tests/factories/reviewEvent.factory.js';
+import { ReviewEventBuilder } from '@/tests/builders/reviewEvent.builder.js';
 import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
 
@@ -39,7 +39,7 @@ describe('HandlePlatformApprovalUseCase', () => {
     const result = approvalOn(
       {
         openThreads: 2,
-        reviews: [ReviewEventFactory.create({ verdict: 'changes', grade: 'D' })],
+        reviews: [new ReviewEventBuilder().withVerdict('changes').withGrade('D').build()],
         bypass: {
           author: 'alice',
           reason: 'hotfix critique',
@@ -60,7 +60,7 @@ describe('HandlePlatformApprovalUseCase', () => {
 
   it('returns allowed when the latest review is ready within the threshold', () => {
     const result = approvalOn(
-      { reviews: [ReviewEventFactory.create({ verdict: 'ready', grade: 'B' })] },
+      { reviews: [new ReviewEventBuilder().withVerdict('ready').withGrade('B').build()] },
       'B',
     );
 
@@ -80,7 +80,7 @@ describe('HandlePlatformApprovalUseCase', () => {
 
   it('reverts an approval on a review to rework', () => {
     const result = approvalOn(
-      { reviews: [ReviewEventFactory.create({ verdict: 'changes', grade: 'C' })] },
+      { reviews: [new ReviewEventBuilder().withVerdict('changes').withGrade('C').build()] },
       'B',
     );
 
@@ -94,7 +94,7 @@ describe('HandlePlatformApprovalUseCase', () => {
 
   it('reverts an approval below the grade threshold', () => {
     const result = approvalOn(
-      { reviews: [ReviewEventFactory.create({ verdict: 'ready', grade: 'B' })] },
+      { reviews: [new ReviewEventBuilder().withVerdict('ready').withGrade('B').build()] },
       'A',
     );
 
@@ -108,7 +108,10 @@ describe('HandlePlatformApprovalUseCase', () => {
 
   it('reverts an approval while threads remain open', () => {
     const result = approvalOn(
-      { openThreads: 2, reviews: [ReviewEventFactory.create({ verdict: 'ready', grade: 'A' })] },
+      {
+        openThreads: 2,
+        reviews: [new ReviewEventBuilder().withVerdict('ready').withGrade('A').build()],
+      },
       'B',
     );
 

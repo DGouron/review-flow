@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import type { BackfillProgress } from '@/modules/statistics-insights/entities/backfill/backfillProgress.js';
 import { backfillDiffStats } from '@/modules/statistics-insights/usecases/stats/backfillDiffStats.usecase.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 import { StubDiffStatsFetchGateway } from '@/tests/stubs/diffStatsFetch.stub.js';
 import { InMemoryStatsGateway } from '@/tests/stubs/stats.stub.js';
 
@@ -19,8 +19,8 @@ describe('backfillDiffStats', () => {
     const statsGateway = new InMemoryStatsGateway();
     const diffStatsFetchGateway = new StubDiffStatsFetchGateway();
 
-    const reviews = [ReviewStatsFactory.create({ id: 'r1', mrNumber: 10 })];
-    const projectStats = ProjectStatsFactory.create({ reviews });
+    const reviews = [new ReviewStatsBuilder().withId('r1').withMrNumber(10).build()];
+    const projectStats = new ProjectStatsBuilder().withReviews(reviews).build();
     statsGateway.saveProjectStats('/test/project', projectStats);
 
     diffStatsFetchGateway.setResponse(10, { commitsCount: 3, additions: 100, deletions: 20 });
@@ -45,8 +45,8 @@ describe('backfillDiffStats', () => {
     const statsGateway = new InMemoryStatsGateway();
     const diffStatsFetchGateway = new StubDiffStatsFetchGateway();
 
-    const reviews = [ReviewStatsFactory.create({ id: 'r1', mrNumber: 10 })];
-    const projectStats = ProjectStatsFactory.create({ reviews });
+    const reviews = [new ReviewStatsBuilder().withId('r1').withMrNumber(10).build()];
+    const projectStats = new ProjectStatsBuilder().withReviews(reviews).build();
     statsGateway.saveProjectStats('/test/project', projectStats);
 
     diffStatsFetchGateway.setResponse(10, { commitsCount: 3, additions: 100, deletions: 20 });
@@ -77,12 +77,13 @@ describe('backfillDiffStats', () => {
     const diffStatsFetchGateway = new StubDiffStatsFetchGateway();
 
     const reviews = [
-      ReviewStatsFactory.withDiffStats(
-        { commitsCount: 2, additions: 50, deletions: 10 },
-        { id: 'r1', mrNumber: 10 },
-      ),
+      new ReviewStatsBuilder()
+        .withDiffStats({ commitsCount: 2, additions: 50, deletions: 10 })
+        .withId('r1')
+        .withMrNumber(10)
+        .build(),
     ];
-    const projectStats = ProjectStatsFactory.create({ reviews });
+    const projectStats = new ProjectStatsBuilder().withReviews(reviews).build();
     statsGateway.saveProjectStats('/test/project', projectStats);
 
     const promise = backfillDiffStats(
@@ -108,8 +109,10 @@ describe('backfillDiffStats', () => {
     const statsGateway = new InMemoryStatsGateway();
     const diffStatsFetchGateway = new StubDiffStatsFetchGateway();
 
-    const reviews = [ReviewStatsFactory.create({ id: 'r1', mrNumber: 10, diffStats: null })];
-    const projectStats = ProjectStatsFactory.create({ reviews });
+    const reviews = [
+      new ReviewStatsBuilder().withId('r1').withMrNumber(10).withDiffStats(null).build(),
+    ];
+    const projectStats = new ProjectStatsBuilder().withReviews(reviews).build();
     statsGateway.saveProjectStats('/test/project', projectStats);
 
     diffStatsFetchGateway.setResponse(10, { commitsCount: 3, additions: 100, deletions: 20 });
@@ -141,10 +144,10 @@ describe('backfillDiffStats', () => {
     const diffStatsFetchGateway = new StubDiffStatsFetchGateway();
 
     const reviews = [
-      ReviewStatsFactory.create({ id: 'r1', mrNumber: 10 }),
-      ReviewStatsFactory.create({ id: 'r2', mrNumber: 11 }),
+      new ReviewStatsBuilder().withId('r1').withMrNumber(10).build(),
+      new ReviewStatsBuilder().withId('r2').withMrNumber(11).build(),
     ];
-    const projectStats = ProjectStatsFactory.create({ reviews });
+    const projectStats = new ProjectStatsBuilder().withReviews(reviews).build();
     statsGateway.saveProjectStats('/test/project', projectStats);
 
     diffStatsFetchGateway.setResponse(10, { commitsCount: 1, additions: 10, deletions: 5 });
@@ -176,8 +179,8 @@ describe('backfillDiffStats', () => {
     const diffStatsFetchGateway = new StubDiffStatsFetchGateway();
     const logger = { warn: vi.fn() };
 
-    const reviews = [ReviewStatsFactory.create({ id: 'r1', mrNumber: 10 })];
-    const projectStats = ProjectStatsFactory.create({ reviews });
+    const reviews = [new ReviewStatsBuilder().withId('r1').withMrNumber(10).build()];
+    const projectStats = new ProjectStatsBuilder().withReviews(reviews).build();
     statsGateway.saveProjectStats('/test/project', projectStats);
 
     diffStatsFetchGateway.setFailure(10);
@@ -209,11 +212,11 @@ describe('backfillDiffStats', () => {
     const diffStatsFetchGateway = new StubDiffStatsFetchGateway();
 
     const reviews = [
-      ReviewStatsFactory.create({ id: 'r1', mrNumber: 10 }),
-      ReviewStatsFactory.create({ id: 'r2', mrNumber: 11 }),
-      ReviewStatsFactory.create({ id: 'r3', mrNumber: 12 }),
+      new ReviewStatsBuilder().withId('r1').withMrNumber(10).build(),
+      new ReviewStatsBuilder().withId('r2').withMrNumber(11).build(),
+      new ReviewStatsBuilder().withId('r3').withMrNumber(12).build(),
     ];
-    const projectStats = ProjectStatsFactory.create({ reviews });
+    const projectStats = new ProjectStatsBuilder().withReviews(reviews).build();
     statsGateway.saveProjectStats('/test/project', projectStats);
 
     diffStatsFetchGateway.setResponse(10, { commitsCount: 1, additions: 10, deletions: 5 });
@@ -243,8 +246,8 @@ describe('backfillDiffStats', () => {
     const statsGateway = new InMemoryStatsGateway();
     const diffStatsFetchGateway = new StubDiffStatsFetchGateway();
 
-    const reviews = [ReviewStatsFactory.create({ id: 'r1', mrNumber: 10 })];
-    const projectStats = ProjectStatsFactory.create({ reviews });
+    const reviews = [new ReviewStatsBuilder().withId('r1').withMrNumber(10).build()];
+    const projectStats = new ProjectStatsBuilder().withReviews(reviews).build();
     statsGateway.saveProjectStats('/test/project', projectStats);
 
     diffStatsFetchGateway.setResponse(10, { commitsCount: 3, additions: 100, deletions: 20 });
@@ -272,16 +275,18 @@ describe('backfillDiffStats', () => {
     const diffStatsFetchGateway = new StubDiffStatsFetchGateway();
 
     const reviews = [
-      ReviewStatsFactory.withDiffStats(
-        { commitsCount: 1, additions: 10, deletions: 5 },
-        { id: 'r1', mrNumber: 10 },
-      ),
-      ReviewStatsFactory.withDiffStats(
-        { commitsCount: 2, additions: 20, deletions: 10 },
-        { id: 'r2', mrNumber: 11 },
-      ),
+      new ReviewStatsBuilder()
+        .withDiffStats({ commitsCount: 1, additions: 10, deletions: 5 })
+        .withId('r1')
+        .withMrNumber(10)
+        .build(),
+      new ReviewStatsBuilder()
+        .withDiffStats({ commitsCount: 2, additions: 20, deletions: 10 })
+        .withId('r2')
+        .withMrNumber(11)
+        .build(),
     ];
-    const projectStats = ProjectStatsFactory.create({ reviews });
+    const projectStats = new ProjectStatsBuilder().withReviews(reviews).build();
     statsGateway.saveProjectStats('/test/project', projectStats);
 
     const result = await backfillDiffStats(
@@ -304,11 +309,11 @@ describe('backfillDiffStats', () => {
     const diffStatsFetchGateway = new StubDiffStatsFetchGateway();
 
     const reviews = [
-      ReviewStatsFactory.create({ id: 'r1', mrNumber: 10 }),
-      ReviewStatsFactory.create({ id: 'r2', mrNumber: 11 }),
-      ReviewStatsFactory.create({ id: 'r3', mrNumber: 12 }),
+      new ReviewStatsBuilder().withId('r1').withMrNumber(10).build(),
+      new ReviewStatsBuilder().withId('r2').withMrNumber(11).build(),
+      new ReviewStatsBuilder().withId('r3').withMrNumber(12).build(),
     ];
-    const projectStats = ProjectStatsFactory.create({ reviews });
+    const projectStats = new ProjectStatsBuilder().withReviews(reviews).build();
     statsGateway.saveProjectStats('/test/project', projectStats);
 
     diffStatsFetchGateway.setResponse(10, { commitsCount: 1, additions: 10, deletions: 5 });

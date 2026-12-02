@@ -6,25 +6,25 @@ import { computeInsightsWithPersistence } from '@/modules/statistics-insights/us
 import { computeTeamInsights } from '@/modules/statistics-insights/usecases/insights/computeTeamInsights.usecase.js';
 import { DiffStatsBuilder } from '@/tests/builders/diffStats.builder.js';
 import {
-  PersistedInsightsDataFactory,
-  PersistedDeveloperMetricsFactory,
-} from '@/tests/factories/persistedInsightsData.factory.js';
-import { ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+  PersistedDeveloperMetricsBuilder,
+  PersistedInsightsDataBuilder,
+} from '@/tests/builders/persistedInsightsData.builder.js';
+import { ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 
 function createReviewsForDeveloper(
   developerName: string,
   count: number,
   overrides: Partial<ReviewStats> = {},
 ): ReviewStats[] {
-  return Array.from({ length: count }, (_, index) =>
-    ReviewStatsFactory.create({
-      id: `${developerName}-${index}`,
-      assignedBy: developerName,
-      mrNumber: index + 1,
-      timestamp: new Date(2024, 0, index + 1).toISOString(),
-      ...overrides,
-    }),
-  );
+  return Array.from({ length: count }, (_, index) => ({
+    ...new ReviewStatsBuilder()
+      .withId(`${developerName}-${index}`)
+      .withAssignedBy(developerName)
+      .withMrNumber(index + 1)
+      .withTimestamp(new Date(2024, 0, index + 1).toISOString())
+      .build(),
+    ...overrides,
+  }));
 }
 
 describe('computeInsightsWithPersistence', () => {
@@ -53,8 +53,8 @@ describe('computeInsightsWithPersistence', () => {
 
     it('should return empty insights for reviews without assignedBy', () => {
       const reviews = [
-        ReviewStatsFactory.create({ id: 'r1', assignedBy: undefined }),
-        ReviewStatsFactory.create({ id: 'r2', assignedBy: undefined }),
+        new ReviewStatsBuilder().withId('r1').withoutAssignedBy().build(),
+        new ReviewStatsBuilder().withId('r2').withoutAssignedBy().build(),
       ];
 
       const result = computeInsightsWithPersistence(reviews, null);
@@ -67,34 +67,34 @@ describe('computeInsightsWithPersistence', () => {
     it('should only process reviews not in processedReviewIds', () => {
       const reviews = [
         ...createReviewsForDeveloper('alice', 3, { score: 8 }),
-        ReviewStatsFactory.create({
-          id: 'alice-new-1',
-          assignedBy: 'alice',
-          mrNumber: 100,
-          score: 9,
-        }),
+        new ReviewStatsBuilder()
+          .withId('alice-new-1')
+          .withAssignedBy('alice')
+          .withMrNumber(100)
+          .withScore(9)
+          .build(),
       ];
       const existingIds = reviews.slice(0, 3).map((review) => review.id);
 
-      const persistedData = PersistedInsightsDataFactory.create({
-        developers: [
-          PersistedDeveloperMetricsFactory.create({
-            developerName: 'alice',
-            totalReviews: 3,
-            judgedReviewCount: 3,
-            readyReviewCount: 0,
-            totalBlocking: 3,
-            totalWarnings: 6,
-            totalSuggestions: 9,
-            totalDuration: 180000,
-            totalAdditions: 0,
-            totalDeletions: 0,
-            diffStatsReviewCount: 0,
-            recentReviews: reviews.slice(0, 3),
-          }),
-        ],
-        processedReviewIds: existingIds,
-      });
+      const persistedData = new PersistedInsightsDataBuilder()
+        .withDevelopers([
+          new PersistedDeveloperMetricsBuilder()
+            .withDeveloperName('alice')
+            .withTotalReviews(3)
+            .withJudgedReviewCount(3)
+            .withReadyReviewCount(0)
+            .withTotalBlocking(3)
+            .withTotalWarnings(6)
+            .withTotalSuggestions(9)
+            .withTotalDuration(180000)
+            .withTotalAdditions(0)
+            .withTotalDeletions(0)
+            .withDiffStatsReviewCount(0)
+            .withRecentReviews(reviews.slice(0, 3))
+            .build(),
+        ])
+        .withProcessedReviewIds(existingIds)
+        .build();
 
       const result = computeInsightsWithPersistence(reviews, persistedData);
 
@@ -112,37 +112,37 @@ describe('computeInsightsWithPersistence', () => {
         suggestions: 3,
         duration: 60000,
       });
-      const newReview = ReviewStatsFactory.create({
-        id: 'alice-new',
-        assignedBy: 'alice',
-        mrNumber: 100,
-        verdict: 'ready',
-        grade: 'B',
-        blocking: 0,
-        warnings: 0,
-        suggestions: 1,
-        duration: 30000,
-      });
+      const newReview = new ReviewStatsBuilder()
+        .withId('alice-new')
+        .withAssignedBy('alice')
+        .withMrNumber(100)
+        .withVerdict('ready')
+        .withGrade('B')
+        .withBlocking(0)
+        .withWarnings(0)
+        .withSuggestions(1)
+        .withDuration(30000)
+        .build();
 
-      const persistedData = PersistedInsightsDataFactory.create({
-        developers: [
-          PersistedDeveloperMetricsFactory.create({
-            developerName: 'alice',
-            totalReviews: 5,
-            judgedReviewCount: 5,
-            readyReviewCount: 0,
-            totalBlocking: 5,
-            totalWarnings: 10,
-            totalSuggestions: 15,
-            totalDuration: 300000,
-            totalAdditions: 0,
-            totalDeletions: 0,
-            diffStatsReviewCount: 0,
-            recentReviews: existingReviews,
-          }),
-        ],
-        processedReviewIds: existingReviews.map((review) => review.id),
-      });
+      const persistedData = new PersistedInsightsDataBuilder()
+        .withDevelopers([
+          new PersistedDeveloperMetricsBuilder()
+            .withDeveloperName('alice')
+            .withTotalReviews(5)
+            .withJudgedReviewCount(5)
+            .withReadyReviewCount(0)
+            .withTotalBlocking(5)
+            .withTotalWarnings(10)
+            .withTotalSuggestions(15)
+            .withTotalDuration(300000)
+            .withTotalAdditions(0)
+            .withTotalDeletions(0)
+            .withDiffStatsReviewCount(0)
+            .withRecentReviews(existingReviews)
+            .build(),
+        ])
+        .withProcessedReviewIds(existingReviews.map((review) => review.id))
+        .build();
 
       const allReviews = [...existingReviews, newReview];
       const result = computeInsightsWithPersistence(allReviews, persistedData);
@@ -162,25 +162,25 @@ describe('computeInsightsWithPersistence', () => {
 
     it('should not count an unjudged review in the readiness accumulators', () => {
       const existingReviews = createReviewsForDeveloper('alice', 5, { score: 7 });
-      const newReview = ReviewStatsFactory.create({
-        id: 'alice-null-score',
-        assignedBy: 'alice',
-        mrNumber: 100,
-        score: null,
-      });
+      const newReview = new ReviewStatsBuilder()
+        .withId('alice-null-score')
+        .withAssignedBy('alice')
+        .withMrNumber(100)
+        .withScore(null)
+        .build();
 
-      const persistedData = PersistedInsightsDataFactory.create({
-        developers: [
-          PersistedDeveloperMetricsFactory.create({
-            developerName: 'alice',
-            totalReviews: 5,
-            judgedReviewCount: 5,
-            readyReviewCount: 2,
-            recentReviews: existingReviews,
-          }),
-        ],
-        processedReviewIds: existingReviews.map((review) => review.id),
-      });
+      const persistedData = new PersistedInsightsDataBuilder()
+        .withDevelopers([
+          new PersistedDeveloperMetricsBuilder()
+            .withDeveloperName('alice')
+            .withTotalReviews(5)
+            .withJudgedReviewCount(5)
+            .withReadyReviewCount(2)
+            .withRecentReviews(existingReviews)
+            .build(),
+        ])
+        .withProcessedReviewIds(existingReviews.map((review) => review.id))
+        .build();
 
       const allReviews = [...existingReviews, newReview];
       const result = computeInsightsWithPersistence(allReviews, persistedData);
@@ -198,27 +198,31 @@ describe('computeInsightsWithPersistence', () => {
     it('should seed the readiness accumulators from the recent reviews of a legacy developer', () => {
       const recentReviews = [
         ...createReviewsForDeveloper('alice', 3, { verdict: 'ready', grade: 'A' }),
-        ReviewStatsFactory.create({
-          id: 'alice-changes',
-          assignedBy: 'alice',
-          verdict: 'changes',
-          grade: 'C',
-        }),
-        ReviewStatsFactory.create({ id: 'alice-unjudged', assignedBy: 'alice', score: null }),
+        new ReviewStatsBuilder()
+          .withId('alice-changes')
+          .withAssignedBy('alice')
+          .withVerdict('changes')
+          .withGrade('C')
+          .build(),
+        new ReviewStatsBuilder()
+          .withId('alice-unjudged')
+          .withAssignedBy('alice')
+          .withScore(null)
+          .build(),
       ];
-      const legacyDeveloper = PersistedDeveloperMetricsFactory.create({
-        developerName: 'alice',
-        totalReviews: 40,
-        judgedReviewCount: undefined,
-        readyReviewCount: undefined,
-        totalScore: 300,
-        scoredReviewCount: 38,
-        recentReviews,
-      });
-      const persistedData = PersistedInsightsDataFactory.withDevelopers(
-        [legacyDeveloper],
-        recentReviews.map((review) => review.id),
-      );
+      const legacyDeveloper = new PersistedDeveloperMetricsBuilder()
+        .withDeveloperName('alice')
+        .withTotalReviews(40)
+        .withoutJudgedReviewCount()
+        .withoutReadyReviewCount()
+        .withTotalScore(300)
+        .withScoredReviewCount(38)
+        .withRecentReviews(recentReviews)
+        .build();
+      const persistedData = new PersistedInsightsDataBuilder()
+        .withDevelopers([legacyDeveloper])
+        .withProcessedReviewIds(recentReviews.map((review) => review.id))
+        .build();
 
       const result = computeInsightsWithPersistence([], persistedData);
 
@@ -234,25 +238,25 @@ describe('computeInsightsWithPersistence', () => {
         verdict: 'changes',
         grade: 'C',
       });
-      const legacyDeveloper = PersistedDeveloperMetricsFactory.create({
-        developerName: 'alice',
-        totalReviews: 5,
-        judgedReviewCount: undefined,
-        readyReviewCount: undefined,
-        totalScore: 35,
-        scoredReviewCount: 5,
-        recentReviews,
-      });
-      const newReview = ReviewStatsFactory.create({
-        id: 'alice-new',
-        assignedBy: 'alice',
-        verdict: 'ready',
-        grade: 'A',
-      });
-      const persistedData = PersistedInsightsDataFactory.withDevelopers(
-        [legacyDeveloper],
-        recentReviews.map((review) => review.id),
-      );
+      const legacyDeveloper = new PersistedDeveloperMetricsBuilder()
+        .withDeveloperName('alice')
+        .withTotalReviews(5)
+        .withoutJudgedReviewCount()
+        .withoutReadyReviewCount()
+        .withTotalScore(35)
+        .withScoredReviewCount(5)
+        .withRecentReviews(recentReviews)
+        .build();
+      const newReview = new ReviewStatsBuilder()
+        .withId('alice-new')
+        .withAssignedBy('alice')
+        .withVerdict('ready')
+        .withGrade('A')
+        .build();
+      const persistedData = new PersistedInsightsDataBuilder()
+        .withDevelopers([legacyDeveloper])
+        .withProcessedReviewIds(recentReviews.map((review) => review.id))
+        .build();
 
       const result = computeInsightsWithPersistence([...recentReviews, newReview], persistedData);
 
@@ -262,16 +266,18 @@ describe('computeInsightsWithPersistence', () => {
     });
 
     it('should keep the accumulators of a developer that already has them', () => {
-      const developer = PersistedDeveloperMetricsFactory.create({
-        developerName: 'alice',
-        judgedReviewCount: 30,
-        readyReviewCount: 21,
-        recentReviews: createReviewsForDeveloper('alice', 5, { verdict: 'changes', grade: 'C' }),
-      });
+      const developer = new PersistedDeveloperMetricsBuilder()
+        .withDeveloperName('alice')
+        .withJudgedReviewCount(30)
+        .withReadyReviewCount(21)
+        .withRecentReviews(
+          createReviewsForDeveloper('alice', 5, { verdict: 'changes', grade: 'C' }),
+        )
+        .build();
 
       const result = computeInsightsWithPersistence(
         [],
-        PersistedInsightsDataFactory.withDevelopers([developer]),
+        new PersistedInsightsDataBuilder().withDevelopers([developer]).build(),
       );
 
       const alice = result.persistedData.developers[0];
@@ -280,24 +286,26 @@ describe('computeInsightsWithPersistence', () => {
     });
 
     it('should read the quality strength from the cumulative ready rate', () => {
-      const developer = PersistedDeveloperMetricsFactory.create({
-        developerName: 'alice',
-        totalReviews: 50,
-        judgedReviewCount: 50,
-        readyReviewCount: 50,
-        totalBlocking: 0,
-        totalWarnings: 0,
-        recentReviews: createReviewsForDeveloper('alice', 5, {
-          verdict: 'changes',
-          grade: 'C',
-          blocking: 0,
-          warnings: 0,
-        }),
-      });
+      const developer = new PersistedDeveloperMetricsBuilder()
+        .withDeveloperName('alice')
+        .withTotalReviews(50)
+        .withJudgedReviewCount(50)
+        .withReadyReviewCount(50)
+        .withTotalBlocking(0)
+        .withTotalWarnings(0)
+        .withRecentReviews(
+          createReviewsForDeveloper('alice', 5, {
+            verdict: 'changes',
+            grade: 'C',
+            blocking: 0,
+            warnings: 0,
+          }),
+        )
+        .build();
 
       const result = computeInsightsWithPersistence(
         [],
-        PersistedInsightsDataFactory.withDevelopers([developer]),
+        new PersistedInsightsDataBuilder().withDevelopers([developer]).build(),
       );
 
       const qualityStrength = result.developerInsights[0].insightDescriptions.find(
@@ -316,36 +324,36 @@ describe('computeInsightsWithPersistence', () => {
   describe('recent reviews window', () => {
     it('should keep only last 20 recent reviews per developer', () => {
       const existingReviews = Array.from({ length: 19 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `alice-${index}`,
-          assignedBy: 'alice',
-          mrNumber: index + 1,
-          score: 7,
-          timestamp: new Date(2024, 0, index + 1).toISOString(),
-        }),
+        new ReviewStatsBuilder()
+          .withId(`alice-${index}`)
+          .withAssignedBy('alice')
+          .withMrNumber(index + 1)
+          .withScore(7)
+          .withTimestamp(new Date(2024, 0, index + 1).toISOString())
+          .build(),
       );
       const newReviews = Array.from({ length: 3 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `alice-new-${index}`,
-          assignedBy: 'alice',
-          mrNumber: 100 + index,
-          score: 8,
-          timestamp: new Date(2024, 6, index + 1).toISOString(),
-        }),
+        new ReviewStatsBuilder()
+          .withId(`alice-new-${index}`)
+          .withAssignedBy('alice')
+          .withMrNumber(100 + index)
+          .withScore(8)
+          .withTimestamp(new Date(2024, 6, index + 1).toISOString())
+          .build(),
       );
 
-      const persistedData = PersistedInsightsDataFactory.create({
-        developers: [
-          PersistedDeveloperMetricsFactory.create({
-            developerName: 'alice',
-            totalReviews: 19,
-            judgedReviewCount: 19,
-            readyReviewCount: 0,
-            recentReviews: existingReviews,
-          }),
-        ],
-        processedReviewIds: existingReviews.map((review) => review.id),
-      });
+      const persistedData = new PersistedInsightsDataBuilder()
+        .withDevelopers([
+          new PersistedDeveloperMetricsBuilder()
+            .withDeveloperName('alice')
+            .withTotalReviews(19)
+            .withJudgedReviewCount(19)
+            .withReadyReviewCount(0)
+            .withRecentReviews(existingReviews)
+            .build(),
+        ])
+        .withProcessedReviewIds(existingReviews.map((review) => review.id))
+        .build();
 
       const allReviews = [...existingReviews, ...newReviews];
       const result = computeInsightsWithPersistence(allReviews, persistedData);
@@ -361,32 +369,32 @@ describe('computeInsightsWithPersistence', () => {
   describe('developer crossing threshold', () => {
     it('should include developer in insights once they cross 5-review threshold', () => {
       const existingReviews = createReviewsForDeveloper('alice', 4, { score: 7 });
-      const newReview = ReviewStatsFactory.create({
-        id: 'alice-5th',
-        assignedBy: 'alice',
-        mrNumber: 100,
-        score: 8,
-      });
+      const newReview = new ReviewStatsBuilder()
+        .withId('alice-5th')
+        .withAssignedBy('alice')
+        .withMrNumber(100)
+        .withScore(8)
+        .build();
 
-      const persistedData = PersistedInsightsDataFactory.create({
-        developers: [
-          PersistedDeveloperMetricsFactory.create({
-            developerName: 'alice',
-            totalReviews: 4,
-            judgedReviewCount: 4,
-            readyReviewCount: 0,
-            totalBlocking: 4,
-            totalWarnings: 8,
-            totalSuggestions: 12,
-            totalDuration: 240000,
-            totalAdditions: 0,
-            totalDeletions: 0,
-            diffStatsReviewCount: 0,
-            recentReviews: existingReviews,
-          }),
-        ],
-        processedReviewIds: existingReviews.map((review) => review.id),
-      });
+      const persistedData = new PersistedInsightsDataBuilder()
+        .withDevelopers([
+          new PersistedDeveloperMetricsBuilder()
+            .withDeveloperName('alice')
+            .withTotalReviews(4)
+            .withJudgedReviewCount(4)
+            .withReadyReviewCount(0)
+            .withTotalBlocking(4)
+            .withTotalWarnings(8)
+            .withTotalSuggestions(12)
+            .withTotalDuration(240000)
+            .withTotalAdditions(0)
+            .withTotalDeletions(0)
+            .withDiffStatsReviewCount(0)
+            .withRecentReviews(existingReviews)
+            .build(),
+        ])
+        .withProcessedReviewIds(existingReviews.map((review) => review.id))
+        .build();
 
       const allReviews = [...existingReviews, newReview];
       const result = computeInsightsWithPersistence(allReviews, persistedData);
@@ -399,25 +407,25 @@ describe('computeInsightsWithPersistence', () => {
 
   describe('preserving historical data', () => {
     it('should preserve cumulative data even when current reviews are empty', () => {
-      const persistedData = PersistedInsightsDataFactory.create({
-        developers: [
-          PersistedDeveloperMetricsFactory.create({
-            developerName: 'alice',
-            totalReviews: 20,
-            judgedReviewCount: 20,
-            readyReviewCount: 12,
-            totalBlocking: 10,
-            totalWarnings: 20,
-            totalSuggestions: 30,
-            totalDuration: 1200000,
-            totalAdditions: 5000,
-            totalDeletions: 1000,
-            diffStatsReviewCount: 15,
-            recentReviews: createReviewsForDeveloper('alice', 15, { score: 8 }),
-          }),
-        ],
-        processedReviewIds: Array.from({ length: 20 }, (_, index) => `old-${index}`),
-      });
+      const persistedData = new PersistedInsightsDataBuilder()
+        .withDevelopers([
+          new PersistedDeveloperMetricsBuilder()
+            .withDeveloperName('alice')
+            .withTotalReviews(20)
+            .withJudgedReviewCount(20)
+            .withReadyReviewCount(12)
+            .withTotalBlocking(10)
+            .withTotalWarnings(20)
+            .withTotalSuggestions(30)
+            .withTotalDuration(1200000)
+            .withTotalAdditions(5000)
+            .withTotalDeletions(1000)
+            .withDiffStatsReviewCount(15)
+            .withRecentReviews(createReviewsForDeveloper('alice', 15, { score: 8 }))
+            .build(),
+        ])
+        .withProcessedReviewIds(Array.from({ length: 20 }, (_, index) => `old-${index}`))
+        .build();
 
       const result = computeInsightsWithPersistence([], persistedData);
 
@@ -436,25 +444,25 @@ describe('computeInsightsWithPersistence', () => {
     it('should compute averages from the cumulative accumulators', () => {
       const recentReviews = createReviewsForDeveloper('alice', 10, { score: 8 });
 
-      const persistedData = PersistedInsightsDataFactory.create({
-        developers: [
-          PersistedDeveloperMetricsFactory.create({
-            developerName: 'alice',
-            totalReviews: 50,
-            judgedReviewCount: 50,
-            readyReviewCount: 30,
-            totalBlocking: 25,
-            totalWarnings: 50,
-            totalSuggestions: 75,
-            totalDuration: 3000000,
-            totalAdditions: 10000,
-            totalDeletions: 2000,
-            diffStatsReviewCount: 40,
-            recentReviews,
-          }),
-        ],
-        processedReviewIds: Array.from({ length: 50 }, (_, index) => `old-${index}`),
-      });
+      const persistedData = new PersistedInsightsDataBuilder()
+        .withDevelopers([
+          new PersistedDeveloperMetricsBuilder()
+            .withDeveloperName('alice')
+            .withTotalReviews(50)
+            .withJudgedReviewCount(50)
+            .withReadyReviewCount(30)
+            .withTotalBlocking(25)
+            .withTotalWarnings(50)
+            .withTotalSuggestions(75)
+            .withTotalDuration(3000000)
+            .withTotalAdditions(10000)
+            .withTotalDeletions(2000)
+            .withDiffStatsReviewCount(40)
+            .withRecentReviews(recentReviews)
+            .build(),
+        ])
+        .withProcessedReviewIds(Array.from({ length: 50 }, (_, index) => `old-${index}`))
+        .build();
 
       const result = computeInsightsWithPersistence([], persistedData);
 
@@ -467,16 +475,16 @@ describe('computeInsightsWithPersistence', () => {
 
   describe('new developer appearing', () => {
     it('should add new developer to persisted data', () => {
-      const persistedData = PersistedInsightsDataFactory.create({
-        developers: [
-          PersistedDeveloperMetricsFactory.create({
-            developerName: 'alice',
-            totalReviews: 10,
-            recentReviews: createReviewsForDeveloper('alice', 10, { score: 7 }),
-          }),
-        ],
-        processedReviewIds: Array.from({ length: 10 }, (_, index) => `alice-${index}`),
-      });
+      const persistedData = new PersistedInsightsDataBuilder()
+        .withDevelopers([
+          new PersistedDeveloperMetricsBuilder()
+            .withDeveloperName('alice')
+            .withTotalReviews(10)
+            .withRecentReviews(createReviewsForDeveloper('alice', 10, { score: 7 }))
+            .build(),
+        ])
+        .withProcessedReviewIds(Array.from({ length: 10 }, (_, index) => `alice-${index}`))
+        .build();
 
       const bobReviews = createReviewsForDeveloper('bob', 3, { score: 8 });
       const result = computeInsightsWithPersistence(bobReviews, persistedData);
@@ -491,11 +499,11 @@ describe('computeInsightsWithPersistence', () => {
 
   describe('reviews without assignedBy', () => {
     it('should skip reviews without assignedBy when updating metrics', () => {
-      const review = ReviewStatsFactory.create({
-        id: 'no-author',
-        assignedBy: undefined,
-        score: 7,
-      });
+      const review = new ReviewStatsBuilder()
+        .withId('no-author')
+        .withoutAssignedBy()
+        .withScore(7)
+        .build();
 
       const result = computeInsightsWithPersistence([review], null);
 
@@ -566,37 +574,37 @@ describe('computeInsightsWithPersistence', () => {
 
   describe('diffStats reconciliation from retained window (backfill recovery)', () => {
     const windowReviews = [
-      ReviewStatsFactory.create({
-        id: 'alice-r1',
-        assignedBy: 'alice',
-        mrNumber: 1,
-        score: 8,
-        diffStats: { commitsCount: 2, additions: 100, deletions: 20 },
-      }),
-      ReviewStatsFactory.create({
-        id: 'alice-r2',
-        assignedBy: 'alice',
-        mrNumber: 2,
-        score: 8,
-        diffStats: { commitsCount: 1, additions: 50, deletions: 10 },
-      }),
+      new ReviewStatsBuilder()
+        .withId('alice-r1')
+        .withAssignedBy('alice')
+        .withMrNumber(1)
+        .withScore(8)
+        .withDiffStats({ commitsCount: 2, additions: 100, deletions: 20 })
+        .build(),
+      new ReviewStatsBuilder()
+        .withId('alice-r2')
+        .withAssignedBy('alice')
+        .withMrNumber(2)
+        .withScore(8)
+        .withDiffStats({ commitsCount: 1, additions: 50, deletions: 10 })
+        .build(),
     ];
 
     function persistedWithStaleDiffStats() {
       const staleRecentReviews = windowReviews.map((review) => ({ ...review, diffStats: null }));
-      return PersistedInsightsDataFactory.withDevelopers(
-        [
-          PersistedDeveloperMetricsFactory.create({
-            developerName: 'alice',
-            totalReviews: 2,
-            totalAdditions: 0,
-            totalDeletions: 0,
-            diffStatsReviewCount: 0,
-            recentReviews: staleRecentReviews,
-          }),
-        ],
-        ['alice-r1', 'alice-r2'],
-      );
+      return new PersistedInsightsDataBuilder()
+        .withDevelopers([
+          new PersistedDeveloperMetricsBuilder()
+            .withDeveloperName('alice')
+            .withTotalReviews(2)
+            .withTotalAdditions(0)
+            .withTotalDeletions(0)
+            .withDiffStatsReviewCount(0)
+            .withRecentReviews(staleRecentReviews)
+            .build(),
+        ])
+        .withProcessedReviewIds(['alice-r1', 'alice-r2'])
+        .build();
     }
 
     it('recomputes per-developer diffStats totals from the window even when reviews were already processed', () => {
@@ -620,19 +628,19 @@ describe('computeInsightsWithPersistence', () => {
     });
 
     it('does not wipe persisted diffStats when the window is empty', () => {
-      const persistedData = PersistedInsightsDataFactory.withDevelopers(
-        [
-          PersistedDeveloperMetricsFactory.create({
-            developerName: 'alice',
-            totalReviews: 20,
-            totalAdditions: 5000,
-            totalDeletions: 1000,
-            diffStatsReviewCount: 15,
-            recentReviews: createReviewsForDeveloper('alice', 15, { score: 8 }),
-          }),
-        ],
-        Array.from({ length: 20 }, (_, index) => `old-${index}`),
-      );
+      const persistedData = new PersistedInsightsDataBuilder()
+        .withDevelopers([
+          new PersistedDeveloperMetricsBuilder()
+            .withDeveloperName('alice')
+            .withTotalReviews(20)
+            .withTotalAdditions(5000)
+            .withTotalDeletions(1000)
+            .withDiffStatsReviewCount(15)
+            .withRecentReviews(createReviewsForDeveloper('alice', 15, { score: 8 }))
+            .build(),
+        ])
+        .withProcessedReviewIds(Array.from({ length: 20 }, (_, index) => `old-${index}`))
+        .build();
 
       const result = computeInsightsWithPersistence([], persistedData);
 
@@ -645,19 +653,19 @@ describe('computeInsightsWithPersistence', () => {
     });
 
     it('leaves a developer untouched when none of their reviews are in the window', () => {
-      const persistedData = PersistedInsightsDataFactory.withDevelopers(
-        [
-          PersistedDeveloperMetricsFactory.create({
-            developerName: 'bob',
-            totalReviews: 5,
-            totalAdditions: 800,
-            totalDeletions: 200,
-            diffStatsReviewCount: 5,
-            recentReviews: createReviewsForDeveloper('bob', 5, { score: 7 }),
-          }),
-        ],
-        Array.from({ length: 5 }, (_, index) => `bob-old-${index}`),
-      );
+      const persistedData = new PersistedInsightsDataBuilder()
+        .withDevelopers([
+          new PersistedDeveloperMetricsBuilder()
+            .withDeveloperName('bob')
+            .withTotalReviews(5)
+            .withTotalAdditions(800)
+            .withTotalDeletions(200)
+            .withDiffStatsReviewCount(5)
+            .withRecentReviews(createReviewsForDeveloper('bob', 5, { score: 7 }))
+            .build(),
+        ])
+        .withProcessedReviewIds(Array.from({ length: 5 }, (_, index) => `bob-old-${index}`))
+        .build();
 
       const result = computeInsightsWithPersistence(windowReviews, persistedData);
 
@@ -703,18 +711,18 @@ describe('computeInsightsWithPersistence', () => {
         generatedAt: '2024-01-10T08:00:00Z',
       };
 
-      const persistedData = PersistedInsightsDataFactory.create({
-        developers: [
-          PersistedDeveloperMetricsFactory.create({
-            developerName: 'alice',
-            totalReviews: 6,
-            recentReviews,
-          }),
-        ],
-        processedReviewIds: recentReviews.map((review) => review.id),
-        aiInsights,
-        reviewCountAtAiGeneration: 6,
-      });
+      const persistedData = new PersistedInsightsDataBuilder()
+        .withDevelopers([
+          new PersistedDeveloperMetricsBuilder()
+            .withDeveloperName('alice')
+            .withTotalReviews(6)
+            .withRecentReviews(recentReviews)
+            .build(),
+        ])
+        .withProcessedReviewIds(recentReviews.map((review) => review.id))
+        .withAiInsights(aiInsights)
+        .withReviewCountAtAiGeneration(6)
+        .build();
 
       const result = computeInsightsWithPersistence([], persistedData);
 
@@ -776,19 +784,19 @@ describe('computeInsightsWithPersistence', () => {
   describe('trend-based strength descriptions', () => {
     it('should emit an improving-trend description when a strength category has level below 7 and an improving trend', () => {
       const recentReviews = Array.from({ length: 20 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `alice-${index}`,
-          assignedBy: 'alice',
-          mrNumber: index + 1,
-          verdict: index < 10 ? 'changes' : 'ready',
-          grade: index < 10 ? 'D' : 'B',
-          blocking: 1,
-          warnings: 2,
-          suggestions: 3,
-          duration: 120000,
-          timestamp: new Date(2024, 0, index + 1).toISOString(),
-          diffStats: null,
-        }),
+        new ReviewStatsBuilder()
+          .withId(`alice-${index}`)
+          .withAssignedBy('alice')
+          .withMrNumber(index + 1)
+          .withVerdict(index < 10 ? 'changes' : 'ready')
+          .withGrade(index < 10 ? 'D' : 'B')
+          .withBlocking(1)
+          .withWarnings(2)
+          .withSuggestions(3)
+          .withDuration(120000)
+          .withTimestamp(new Date(2024, 0, index + 1).toISOString())
+          .withDiffStats(null)
+          .build(),
       );
 
       const result = computeInsightsWithPersistence(recentReviews, null);
@@ -817,22 +825,24 @@ describe('computeInsightsWithPersistence', () => {
         { grade: 'B', additions: 400, deletions: 80 },
       ] as const;
       const reviews = varyingData.map((data, index) =>
-        ReviewStatsFactory.create({
-          id: `alice-corr-${index}`,
-          assignedBy: 'alice',
-          mrNumber: index + 1,
-          verdict: 'changes',
-          grade: data.grade,
-          blocking: 0,
-          warnings: 1,
-          suggestions: 2,
-          duration: 60000,
-          timestamp: new Date(2024, 0, index + 1).toISOString(),
-          diffStats: new DiffStatsBuilder()
-            .withAdditions(data.additions)
-            .withDeletions(data.deletions)
-            .build(),
-        }),
+        new ReviewStatsBuilder()
+          .withId(`alice-corr-${index}`)
+          .withAssignedBy('alice')
+          .withMrNumber(index + 1)
+          .withVerdict('changes')
+          .withGrade(data.grade)
+          .withBlocking(0)
+          .withWarnings(1)
+          .withSuggestions(2)
+          .withDuration(60000)
+          .withTimestamp(new Date(2024, 0, index + 1).toISOString())
+          .withDiffStats(
+            new DiffStatsBuilder()
+              .withAdditions(data.additions)
+              .withDeletions(data.deletions)
+              .build(),
+          )
+          .build(),
       );
 
       const result = computeInsightsWithPersistence(reviews, null);
@@ -846,19 +856,19 @@ describe('computeInsightsWithPersistence', () => {
       const constantVolume = new DiffStatsBuilder().withAdditions(100).withDeletions(20).build();
       const grades = ['D', 'C', 'A', 'D', 'C'] as const;
       const reviews = grades.map((grade, index) =>
-        ReviewStatsFactory.create({
-          id: `bob-flat-${index}`,
-          assignedBy: 'bob',
-          mrNumber: index + 1,
-          verdict: 'changes',
-          grade,
-          blocking: 0,
-          warnings: 1,
-          suggestions: 2,
-          duration: 60000,
-          timestamp: new Date(2024, 0, index + 1).toISOString(),
-          diffStats: constantVolume,
-        }),
+        new ReviewStatsBuilder()
+          .withId(`bob-flat-${index}`)
+          .withAssignedBy('bob')
+          .withMrNumber(index + 1)
+          .withVerdict('changes')
+          .withGrade(grade)
+          .withBlocking(0)
+          .withWarnings(1)
+          .withSuggestions(2)
+          .withDuration(60000)
+          .withTimestamp(new Date(2024, 0, index + 1).toISOString())
+          .withDiffStats(constantVolume)
+          .build(),
       );
 
       const result = computeInsightsWithPersistence(reviews, null);

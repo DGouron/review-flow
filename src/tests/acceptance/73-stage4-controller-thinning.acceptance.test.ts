@@ -18,7 +18,7 @@ import { evaluateQualityGate } from '@/modules/tracking/entities/qualityGate/qua
 import type { TrackedMr } from '@/modules/tracking/entities/tracking/trackedMr.js';
 import { HandlePlatformApprovalUseCase } from '@/modules/tracking/usecases/tracking/handlePlatformApproval.usecase.js';
 import { TransitionStateUseCase } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
-import { ReviewEventFactory } from '@/tests/factories/reviewEvent.factory.js';
+import { ReviewEventBuilder } from '@/tests/builders/reviewEvent.builder.js';
 import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
@@ -66,7 +66,7 @@ describe('SPEC-073 Stage 4b — approve verdict via processWebhook (acceptance)'
     it('approved: a tracked MR clearing the quality gate transitions to approved', async () => {
       const tracked = TrackedMrFactory.create({
         id: 'gitlab-group/project-42',
-        reviews: [ReviewEventFactory.create({ verdict: 'ready', grade: 'A' })],
+        reviews: [new ReviewEventBuilder().withVerdict('ready').withGrade('A').build()],
         openThreads: 0,
         bypass: null,
       });
@@ -79,7 +79,7 @@ describe('SPEC-073 Stage 4b — approve verdict via processWebhook (acceptance)'
     it('approval-revoked: a sub-threshold tracked MR is reverted with a revoke message', async () => {
       const tracked = TrackedMrFactory.create({
         id: 'gitlab-group/project-42',
-        reviews: [ReviewEventFactory.create({ verdict: 'ready', grade: 'C' })],
+        reviews: [new ReviewEventBuilder().withVerdict('ready').withGrade('C').build()],
         openThreads: 0,
         bypass: null,
       });
@@ -96,7 +96,7 @@ describe('SPEC-073 Stage 4b — approve verdict via processWebhook (acceptance)'
     it('approval-revoked: blocking issues revert the approval with the blockers reason', async () => {
       const tracked = TrackedMrFactory.create({
         id: 'gitlab-group/project-42',
-        reviews: [ReviewEventFactory.create({ verdict: 'ready', grade: 'A' })],
+        reviews: [new ReviewEventBuilder().withVerdict('ready').withGrade('A').build()],
         openThreads: 2,
         bypass: null,
       });
@@ -121,7 +121,7 @@ describe('SPEC-073 Stage 4b — approve verdict via processWebhook (acceptance)'
     it('approved: a bypassed MR below threshold passes the gate via the bypass', async () => {
       const tracked = TrackedMrFactory.create({
         id: 'gitlab-group/project-42',
-        reviews: [ReviewEventFactory.create({ verdict: 'ready', grade: 'C' })],
+        reviews: [new ReviewEventBuilder().withVerdict('ready').withGrade('C').build()],
         openThreads: 0,
         bypass: { reason: 'urgent', author: 'alice', recordedAt: '2026-01-01T00:00:00Z' },
       });
