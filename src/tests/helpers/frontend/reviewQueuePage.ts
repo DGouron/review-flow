@@ -116,7 +116,7 @@ export function reviewQueuePage(options: ReviewQueuePageOptions = {}) {
     hideLabel: new FakeShellElement('when-open'),
     count: new FakeShellElement('mono'),
     merged: new FakeViewRoot(),
-    files: new FakeViewRoot(),
+    files: new FakeShellElement(),
   };
   const modals = {
     cancel: confirmModalFakes(),
