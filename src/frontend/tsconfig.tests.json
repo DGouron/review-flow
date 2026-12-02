@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["vitest/globals"]
+  },
+  "include": ["./**/*.ts", "../tests/**/frontend/**/*.ts", "../tests/builders/**/*.ts"]
+}
