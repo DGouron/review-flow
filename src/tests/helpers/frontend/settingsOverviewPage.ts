@@ -1,4 +1,6 @@
 import { APP_SHELL_TRANSLATIONS, mountAppShell } from '@/frontend/main/appShell.main.js';
+import { composeEconomics } from '@/frontend/modules/economics/economics.composition.js';
+import { economicsTranslations } from '@/frontend/modules/economics/economics.translations.js';
 import { composeOverview } from '@/frontend/modules/overview/overview.composition.js';
 import { overviewTranslations } from '@/frontend/modules/overview/overview.translations.js';
 import { composeProjectManagement } from '@/frontend/modules/projectManagement/projectManagement.composition.js';
@@ -6,10 +8,12 @@ import { projectManagementTranslations } from '@/frontend/modules/projectManagem
 import type { Language } from '@/frontend/shared/foundation/translator.js';
 import { DictionaryTranslator } from '@/frontend/shared/foundation/translator.js';
 import type { ShellPorts } from '@/frontend/shared/shell/viewSlot.js';
+import { BudgetStatusPayloadBuilder } from '@/tests/builders/frontend/budgetStatusPayload.builder.js';
 import { OverviewPayloadBuilder } from '@/tests/builders/frontend/overviewPayload.builder.js';
 import { ProjectConfigPayloadBuilder } from '@/tests/builders/frontend/projectConfigPayload.builder.js';
 import { RepositoryPayloadBuilder } from '@/tests/builders/frontend/repositoryPayload.builder.js';
 import { StatusPayloadBuilder } from '@/tests/builders/frontend/statusPayload.builder.js';
+import { TokenUsageSummaryPayloadBuilder } from '@/tests/builders/frontend/tokenUsageSummaryPayload.builder.js';
 import { fakeAppShellPage } from '@/tests/helpers/frontend/fakeAppShellPage.js';
 import { flushPendingWork } from '@/tests/helpers/frontend/flushPendingWork.js';
 import { FakeHttpServer } from '@/tests/stubs/frontend/fakeHttpServer.stub.js';
@@ -27,6 +31,8 @@ import {
 } from '@/tests/stubs/frontend/shellPorts.stub.js';
 
 export const API_PROJECT_CONFIG = '/api/project-config?path=%2Frepos%2Fapi';
+export const API_TOKEN_USAGE =
+  '/api/token-usage/summary?projectPath=%2Frepos%2Fapi&since=2026-12-01T00%3A00%3A00.000Z';
 
 /** The answers the shell needs to start, with one repository `api` and an empty overview. */
 export function settingsOverviewServer(): FakeHttpServer {
@@ -48,7 +54,10 @@ export function settingsOverviewServer(): FakeHttpServer {
     })
     .answerJson('GET', '/api/gitlab/status', { available: true, authenticated: true })
     .answerJson('GET', '/api/overview', new OverviewPayloadBuilder().build())
-    .answerJson('GET', '/api/logs', { logs: [] });
+    .answerJson('GET', '/api/logs', { logs: [] })
+    .answerJson('GET', '/api/budget', { limitUsd: 200 })
+    .answerJson('GET', '/api/budget/status', new BudgetStatusPayloadBuilder().build())
+    .answerJson('GET', API_TOKEN_USAGE, new TokenUsageSummaryPayloadBuilder().build());
 }
 
 export type SettingsOverviewPageOptions = {
@@ -69,6 +78,7 @@ export async function startedSettingsOverviewPage(options: SettingsOverviewPageO
     ...APP_SHELL_TRANSLATIONS,
     overviewTranslations,
     projectManagementTranslations,
+    economicsTranslations,
   ]);
   const shellPage = fakeAppShellPage();
   const shell = mountAppShell(
@@ -91,9 +101,20 @@ export async function startedSettingsOverviewPage(options: SettingsOverviewPageO
   composeOverview({ ...ports }).mount(overviewSection);
   const management = fakeManagePanel();
   composeProjectManagement({ ...ports }).mount(management.regions);
+  const economics = fakeEconomicsSheet(shellPage.page, shellPage.body);
+  composeEconomics({ ...ports }).mount(economics.regions);
   shell.start();
   await flushPendingWork();
-  return { server, realtimeClient, scheduler, ports, shellPage, overviewSection, management };
+  return {
+    server,
+    realtimeClient,
+    scheduler,
+    ports,
+    shellPage,
+    overviewSection,
+    management,
+    economics,
+  };
 }
 
 function managedRow(localPath: string): FakeShellElement {
@@ -128,4 +149,30 @@ function fakeManagePanel() {
     errorMessage,
     apiRow,
   };
+}
+
+export class FakeSlider extends FakeShellElement {
+  value = '200';
+}
+
+/** `#economics-sheet` and its parts, plus `#header-budget-label`; `page` and `body` come from the shell page. */
+function fakeEconomicsSheet(page: FakeShellElement, body: FakeShellElement) {
+  const regions = {
+    page,
+    body,
+    overlay: new FakeShellElement('sheet-overlay'),
+    sheet: new FakeShellElement('sheet-panel'),
+    tokenUsage: new FakeShellElement('economics-panel-body'),
+    budgetTile: new FakeShellElement(),
+    headerBudgetLabel: new FakeShellElement('mono'),
+    slider: new FakeSlider(),
+    sliderValue: new FakeShellElement(),
+    applyButton: new FakeShellElement('btn btn-primary'),
+    saveStatus: new FakeShellElement('budget-slider-status'),
+    sheetTitle: new FakeShellElement(),
+    tokenUsageTitle: new FakeShellElement(),
+    monthlyBudgetTitle: new FakeShellElement(),
+    capLabel: new FakeShellElement(),
+  };
+  return { regions, ...regions };
 }

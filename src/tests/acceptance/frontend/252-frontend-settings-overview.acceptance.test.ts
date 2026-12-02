@@ -1,11 +1,14 @@
+import { BudgetStatusPayloadBuilder } from '@/tests/builders/frontend/budgetStatusPayload.builder.js';
 import { OverviewPayloadBuilder } from '@/tests/builders/frontend/overviewPayload.builder.js';
 import { RepositoryPayloadBuilder } from '@/tests/builders/frontend/repositoryPayload.builder.js';
 import { flushPendingWork } from '@/tests/helpers/frontend/flushPendingWork.js';
 import {
+  API_TOKEN_USAGE,
   settingsOverviewServer,
   startedSettingsOverviewPage,
 } from '@/tests/helpers/frontend/settingsOverviewPage.js';
 import { eventInsideAction } from '@/tests/stubs/frontend/fakeRegionLookups.stub.js';
+import { FakeKeyboardEvent } from '@/tests/stubs/frontend/fakeShellElement.stub.js';
 
 const API_REPOSITORY = '/api/repositories?localPath=%2Frepos%2Fapi';
 
@@ -207,6 +210,105 @@ describe('SPEC-252 frontend settings, project management, economics and overview
         body: { enabled: false },
       });
       expect(ports.repositories.current()[0].enabled).toBe(false);
+    });
+  });
+
+  describe('economics sheet', () => {
+    it('economics open: opens the sheet and loads the token usage, the budget status and the limit', async () => {
+      const { server, economics, shellPage } = await startedSettingsOverviewPage({
+        stored: { 'review-flow-active-tab': '/repos/api' },
+      });
+      const before = server.countOf('GET', API_TOKEN_USAGE);
+
+      shellPage.page.clickAction('open-economics');
+      await flushPendingWork();
+
+      expect(economics.sheet.classList.contains('open')).toBe(true);
+      expect(economics.overlay.classList.contains('open')).toBe(true);
+      expect(economics.body.styles.get('overflow')).toBe('hidden');
+      expect(server.countOf('GET', API_TOKEN_USAGE)).toBe(before + 1);
+      expect(server.countOf('GET', '/api/budget/status')).toBe(2);
+      expect(server.countOf('GET', '/api/budget')).toBe(2);
+    });
+
+    it('economics token usage: counts the sessions and the tokens of the month', async () => {
+      const { economics } = await startedSettingsOverviewPage({
+        stored: { 'review-flow-active-tab': '/repos/api' },
+      });
+
+      expect(economics.tokenUsage.innerHTML).toContain(
+        '<span class="token-usage-meta">3 sessions this month · 12.3k tokens</span>',
+      );
+    });
+
+    it('economics close: closes the sheet on Escape', async () => {
+      const { economics, shellPage } = await startedSettingsOverviewPage();
+      shellPage.page.clickAction('open-economics');
+
+      shellPage.page.dispatchEvent(new FakeKeyboardEvent('keydown', 'Escape'));
+
+      expect(economics.sheet.classList.contains('open')).toBe(false);
+      expect(economics.body.styles.get('overflow')).toBe('');
+    });
+
+    it('economics budget exceeded: shows the French error toast', async () => {
+      const { realtimeClient, shellPage } = await startedSettingsOverviewPage();
+
+      realtimeClient.emit({
+        type: 'budget-exceeded',
+        data: {
+          mrNumber: 42,
+          platform: 'gitlab',
+          projectPath: '/repos/api',
+          limitUsd: 10,
+          consumedUsd: 12.5,
+        },
+      });
+
+      expect(shellPage.regions.toasts.innerHTML).toContain(
+        'Budget dépassé — review !42 bloquée (12.50$ / 10$)',
+      );
+      expect(shellPage.regions.toasts.innerHTML).toContain('error');
+    });
+
+    it('economics budget status: re-renders the tile on a realtime budget status', async () => {
+      const { realtimeClient, economics } = await startedSettingsOverviewPage();
+
+      realtimeClient.emit({
+        type: 'budget-status',
+        data: new BudgetStatusPayloadBuilder().exceeded().build(),
+      });
+
+      expect(economics.budgetTile.innerHTML).toContain('Budget exceeded');
+      expect(economics.budgetTile.innerHTML).toContain('budget-gauge-fill--exceeded');
+    });
+
+    it('economics apply budget: posts the limit, says Saved and refreshes the tile', async () => {
+      const server = settingsOverviewServer().answerJson('POST', '/api/budget', {
+        success: true,
+        limitUsd: 300,
+      });
+      const { economics } = await startedSettingsOverviewPage({ server });
+      economics.slider.value = '300';
+      economics.slider.dispatch('input', null);
+
+      economics.applyButton.dispatch('click', null);
+      await flushPendingWork();
+
+      expect(economics.sliderValue.textContent).toBe('$300');
+      expect(server.requests.find((request) => request.method === 'POST')?.body).toEqual({
+        limitUsd: 300,
+      });
+      expect(economics.saveStatus.textContent).toBe('Saved');
+      expect(economics.saveStatus.className).toBe('budget-slider-status budget-slider-status--ok');
+      expect(server.countOf('GET', '/api/budget/status')).toBe(2);
+    });
+
+    it('economics header label: shows consumed over limit without cents', async () => {
+      const { economics } = await startedSettingsOverviewPage();
+
+      expect(economics.headerBudgetLabel.textContent).toBe('$12/$200');
+      expect(economics.sliderValue.textContent).toBe('$200');
     });
   });
 });
