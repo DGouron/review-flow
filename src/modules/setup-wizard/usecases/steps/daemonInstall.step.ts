@@ -21,7 +21,7 @@ export class DaemonInstallStep implements SetupStep {
     }
     if (status.status === 'unsupported-platform') {
       return warning(
-        `Plateforme ${status.platform} non supportée, lancez 'yarn start' manuellement`,
+        `Plateforme ${status.platform} non supportée, lancez 'reviewflow start' manuellement`,
       );
     }
     return null;
@@ -34,7 +34,7 @@ export class DaemonInstallStep implements SetupStep {
         true,
       );
       if (!confirm) {
-        return warning("Installation du daemon ignorée, lancez 'yarn start' manuellement");
+        return warning("Installation du daemon ignorée, lancez 'reviewflow start' manuellement");
       }
     }
     const install = await context.gateways.daemonService.install();

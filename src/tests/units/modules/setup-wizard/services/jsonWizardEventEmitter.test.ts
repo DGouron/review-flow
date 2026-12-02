@@ -70,6 +70,21 @@ describe('JsonWizardEventEmitter', () => {
     expect(event.remediation).toBe('Run claude /login');
   });
 
+  it('adds instruction details without letting them replace step, status or lines', () => {
+    const lines: string[] = [];
+    const emitter = new JsonWizardEventEmitter((line) => lines.push(line));
+    emitter.emitInstructions(['Configurez le webhook'], {
+      step: 'other',
+      webhook: { event: 'Pull requests' },
+    });
+    expect(JSON.parse(lines[0])).toEqual({
+      step: 'instructions',
+      status: 'info',
+      lines: ['Configurez le webhook'],
+      webhook: { event: 'Pull requests' },
+    });
+  });
+
   it('emits a done summary at the end', () => {
     const lines: string[] = [];
     const emitter = new JsonWizardEventEmitter((line) => lines.push(line));

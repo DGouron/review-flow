@@ -15,7 +15,7 @@ export interface WizardEventEmitter {
     options: PromptOption[],
     defaultValue: string | null,
   ): void;
-  emitInstructions(lines: string[]): void;
+  emitInstructions(lines: string[], details?: Record<string, unknown>): void;
   emitWarning(message: string): void;
   emitResumeBanner(stepId: StepId, position: number, total: number): void;
   emitDone(summary: Record<string, unknown>): void;

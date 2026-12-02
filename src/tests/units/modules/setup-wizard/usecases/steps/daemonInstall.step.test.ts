@@ -86,6 +86,7 @@ describe('DaemonInstallStep', () => {
     const outcome = await step.detect(buildContext({ daemonService }));
     expect(outcome?.status).toBe('warning');
     expect(outcome?.message).toContain('darwin');
+    expect(outcome?.message).toContain("lancez 'reviewflow start'");
   });
 
   it('returns null from detect when the daemon is inactive (needs execution)', async () => {
@@ -100,6 +101,7 @@ describe('DaemonInstallStep', () => {
     prompt.queueConfirm(false);
     const outcome = await step.execute(buildContext({ daemonService, prompt, yes: false }));
     expect(outcome.status).toBe('warning');
+    expect(outcome.message).toContain("lancez 'reviewflow start'");
     expect(daemonService.installCallCount).toBe(0);
   });
 

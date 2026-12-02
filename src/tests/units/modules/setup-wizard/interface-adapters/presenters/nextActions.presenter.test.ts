@@ -44,27 +44,45 @@ describe('NextActionsPresenter', () => {
     expect(vm.fullSecret).toBe(secret);
   });
 
-  it('emits a platform-appropriate event type for github', () => {
+  it('lists the remaining GitHub steps after the URL and the secret', () => {
     const vm = presenter.present({
       platform: 'github',
-      host: 'x',
+      host: 'YOUR_HOST',
       port: 3847,
       webhookSecret: '',
       projectPath: '/tmp/p',
       showSecrets: false,
     });
-    expect(vm.eventType).toContain('pull_request');
+    expect(vm.remainingSteps).toEqual({
+      exposeCommands: ['cloudflared tunnel --url http://localhost:3847', 'ngrok http 3847'],
+      webhookSettings:
+        'Dépôt GitHub → Settings → Webhooks → Add webhook (Content type: application/json)',
+      event: 'Pull requests',
+      followupEvents: ['Issue comments', 'Pull request reviews'],
+      reviewTrigger: 'Ajoutez le label `needs-review` à la pull request',
+    });
+    const secretLine = vm.lines.findIndex((line) => line.startsWith('  Secret='));
+    expect(vm.lines.slice(secretLine + 1).join('\n')).toContain(
+      'cloudflared tunnel --url http://localhost:3847',
+    );
   });
 
-  it('emits a platform-appropriate event type for gitlab', () => {
+  it('lists the remaining GitLab steps with the reviewer assignment as trigger', () => {
     const vm = presenter.present({
       platform: 'gitlab',
-      host: 'x',
+      host: 'YOUR_HOST',
       port: 3847,
       webhookSecret: '',
       projectPath: '/tmp/p',
       showSecrets: false,
     });
-    expect(vm.eventType).toContain('Merge request');
+    expect(vm.remainingSteps).toEqual({
+      exposeCommands: ['cloudflared tunnel --url http://localhost:3847', 'ngrok http 3847'],
+      webhookSettings: 'Projet GitLab → Settings → Webhooks → Add new webhook',
+      event: 'Merge request events',
+      followupEvents: ['Comments'],
+      reviewTrigger:
+        'Assignez comme reviewer de la merge request le compte configuré (user.gitlabUsername)',
+    });
   });
 });
