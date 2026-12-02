@@ -65,6 +65,101 @@
       }
     },
     {
+      "files": ["src/frontend/**"],
+      "env": { "browser": true, "node": false },
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              "@/modules/**",
+              "@/shared/**",
+              "@/main/**",
+              "@/frameworks/**",
+              "@/config/**",
+              "@/cli/**",
+              "@/mcp/**",
+              "@/security/**",
+              "@/claude/**",
+              "@/dashboard/**",
+              "@/tests/**",
+              "node:*",
+              "../*"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/frontend/modules/*/entities/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              "**/usecases/**",
+              "**/interface-adapters/**",
+              "**/main/**",
+              "**/*.composition.js",
+              "@/modules/**",
+              "@/shared/**",
+              "@/dashboard/**",
+              "node:*"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/frontend/modules/*/usecases/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              "**/interface-adapters/**",
+              "**/main/**",
+              "**/*.composition.js",
+              "@/modules/**",
+              "@/shared/**",
+              "@/dashboard/**",
+              "node:*"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/frontend/modules/*/entities/**",
+        "src/frontend/modules/*/usecases/**",
+        "src/frontend/modules/*/interface-adapters/gateways/**",
+        "src/frontend/modules/*/interface-adapters/presenters/**",
+        "src/frontend/modules/*/interface-adapters/viewModels/**",
+        "src/frontend/modules/*/interface-adapters/views/**"
+      ],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          "window",
+          "document",
+          "navigator",
+          "location",
+          "history",
+          "fetch",
+          "WebSocket",
+          "localStorage",
+          "sessionStorage",
+          "setTimeout",
+          "setInterval",
+          "clearTimeout",
+          "clearInterval",
+          "requestAnimationFrame",
+          "globalThis"
+        ]
+      }
+    },
+    {
       "files": ["src/shared/**"],
       "rules": {
         "no-restricted-imports": [

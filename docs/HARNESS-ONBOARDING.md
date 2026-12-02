@@ -18,7 +18,7 @@ yarn docs:dev                          # VitePress dev server for documentation
 
 ## What the harness does for you
 
-When you run **Claude Code** or **Antigravity** in ReviewFlow, **10 hooks** + skills + agents are active (single source of truth in `scripts/hooks/` and `.claude/`).
+When you run **Claude Code** or **Antigravity** in ReviewFlow, **11 hooks** + skills + agents are active (single source of truth in `scripts/hooks/` and `.claude/`).
 
 - **You cannot create an `index.ts`** (barrel exports forbidden) — `no-barrel-exports.sh`
 - **You cannot violate Clean Architecture layers** — `enforce-dependency-rule.sh`, `enforce-gateway-port-purity.sh`, `enforce-presenter-class.sh`
@@ -28,8 +28,11 @@ When you run **Claude Code** or **Antigravity** in ReviewFlow, **10 hooks** + sk
 - **You cannot invoke `feature-implementer` without a valid spec** — `require-spec.sh`
 - **A stale spec status blocks commit** — `verify-spec-updated.sh`
 - **Session start injects feature tracker status** into context — `session-context.sh`
+- **Session start names the harness mods you have not installed** (Claude Code only, never blocks) — `mods-install-check.sh`
 
 All hook scripts live in `scripts/hooks/` — Antigravity reuses them via `scripts/hooks/agy-hook-adapter.sh` (configured in `.agents/hooks.json`). Tests live in `scripts/hooks/tests/`.
+
+**Harness mods (Claude Code only, optional).** `.claude/mods/` is the `reviewflow-mods` marketplace: panes and status lines that *show* the harness at work (the TDD cycle, Robert's explanations). Install and reload are in `.claude/mods/README.md`. A mod never holds a rule alone — see `.claude/rules/claude-mods.md`.
 
 ---
 
@@ -113,6 +116,7 @@ cat docs/feature-tracker.md | head -5
 | `verify-spec-updated.sh` | git commit | Checks spec status is not stale |
 | `require-spec.sh` | Agent | Blocks `feature-implementer` without spec |
 | `session-context.sh` | SessionStart | Injects tracker status into context |
+| `mods-install-check.sh` | SessionStart | Names missing `reviewflow-mods` mods + install commands (Claude Code only) |
 
 ---
 
