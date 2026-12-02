@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 
 import { StatsSummaryPresenter } from '@/modules/statistics-insights/interface-adapters/presenters/statsSummary.presenter.js';
-import { DiffStatsFactory } from '@/tests/factories/diffStats.factory.js';
+import { DiffStatsBuilder } from '@/tests/builders/diffStats.builder.js';
 import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
 
 const presenter = new StatsSummaryPresenter();
@@ -32,8 +32,12 @@ describe('StatsSummaryPresenter aggregates', () => {
 
   it('includes diff aggregates when reviews carry diffStats', () => {
     const stats = ProjectStatsFactory.withReviews([
-      ReviewStatsFactory.withDiffStats(DiffStatsFactory.create({ additions: 100, deletions: 20 })),
-      ReviewStatsFactory.withDiffStats(DiffStatsFactory.create({ additions: 50, deletions: 10 })),
+      ReviewStatsFactory.withDiffStats(
+        new DiffStatsBuilder().withAdditions(100).withDeletions(20).build(),
+      ),
+      ReviewStatsFactory.withDiffStats(
+        new DiffStatsBuilder().withAdditions(50).withDeletions(10).build(),
+      ),
     ]);
 
     const summary = presenter.present(stats);

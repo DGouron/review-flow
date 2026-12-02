@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 
 import { deriveKeyInsights } from '@/modules/statistics-insights/entities/stats/keyInsights.js';
 import type { ReviewStats } from '@/modules/statistics-insights/entities/stats/projectStats.js';
-import { DiffStatsFactory } from '@/tests/factories/diffStats.factory.js';
+import { DiffStatsBuilder } from '@/tests/builders/diffStats.builder.js';
 import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
 
 const NOW = new Date('2024-12-15T12:00:00Z');
@@ -235,7 +235,11 @@ describe('deriveKeyInsights', () => {
   describe('code-volume always-on candidate', () => {
     const diffReview = (id: string, additions: number, deletions: number, commitsCount: number) =>
       ReviewStatsFactory.withDiffStats(
-        DiffStatsFactory.create({ additions, deletions, commitsCount }),
+        new DiffStatsBuilder()
+          .withAdditions(additions)
+          .withDeletions(deletions)
+          .withCommitsCount(commitsCount)
+          .build(),
         { id },
       );
 

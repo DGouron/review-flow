@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
 
 import type { ReviewStats } from '@/modules/statistics-insights/entities/stats/projectStats.js';
-import { DiffStatsFactory } from '@/tests/factories/diffStats.factory.js';
+import { DiffStatsBuilder } from '@/tests/builders/diffStats.builder.js';
 import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
 
 describe('StatsService DiffStats', () => {
   describe('ReviewStats', () => {
     it('should support diffStats field with additions, deletions, and commitsCount', () => {
-      const diffStats = DiffStatsFactory.create();
+      const diffStats = new DiffStatsBuilder().build();
       const reviewStats = ReviewStatsFactory.create({ diffStats });
 
       expect(reviewStats.diffStats).toEqual({
@@ -42,10 +42,10 @@ describe('StatsService DiffStats', () => {
     it('should compute aggregates from reviews with diffStats', () => {
       const reviews: ReviewStats[] = [
         ReviewStatsFactory.create({
-          diffStats: DiffStatsFactory.create({ additions: 100, deletions: 20 }),
+          diffStats: new DiffStatsBuilder().withAdditions(100).withDeletions(20).build(),
         }),
         ReviewStatsFactory.create({
-          diffStats: DiffStatsFactory.create({ additions: 200, deletions: 40 }),
+          diffStats: new DiffStatsBuilder().withAdditions(200).withDeletions(40).build(),
         }),
         ReviewStatsFactory.create({
           diffStats: null,

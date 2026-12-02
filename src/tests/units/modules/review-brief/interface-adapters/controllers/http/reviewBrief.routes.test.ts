@@ -5,7 +5,7 @@ import { reviewBriefRoutes } from '@/modules/review-brief/interface-adapters/con
 import { ExplainReviewRequestUseCase } from '@/modules/review-brief/usecases/explainReviewRequest/explainReviewRequest.usecase.js';
 import type { Language } from '@/modules/shared-kernel/entities/language/language.schema.js';
 import type { RepositoryConfig } from '@/modules/shared-kernel/entities/repositoryConfig/repositoryConfig.js';
-import { ChangedFilesFactory } from '@/tests/factories/changedFiles.factory.js';
+import { ChangedFileBuilder } from '@/tests/builders/changedFile.builder.js';
 import { RepositoryConfigFactory } from '@/tests/factories/repositoryConfig.factory.js';
 import { ReviewRequestOverviewFactory } from '@/tests/factories/reviewRequestOverview.factory.js';
 import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
@@ -35,7 +35,9 @@ describe('reviewBriefRoutes — POST /api/mr-tracking/brief', () => {
     const overview = new StubReviewRequestOverviewFetchGateway();
     overview.setOverview(MR_NUMBER, ReviewRequestOverviewFactory.create());
     changedFiles = new StubChangedFilesFetchGateway();
-    changedFiles.setResponse(MR_NUMBER, ChangedFilesFactory.list([{ additions: 3, deletions: 1 }]));
+    changedFiles.setResponse(MR_NUMBER, [
+      new ChangedFileBuilder().withAdditions(3).withDeletions(1).build(),
+    ]);
     model = new StubReviewBriefModelGateway();
     capturingLogger = createCapturingLogger();
     repositories = [RepositoryConfigFactory.create({ localPath: PROJECT_PATH })];

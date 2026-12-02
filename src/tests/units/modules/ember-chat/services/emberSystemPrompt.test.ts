@@ -3,9 +3,9 @@ import { describe, it, expect } from 'vitest';
 import { buildEmberSystemPrompt } from '@/modules/ember-chat/services/emberSystemPrompt.js';
 import type { EmberGrounding } from '@/modules/ember-chat/services/emberSystemPrompt.js';
 import {
-  EmberMemoryFactory,
-  EmberMemoryTurnFactory,
-} from '@/tests/factories/emberMemory.factory.js';
+  EmberMemoryBuilder,
+  EmberMemoryTurnBuilder,
+} from '@/tests/builders/emberMemory.builder.js';
 import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
 
 const EMPTY_GROUNDING: EmberGrounding = {
@@ -123,14 +123,14 @@ describe('buildEmberSystemPrompt', () => {
   it('renders prior conversation turns so a follow-up keeps context', () => {
     const grounding: EmberGrounding = {
       ...EMPTY_GROUNDING,
-      memory: EmberMemoryFactory.create({
-        turns: [
-          EmberMemoryTurnFactory.create({
-            question: 'Quel est le statut du projet X ?',
-            answer: 'Le projet X régresse chaque vendredi.',
-          }),
-        ],
-      }),
+      memory: new EmberMemoryBuilder()
+        .withTurns([
+          new EmberMemoryTurnBuilder()
+            .withQuestion('Quel est le statut du projet X ?')
+            .withAnswer('Le projet X régresse chaque vendredi.')
+            .build(),
+        ])
+        .build(),
     };
 
     const prompt = buildEmberSystemPrompt(grounding, PROJECT_PATH);
@@ -143,7 +143,7 @@ describe('buildEmberSystemPrompt', () => {
   it('omits the conversation-memory section when memory holds no turns', () => {
     const grounding: EmberGrounding = {
       ...EMPTY_GROUNDING,
-      memory: EmberMemoryFactory.create({ turns: [] }),
+      memory: new EmberMemoryBuilder().withTurns([]).build(),
     };
 
     expect(buildEmberSystemPrompt(grounding, PROJECT_PATH).toLowerCase()).not.toContain(
@@ -154,7 +154,7 @@ describe('buildEmberSystemPrompt', () => {
   it('omits any recurring-insights section when there is no recorded insight', () => {
     const grounding: EmberGrounding = {
       ...EMPTY_GROUNDING,
-      memory: EmberMemoryFactory.create({ turns: [], insights: [] }),
+      memory: new EmberMemoryBuilder().withTurns([]).withInsights([]).build(),
     };
 
     expect(buildEmberSystemPrompt(grounding, PROJECT_PATH).toLowerCase()).not.toContain(
@@ -165,10 +165,10 @@ describe('buildEmberSystemPrompt', () => {
   it('renders recorded recurring insights so Ember reuses them instead of recomputing', () => {
     const grounding: EmberGrounding = {
       ...EMPTY_GROUNDING,
-      memory: EmberMemoryFactory.create({
-        turns: [],
-        insights: ['Le projet X régresse chaque vendredi.'],
-      }),
+      memory: new EmberMemoryBuilder()
+        .withTurns([])
+        .withInsights(['Le projet X régresse chaque vendredi.'])
+        .build(),
     };
 
     const prompt = buildEmberSystemPrompt(grounding, PROJECT_PATH);

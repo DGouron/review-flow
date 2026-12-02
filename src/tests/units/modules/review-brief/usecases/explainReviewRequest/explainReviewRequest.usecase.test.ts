@@ -5,7 +5,7 @@ import {
   type ExplainReviewRequestInput,
 } from '@/modules/review-brief/usecases/explainReviewRequest/explainReviewRequest.usecase.js';
 import type { Platform } from '@/modules/tracking/entities/tracking/reviewRequestTracking.gateway.js';
-import { ChangedFilesFactory } from '@/tests/factories/changedFiles.factory.js';
+import { ChangedFileBuilder } from '@/tests/builders/changedFile.builder.js';
 import { ReviewBriefFactory } from '@/tests/factories/reviewBrief.factory.js';
 import { ReviewContextFactory } from '@/tests/factories/reviewContext.factory.js';
 import { ReviewRequestOverviewFactory } from '@/tests/factories/reviewRequestOverview.factory.js';
@@ -51,13 +51,18 @@ describe('ExplainReviewRequestUseCase', () => {
     overview = new StubReviewRequestOverviewFetchGateway();
     overview.setOverview(MR_NUMBER, ReviewRequestOverviewFactory.create({ headSha: 'aaa111' }));
     changedFiles = new StubChangedFilesFetchGateway();
-    changedFiles.setResponse(
-      MR_NUMBER,
-      ChangedFilesFactory.list([
-        { path: 'src/billing/invoice.ts', additions: 10, deletions: 2 },
-        { path: 'src/billing/tax.ts', additions: 5, deletions: 1 },
-      ]),
-    );
+    changedFiles.setResponse(MR_NUMBER, [
+      new ChangedFileBuilder()
+        .withPath('src/billing/invoice.ts')
+        .withAdditions(10)
+        .withDeletions(2)
+        .build(),
+      new ChangedFileBuilder()
+        .withPath('src/billing/tax.ts')
+        .withAdditions(5)
+        .withDeletions(1)
+        .build(),
+    ]);
     threads = new InMemoryThreadFetchGateway();
     reviewFiles = new InMemoryReviewFileGateway();
     model = new StubReviewBriefModelGateway();
@@ -260,7 +265,9 @@ describe('ExplainReviewRequestUseCase', () => {
       changedFiles.setFailure(MR_NUMBER);
       await expect(useCase.execute(input())).rejects.toThrow();
       changedFiles = new StubChangedFilesFetchGateway();
-      changedFiles.setResponse(MR_NUMBER, ChangedFilesFactory.list([{ path: 'src/retried.ts' }]));
+      changedFiles.setResponse(MR_NUMBER, [
+        new ChangedFileBuilder().withPath('src/retried.ts').build(),
+      ]);
 
       const retried = await useCase.execute(input());
 

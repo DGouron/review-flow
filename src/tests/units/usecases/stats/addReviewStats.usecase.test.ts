@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 
 import { parseReviewOutput } from '@/modules/statistics-insights/entities/stats/reviewOutput.parser.js';
 import { AddReviewStatsUseCase } from '@/modules/statistics-insights/usecases/stats/addReviewStats.usecase.js';
-import { DiffStatsFactory } from '@/tests/factories/diffStats.factory.js';
+import { DiffStatsBuilder } from '@/tests/builders/diffStats.builder.js';
 import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
 import { InMemoryStatsGateway } from '@/tests/stubs/stats.stub.js';
 
@@ -164,7 +164,7 @@ describe('AddReviewStatsUseCase', () => {
         levels: null,
       },
       assignedBy: 'reviewer',
-      diffStats: DiffStatsFactory.create({ additions: 80, deletions: 12 }),
+      diffStats: new DiffStatsBuilder().withAdditions(80).withDeletions(12).build(),
     });
 
     expect(review.assignedBy).toBe('reviewer');

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 
 import { askEmber } from '@/modules/ember-chat/usecases/askEmber/askEmber.usecase.js';
 import type { EmberStreamSubscriber } from '@/modules/ember-chat/usecases/askEmber/askEmber.usecase.js';
-import { EmberMemoryTurnFactory } from '@/tests/factories/emberMemory.factory.js';
+import { EmberMemoryTurnBuilder } from '@/tests/builders/emberMemory.builder.js';
 import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
 import { StubEmberAnswerTransportGateway } from '@/tests/stubs/emberAnswerTransport.stub.js';
 import { StubEmberMemoryGateway } from '@/tests/stubs/emberMemory.stub.js';
@@ -142,10 +142,10 @@ describe('askEmber', () => {
     const deps = buildDeps({ hasApiKey: false });
     await deps.memory.appendTurn(
       PROJECT_PATH,
-      EmberMemoryTurnFactory.create({
-        question: 'Quel est le statut du projet X ?',
-        answer: 'Le projet X régresse chaque vendredi.',
-      }),
+      new EmberMemoryTurnBuilder()
+        .withQuestion('Quel est le statut du projet X ?')
+        .withAnswer('Le projet X régresse chaque vendredi.')
+        .build(),
     );
 
     const result = await askEmber({ question: 'Et le mois dernier ?' }, deps);

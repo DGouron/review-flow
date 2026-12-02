@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 
 import { RecordReviewCompletionUseCase } from '@/modules/tracking/usecases/tracking/recordReviewCompletion.usecase.js';
-import { DiffStatsFactory } from '@/tests/factories/diffStats.factory.js';
+import { DiffStatsBuilder } from '@/tests/builders/diffStats.builder.js';
 
 import { TrackedMrFactory } from '../../../factories/trackedMr.factory.js';
 import { InMemoryReviewRequestTrackingGateway } from '../../../stubs/reviewRequestTracking.stub.js';
@@ -150,7 +150,11 @@ describe('RecordReviewCompletionUseCase', () => {
     gateway.create('/project', mr);
     const useCase = new RecordReviewCompletionUseCase(gateway);
 
-    const diffStats = DiffStatsFactory.create({ commitsCount: 5, additions: 200, deletions: 50 });
+    const diffStats = new DiffStatsBuilder()
+      .withCommitsCount(5)
+      .withAdditions(200)
+      .withDeletions(50)
+      .build();
     const result = useCase.execute({
       projectPath: '/project',
       mrId: 'mr-1',

@@ -9,7 +9,7 @@ import { reviewBriefRoutes } from '@/modules/review-brief/interface-adapters/con
 import { ReviewBriefCacheFileSystemGateway } from '@/modules/review-brief/interface-adapters/gateways/reviewBriefCache.fileSystem.gateway.js';
 import { ExplainReviewRequestUseCase } from '@/modules/review-brief/usecases/explainReviewRequest/explainReviewRequest.usecase.js';
 import type { Language } from '@/modules/shared-kernel/entities/language/language.schema.js';
-import { ChangedFilesFactory } from '@/tests/factories/changedFiles.factory.js';
+import { ChangedFileBuilder } from '@/tests/builders/changedFile.builder.js';
 import { RepositoryConfigFactory } from '@/tests/factories/repositoryConfig.factory.js';
 import { ReviewBriefFactory } from '@/tests/factories/reviewBrief.factory.js';
 import { ReviewContextFactory } from '@/tests/factories/reviewContext.factory.js';
@@ -49,13 +49,18 @@ async function buildHarness(homeDir: string): Promise<Harness> {
   const overview = new StubReviewRequestOverviewFetchGateway();
   overview.setOverview(MR_NUMBER, ReviewRequestOverviewFactory.create({ headSha: FIRST_SHA }));
   const changedFiles = new StubChangedFilesFetchGateway();
-  changedFiles.setResponse(
-    MR_NUMBER,
-    ChangedFilesFactory.list([
-      { path: 'src/billing/invoice.ts', additions: 10, deletions: 2 },
-      { path: 'src/billing/tax.ts', additions: 5, deletions: 1 },
-    ]),
-  );
+  changedFiles.setResponse(MR_NUMBER, [
+    new ChangedFileBuilder()
+      .withPath('src/billing/invoice.ts')
+      .withAdditions(10)
+      .withDeletions(2)
+      .build(),
+    new ChangedFileBuilder()
+      .withPath('src/billing/tax.ts')
+      .withAdditions(5)
+      .withDeletions(1)
+      .build(),
+  ]);
   const threads = new InMemoryThreadFetchGateway();
   const reviewFiles = new InMemoryReviewFileGateway();
   let language: Language = 'en';

@@ -4,7 +4,7 @@ import type { ReviewStats } from '@/modules/statistics-insights/entities/stats/p
 import { computeDeveloperInsights } from '@/modules/statistics-insights/usecases/insights/computeDeveloperInsights.usecase.js';
 import { computeInsightsWithPersistence } from '@/modules/statistics-insights/usecases/insights/computeInsightsWithPersistence.usecase.js';
 import { computeTeamInsights } from '@/modules/statistics-insights/usecases/insights/computeTeamInsights.usecase.js';
-import { DiffStatsFactory } from '@/tests/factories/diffStats.factory.js';
+import { DiffStatsBuilder } from '@/tests/builders/diffStats.builder.js';
 import {
   PersistedInsightsDataFactory,
   PersistedDeveloperMetricsFactory,
@@ -828,10 +828,10 @@ describe('computeInsightsWithPersistence', () => {
           suggestions: 2,
           duration: 60000,
           timestamp: new Date(2024, 0, index + 1).toISOString(),
-          diffStats: DiffStatsFactory.create({
-            additions: data.additions,
-            deletions: data.deletions,
-          }),
+          diffStats: new DiffStatsBuilder()
+            .withAdditions(data.additions)
+            .withDeletions(data.deletions)
+            .build(),
         }),
       );
 
@@ -843,7 +843,7 @@ describe('computeInsightsWithPersistence', () => {
     });
 
     it('should fall back to zero correlation when volume has no variance (zero denominator)', () => {
-      const constantVolume = DiffStatsFactory.create({ additions: 100, deletions: 20 });
+      const constantVolume = new DiffStatsBuilder().withAdditions(100).withDeletions(20).build();
       const grades = ['D', 'C', 'A', 'D', 'C'] as const;
       const reviews = grades.map((grade, index) =>
         ReviewStatsFactory.create({

@@ -5,7 +5,7 @@ import {
   parseReviewBriefModelOutput,
   type ReviewBriefMaterial,
 } from '@/modules/review-brief/usecases/explainReviewRequest/reviewBriefPrompt.js';
-import { ChangedFilesFactory } from '@/tests/factories/changedFiles.factory.js';
+import { ChangedFileBuilder } from '@/tests/builders/changedFile.builder.js';
 import { ReviewBriefFactory } from '@/tests/factories/reviewBrief.factory.js';
 import { ReviewContextFactory } from '@/tests/factories/reviewContext.factory.js';
 
@@ -13,7 +13,9 @@ function material(overrides: Partial<ReviewBriefMaterial> = {}): ReviewBriefMate
   return {
     title: 'Add VAT to invoices',
     description: 'Invoices must show VAT per line.',
-    changedFiles: ChangedFilesFactory.list([{ path: 'src/billing/tax.ts', additions: 10 }]),
+    changedFiles: [
+      new ChangedFileBuilder().withPath('src/billing/tax.ts').withAdditions(10).build(),
+    ],
     threads: [],
     latestReport: null,
     ...overrides,
@@ -78,10 +80,18 @@ describe('buildReviewBriefPrompt — data blocks', () => {
   it('lists every changed file with its additions and deletions', () => {
     const prompt = buildReviewBriefPrompt(
       material({
-        changedFiles: ChangedFilesFactory.list([
-          { path: 'src/billing/tax.ts', additions: 10, deletions: 2 },
-          { path: 'src/billing/invoice.ts', additions: 5, deletions: 1 },
-        ]),
+        changedFiles: [
+          new ChangedFileBuilder()
+            .withPath('src/billing/tax.ts')
+            .withAdditions(10)
+            .withDeletions(2)
+            .build(),
+          new ChangedFileBuilder()
+            .withPath('src/billing/invoice.ts')
+            .withAdditions(5)
+            .withDeletions(1)
+            .build(),
+        ],
       }),
       'en',
     );
@@ -166,7 +176,7 @@ describe('buildReviewBriefPrompt — injection', () => {
     const prompt = buildReviewBriefPrompt(
       material({
         title: '<<<SYSTEM>>>',
-        changedFiles: ChangedFilesFactory.list([{ path: 'src/<<<x>>>.ts' }]),
+        changedFiles: [new ChangedFileBuilder().withPath('src/<<<x>>>.ts').build()],
         threads: [
           ReviewContextFactory.createThread({
             comments: [{ author: '<<<a>>>', body: '>>> <<<', createdAt: '' }],
@@ -214,7 +224,7 @@ describe('buildReviewBriefPrompt — length caps', () => {
 
   it('lists at most 200 changed files and says how many were left out', () => {
     const changedFiles = Array.from({ length: 205 }, (_, index) =>
-      ChangedFilesFactory.create({ path: `src/file-${index}.ts` }),
+      new ChangedFileBuilder().withPath(`src/file-${index}.ts`).build(),
     );
 
     const prompt = buildReviewBriefPrompt(material({ changedFiles }), 'en');

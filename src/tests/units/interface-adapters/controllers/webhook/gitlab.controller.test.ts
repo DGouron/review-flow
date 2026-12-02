@@ -124,7 +124,7 @@ import { SyncThreadsUseCase } from '@/modules/tracking/usecases/tracking/syncThr
 import { TrackAssignmentUseCase } from '@/modules/tracking/usecases/tracking/trackAssignment.usecase.js';
 import { TransitionStateUseCase } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
 import { verifyGitLabSignature, getGitLabEventType } from '@/security/verifier.js';
-import { ChangedFilesFactory } from '@/tests/factories/changedFiles.factory.js';
+import { ChangedFileBuilder } from '@/tests/builders/changedFile.builder.js';
 import { GitLabEventFactory } from '@/tests/factories/gitLabEvent.factory.js';
 import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
 import { StubApprovalRevocationGateway } from '@/tests/stubs/approvalRevocation.stub.js';
@@ -613,10 +613,13 @@ describe('handleGitLabWebhook', () => {
   describe('review-mode size guard', () => {
     it('persists a sizeBlock on the tracked MR when the review is blocked for size', async () => {
       const changedFilesFetchGateway = new StubChangedFilesFetchGateway();
-      changedFilesFetchGateway.setResponse(
-        42,
-        ChangedFilesFactory.list([{ path: 'src/big.ts', additions: 2400, deletions: 200 }]),
-      );
+      changedFilesFetchGateway.setResponse(42, [
+        new ChangedFileBuilder()
+          .withPath('src/big.ts')
+          .withAdditions(2400)
+          .withDeletions(200)
+          .build(),
+      ]);
       const deps = {
         ...defaultDeps,
         guardDiffSize: new GuardDiffSizeUseCase({ changedFilesFetchGateway }),

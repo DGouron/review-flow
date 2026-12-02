@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 
 import type { ReviewStats } from '@/modules/statistics-insights/entities/stats/projectStats.js';
 import { KeyInsightsPresenter } from '@/modules/statistics-insights/interface-adapters/presenters/keyInsights.presenter.js';
-import { DiffStatsFactory } from '@/tests/factories/diffStats.factory.js';
+import { DiffStatsBuilder } from '@/tests/builders/diffStats.builder.js';
 import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
 
 const NOW = new Date('2024-12-15T12:00:00Z');
@@ -89,13 +89,13 @@ describe('KeyInsightsPresenter', () => {
     const stats = {
       ...ProjectStatsFactory.withReviews([
         ReviewStatsFactory.withDiffStats(
-          DiffStatsFactory.create({ additions: 150, deletions: 60 }),
+          new DiffStatsBuilder().withAdditions(150).withDeletions(60).build(),
           {
             id: 'a',
           },
         ),
         ReviewStatsFactory.withDiffStats(
-          DiffStatsFactory.create({ additions: 150, deletions: 60 }),
+          new DiffStatsBuilder().withAdditions(150).withDeletions(60).build(),
           {
             id: 'b',
           },

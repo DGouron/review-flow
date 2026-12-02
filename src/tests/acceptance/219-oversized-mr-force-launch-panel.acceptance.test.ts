@@ -30,7 +30,7 @@ import { sizeBlocksRoutes } from '@/modules/tracking/interface-adapters/controll
 import { SizeBlockListPresenter } from '@/modules/tracking/interface-adapters/presenters/sizeBlockList.presenter.js';
 import { ForceLaunchBlockedReviewUseCase } from '@/modules/tracking/usecases/tracking/forceLaunchBlockedReview.usecase.js';
 import { RecordSizeBlockUseCase } from '@/modules/tracking/usecases/tracking/recordSizeBlock.usecase.js';
-import { ChangedFilesFactory } from '@/tests/factories/changedFiles.factory.js';
+import { ChangedFileBuilder } from '@/tests/builders/changedFile.builder.js';
 import { MrTrackingDataFactory, TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
 import { StubApprovalRevocationGateway } from '@/tests/stubs/approvalRevocation.stub.js';
 import { StubChangedFilesFetchGateway } from '@/tests/stubs/changedFilesFetch.stub.js';
@@ -93,10 +93,9 @@ describe('Acceptance — SPEC-219: oversized-MR blocks force-launch panel', () =
   describe('Rule: a non-oversized MR writes no sizeBlock (spec 209 behaviour kept)', () => {
     it('unrelated MR: guard is not blocked, nothing to persist', async () => {
       const changedFilesGateway = new StubChangedFilesFetchGateway();
-      changedFilesGateway.setResponse(
-        42,
-        ChangedFilesFactory.list([{ path: 'src/a.ts', additions: 50, deletions: 10 }]),
-      );
+      changedFilesGateway.setResponse(42, [
+        new ChangedFileBuilder().withPath('src/a.ts').withAdditions(50).withDeletions(10).build(),
+      ]);
 
       const guardResult = await applyDiffSizeGuard({
         projectIdentifier: 'group/project',
