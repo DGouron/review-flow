@@ -121,6 +121,11 @@ function resolveMcpServerPath(): string {
   }
 }
 
+/** `src/main/commands` and `dist/main/commands` both sit three levels below the package root. */
+export function templatesDirectoryOf(moduleDirectory: string): string {
+  return join(moduleDirectory, '..', '..', '..', 'templates');
+}
+
 export function createSetupDependencies(): SetupDependencies {
   const configDir = getConfigDir();
   return {
@@ -152,6 +157,7 @@ export function createSetupDependencies(): SetupDependencies {
         projectConfig: new ProjectConfigFileSystemGateway(),
         skillTemplate: new SkillTemplateFileSystemGateway({
           mcpServerPath: resolveMcpServerPath(),
+          templatesDirectory: templatesDirectoryOf(dirname(fileURLToPath(import.meta.url))),
         }),
         serverConfig: new ServerConfigFileSystemGateway({
           configPath: join(configDir, 'config.json'),

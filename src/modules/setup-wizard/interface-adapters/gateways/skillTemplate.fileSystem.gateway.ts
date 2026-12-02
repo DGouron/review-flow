@@ -1,22 +1,37 @@
-import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { writeFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 
-import type { Language } from '@/modules/setup-wizard/entities/projectContext/projectContext.schema.js';
-import type { SkillTemplateGateway } from '@/modules/setup-wizard/entities/skillTemplate/skillTemplate.gateway.js';
-import { renderSkill } from '@/modules/setup-wizard/services/skillTemplateRenderer.js';
+import type {
+  SkillTemplateGateway,
+  SkillToWrite,
+} from '@/modules/setup-wizard/entities/skillTemplate/skillTemplate.gateway.js';
 
 interface SkillTemplateFileSystemGatewayDependencies {
   mcpServerPath: string;
+  templatesDirectory: string;
 }
+
+const FRONTMATTER_NAME_LINE = /^name: .*$/m;
 
 export class SkillTemplateFileSystemGateway implements SkillTemplateGateway {
   constructor(private readonly deps: SkillTemplateFileSystemGatewayDependencies) {}
 
-  writeSkill(projectPath: string, skillName: string, language: Language): void {
-    const path = join(projectPath, '.claude', 'skills', skillName, 'SKILL.md');
-    mkdirSync(dirname(path), { recursive: true });
+  writeSkill(projectPath: string, skill: SkillToWrite): void {
+    const path = join(projectPath, '.claude', 'skills', skill.skillName, 'SKILL.md');
     if (existsSync(path)) return;
-    writeFileSync(path, renderSkill(skillName, language), 'utf-8');
+    const templatePath = join(
+      this.deps.templatesDirectory,
+      skill.language,
+      skill.template,
+      'SKILL.md',
+    );
+    const template = readFileSync(templatePath, 'utf-8');
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(
+      path,
+      template.replace(FRONTMATTER_NAME_LINE, `name: ${skill.skillName}`),
+      'utf-8',
+    );
   }
 
   writeMcpJson(projectPath: string): void {

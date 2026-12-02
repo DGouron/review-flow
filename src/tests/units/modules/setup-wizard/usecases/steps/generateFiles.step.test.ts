@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
 
+import type {
+  Preset,
+  ReviewMode,
+} from '@/modules/setup-wizard/entities/projectContext/projectContext.schema.js';
 import type { SetupStateGateway } from '@/modules/setup-wizard/entities/setupState/setupState.gateway.js';
 import type { WizardContext } from '@/modules/setup-wizard/entities/wizardContext/wizardContext.js';
 import { HumanWizardEventEmitter } from '@/modules/setup-wizard/services/humanWizardEventEmitter.js';
@@ -30,6 +34,8 @@ function buildContext(
     projectConfig?: StubProjectConfigGateway;
     skillTemplate?: StubSkillTemplateGateway;
     force?: boolean;
+    preset?: Preset;
+    reviewMode?: ReviewMode;
   } = {},
 ): WizardContext {
   return {
@@ -38,9 +44,10 @@ function buildContext(
     project: {
       localPath: '/tmp/p',
       platform: 'github',
-      preset: 'backend',
+      preset: options.preset ?? 'backend',
       language: 'en',
       remoteUrl: null,
+      reviewMode: options.reviewMode ?? 'single',
     },
     flags: {
       path: '/tmp/p',
@@ -82,6 +89,35 @@ describe('GenerateFilesStep', () => {
     expect(skillTemplate.skills).toHaveLength(2);
     expect(skillTemplate.mcpJsonWrites).toHaveLength(1);
   });
+
+  it('writes the orchestrated review skill and review.mode when the tribunal is chosen', async () => {
+    const projectConfig = new StubProjectConfigGateway();
+    const skillTemplate = new StubSkillTemplateGateway();
+    await step.execute(buildContext({ projectConfig, skillTemplate, reviewMode: 'orchestrated' }));
+    expect(projectConfig.read('/tmp/p')?.review).toEqual({ mode: 'orchestrated' });
+    expect(skillTemplate.skills).toContainEqual({
+      projectPath: '/tmp/p',
+      skillName: 'review-code',
+      template: 'review-orchestrated',
+      language: 'en',
+    });
+  });
+
+  it.each([
+    { preset: 'basic', template: 'review-basic' },
+    { preset: 'backend', template: 'review-with-agents' },
+    { preset: 'custom', template: 'review-with-agents' },
+  ] as const)(
+    'writes the $template skill for the $preset preset in single mode',
+    async (example) => {
+      const skillTemplate = new StubSkillTemplateGateway();
+      await step.execute(buildContext({ skillTemplate, preset: example.preset }));
+      expect(skillTemplate.skills.map((skill) => skill.template)).toEqual([
+        example.template,
+        'followup-basic',
+      ]);
+    },
+  );
 
   it('blocks when project config exists and --force is not set', async () => {
     const projectConfig = new StubProjectConfigGateway();

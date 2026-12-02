@@ -1,4 +1,7 @@
-import type { Language } from '@/modules/setup-wizard/entities/projectContext/projectContext.schema.js';
+import type {
+  Language,
+  ReviewMode,
+} from '@/modules/setup-wizard/entities/projectContext/projectContext.schema.js';
 
 export interface ProjectConfigAgent {
   name: string;
@@ -16,6 +19,7 @@ export interface ProjectConfigContents {
   reviewFollowupSkill: string;
   language: Language;
   agents?: ProjectConfigAgent[];
+  review?: { mode: ReviewMode };
 }
 
 export interface ProjectConfigGateway {

@@ -35,6 +35,20 @@ const FULL_CATALOG: AgentDefinition[] = dedupByName([
   ...DEFAULT_FRONT_AGENTS,
 ]).filter((agent) => !PIPELINE_AGENTS.some((pipeline) => pipeline.name === agent.name));
 
+const TRIBUNAL_AGENTS: AgentDefinition[] = [
+  { name: 'lot-bugs', displayName: 'Lot bugs' },
+  { name: 'lot-architecture', displayName: 'Lot architecture' },
+  { name: 'lot-lisibilite', displayName: 'Lot lisibilité' },
+  { name: 'lot-tests', displayName: 'Lot tests' },
+  { name: 'contradiction', displayName: 'Contradiction' },
+  { name: 'arbitre', displayName: 'Arbitre' },
+  { name: 'report', displayName: 'Rapport' },
+];
+
+export function getTribunalAgents(): AgentDefinition[] {
+  return [...TRIBUNAL_AGENTS];
+}
+
 export function getAgentsForPreset(preset: Preset): AgentDefinition[] {
   return [...PRESET_AGENTS[preset]];
 }

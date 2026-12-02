@@ -102,6 +102,40 @@ Declare agents in `config.json`, then emit matching markers from the skill; the 
 [PROGRESS:architecture:completed]
 ```
 
+## Orchestrated reviews (the tribunal)
+
+With `review.mode: "orchestrated"`, a review is no longer one session. ReviewFlow starts the review skill as a **clerk** (`/<skill> <number> orchestre`), which:
+
+1. runs the gate, then counts the production lines of the diff (tests, lockfiles, snapshots and Markdown excluded);
+2. under the small-diff threshold (150 lines by default), reviews alone, like `single`;
+3. otherwise briefs four **lots** — `lot:bugs`, `lot:architecture`, `lot:lisibilite`, `lot:tests` — with the diff in each brief, launches them with `reviewflow session launch` and waits with `reviewflow session await`;
+4. merges duplicates once, sorts the findings by `path:line`, then hands them to a **contradiction** that defends the code and a **blind arbiter** that rules each one, citing the written rule behind it;
+5. records the arbiter's rulings with `record_verdict` and publishes the report.
+
+Each role runs in a fresh session with Read, Glob, Grep and SendMessage only; the dashboard replays the hearing in its Tribunal view. A follow-up always stays a single session.
+
+| | `single` | `orchestrated` |
+|--|----------|----------------|
+| Sessions per review | 1 | clerk + 4 lots + contradiction + arbiter |
+| Duration | minutes | up to `review.orchestratedTimeoutMinutes` (45 by default) |
+| Tokens | 1× | several times more: each role re-reads the diff |
+| Small diffs | — | reviewed alone by the clerk, same cost as `single` |
+| Best for | everyday pull requests | risky or large changes, findings you want argued before they are posted |
+
+### Enable it
+
+- **New project**: run `reviewflow setup` and pick **Orchestrated** at the review-mode question. It writes `review.mode` and the `review-orchestrated` template as your review skill.
+- **Existing project**: copy `templates/<en|fr>/review-orchestrated/SKILL.md` into `.claude/skills/<your skill>/`, then set:
+
+```json
+{
+  "reviewSkill": "review-code",
+  "review": { "mode": "orchestrated" }
+}
+```
+
+Fill the `<!-- CUSTOMIZE: -->` markers of the template — written-rule files, architecture style, naming, test strategy — so the arbiter has rules to cite. Role models and timeouts: [Project Configuration](./project-config.md).
+
 ## Thread actions and errors
 
 Markers and MCP actions become `glab` / `gh` calls; see the [Markers Reference](../reference/markers.md) for every command and thread ID format. A failed thread action is logged and never blocks the next one; an invalid thread ID logs a 404.

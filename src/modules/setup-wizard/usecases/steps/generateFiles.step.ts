@@ -1,4 +1,9 @@
+import type {
+  Preset,
+  ReviewMode,
+} from '@/modules/setup-wizard/entities/projectContext/projectContext.schema.js';
 import type { SetupStep } from '@/modules/setup-wizard/entities/setupStep/setupStep.js';
+import type { SkillTemplateName } from '@/modules/setup-wizard/entities/skillTemplate/skillTemplate.gateway.js';
 import {
   skipped,
   succeeded,
@@ -11,6 +16,12 @@ import { getAgentsForPreset } from '@/modules/setup-wizard/services/agentPresetC
 const DEFAULT_MODEL = 'sonnet';
 const REVIEW_SKILL = 'review-code';
 const REVIEW_FOLLOWUP_SKILL = 'review-followup';
+
+function reviewTemplateFor(preset: Preset, reviewMode: ReviewMode): SkillTemplateName {
+  if (reviewMode === 'orchestrated') return 'review-orchestrated';
+  if (preset === 'basic') return 'review-basic';
+  return 'review-with-agents';
+}
 
 export class GenerateFilesStep implements SetupStep {
   readonly id = 'generate-files' as const;
@@ -38,6 +49,7 @@ export class GenerateFilesStep implements SetupStep {
     // step's context was not carried over.
     const agents = context.project.agents ?? getAgentsForPreset(preset);
     const platform = context.project.platform;
+    const reviewMode = context.project.reviewMode ?? 'single';
 
     const projectConfig = context.gateways.projectConfig;
     const alreadyExists = projectConfig.exists(path);
@@ -63,9 +75,18 @@ export class GenerateFilesStep implements SetupStep {
         reviewFollowupSkill: REVIEW_FOLLOWUP_SKILL,
         language,
         ...(agents.length > 0 ? { agents } : {}),
+        review: { mode: reviewMode },
       });
-      context.gateways.skillTemplate.writeSkill(path, REVIEW_SKILL, language);
-      context.gateways.skillTemplate.writeSkill(path, REVIEW_FOLLOWUP_SKILL, language);
+      context.gateways.skillTemplate.writeSkill(path, {
+        skillName: REVIEW_SKILL,
+        template: reviewTemplateFor(preset, reviewMode),
+        language,
+      });
+      context.gateways.skillTemplate.writeSkill(path, {
+        skillName: REVIEW_FOLLOWUP_SKILL,
+        template: 'followup-basic',
+        language,
+      });
       context.gateways.skillTemplate.writeMcpJson(path);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

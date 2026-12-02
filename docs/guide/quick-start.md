@@ -24,7 +24,7 @@ reviewflow setup
 
 ![Setup wizard flow](./assets/setup-wizard-flow.svg)
 
-Checks dependencies, confirms the Claude sign-in, installs and starts the daemon (systemd), generates secrets, registers the project and prints the webhook URL. It stops at the first blocking error.
+Checks dependencies, confirms the Claude sign-in, installs and starts the daemon (systemd), generates secrets, writes a ready review skill and follow-up skill into the project (`single` or [orchestrated](./review-skills.md#orchestrated-reviews-the-tribunal) mode), registers the project and prints the webhook URL. It stops at the first blocking error.
 
 | Need | Command |
 |------|---------|

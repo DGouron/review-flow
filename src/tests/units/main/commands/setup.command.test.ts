@@ -1,6 +1,7 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { describe, it, expect } from 'vitest';
 
@@ -8,6 +9,7 @@ import {
   executeSetup,
   type SetupDependencies,
   type SetupCliArgs,
+  templatesDirectoryOf,
 } from '@/main/commands/setup.command.js';
 import type { LineReader } from '@/modules/setup-wizard/entities/lineReader/lineReader.gateway.js';
 import { SetupStateFileSystemGateway } from '@/modules/setup-wizard/interface-adapters/gateways/setupState.fileSystem.gateway.js';
@@ -207,4 +209,52 @@ describe('executeSetup', () => {
       rmSync(rootDir, { recursive: true, force: true });
     }
   });
+});
+
+describe('templatesDirectoryOf', () => {
+  const SKILL_TEMPLATES = [
+    'review-basic',
+    'review-with-agents',
+    'review-orchestrated',
+    'followup-basic',
+  ] as const;
+  const repositoryRoot = join(
+    dirname(fileURLToPath(import.meta.url)),
+    '..',
+    '..',
+    '..',
+    '..',
+    '..',
+  );
+
+  it('resolves templates/ at the root of the installed npm package', () => {
+    const installedModuleDirectory = '/usr/lib/node_modules/reviewflow/dist/main/commands';
+
+    expect(templatesDirectoryOf(installedModuleDirectory)).toBe(
+      '/usr/lib/node_modules/reviewflow/templates',
+    );
+  });
+
+  it('ships templates/ in the npm package', () => {
+    const packageJson: unknown = JSON.parse(
+      readFileSync(join(repositoryRoot, 'package.json'), 'utf-8'),
+    );
+    const files =
+      typeof packageJson === 'object' && packageJson !== null && 'files' in packageJson
+        ? packageJson.files
+        : null;
+
+    expect(files).toContain('templates/');
+  });
+
+  it.each(SKILL_TEMPLATES.flatMap((template) => [`en/${template}`, `fr/${template}`]))(
+    'finds the %s template where the setup module resolves templates/',
+    (templatePath) => {
+      const setupModuleDirectory = join(repositoryRoot, 'src', 'main', 'commands');
+
+      expect(
+        existsSync(join(templatesDirectoryOf(setupModuleDirectory), templatePath, 'SKILL.md')),
+      ).toBe(true);
+    },
+  );
 });
