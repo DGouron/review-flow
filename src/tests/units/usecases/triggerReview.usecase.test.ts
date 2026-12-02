@@ -4,8 +4,8 @@ import {
   triggerReview,
   type TriggerReviewParams,
 } from '@/modules/review-execution/usecases/triggerReview.usecase.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 
-import { TrackedMrFactory } from '../../factories/trackedMr.factory.js';
 import { createStubLogger } from '../../stubs/logger.stub.js';
 import { StubReviewQueuePort } from '../../stubs/reviewQueue.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '../../stubs/reviewRequestTracking.stub.js';
@@ -74,11 +74,11 @@ describe('triggerReview usecase', () => {
   });
 
   it('should record push in tracking gateway', () => {
-    const trackedMr = TrackedMrFactory.create({
-      mrNumber: 42,
-      platform: 'gitlab',
-      lastPushAt: null,
-    });
+    const trackedMr = new TrackedMrBuilder()
+      .withMrNumber(42)
+      .withPlatform('gitlab')
+      .withLastPushAt(null)
+      .build();
     trackingGateway.create('/home/user/projects/my-project', trackedMr);
 
     triggerReview(defaultParams, {

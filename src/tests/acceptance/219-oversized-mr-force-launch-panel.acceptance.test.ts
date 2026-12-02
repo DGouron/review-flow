@@ -31,7 +31,7 @@ import { SizeBlockListPresenter } from '@/modules/tracking/interface-adapters/pr
 import { ForceLaunchBlockedReviewUseCase } from '@/modules/tracking/usecases/tracking/forceLaunchBlockedReview.usecase.js';
 import { RecordSizeBlockUseCase } from '@/modules/tracking/usecases/tracking/recordSizeBlock.usecase.js';
 import { ChangedFileBuilder } from '@/tests/builders/changedFile.builder.js';
-import { MrTrackingDataFactory, TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { MrTrackingDataBuilder, TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { StubApprovalRevocationGateway } from '@/tests/stubs/approvalRevocation.stub.js';
 import { StubChangedFilesFetchGateway } from '@/tests/stubs/changedFilesFetch.stub.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
@@ -66,7 +66,9 @@ describe('Acceptance — SPEC-219: oversized-MR blocks force-launch panel', () =
       const mrId = createTrackedMrId('gitlab', 'group/project', 42);
       tracking.saveTracking(
         '/repo/project',
-        MrTrackingDataFactory.withMrs([TrackedMrFactory.create({ id: mrId, mrNumber: 42 })]),
+        new MrTrackingDataBuilder()
+          .withMrs([new TrackedMrBuilder().withId(mrId).withMrNumber(42).build()])
+          .build(),
       );
       const recordSizeBlock = new RecordSizeBlockUseCase(tracking);
 
@@ -125,38 +127,42 @@ describe('Acceptance — SPEC-219: oversized-MR blocks force-launch panel', () =
       tracking = new InMemoryReviewRequestTrackingGateway();
       tracking.saveTracking(
         '/repo/a',
-        MrTrackingDataFactory.withMrs([
-          TrackedMrFactory.create({
-            id: createTrackedMrId('gitlab', 'group/a', 1),
-            mrNumber: 1,
-            title: 'MR A',
-            project: 'group/a',
-            sizeBlock: {
-              countedLines: 2500,
-              budget: 2000,
-              message: 'trop gros',
-              blockedAt: FIXED_NOW,
-            },
-          }),
-        ]),
+        new MrTrackingDataBuilder()
+          .withMrs([
+            new TrackedMrBuilder()
+              .withId(createTrackedMrId('gitlab', 'group/a', 1))
+              .withMrNumber(1)
+              .withTitle('MR A')
+              .withProject('group/a')
+              .withSizeBlock({
+                countedLines: 2500,
+                budget: 2000,
+                message: 'trop gros',
+                blockedAt: FIXED_NOW,
+              })
+              .build(),
+          ])
+          .build(),
       );
       tracking.saveTracking(
         '/repo/b',
-        MrTrackingDataFactory.withMrs([
-          TrackedMrFactory.create({
-            id: createTrackedMrId('github', 'owner/b', 2),
-            mrNumber: 2,
-            title: 'PR B',
-            project: 'owner/b',
-            platform: 'github',
-            sizeBlock: {
-              countedLines: 4000,
-              budget: 1500,
-              message: 'trop gros',
-              blockedAt: FIXED_NOW,
-            },
-          }),
-        ]),
+        new MrTrackingDataBuilder()
+          .withMrs([
+            new TrackedMrBuilder()
+              .withId(createTrackedMrId('github', 'owner/b', 2))
+              .withMrNumber(2)
+              .withTitle('PR B')
+              .withProject('owner/b')
+              .withPlatform('github')
+              .withSizeBlock({
+                countedLines: 4000,
+                budget: 1500,
+                message: 'trop gros',
+                blockedAt: FIXED_NOW,
+              })
+              .build(),
+          ])
+          .build(),
       );
 
       app = Fastify();
@@ -225,19 +231,21 @@ describe('Acceptance — SPEC-219: oversized-MR blocks force-launch panel', () =
       const mrId = createTrackedMrId('gitlab', 'group/a', 1);
       tracking.saveTracking(
         '/repo/a',
-        MrTrackingDataFactory.withMrs([
-          TrackedMrFactory.create({
-            id: mrId,
-            mrNumber: 1,
-            project: 'group/a',
-            sizeBlock: {
-              countedLines: 2500,
-              budget: 2000,
-              message: 'trop gros',
-              blockedAt: FIXED_NOW,
-            },
-          }),
-        ]),
+        new MrTrackingDataBuilder()
+          .withMrs([
+            new TrackedMrBuilder()
+              .withId(mrId)
+              .withMrNumber(1)
+              .withProject('group/a')
+              .withSizeBlock({
+                countedLines: 2500,
+                budget: 2000,
+                message: 'trop gros',
+                blockedAt: FIXED_NOW,
+              })
+              .build(),
+          ])
+          .build(),
       );
 
       const forceLaunch = new ForceLaunchBlockedReviewUseCase({

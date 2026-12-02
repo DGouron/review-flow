@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
 import { VersionCacheMemoryGateway } from '@/modules/cli-configuration/interface-adapters/gateways/versionCache.memory.gateway.js';
-import { PackageVersionFactory } from '@/tests/factories/packageVersion.factory.js';
+import { VersionCheckResultBuilder } from '@/tests/builders/packageVersion.builder.js';
 
 describe('VersionCacheMemoryGateway', () => {
   afterEach(() => {
@@ -16,7 +16,7 @@ describe('VersionCacheMemoryGateway', () => {
 
   it('should return cached result after set', () => {
     const cache = new VersionCacheMemoryGateway();
-    const versionCheckResult = PackageVersionFactory.createVersionCheckResult();
+    const versionCheckResult = new VersionCheckResultBuilder().build();
 
     cache.set(versionCheckResult);
 
@@ -31,7 +31,7 @@ describe('VersionCacheMemoryGateway', () => {
 
   it('should report isExpired as false after set within TTL', () => {
     const cache = new VersionCacheMemoryGateway(60_000);
-    const versionCheckResult = PackageVersionFactory.createVersionCheckResult();
+    const versionCheckResult = new VersionCheckResultBuilder().build();
 
     cache.set(versionCheckResult);
 
@@ -42,7 +42,7 @@ describe('VersionCacheMemoryGateway', () => {
     vi.useFakeTimers();
     const ttlMilliseconds = 60_000;
     const cache = new VersionCacheMemoryGateway(ttlMilliseconds);
-    const versionCheckResult = PackageVersionFactory.createVersionCheckResult();
+    const versionCheckResult = new VersionCheckResultBuilder().build();
 
     cache.set(versionCheckResult);
     vi.advanceTimersByTime(ttlMilliseconds + 1);

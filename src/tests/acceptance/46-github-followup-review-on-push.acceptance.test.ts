@@ -74,7 +74,7 @@ import type { QualityGrade } from '@/modules/shared-kernel/entities/reviewVerdic
 import type { TrackedMr } from '@/modules/tracking/entities/tracking/trackedMr.js';
 import type { TransitionStateResult } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
 import { GitHubPullRequestEventBuilder } from '@/tests/builders/gitHubEvent.builder.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 
 function createSynchronizePr() {
@@ -93,19 +93,21 @@ function createMockTrackingGateway(mrOverride: Partial<TrackedMr> | typeof NO_TR
   const trackedMr =
     mrOverride === NO_TRACKED_MR
       ? null
-      : TrackedMrFactory.create({
-          id: 'github-test-owner/test-repo-123',
-          mrNumber: 123,
-          platform: 'github',
-          project: 'test-owner/test-repo',
-          state: 'pending-fix',
-          openThreads: 3,
-          totalThreads: 3,
-          lastPushAt: '2026-05-20T12:00:00Z',
-          lastReviewAt: '2026-05-20T10:00:00Z',
-          autoFollowup: true,
+      : {
+          ...new TrackedMrBuilder()
+            .withId('github-test-owner/test-repo-123')
+            .withMrNumber(123)
+            .withPlatform('github')
+            .withProject('test-owner/test-repo')
+            .withState('pending-fix')
+            .withOpenThreads(3)
+            .withTotalThreads(3)
+            .withLastPushAt('2026-05-20T12:00:00Z')
+            .withLastReviewAt('2026-05-20T10:00:00Z')
+            .withAutoFollowup(true)
+            .build(),
           ...mrOverride,
-        });
+        };
 
   return {
     getById: vi.fn((): TrackedMr | null => trackedMr),

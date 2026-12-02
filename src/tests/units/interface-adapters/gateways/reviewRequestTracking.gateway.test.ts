@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 
-import { TrackedMrFactory, MrTrackingDataFactory } from '../../../factories/trackedMr.factory.js';
+import { MrTrackingDataBuilder, TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
+
 import { InMemoryReviewRequestTrackingGateway } from '../../../stubs/reviewRequestTracking.stub.js';
 
 describe('ReviewRequestTrackingGateway', () => {
@@ -15,7 +16,7 @@ describe('ReviewRequestTrackingGateway', () => {
 
     it('should return saved tracking data', () => {
       const gateway = new InMemoryReviewRequestTrackingGateway();
-      const trackingData = MrTrackingDataFactory.create();
+      const trackingData = new MrTrackingDataBuilder().build();
 
       gateway.saveTracking('/my/project', trackingData);
       const result = gateway.loadTracking('/my/project');
@@ -35,8 +36,8 @@ describe('ReviewRequestTrackingGateway', () => {
 
     it('should find tracked MR by number and platform', () => {
       const gateway = new InMemoryReviewRequestTrackingGateway();
-      const trackedMr = TrackedMrFactory.create({ mrNumber: 42, platform: 'gitlab' });
-      const trackingData = MrTrackingDataFactory.withMrs([trackedMr]);
+      const trackedMr = new TrackedMrBuilder().withMrNumber(42).withPlatform('gitlab').build();
+      const trackingData = new MrTrackingDataBuilder().withMrs([trackedMr]).build();
       gateway.saveTracking('/my/project', trackingData);
 
       const result = gateway.getByNumber('/my/project', 42, 'gitlab');
@@ -48,8 +49,8 @@ describe('ReviewRequestTrackingGateway', () => {
 
     it('should not find MR with wrong platform', () => {
       const gateway = new InMemoryReviewRequestTrackingGateway();
-      const trackedMr = TrackedMrFactory.create({ mrNumber: 42, platform: 'gitlab' });
-      const trackingData = MrTrackingDataFactory.withMrs([trackedMr]);
+      const trackedMr = new TrackedMrBuilder().withMrNumber(42).withPlatform('gitlab').build();
+      const trackingData = new MrTrackingDataBuilder().withMrs([trackedMr]).build();
       gateway.saveTracking('/my/project', trackingData);
 
       const result = gateway.getByNumber('/my/project', 42, 'github');
@@ -61,8 +62,8 @@ describe('ReviewRequestTrackingGateway', () => {
   describe('getById', () => {
     it('should find tracked MR by id', () => {
       const gateway = new InMemoryReviewRequestTrackingGateway();
-      const trackedMr = TrackedMrFactory.create({ id: 'mr-unique-123' });
-      const trackingData = MrTrackingDataFactory.withMrs([trackedMr]);
+      const trackedMr = new TrackedMrBuilder().withId('mr-unique-123').build();
+      const trackingData = new MrTrackingDataBuilder().withMrs([trackedMr]).build();
       gateway.saveTracking('/my/project', trackingData);
 
       const result = gateway.getById('/my/project', 'mr-unique-123');
@@ -73,8 +74,8 @@ describe('ReviewRequestTrackingGateway', () => {
 
     it('should return null for unknown id', () => {
       const gateway = new InMemoryReviewRequestTrackingGateway();
-      const trackedMr = TrackedMrFactory.create({ id: 'mr-123' });
-      const trackingData = MrTrackingDataFactory.withMrs([trackedMr]);
+      const trackedMr = new TrackedMrBuilder().withId('mr-123').build();
+      const trackingData = new MrTrackingDataBuilder().withMrs([trackedMr]).build();
       gateway.saveTracking('/my/project', trackingData);
 
       const result = gateway.getById('/my/project', 'unknown-id');
@@ -86,7 +87,7 @@ describe('ReviewRequestTrackingGateway', () => {
   describe('create', () => {
     it('should add new MR to tracking', () => {
       const gateway = new InMemoryReviewRequestTrackingGateway();
-      const newMr = TrackedMrFactory.create({ id: 'new-mr', mrNumber: 99 });
+      const newMr = new TrackedMrBuilder().withId('new-mr').withMrNumber(99).build();
 
       gateway.create('/my/project', newMr);
       const result = gateway.getById('/my/project', 'new-mr');
@@ -97,7 +98,7 @@ describe('ReviewRequestTrackingGateway', () => {
 
     it('should initialize tracking data if project has none', () => {
       const gateway = new InMemoryReviewRequestTrackingGateway();
-      const newMr = TrackedMrFactory.create();
+      const newMr = new TrackedMrBuilder().build();
 
       gateway.create('/new/project', newMr);
       const tracking = gateway.loadTracking('/new/project');
@@ -111,10 +112,10 @@ describe('ReviewRequestTrackingGateway', () => {
   describe('update', () => {
     it('should update MR fields', () => {
       const gateway = new InMemoryReviewRequestTrackingGateway();
-      const trackedMr = TrackedMrFactory.create({
-        id: 'mr-to-update',
-        state: 'pending-review',
-      });
+      const trackedMr = new TrackedMrBuilder()
+        .withId('mr-to-update')
+        .withState('pending-review')
+        .build();
       gateway.create('/my/project', trackedMr);
 
       gateway.update('/my/project', 'mr-to-update', { state: 'pending-fix' });
@@ -135,7 +136,7 @@ describe('ReviewRequestTrackingGateway', () => {
   describe('recordReviewEvent', () => {
     it('should add review event and update stats', () => {
       const gateway = new InMemoryReviewRequestTrackingGateway();
-      const trackedMr = TrackedMrFactory.create({ id: 'mr-1' });
+      const trackedMr = new TrackedMrBuilder().withId('mr-1').build();
       gateway.create('/my/project', trackedMr);
 
       gateway.recordReviewEvent('/my/project', 'mr-1', {
@@ -160,7 +161,7 @@ describe('ReviewRequestTrackingGateway', () => {
 
     it('should track followup events separately', () => {
       const gateway = new InMemoryReviewRequestTrackingGateway();
-      const trackedMr = TrackedMrFactory.create({ id: 'mr-1' });
+      const trackedMr = new TrackedMrBuilder().withId('mr-1').build();
       gateway.create('/my/project', trackedMr);
 
       gateway.recordReviewEvent('/my/project', 'mr-1', {
@@ -185,14 +186,18 @@ describe('ReviewRequestTrackingGateway', () => {
   describe('getByState', () => {
     it('should return MRs matching the given state', () => {
       const gateway = new InMemoryReviewRequestTrackingGateway();
-      const pendingFix = TrackedMrFactory.create({ id: 'mr-1', state: 'pending-fix' });
-      const pendingReview = TrackedMrFactory.create({ id: 'mr-2', state: 'pending-review' });
-      const anotherPendingFix = TrackedMrFactory.create({ id: 'mr-3', state: 'pending-fix' });
-      const trackingData = MrTrackingDataFactory.withMrs([
-        pendingFix,
-        pendingReview,
-        anotherPendingFix,
-      ]);
+      const pendingFix = new TrackedMrBuilder().withId('mr-1').withState('pending-fix').build();
+      const pendingReview = new TrackedMrBuilder()
+        .withId('mr-2')
+        .withState('pending-review')
+        .build();
+      const anotherPendingFix = new TrackedMrBuilder()
+        .withId('mr-3')
+        .withState('pending-fix')
+        .build();
+      const trackingData = new MrTrackingDataBuilder()
+        .withMrs([pendingFix, pendingReview, anotherPendingFix])
+        .build();
       gateway.saveTracking('/my/project', trackingData);
 
       const result = gateway.getByState('/my/project', 'pending-fix');
@@ -203,8 +208,8 @@ describe('ReviewRequestTrackingGateway', () => {
 
     it('should return empty array when no MRs match', () => {
       const gateway = new InMemoryReviewRequestTrackingGateway();
-      const mr = TrackedMrFactory.create({ state: 'pending-review' });
-      const trackingData = MrTrackingDataFactory.withMrs([mr]);
+      const mr = new TrackedMrBuilder().withState('pending-review').build();
+      const trackingData = new MrTrackingDataBuilder().withMrs([mr]).build();
       gateway.saveTracking('/my/project', trackingData);
 
       const result = gateway.getByState('/my/project', 'approved');
@@ -224,10 +229,10 @@ describe('ReviewRequestTrackingGateway', () => {
   describe('getActiveMrs', () => {
     it('should return MRs that are not merged or closed', () => {
       const gateway = new InMemoryReviewRequestTrackingGateway();
-      const active = TrackedMrFactory.create({ id: 'mr-1', state: 'pending-fix' });
-      const merged = TrackedMrFactory.create({ id: 'mr-2', state: 'merged' });
-      const closed = TrackedMrFactory.create({ id: 'mr-3', state: 'closed' });
-      const trackingData = MrTrackingDataFactory.withMrs([active, merged, closed]);
+      const active = new TrackedMrBuilder().withId('mr-1').withState('pending-fix').build();
+      const merged = new TrackedMrBuilder().withId('mr-2').withState('merged').build();
+      const closed = new TrackedMrBuilder().withId('mr-3').withState('closed').build();
+      const trackingData = new MrTrackingDataBuilder().withMrs([active, merged, closed]).build();
       gateway.saveTracking('/my/project', trackingData);
 
       const result = gateway.getActiveMrs('/my/project');
@@ -248,7 +253,7 @@ describe('ReviewRequestTrackingGateway', () => {
   describe('remove', () => {
     it('should remove MR from tracking', () => {
       const gateway = new InMemoryReviewRequestTrackingGateway();
-      const mr = TrackedMrFactory.create({ id: 'mr-to-remove' });
+      const mr = new TrackedMrBuilder().withId('mr-to-remove').build();
       gateway.create('/my/project', mr);
 
       const removed = gateway.remove('/my/project', 'mr-to-remove');
@@ -277,7 +282,7 @@ describe('ReviewRequestTrackingGateway', () => {
   describe('archive', () => {
     it('should remove MR from active list while retaining it as closed', () => {
       const gateway = new InMemoryReviewRequestTrackingGateway();
-      const mr = TrackedMrFactory.create({ id: 'mr-to-archive', state: 'pending-fix' });
+      const mr = new TrackedMrBuilder().withId('mr-to-archive').withState('pending-fix').build();
       gateway.create('/my/project', mr);
 
       const archived = gateway.archive('/my/project', 'mr-to-archive');
@@ -299,11 +304,11 @@ describe('ReviewRequestTrackingGateway', () => {
   describe('recordPush', () => {
     it('should update lastPushAt and return the MR', () => {
       const gateway = new InMemoryReviewRequestTrackingGateway();
-      const trackedMr = TrackedMrFactory.create({
-        mrNumber: 42,
-        platform: 'gitlab',
-        lastPushAt: null,
-      });
+      const trackedMr = new TrackedMrBuilder()
+        .withMrNumber(42)
+        .withPlatform('gitlab')
+        .withLastPushAt(null)
+        .build();
       gateway.create('/my/project', trackedMr);
 
       const result = gateway.recordPush('/my/project', 42, 'gitlab');

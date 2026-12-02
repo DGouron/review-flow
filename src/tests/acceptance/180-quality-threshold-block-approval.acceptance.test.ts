@@ -25,7 +25,7 @@ import type { TrackedMr } from '@/modules/tracking/entities/tracking/trackedMr.j
 import { mrTrackingRoutes } from '@/modules/tracking/interface-adapters/controllers/http/mrTracking.routes.js';
 import type { RemoveResult } from '@/modules/worktree-management/entities/worktree/worktree.schema.js';
 import { ReviewEventBuilder } from '@/tests/builders/reviewEvent.builder.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createCapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 import { StubReviewContextGateway } from '@/tests/stubs/reviewContextGateway.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
@@ -55,7 +55,7 @@ function seedMr(
   projectPath: string,
   overrides: Partial<TrackedMr>,
 ): void {
-  gateway.create(projectPath, TrackedMrFactory.create({ id: 'mr-1', ...overrides }));
+  gateway.create(projectPath, { ...new TrackedMrBuilder().withId('mr-1').build(), ...overrides });
 }
 
 describe('Acceptance — SPEC-180 Iteration A: Block approval below quality threshold', () => {

@@ -34,7 +34,7 @@ import { fetchDiffStatsSafely } from '@/modules/statistics-insights/services/fet
 import { AddReviewStatsUseCase } from '@/modules/statistics-insights/usecases/stats/addReviewStats.usecase.js';
 import { RecordReviewCompletionUseCase } from '@/modules/tracking/usecases/tracking/recordReviewCompletion.usecase.js';
 import { DiffStatsBuilder } from '@/tests/builders/diffStats.builder.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { StubDiffStatsFetchGateway } from '@/tests/stubs/diffStatsFetch.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
 
@@ -111,7 +111,7 @@ describe('Acceptance — SPEC-47: Capture git diff stats', () => {
       const tracking = new InMemoryReviewRequestTrackingGateway();
       tracking.create(
         projectPath,
-        TrackedMrFactory.create({ id: 'gh-42', mrNumber: 42, platform: 'github' }),
+        new TrackedMrBuilder().withId('gh-42').withMrNumber(42).withPlatform('github').build(),
       );
       const recordCompletion = new RecordReviewCompletionUseCase(tracking);
 
@@ -281,7 +281,7 @@ describe('Acceptance — SPEC-47: Capture git diff stats', () => {
   describe('Scenario 6: Followup reviews also capture diff stats', () => {
     it('records diffStats on both initial review and followup ReviewEvent', () => {
       const tracking = new InMemoryReviewRequestTrackingGateway();
-      tracking.create(projectPath, TrackedMrFactory.create({ id: 'mr-42', mrNumber: 42 }));
+      tracking.create(projectPath, new TrackedMrBuilder().withId('mr-42').withMrNumber(42).build());
       const recordCompletion = new RecordReviewCompletionUseCase(tracking);
 
       recordCompletion.execute({

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { computeCycleTimeBreakdown } from '@/modules/statistics-insights/entities/teamIntelligence/cycleTimeBreakdown.js';
 import { ReviewEventBuilder } from '@/tests/builders/reviewEvent.builder.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 
 const NOW = new Date('2026-11-30T12:00:00Z');
 const HOUR_MS = 3_600_000;
@@ -20,18 +20,18 @@ function completedMr(
   const firstReviewMs = lastReviewMs - fixHours * HOUR_MS;
   const createdMs = firstReviewMs - waitHours * HOUR_MS;
 
-  return TrackedMrFactory.create({
-    id: `mr-${index}`,
-    mrNumber: 100 + index,
-    state: 'merged',
-    createdAt: new Date(createdMs).toISOString(),
-    lastReviewAt: new Date(lastReviewMs).toISOString(),
-    approvedAt: new Date(completedMs).toISOString(),
-    mergedAt: new Date(completedMs).toISOString(),
-    reviews: [
+  return new TrackedMrBuilder()
+    .withId(`mr-${index}`)
+    .withMrNumber(100 + index)
+    .withState('merged')
+    .withCreatedAt(new Date(createdMs).toISOString())
+    .withLastReviewAt(new Date(lastReviewMs).toISOString())
+    .withApprovedAt(new Date(completedMs).toISOString())
+    .withMergedAt(new Date(completedMs).toISOString())
+    .withReviews([
       new ReviewEventBuilder().withTimestamp(new Date(firstReviewMs).toISOString()).build(),
-    ],
-  });
+    ])
+    .build();
 }
 
 describe('computeCycleTimeBreakdown', () => {

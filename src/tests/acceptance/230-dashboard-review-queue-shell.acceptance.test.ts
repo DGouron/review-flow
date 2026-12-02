@@ -21,7 +21,7 @@ import { renderGlobalSettingsHtml } from '@/dashboard/modules/settingsModal.js';
 import { nudgeAuthorsRoutes } from '@/modules/tracking/interface-adapters/controllers/http/nudgeAuthors.routes.js';
 import { NudgeAuthorsUseCase } from '@/modules/tracking/usecases/tracking/nudgeAuthors.usecase.js';
 import { TrackAssignmentUseCase } from '@/modules/tracking/usecases/tracking/trackAssignment.usecase.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { StubNoteCommentPostGateway } from '@/tests/stubs/noteCommentPost.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
@@ -218,23 +218,23 @@ describe('SPEC-230 — dashboard review queue shell', () => {
     const tracking = new InMemoryReviewRequestTrackingGateway();
     tracking.create(
       '/repo/app',
-      TrackedMrFactory.create({
-        id: 'github-acme/app-9',
-        mrNumber: 9,
-        project: 'acme/app',
-        platform: 'github',
-        author: { username: 'carol', displayName: null },
-      }),
+      new TrackedMrBuilder()
+        .withId('github-acme/app-9')
+        .withMrNumber(9)
+        .withProject('acme/app')
+        .withPlatform('github')
+        .withAuthor({ username: 'carol', displayName: null })
+        .build(),
     );
     tracking.create(
       '/repo/app',
-      TrackedMrFactory.create({
-        id: 'github-acme/app-10',
-        mrNumber: 10,
-        project: 'acme/app',
-        platform: 'github',
-        author: null,
-      }),
+      new TrackedMrBuilder()
+        .withId('github-acme/app-10')
+        .withMrNumber(10)
+        .withProject('acme/app')
+        .withPlatform('github')
+        .withAuthor(null)
+        .build(),
     );
     const posts = new StubNoteCommentPostGateway();
     const app = Fastify();

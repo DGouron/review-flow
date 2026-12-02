@@ -16,7 +16,7 @@ import {
 import { RecordReviewCompletionUseCase } from '@/modules/tracking/usecases/tracking/recordReviewCompletion.usecase.js';
 import type { ExecutionResult } from '@/shared/foundation/executionGateway.base.js';
 import { ReviewJobBuilder } from '@/tests/builders/reviewJob.builder.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { ClaudeReviewInvokerStub } from '@/tests/stubs/claudeReviewInvoker.stub.js';
 import { StubDiffMetadataFetchGateway } from '@/tests/stubs/diffMetadataFetch.stub.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
@@ -167,15 +167,15 @@ function reviewInput(overrides?: Partial<ExecuteReviewInput>): ExecuteReviewInpu
 function seedTrackedMr(harness: Harness, mergeRequestId: string): void {
   harness.trackingGateway.create(
     '/tmp/repos/test-project',
-    TrackedMrFactory.create({
-      id: mergeRequestId,
-      mrNumber: 42,
-      project: 'test-org/test-project',
-      platform: 'gitlab',
-      state: 'pending-fix',
-      openThreads: 2,
-      totalThreads: 2,
-    }),
+    new TrackedMrBuilder()
+      .withId(mergeRequestId)
+      .withMrNumber(42)
+      .withProject('test-org/test-project')
+      .withPlatform('gitlab')
+      .withState('pending-fix')
+      .withOpenThreads(2)
+      .withTotalThreads(2)
+      .build(),
   );
 }
 

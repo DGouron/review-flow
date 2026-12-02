@@ -4,12 +4,15 @@ import {
   versionCheckResultSchema,
   npmRegistryResponseSchema,
 } from '@/modules/cli-configuration/entities/packageVersion/packageVersion.schema.js';
-import { PackageVersionFactory } from '@/tests/factories/packageVersion.factory.js';
+import {
+  NpmRegistryResponseBuilder,
+  VersionCheckResultBuilder,
+} from '@/tests/builders/packageVersion.builder.js';
 
 describe('PackageVersionFactory', () => {
   describe('createVersionCheckResult', () => {
     it('should create a valid VersionCheckResult with defaults', () => {
-      const result = PackageVersionFactory.createVersionCheckResult();
+      const result = new VersionCheckResultBuilder().build();
 
       expect(result.currentVersion).toBeDefined();
       expect(result.latestVersion).toBeDefined();
@@ -19,11 +22,11 @@ describe('PackageVersionFactory', () => {
     });
 
     it('should allow overriding fields', () => {
-      const result = PackageVersionFactory.createVersionCheckResult({
-        currentVersion: '3.0.0',
-        latestVersion: null,
-        updateAvailable: false,
-      });
+      const result = new VersionCheckResultBuilder()
+        .withCurrentVersion('3.0.0')
+        .withLatestVersion(null)
+        .withUpdateAvailable(false)
+        .build();
 
       expect(result.currentVersion).toBe('3.0.0');
       expect(result.latestVersion).toBeNull();
@@ -33,14 +36,14 @@ describe('PackageVersionFactory', () => {
 
   describe('createNpmRegistryResponse', () => {
     it('should create a valid npm registry response with defaults', () => {
-      const response = PackageVersionFactory.createNpmRegistryResponse();
+      const response = new NpmRegistryResponseBuilder().build();
 
       expect(response.version).toBeDefined();
       expect(npmRegistryResponseSchema.safeParse(response).success).toBe(true);
     });
 
     it('should allow overriding version', () => {
-      const response = PackageVersionFactory.createNpmRegistryResponse({ version: '5.0.0' });
+      const response = new NpmRegistryResponseBuilder().withVersion('5.0.0').build();
 
       expect(response.version).toBe('5.0.0');
     });

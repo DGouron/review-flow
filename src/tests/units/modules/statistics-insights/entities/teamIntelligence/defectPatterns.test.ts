@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { computeDefectPatterns } from '@/modules/statistics-insights/entities/teamIntelligence/defectPatterns.js';
 import { ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 
 const NOW = new Date('2026-11-30T12:00:00Z');
 const DAY_MS = 86_400_000;
@@ -14,16 +14,16 @@ function daysAgoIso(days: number): string {
 describe('computeDefectPatterns', () => {
   it('aggregates blocking categories and oversized PRs with scopes, trends, and tailored preventive actions', () => {
     const mrs = [
-      TrackedMrFactory.create({
-        mrNumber: 1,
-        title: 'feat(checkout): card validation',
-        totalFollowups: 2,
-      }),
-      TrackedMrFactory.create({
-        mrNumber: 2,
-        title: 'fix(billing): invoice rounding',
-        totalFollowups: 1,
-      }),
+      new TrackedMrBuilder()
+        .withMrNumber(1)
+        .withTitle('feat(checkout): card validation')
+        .withTotalFollowups(2)
+        .build(),
+      new TrackedMrBuilder()
+        .withMrNumber(2)
+        .withTitle('fix(billing): invoice rounding')
+        .withTotalFollowups(1)
+        .build(),
     ];
 
     const reviews = [

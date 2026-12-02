@@ -9,7 +9,7 @@ import { ChangedFileBuilder } from '@/tests/builders/changedFile.builder.js';
 import { ReviewBriefModelOutputBuilder } from '@/tests/builders/reviewBrief.builder.js';
 import { ReviewContextThreadBuilder } from '@/tests/builders/reviewContext.builder.js';
 import { ReviewRequestOverviewBuilder } from '@/tests/builders/reviewRequestOverview.builder.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { StubChangedFilesFetchGateway } from '@/tests/stubs/changedFilesFetch.stub.js';
 import { InMemoryReviewBriefCacheGateway } from '@/tests/stubs/reviewBriefCache.stub.js';
 import { StubReviewBriefModelGateway } from '@/tests/stubs/reviewBriefModel.stub.js';
@@ -46,7 +46,11 @@ describe('ExplainReviewRequestUseCase', () => {
     tracking = new InMemoryReviewRequestTrackingGateway();
     tracking.create(
       LOCAL_PATH,
-      TrackedMrFactory.create({ mrNumber: MR_NUMBER, platform: 'github', project: 'org/sample' }),
+      new TrackedMrBuilder()
+        .withMrNumber(MR_NUMBER)
+        .withPlatform('github')
+        .withProject('org/sample')
+        .build(),
     );
     overview = new StubReviewRequestOverviewFetchGateway();
     overview.setOverview(

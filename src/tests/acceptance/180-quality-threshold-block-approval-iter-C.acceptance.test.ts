@@ -107,7 +107,7 @@ import { RecordReviewCompletionUseCase } from '@/modules/tracking/usecases/track
 import { SyncThreadsUseCase } from '@/modules/tracking/usecases/tracking/syncThreads.usecase.js';
 import { TrackAssignmentUseCase } from '@/modules/tracking/usecases/tracking/trackAssignment.usecase.js';
 import { TransitionStateUseCase } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { StubApprovalRevocationGateway } from '@/tests/stubs/approvalRevocation.stub.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { StubNoteCommentPostGateway } from '@/tests/stubs/noteCommentPost.stub.js';
@@ -322,16 +322,16 @@ describe('Acceptance — SPEC-180 Iteration C: Platform approval revoked on non-
     it('scenario 6 (GitLab) — approved event below threshold revokes approval and posts FR comment', async () => {
       tracking.create(
         PROJECT_PATH,
-        TrackedMrFactory.create({
-          id: GITLAB_MR_ID,
-          mrNumber: MR_NUMBER,
-          platform: 'gitlab',
-          project: 'test-org/test-project',
-          state: 'pending-approval',
-          reviews: [new ReviewEventBuilder().withVerdict('ready').withGrade('B').build()],
-          openThreads: 0,
-          bypass: null,
-        }),
+        new TrackedMrBuilder()
+          .withId(GITLAB_MR_ID)
+          .withMrNumber(MR_NUMBER)
+          .withPlatform('gitlab')
+          .withProject('test-org/test-project')
+          .withState('pending-approval')
+          .withReviews([new ReviewEventBuilder().withVerdict('ready').withGrade('B').build()])
+          .withOpenThreads(0)
+          .withBypass(null)
+          .build(),
       );
 
       const deps = buildGitLabDeps(tracking, noteCommentPost, approvalRevocation);
@@ -362,16 +362,16 @@ describe('Acceptance — SPEC-180 Iteration C: Platform approval revoked on non-
     it('scenario 6 (GitHub) — pull_request_review approved below threshold revokes review and posts FR comment', async () => {
       tracking.create(
         PROJECT_PATH,
-        TrackedMrFactory.create({
-          id: GITHUB_MR_ID,
-          mrNumber: MR_NUMBER,
-          platform: 'github',
-          project: 'test-org/test-project',
-          state: 'pending-approval',
-          reviews: [new ReviewEventBuilder().withVerdict('ready').withGrade('B').build()],
-          openThreads: 0,
-          bypass: null,
-        }),
+        new TrackedMrBuilder()
+          .withId(GITHUB_MR_ID)
+          .withMrNumber(MR_NUMBER)
+          .withPlatform('github')
+          .withProject('test-org/test-project')
+          .withState('pending-approval')
+          .withReviews([new ReviewEventBuilder().withVerdict('ready').withGrade('B').build()])
+          .withOpenThreads(0)
+          .withBypass(null)
+          .build(),
       );
 
       const deps = buildGitHubDeps(tracking, noteCommentPost, approvalRevocation);

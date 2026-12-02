@@ -14,7 +14,7 @@ import { RepositoryConfigBuilder } from '@/tests/builders/repositoryConfig.build
 import { ReviewBriefModelOutputBuilder } from '@/tests/builders/reviewBrief.builder.js';
 import { ReviewContextThreadBuilder } from '@/tests/builders/reviewContext.builder.js';
 import { ReviewRequestOverviewBuilder } from '@/tests/builders/reviewRequestOverview.builder.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createCapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 import { StubChangedFilesFetchGateway } from '@/tests/stubs/changedFilesFetch.stub.js';
 import { StubReviewBriefModelGateway } from '@/tests/stubs/reviewBriefModel.stub.js';
@@ -43,7 +43,11 @@ async function buildHarness(homeDir: string): Promise<Harness> {
   const tracking = new InMemoryReviewRequestTrackingGateway();
   tracking.create(
     PROJECT_PATH,
-    TrackedMrFactory.create({ mrNumber: MR_NUMBER, platform: 'github', project: 'org/sample' }),
+    new TrackedMrBuilder()
+      .withMrNumber(MR_NUMBER)
+      .withPlatform('github')
+      .withProject('org/sample')
+      .build(),
   );
   const model = new StubReviewBriefModelGateway();
   const overview = new StubReviewRequestOverviewFetchGateway();

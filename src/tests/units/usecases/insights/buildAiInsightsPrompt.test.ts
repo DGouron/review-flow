@@ -4,7 +4,7 @@ import type { ReviewStats } from '@/modules/statistics-insights/entities/stats/p
 import { buildAiInsightsPrompt } from '@/modules/statistics-insights/usecases/insights/buildAiInsightsPrompt.js';
 import type { TrackedMr } from '@/modules/tracking/entities/tracking/trackedMr.js';
 import { ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 
 function createReviewContent(mrNumber: number, score: number): string {
   return `# Code Review - MR !${mrNumber} (feature: something)
@@ -168,11 +168,11 @@ describe('buildAiInsightsPrompt', () => {
     ];
 
     const trackedMrs: TrackedMr[] = [
-      TrackedMrFactory.create({
-        assignment: { username: 'alice', assignedAt: '2024-01-15T10:00:00Z' },
-        totalReviews: 3,
-        totalFollowups: 1,
-      }),
+      new TrackedMrBuilder()
+        .withAssignment({ username: 'alice', assignedAt: '2024-01-15T10:00:00Z' })
+        .withTotalReviews(3)
+        .withTotalFollowups(1)
+        .build(),
     ];
 
     const prompt = buildAiInsightsPrompt({
@@ -406,20 +406,20 @@ describe('buildAiInsightsPrompt', () => {
     ];
 
     const trackedMrs: TrackedMr[] = [
-      TrackedMrFactory.create({
-        id: 'mr-1',
-        assignment: { username: 'alice', assignedAt: '2024-01-15T10:00:00Z' },
-        totalReviews: 1,
-        totalFollowups: 0,
-        state: 'approved',
-      }),
-      TrackedMrFactory.create({
-        id: 'mr-2',
-        assignment: { username: 'alice', assignedAt: '2024-01-16T10:00:00Z' },
-        totalReviews: 2,
-        totalFollowups: 1,
-        state: 'pending-review',
-      }),
+      new TrackedMrBuilder()
+        .withId('mr-1')
+        .withAssignment({ username: 'alice', assignedAt: '2024-01-15T10:00:00Z' })
+        .withTotalReviews(1)
+        .withTotalFollowups(0)
+        .withState('approved')
+        .build(),
+      new TrackedMrBuilder()
+        .withId('mr-2')
+        .withAssignment({ username: 'alice', assignedAt: '2024-01-16T10:00:00Z' })
+        .withTotalReviews(2)
+        .withTotalFollowups(1)
+        .withState('pending-review')
+        .build(),
     ];
 
     const prompt = buildAiInsightsPrompt({
@@ -441,9 +441,9 @@ describe('buildAiInsightsPrompt', () => {
     ];
 
     const trackedMrs: TrackedMr[] = [
-      TrackedMrFactory.create({
-        assignment: { username: 'bob', assignedAt: '2024-01-15T10:00:00Z' },
-      }),
+      new TrackedMrBuilder()
+        .withAssignment({ username: 'bob', assignedAt: '2024-01-15T10:00:00Z' })
+        .build(),
     ];
 
     const prompt = buildAiInsightsPrompt({

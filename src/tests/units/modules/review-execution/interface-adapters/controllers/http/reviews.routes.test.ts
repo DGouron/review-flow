@@ -2,7 +2,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 import { reviewRoutes } from '@/modules/review-execution/interface-adapters/controllers/http/reviews.routes.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { InMemoryReviewFileGateway } from '@/tests/stubs/reviewFile.stub.js';
 import { StubReviewQueuePort } from '@/tests/stubs/reviewQueue.stub.js';
@@ -227,7 +227,7 @@ describe('reviewRoutes', () => {
       queuePort.setJobStatus('job-2', 'queued');
       reviewRequestTrackingGateway.create(
         '/repo/a',
-        TrackedMrFactory.create({ id: 'mr-99', mrNumber: 99 }),
+        new TrackedMrBuilder().withId('mr-99').withMrNumber(99).build(),
       );
 
       const response = await app.inject({

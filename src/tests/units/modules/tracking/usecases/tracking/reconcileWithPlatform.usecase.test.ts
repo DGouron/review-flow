@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { TrackedMr } from '@/modules/tracking/entities/tracking/trackedMr.js';
 import { InMemorySyncSummaryGateway } from '@/modules/tracking/interface-adapters/gateways/syncSummary.memory.gateway.js';
 import { ReconcileWithPlatformUseCase } from '@/modules/tracking/usecases/tracking/reconcileWithPlatform.usecase.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { StubReviewRequestStateFetchGateway } from '@/tests/stubs/reviewRequestStateFetch.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
 
@@ -19,17 +19,16 @@ describe('ReconcileWithPlatformUseCase', () => {
 
   function track(mrNumber: number, overrides: Partial<TrackedMr> = {}): string {
     const id = overrides.id ?? `github-${project}-${mrNumber}`;
-    trackingGateway.create(
-      localPath,
-      TrackedMrFactory.create({
-        id,
-        mrNumber,
-        platform: 'github',
-        project,
-        state: 'pending-approval',
-        ...overrides,
-      }),
-    );
+    trackingGateway.create(localPath, {
+      ...new TrackedMrBuilder()
+        .withId(id)
+        .withMrNumber(mrNumber)
+        .withPlatform('github')
+        .withProject(project)
+        .withState('pending-approval')
+        .build(),
+      ...overrides,
+    });
     return id;
   }
 

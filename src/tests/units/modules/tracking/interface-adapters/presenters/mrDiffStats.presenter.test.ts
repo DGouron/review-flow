@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import type { ReviewEvent } from '@/modules/tracking/entities/tracking/reviewEvent.js';
 import { MrDiffStatsPresenter } from '@/modules/tracking/interface-adapters/presenters/mrDiffStats.presenter.js';
 import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 
 function reviewEvent(overrides: Partial<ReviewEvent> = {}): ReviewEvent {
   return {
@@ -23,7 +23,9 @@ function reviewEvent(overrides: Partial<ReviewEvent> = {}): ReviewEvent {
 
 describe('attachDiffStatsToMrs', () => {
   it('attaches the matching MR diff stats from project stats onto the latest review event', () => {
-    const mrs = [TrackedMrFactory.create({ id: 'mr-1', mrNumber: 5438, reviews: [reviewEvent()] })];
+    const mrs = [
+      new TrackedMrBuilder().withId('mr-1').withMrNumber(5438).withReviews([reviewEvent()]).build(),
+    ];
     const stats = new ProjectStatsBuilder()
       .withAggregatedReviews([
         new ReviewStatsBuilder()
@@ -43,7 +45,7 @@ describe('attachDiffStatsToMrs', () => {
   });
 
   it('uses the most recent diff stats when an MR has several review entries', () => {
-    const mrs = [TrackedMrFactory.create({ mrNumber: 7, reviews: [reviewEvent()] })];
+    const mrs = [new TrackedMrBuilder().withMrNumber(7).withReviews([reviewEvent()]).build()];
     const stats = new ProjectStatsBuilder()
       .withAggregatedReviews([
         new ReviewStatsBuilder()
@@ -69,7 +71,7 @@ describe('attachDiffStatsToMrs', () => {
   });
 
   it('leaves an MR untouched when no matching diff stats exist (older than the retained window)', () => {
-    const mrs = [TrackedMrFactory.create({ mrNumber: 999, reviews: [reviewEvent()] })];
+    const mrs = [new TrackedMrBuilder().withMrNumber(999).withReviews([reviewEvent()]).build()];
     const stats = new ProjectStatsBuilder()
       .withAggregatedReviews([
         new ReviewStatsBuilder()
@@ -85,13 +87,13 @@ describe('attachDiffStatsToMrs', () => {
   });
 
   it('returns the MRs unchanged when project stats are absent', () => {
-    const mrs = [TrackedMrFactory.create({ mrNumber: 5438, reviews: [reviewEvent()] })];
+    const mrs = [new TrackedMrBuilder().withMrNumber(5438).withReviews([reviewEvent()]).build()];
 
     expect(new MrDiffStatsPresenter().present(mrs, null)).toBe(mrs);
   });
 
   it('does not crash on an MR with no review events', () => {
-    const mrs = [TrackedMrFactory.create({ mrNumber: 5438, reviews: [] })];
+    const mrs = [new TrackedMrBuilder().withMrNumber(5438).withReviews([]).build()];
     const stats = new ProjectStatsBuilder()
       .withAggregatedReviews([
         new ReviewStatsBuilder()

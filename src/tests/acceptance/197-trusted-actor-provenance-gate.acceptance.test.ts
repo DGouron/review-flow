@@ -114,7 +114,7 @@ import { TrackAssignmentUseCase } from '@/modules/tracking/usecases/tracking/tra
 import { TransitionStateUseCase } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
 import { verifyGitLabSignature, getGitLabEventType } from '@/security/verifier.js';
 import { GitLabMergeRequestEventBuilder } from '@/tests/builders/gitLabEvent.builder.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { StubApprovalRevocationGateway } from '@/tests/stubs/approvalRevocation.stub.js';
 import { StubChangedFilesFetchGateway } from '@/tests/stubs/changedFilesFetch.stub.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
@@ -270,17 +270,17 @@ function buildGatedDeps(
 }
 
 function buildFollowupMr(): TrackedMr {
-  return TrackedMrFactory.create({
-    id: TRACKED_MR_ID,
-    mrNumber: 42,
-    platform: 'gitlab',
-    project: PROJECT_PATH,
-    state: 'pending-review',
-    openThreads: 3,
-    autoFollowup: true,
-    lastPushAt: '2026-05-26T12:00:00.000Z',
-    lastReviewAt: '2026-05-25T12:00:00.000Z',
-  });
+  return new TrackedMrBuilder()
+    .withId(TRACKED_MR_ID)
+    .withMrNumber(42)
+    .withPlatform('gitlab')
+    .withProject(PROJECT_PATH)
+    .withState('pending-review')
+    .withOpenThreads(3)
+    .withAutoFollowup(true)
+    .withLastPushAt('2026-05-26T12:00:00.000Z')
+    .withLastReviewAt('2026-05-25T12:00:00.000Z')
+    .build();
 }
 
 function buildNoteEvent(note: string) {
@@ -408,12 +408,12 @@ describe('SPEC-197 trusted-actor trigger provenance gate (acceptance — full ch
       vi.mocked(getGitLabEventType).mockReturnValue('Note Hook');
 
       const reporterTracking = createMockTrackingGateway(
-        TrackedMrFactory.create({
-          id: TRACKED_MR_ID,
-          mrNumber: 42,
-          platform: 'gitlab',
-          project: PROJECT_PATH,
-        }),
+        new TrackedMrBuilder()
+          .withId(TRACKED_MR_ID)
+          .withMrNumber(42)
+          .withPlatform('gitlab')
+          .withProject(PROJECT_PATH)
+          .build(),
       );
       const reporterMembers = new StubMemberAccessGateway();
       reporterMembers.setAccess('note-author', MEMBER_ACCESS_LEVELS.reporter);
@@ -434,12 +434,12 @@ describe('SPEC-197 trusted-actor trigger provenance gate (acceptance — full ch
       expect(reporterTracking.update).not.toHaveBeenCalled();
 
       const developerTracking = createMockTrackingGateway(
-        TrackedMrFactory.create({
-          id: TRACKED_MR_ID,
-          mrNumber: 42,
-          platform: 'gitlab',
-          project: PROJECT_PATH,
-        }),
+        new TrackedMrBuilder()
+          .withId(TRACKED_MR_ID)
+          .withMrNumber(42)
+          .withPlatform('gitlab')
+          .withProject(PROJECT_PATH)
+          .build(),
       );
       const developerMembers = new StubMemberAccessGateway();
       developerMembers.setAccess('note-author', MEMBER_ACCESS_LEVELS.developer);
@@ -500,12 +500,12 @@ describe('SPEC-197 trusted-actor trigger provenance gate (acceptance — full ch
 
       vi.mocked(getGitLabEventType).mockReturnValue('Note Hook');
       const noteTracking = createMockTrackingGateway(
-        TrackedMrFactory.create({
-          id: TRACKED_MR_ID,
-          mrNumber: 42,
-          platform: 'gitlab',
-          project: PROJECT_PATH,
-        }),
+        new TrackedMrBuilder()
+          .withId(TRACKED_MR_ID)
+          .withMrNumber(42)
+          .withPlatform('gitlab')
+          .withProject(PROJECT_PATH)
+          .build(),
       );
       const noteMembers = new StubMemberAccessGateway();
       noteMembers.setShouldFail(true);

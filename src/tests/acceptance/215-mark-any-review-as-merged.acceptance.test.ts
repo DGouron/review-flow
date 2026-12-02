@@ -17,7 +17,7 @@ import type { TrackedMr } from '@/modules/tracking/entities/tracking/trackedMr.j
 import { mrTrackingRoutes } from '@/modules/tracking/interface-adapters/controllers/http/mrTracking.routes.js';
 import type { RemoveResult } from '@/modules/worktree-management/entities/worktree/worktree.schema.js';
 import { ReviewContextBuilder } from '@/tests/builders/reviewContext.builder.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createCapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 import { StubReviewContextGateway } from '@/tests/stubs/reviewContextGateway.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
@@ -65,10 +65,10 @@ async function buildHarness(overrides?: {
 const projectPath = '/home/user/proj';
 
 function seedMr(harness: Harness, overrides: Partial<TrackedMr>): void {
-  harness.trackingGateway.create(
-    projectPath,
-    TrackedMrFactory.create({ id: 'mr-42', ...overrides }),
-  );
+  harness.trackingGateway.create(projectPath, {
+    ...new TrackedMrBuilder().withId('mr-42').build(),
+    ...overrides,
+  });
 }
 
 async function markAsMerged(

@@ -8,7 +8,7 @@ import { mrTrackingRoutes } from '@/modules/tracking/interface-adapters/controll
 import type { RemoveResult } from '@/modules/worktree-management/entities/worktree/worktree.schema.js';
 import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 import { ReviewEventBuilder } from '@/tests/builders/reviewEvent.builder.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createCapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 import { StubReviewContextGateway } from '@/tests/stubs/reviewContextGateway.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
@@ -71,11 +71,11 @@ describe('mrTrackingRoutes — POST /api/mr-tracking/approve quality gate', () =
   it('returns 200 when the gate passes (ready review within the threshold, no blockers)', async () => {
     gateway.create(
       projectPath,
-      TrackedMrFactory.create({
-        id: 'mr-1',
-        reviews: [new ReviewEventBuilder().withVerdict('ready').withGrade('B').build()],
-        openThreads: 0,
-      }),
+      new TrackedMrBuilder()
+        .withId('mr-1')
+        .withReviews([new ReviewEventBuilder().withVerdict('ready').withGrade('B').build()])
+        .withOpenThreads(0)
+        .build(),
     );
     const app = await buildApp({ gateway, qualityThreshold: 'B' });
 
@@ -94,11 +94,11 @@ describe('mrTrackingRoutes — POST /api/mr-tracking/approve quality gate', () =
   it('returns 409 with French message when the grade is below threshold', async () => {
     gateway.create(
       projectPath,
-      TrackedMrFactory.create({
-        id: 'mr-1',
-        reviews: [new ReviewEventBuilder().withVerdict('ready').withGrade('B').build()],
-        openThreads: 0,
-      }),
+      new TrackedMrBuilder()
+        .withId('mr-1')
+        .withReviews([new ReviewEventBuilder().withVerdict('ready').withGrade('B').build()])
+        .withOpenThreads(0)
+        .build(),
     );
     const app = await buildApp({ gateway, qualityThreshold: 'A' });
 
@@ -118,11 +118,11 @@ describe('mrTrackingRoutes — POST /api/mr-tracking/approve quality gate', () =
   it('returns 409 with French message when blockers are present', async () => {
     gateway.create(
       projectPath,
-      TrackedMrFactory.create({
-        id: 'mr-1',
-        reviews: [new ReviewEventBuilder().withVerdict('ready').withGrade('A').build()],
-        openThreads: 2,
-      }),
+      new TrackedMrBuilder()
+        .withId('mr-1')
+        .withReviews([new ReviewEventBuilder().withVerdict('ready').withGrade('A').build()])
+        .withOpenThreads(2)
+        .build(),
     );
     const app = await buildApp({ gateway, qualityThreshold: 'B' });
 
@@ -141,7 +141,7 @@ describe('mrTrackingRoutes — POST /api/mr-tracking/approve quality gate', () =
   it('returns 409 when no review verdict exists yet', async () => {
     gateway.create(
       projectPath,
-      TrackedMrFactory.create({ id: 'mr-1', reviews: [], openThreads: 0 }),
+      new TrackedMrBuilder().withId('mr-1').withReviews([]).withOpenThreads(0).build(),
     );
     const app = await buildApp({ gateway, qualityThreshold: 'B' });
 
@@ -158,11 +158,11 @@ describe('mrTrackingRoutes — POST /api/mr-tracking/approve quality gate', () =
   it('returns 200 when no quality threshold is configured', async () => {
     gateway.create(
       projectPath,
-      TrackedMrFactory.create({
-        id: 'mr-1',
-        reviews: [new ReviewEventBuilder().withVerdict('changes').withGrade('C').build()],
-        openThreads: 0,
-      }),
+      new TrackedMrBuilder()
+        .withId('mr-1')
+        .withReviews([new ReviewEventBuilder().withVerdict('changes').withGrade('C').build()])
+        .withOpenThreads(0)
+        .build(),
     );
     const app = await buildApp({ gateway, qualityThreshold: null });
 
@@ -212,7 +212,10 @@ describe('mrTrackingRoutes — POST /api/mr-tracking/mark-as-merged', () => {
   });
 
   it('returns 200 and transitions a pending-fix MR to merged', async () => {
-    gateway.create(projectPath, TrackedMrFactory.create({ id: 'mr-1', state: 'pending-fix' }));
+    gateway.create(
+      projectPath,
+      new TrackedMrBuilder().withId('mr-1').withState('pending-fix').build(),
+    );
     const app = await buildApp({ gateway, qualityThreshold: null });
 
     const response = await app.inject({
@@ -231,7 +234,10 @@ describe('mrTrackingRoutes — POST /api/mr-tracking/mark-as-merged', () => {
   });
 
   it('returns 200 and transitions an approved MR to merged (SPEC-215: any state)', async () => {
-    gateway.create(projectPath, TrackedMrFactory.create({ id: 'mr-1', state: 'approved' }));
+    gateway.create(
+      projectPath,
+      new TrackedMrBuilder().withId('mr-1').withState('approved').build(),
+    );
     const app = await buildApp({ gateway, qualityThreshold: null });
 
     const response = await app.inject({
@@ -254,12 +260,12 @@ describe('mrTrackingRoutes — GET /api/mr-tracking diff stats enrichment', () =
     const gateway = new InMemoryReviewRequestTrackingGateway();
     gateway.create(
       projectPath,
-      TrackedMrFactory.create({
-        id: 'mr-1',
-        mrNumber: 5438,
-        state: 'pending-fix',
-        reviews: [reviewEvent()],
-      }),
+      new TrackedMrBuilder()
+        .withId('mr-1')
+        .withMrNumber(5438)
+        .withState('pending-fix')
+        .withReviews([reviewEvent()])
+        .build(),
     );
     const statsGateway = new InMemoryStatsGateway();
     statsGateway.saveProjectStats(
@@ -295,12 +301,12 @@ describe('mrTrackingRoutes — GET /api/mr-tracking diff stats enrichment', () =
     const gateway = new InMemoryReviewRequestTrackingGateway();
     gateway.create(
       projectPath,
-      TrackedMrFactory.create({
-        id: 'mr-1',
-        mrNumber: 5438,
-        state: 'pending-fix',
-        reviews: [reviewEvent()],
-      }),
+      new TrackedMrBuilder()
+        .withId('mr-1')
+        .withMrNumber(5438)
+        .withState('pending-fix')
+        .withReviews([reviewEvent()])
+        .build(),
     );
     const app = await buildApp({ gateway, qualityThreshold: null });
 
@@ -340,23 +346,27 @@ describe('mrTrackingRoutes — GET /api/mr-tracking parked separation and dorman
     const gateway = new InMemoryReviewRequestTrackingGateway();
     gateway.create(
       projectPath,
-      TrackedMrFactory.create({ id: 'active-fix', state: 'pending-fix', parkedAt: null }),
+      new TrackedMrBuilder()
+        .withId('active-fix')
+        .withState('pending-fix')
+        .withParkedAt(null)
+        .build(),
     );
     gateway.create(
       projectPath,
-      TrackedMrFactory.create({
-        id: 'parked-fix',
-        state: 'pending-fix',
-        parkedAt: '2026-11-20T10:00:00Z',
-      }),
+      new TrackedMrBuilder()
+        .withId('parked-fix')
+        .withState('pending-fix')
+        .withParkedAt('2026-11-20T10:00:00Z')
+        .build(),
     );
     gateway.create(
       projectPath,
-      TrackedMrFactory.create({
-        id: 'parked-approval',
-        state: 'pending-approval',
-        parkedAt: '2026-11-20T10:00:00Z',
-      }),
+      new TrackedMrBuilder()
+        .withId('parked-approval')
+        .withState('pending-approval')
+        .withParkedAt('2026-11-20T10:00:00Z')
+        .build(),
     );
     const app = await buildApp({
       gateway,

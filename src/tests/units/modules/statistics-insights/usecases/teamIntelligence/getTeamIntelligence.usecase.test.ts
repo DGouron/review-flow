@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { GetTeamIntelligenceUseCase } from '@/modules/statistics-insights/usecases/teamIntelligence/getTeamIntelligence.usecase.js';
 import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
-import { MrTrackingDataFactory, TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { MrTrackingDataBuilder, TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
 import { InMemoryStatsGateway } from '@/tests/stubs/stats.stub.js';
 import { InMemoryTeamIntelligenceStateGateway } from '@/tests/stubs/teamIntelligenceState.stub.js';
@@ -45,9 +45,9 @@ describe('GetTeamIntelligenceUseCase', () => {
     );
     trackingGateway.saveTracking(
       '/repos/project-a',
-      MrTrackingDataFactory.withMrs([
-        TrackedMrFactory.create({ mrNumber: 1, title: 'feat(checkout): a' }),
-      ]),
+      new MrTrackingDataBuilder()
+        .withMrs([new TrackedMrBuilder().withMrNumber(1).withTitle('feat(checkout): a').build()])
+        .build(),
     );
 
     const useCase = new GetTeamIntelligenceUseCase({

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 
 import { checkVersion } from '@/modules/cli-configuration/usecases/version/checkVersion.usecase.js';
-import { PackageVersionFactory } from '@/tests/factories/packageVersion.factory.js';
+import { VersionCheckResultBuilder } from '@/tests/builders/packageVersion.builder.js';
 import { StubInstallTypeDetector } from '@/tests/stubs/installTypeDetector.stub.js';
 import { StubPackageVersionGateway } from '@/tests/stubs/packageVersion.stub.js';
 import { StubVersionCache } from '@/tests/stubs/versionCache.stub.js';
@@ -10,7 +10,7 @@ const installTypeDetector = new StubInstallTypeDetector('global-npm');
 
 describe('checkVersion usecase', () => {
   it('should return cached result when cache is valid and not force refresh', async () => {
-    const cachedResult = PackageVersionFactory.createVersionCheckResult();
+    const cachedResult = new VersionCheckResultBuilder().build();
     const cache = new StubVersionCache(cachedResult, false);
     const gateway = new StubPackageVersionGateway('2.0.0');
 
@@ -37,10 +37,10 @@ describe('checkVersion usecase', () => {
   });
 
   it('should fetch from gateway when forceRefresh is true', async () => {
-    const cachedResult = PackageVersionFactory.createVersionCheckResult({
-      latestVersion: '1.5.0',
-      updateAvailable: true,
-    });
+    const cachedResult = new VersionCheckResultBuilder()
+      .withLatestVersion('1.5.0')
+      .withUpdateAvailable(true)
+      .build();
     const cache = new StubVersionCache(cachedResult, false);
     const gateway = new StubPackageVersionGateway('3.0.0');
 

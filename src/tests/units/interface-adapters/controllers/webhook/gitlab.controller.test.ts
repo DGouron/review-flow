@@ -126,7 +126,7 @@ import { TransitionStateUseCase } from '@/modules/tracking/usecases/tracking/tra
 import { verifyGitLabSignature, getGitLabEventType } from '@/security/verifier.js';
 import { ChangedFileBuilder } from '@/tests/builders/changedFile.builder.js';
 import { GitLabMergeRequestEventBuilder } from '@/tests/builders/gitLabEvent.builder.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { StubApprovalRevocationGateway } from '@/tests/stubs/approvalRevocation.stub.js';
 import { StubChangedFilesFetchGateway } from '@/tests/stubs/changedFilesFetch.stub.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
@@ -136,12 +136,12 @@ import { StubPendingReviewRequestGateway } from '@/tests/stubs/pendingReviewRequ
 import { StubProjectPrinciplesGateway } from '@/tests/stubs/projectPrinciples.stub.js';
 
 function createMockTrackingGateway() {
-  const basicMr = TrackedMrFactory.create({
-    id: 'gitlab-test-org/test-project-42',
-    mrNumber: 42,
-    platform: 'gitlab',
-    project: 'test-org/test-project',
-  });
+  const basicMr = new TrackedMrBuilder()
+    .withId('gitlab-test-org/test-project-42')
+    .withMrNumber(42)
+    .withPlatform('gitlab')
+    .withProject('test-org/test-project')
+    .build();
 
   return {
     getById: vi.fn((): TrackedMr | null => basicMr),
@@ -700,17 +700,17 @@ describe('handleGitLabWebhook', () => {
 
     describe('AC2 - followup / MR-update gate', () => {
       function buildFollowupMr(): TrackedMr {
-        return TrackedMrFactory.create({
-          id: 'gitlab-test-org/test-project-42',
-          mrNumber: 42,
-          platform: 'gitlab',
-          project: 'test-org/test-project',
-          state: 'pending-review',
-          openThreads: 3,
-          autoFollowup: true,
-          lastPushAt: '2026-05-26T12:00:00.000Z',
-          lastReviewAt: '2026-05-25T12:00:00.000Z',
-        });
+        return new TrackedMrBuilder()
+          .withId('gitlab-test-org/test-project-42')
+          .withMrNumber(42)
+          .withPlatform('gitlab')
+          .withProject('test-org/test-project')
+          .withState('pending-review')
+          .withOpenThreads(3)
+          .withAutoFollowup(true)
+          .withLastPushAt('2026-05-26T12:00:00.000Z')
+          .withLastReviewAt('2026-05-25T12:00:00.000Z')
+          .build();
       }
 
       it('parks pending and never enqueues a followup from a non-trusted actor', async () => {
@@ -756,17 +756,17 @@ describe('handleGitLabWebhook', () => {
 
     describe('AC4 - fail-closed membership resolution', () => {
       function buildFollowupMr(): TrackedMr {
-        return TrackedMrFactory.create({
-          id: 'gitlab-test-org/test-project-42',
-          mrNumber: 42,
-          platform: 'gitlab',
-          project: 'test-org/test-project',
-          state: 'pending-review',
-          openThreads: 3,
-          autoFollowup: true,
-          lastPushAt: '2026-05-26T12:00:00.000Z',
-          lastReviewAt: '2026-05-25T12:00:00.000Z',
-        });
+        return new TrackedMrBuilder()
+          .withId('gitlab-test-org/test-project-42')
+          .withMrNumber(42)
+          .withPlatform('gitlab')
+          .withProject('test-org/test-project')
+          .withState('pending-review')
+          .withOpenThreads(3)
+          .withAutoFollowup(true)
+          .withLastPushAt('2026-05-26T12:00:00.000Z')
+          .withLastReviewAt('2026-05-25T12:00:00.000Z')
+          .build();
       }
 
       function buildNoteEvent(note: string) {
@@ -1121,17 +1121,19 @@ describe('handleGitLabWebhook', () => {
 
   describe('approval quality gate', () => {
     function buildApprovedMr(overrides: Partial<TrackedMr> = {}): TrackedMr {
-      return TrackedMrFactory.create({
-        id: 'gitlab-test-org/test-project-42',
-        mrNumber: 42,
-        platform: 'gitlab',
-        project: 'test-org/test-project',
-        state: 'pending-review',
-        reviews: [new ReviewEventBuilder().withVerdict('changes').withGrade('C').build()],
-        openThreads: 0,
-        bypass: null,
+      return {
+        ...new TrackedMrBuilder()
+          .withId('gitlab-test-org/test-project-42')
+          .withMrNumber(42)
+          .withPlatform('gitlab')
+          .withProject('test-org/test-project')
+          .withState('pending-review')
+          .withReviews([new ReviewEventBuilder().withVerdict('changes').withGrade('C').build()])
+          .withOpenThreads(0)
+          .withBypass(null)
+          .build(),
         ...overrides,
-      });
+      };
     }
 
     it('revokes the platform approval and posts an FR comment when the quality gate fails', async () => {
@@ -1195,17 +1197,17 @@ describe('handleGitLabWebhook', () => {
 
   describe('followup budget gate', () => {
     function buildFollowupMr(): TrackedMr {
-      return TrackedMrFactory.create({
-        id: 'gitlab-test-org/test-project-42',
-        mrNumber: 42,
-        platform: 'gitlab',
-        project: 'test-org/test-project',
-        state: 'pending-review',
-        openThreads: 3,
-        autoFollowup: true,
-        lastPushAt: '2026-05-26T12:00:00.000Z',
-        lastReviewAt: '2026-05-25T12:00:00.000Z',
-      });
+      return new TrackedMrBuilder()
+        .withId('gitlab-test-org/test-project-42')
+        .withMrNumber(42)
+        .withPlatform('gitlab')
+        .withProject('test-org/test-project')
+        .withState('pending-review')
+        .withOpenThreads(3)
+        .withAutoFollowup(true)
+        .withLastPushAt('2026-05-26T12:00:00.000Z')
+        .withLastReviewAt('2026-05-25T12:00:00.000Z')
+        .build();
     }
 
     it('rejects a followup and broadcasts when the budget is exceeded', async () => {
@@ -1244,17 +1246,17 @@ describe('handleGitLabWebhook', () => {
     });
 
     it('skips the followup when auto-followup is disabled on the MR', async () => {
-      const followupMr = TrackedMrFactory.create({
-        id: 'gitlab-test-org/test-project-42',
-        mrNumber: 42,
-        platform: 'gitlab',
-        project: 'test-org/test-project',
-        state: 'pending-review',
-        openThreads: 3,
-        autoFollowup: false,
-        lastPushAt: '2026-05-26T12:00:00.000Z',
-        lastReviewAt: '2026-05-25T12:00:00.000Z',
-      });
+      const followupMr = new TrackedMrBuilder()
+        .withId('gitlab-test-org/test-project-42')
+        .withMrNumber(42)
+        .withPlatform('gitlab')
+        .withProject('test-org/test-project')
+        .withState('pending-review')
+        .withOpenThreads(3)
+        .withAutoFollowup(false)
+        .withLastPushAt('2026-05-26T12:00:00.000Z')
+        .withLastReviewAt('2026-05-25T12:00:00.000Z')
+        .build();
       mockGateway.getById.mockReturnValue(followupMr);
       mockGateway.getByNumber.mockReturnValue(followupMr);
       mockGateway.recordPush.mockReturnValue(followupMr);

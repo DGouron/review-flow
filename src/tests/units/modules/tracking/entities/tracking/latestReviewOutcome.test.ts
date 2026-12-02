@@ -3,33 +3,33 @@ import { describe, expect, it } from 'vitest';
 import { latestReviewOutcomeOf } from '@/modules/tracking/entities/tracking/latestReviewOutcome.js';
 import type { ReviewEvent } from '@/modules/tracking/entities/tracking/reviewEvent.js';
 import { ReviewEventBuilder } from '@/tests/builders/reviewEvent.builder.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 
 describe('latestReviewOutcomeOf', () => {
   it('has no outcome before any review', () => {
-    const mr = TrackedMrFactory.create({ reviews: [] });
+    const mr = new TrackedMrBuilder().withReviews([]).build();
 
     expect(latestReviewOutcomeOf(mr)).toEqual({ verdict: null, grade: null });
   });
 
   it('reads the verdict and the grade of the latest review', () => {
-    const mr = TrackedMrFactory.create({
-      reviews: [
+    const mr = new TrackedMrBuilder()
+      .withReviews([
         new ReviewEventBuilder().withVerdict('changes').withGrade('C').build(),
         new ReviewEventBuilder().withType('followup').withVerdict('ready').withGrade('B').build(),
-      ],
-    });
+      ])
+      .build();
 
     expect(latestReviewOutcomeOf(mr)).toEqual({ verdict: 'ready', grade: 'B' });
   });
 
   it('never falls back to an older review when the latest gave no verdict', () => {
-    const mr = TrackedMrFactory.create({
-      reviews: [
+    const mr = new TrackedMrBuilder()
+      .withReviews([
         new ReviewEventBuilder().withVerdict('ready').withGrade('A').build(),
         new ReviewEventBuilder().withScore(null).build(),
-      ],
-    });
+      ])
+      .build();
 
     expect(latestReviewOutcomeOf(mr)).toEqual({ verdict: null, grade: null });
   });
@@ -42,7 +42,7 @@ describe('latestReviewOutcomeOf', () => {
       .build();
     delete legacy.verdict;
     delete legacy.grade;
-    const mr = TrackedMrFactory.create({ reviews: [legacy] });
+    const mr = new TrackedMrBuilder().withReviews([legacy]).build();
 
     expect(latestReviewOutcomeOf(mr)).toEqual({ verdict: 'changes', grade: 'C' });
   });
@@ -51,7 +51,7 @@ describe('latestReviewOutcomeOf', () => {
     const legacy: ReviewEvent = new ReviewEventBuilder().withScore(null).build();
     delete legacy.verdict;
     delete legacy.grade;
-    const mr = TrackedMrFactory.create({ reviews: [legacy] });
+    const mr = new TrackedMrBuilder().withReviews([legacy]).build();
 
     expect(latestReviewOutcomeOf(mr)).toEqual({ verdict: null, grade: null });
   });

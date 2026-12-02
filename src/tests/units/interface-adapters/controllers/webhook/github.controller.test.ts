@@ -93,13 +93,13 @@ import type { HandleCloseResult } from '@/modules/review-execution/usecases/hand
 import { ResolveAuditScopeUseCase } from '@/modules/review-execution/usecases/resolveAuditScope.usecase.js';
 import { TransitionStateUseCase } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
 import { GitHubPullRequestEventBuilder } from '@/tests/builders/gitHubEvent.builder.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { StubProjectPrinciplesGateway } from '@/tests/stubs/projectPrinciples.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
 
 import { findRepositoryByRemoteUrl } from '../../../../../config/loader.js';
 import { enqueueReview } from '../../../../../frameworks/queue/pQueueAdapter.js';
 import { verifyGitHubSignature, getGitHubEventType } from '../../../../../security/verifier.js';
-import { TrackedMrFactory } from '../../../../factories/trackedMr.factory.js';
 import { createStubLogger } from '../../../../stubs/logger.stub.js';
 
 function createMockDeps(): GitHubWebhookDependencies {
@@ -524,18 +524,18 @@ describe('handleGitHubWebhook', () => {
   describe('followup branch on synchronize event', () => {
     function buildFollowupDeps(): GitHubWebhookDependencies {
       const deps = createMockDeps();
-      const trackedMr = TrackedMrFactory.create({
-        id: 'github-test-owner/test-repo-123',
-        mrNumber: 123,
-        platform: 'github',
-        project: 'test-owner/test-repo',
-        state: 'pending-fix',
-        openThreads: 3,
-        totalThreads: 3,
-        lastPushAt: '2026-05-20T12:00:00Z',
-        lastReviewAt: '2026-05-20T10:00:00Z',
-        autoFollowup: true,
-      });
+      const trackedMr = new TrackedMrBuilder()
+        .withId('github-test-owner/test-repo-123')
+        .withMrNumber(123)
+        .withPlatform('github')
+        .withProject('test-owner/test-repo')
+        .withState('pending-fix')
+        .withOpenThreads(3)
+        .withTotalThreads(3)
+        .withLastPushAt('2026-05-20T12:00:00Z')
+        .withLastReviewAt('2026-05-20T10:00:00Z')
+        .withAutoFollowup(true)
+        .build();
       (deps.recordPush.execute as ReturnType<typeof vi.fn>).mockReturnValue(trackedMr);
       (deps.checkFollowupNeeded.execute as ReturnType<typeof vi.fn>).mockReturnValue(true);
       return deps;
@@ -578,14 +578,14 @@ describe('handleGitHubWebhook', () => {
 
     it('does not enqueue when autoFollowup is disabled', async () => {
       const deps = buildFollowupDeps();
-      const trackedMr = TrackedMrFactory.create({
-        id: 'github-test-owner/test-repo-123',
-        mrNumber: 123,
-        platform: 'github',
-        project: 'test-owner/test-repo',
-        state: 'pending-fix',
-        autoFollowup: false,
-      });
+      const trackedMr = new TrackedMrBuilder()
+        .withId('github-test-owner/test-repo-123')
+        .withMrNumber(123)
+        .withPlatform('github')
+        .withProject('test-owner/test-repo')
+        .withState('pending-fix')
+        .withAutoFollowup(false)
+        .build();
       (deps.recordPush.execute as ReturnType<typeof vi.fn>).mockReturnValue(trackedMr);
 
       const event = new GitHubPullRequestEventBuilder().withSynchronizeAction().build();
@@ -724,18 +724,18 @@ describe('handleGitHubWebhook', () => {
 
     it('propagates sourceForkCloneUrl to the followup job on cross-fork synchronize', async () => {
       const deps = createMockDeps();
-      const trackedMr = TrackedMrFactory.create({
-        id: 'github-test-owner/test-repo-123',
-        mrNumber: 123,
-        platform: 'github',
-        project: 'test-owner/test-repo',
-        state: 'pending-fix',
-        openThreads: 3,
-        totalThreads: 3,
-        lastPushAt: '2026-05-20T12:00:00Z',
-        lastReviewAt: '2026-05-20T10:00:00Z',
-        autoFollowup: true,
-      });
+      const trackedMr = new TrackedMrBuilder()
+        .withId('github-test-owner/test-repo-123')
+        .withMrNumber(123)
+        .withPlatform('github')
+        .withProject('test-owner/test-repo')
+        .withState('pending-fix')
+        .withOpenThreads(3)
+        .withTotalThreads(3)
+        .withLastPushAt('2026-05-20T12:00:00Z')
+        .withLastReviewAt('2026-05-20T10:00:00Z')
+        .withAutoFollowup(true)
+        .build();
       (deps.recordPush.execute as ReturnType<typeof vi.fn>).mockReturnValue(trackedMr);
       (deps.checkFollowupNeeded.execute as ReturnType<typeof vi.fn>).mockReturnValue(true);
 
@@ -805,13 +805,13 @@ describe('handleGitHubWebhook', () => {
       const trackingGateway = new InMemoryReviewRequestTrackingGateway();
       trackingGateway.create(
         '/home/user/projects/test-repo',
-        TrackedMrFactory.create({
-          id: 'github-test-owner/test-repo-123',
-          mrNumber: 123,
-          platform: 'github',
-          project: 'test-owner/test-repo',
-          state: 'pending-approval',
-        }),
+        new TrackedMrBuilder()
+          .withId('github-test-owner/test-repo-123')
+          .withMrNumber(123)
+          .withPlatform('github')
+          .withProject('test-owner/test-repo')
+          .withState('pending-approval')
+          .build(),
       );
       const transitionState = new TransitionStateUseCase(trackingGateway);
       const deps = createMockDeps();

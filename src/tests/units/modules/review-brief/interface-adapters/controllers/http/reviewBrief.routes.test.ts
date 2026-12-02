@@ -8,7 +8,7 @@ import type { RepositoryConfig } from '@/modules/shared-kernel/entities/reposito
 import { ChangedFileBuilder } from '@/tests/builders/changedFile.builder.js';
 import { RepositoryConfigBuilder } from '@/tests/builders/repositoryConfig.builder.js';
 import { ReviewRequestOverviewBuilder } from '@/tests/builders/reviewRequestOverview.builder.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createCapturingLogger, type CapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 import { StubChangedFilesFetchGateway } from '@/tests/stubs/changedFilesFetch.stub.js';
 import { InMemoryReviewBriefCacheGateway } from '@/tests/stubs/reviewBriefCache.stub.js';
@@ -31,7 +31,7 @@ describe('reviewBriefRoutes — POST /api/mr-tracking/brief', () => {
 
   beforeEach(async () => {
     const tracking = new InMemoryReviewRequestTrackingGateway();
-    tracking.create(PROJECT_PATH, TrackedMrFactory.create({ mrNumber: MR_NUMBER }));
+    tracking.create(PROJECT_PATH, new TrackedMrBuilder().withMrNumber(MR_NUMBER).build());
     const overview = new StubReviewRequestOverviewFetchGateway();
     overview.setOverview(MR_NUMBER, new ReviewRequestOverviewBuilder().build());
     changedFiles = new StubChangedFilesFetchGateway();

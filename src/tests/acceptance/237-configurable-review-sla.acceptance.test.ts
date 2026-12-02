@@ -22,7 +22,7 @@ import { mrTrackingRoutes } from '@/modules/tracking/interface-adapters/controll
 import { GetProjectSlaSummaryUseCase } from '@/modules/tracking/usecases/tracking/getProjectSlaSummary.usecase.js';
 import type { RemoveResult } from '@/modules/worktree-management/entities/worktree/worktree.schema.js';
 import { RepositoryConfigBuilder } from '@/tests/builders/repositoryConfig.builder.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { StubProjectConfigGateway } from '@/tests/stubs/projectConfigGateway.stub.js';
 import { StubReviewContextGateway } from '@/tests/stubs/reviewContextGateway.stub.js';
@@ -129,15 +129,15 @@ describe('SPEC-237 — Configurable per-project review SLA (acceptance)', () => 
       const trackingGateway = new InMemoryReviewRequestTrackingGateway();
       trackingGateway.create(
         PROJECT_A,
-        TrackedMrFactory.create({
-          id: 'github-acme/core-101',
-          mrNumber: 101,
-          project: 'acme/core',
-          platform: 'github',
-          state: 'pending-approval',
-          createdAt: hoursAgo(20),
-          lastReviewAt: hoursAgo(10),
-        }),
+        new TrackedMrBuilder()
+          .withId('github-acme/core-101')
+          .withMrNumber(101)
+          .withProject('acme/core')
+          .withPlatform('github')
+          .withState('pending-approval')
+          .withCreatedAt(hoursAgo(20))
+          .withLastReviewAt(hoursAgo(10))
+          .build(),
       );
 
       const app = await createSlaApp({ trackingGateway, configGateway });
@@ -177,27 +177,27 @@ describe('SPEC-237 — Configurable per-project review SLA (acceptance)', () => 
       const trackingGateway = new InMemoryReviewRequestTrackingGateway();
       trackingGateway.create(
         PROJECT_A,
-        TrackedMrFactory.create({
-          id: 'github-acme/core-201',
-          mrNumber: 201,
-          project: 'acme/core',
-          platform: 'github',
-          state: 'pending-approval',
-          createdAt: hoursAgo(36),
-          lastReviewAt: hoursAgo(30),
-        }),
+        new TrackedMrBuilder()
+          .withId('github-acme/core-201')
+          .withMrNumber(201)
+          .withProject('acme/core')
+          .withPlatform('github')
+          .withState('pending-approval')
+          .withCreatedAt(hoursAgo(36))
+          .withLastReviewAt(hoursAgo(30))
+          .build(),
       );
       trackingGateway.create(
         PROJECT_B,
-        TrackedMrFactory.create({
-          id: 'github-acme/tooling-301',
-          mrNumber: 301,
-          project: 'acme/tooling',
-          platform: 'github',
-          state: 'pending-approval',
-          createdAt: hoursAgo(36),
-          lastReviewAt: hoursAgo(30),
-        }),
+        new TrackedMrBuilder()
+          .withId('github-acme/tooling-301')
+          .withMrNumber(301)
+          .withProject('acme/tooling')
+          .withPlatform('github')
+          .withState('pending-approval')
+          .withCreatedAt(hoursAgo(36))
+          .withLastReviewAt(hoursAgo(30))
+          .build(),
       );
 
       const app = await createSlaApp({ trackingGateway, configGateway });
@@ -289,15 +289,15 @@ describe('SPEC-237 — Configurable per-project review SLA (acceptance)', () => 
     it('warning threshold: SLA 24h, warning 75%, PR idle 20h yields state warn (83%) and is not counted as breach', () => {
       const pendingApproval: Array<Record<string, unknown>> = [
         {
-          ...TrackedMrFactory.create({
-            id: 'github-acme/core-102',
-            mrNumber: 102,
-            project: 'acme/core',
-            platform: 'github',
-            state: 'pending-approval',
-            createdAt: hoursAgo(24),
-            lastReviewAt: hoursAgo(20),
-          }),
+          ...new TrackedMrBuilder()
+            .withId('github-acme/core-102')
+            .withMrNumber(102)
+            .withProject('acme/core')
+            .withPlatform('github')
+            .withState('pending-approval')
+            .withCreatedAt(hoursAgo(24))
+            .withLastReviewAt(hoursAgo(20))
+            .build(),
         },
       ];
 
@@ -320,15 +320,15 @@ describe('SPEC-237 — Configurable per-project review SLA (acceptance)', () => 
 
     it('breach with overrun: SLA 24h, PR idle 30h in approve lane yields state breach, displays +6h, breach count = 1', () => {
       setLanguage('fr');
-      const mr = TrackedMrFactory.create({
-        id: 'github-acme/core-103',
-        mrNumber: 103,
-        project: 'acme/core',
-        platform: 'github',
-        state: 'pending-approval',
-        createdAt: hoursAgo(40),
-        lastReviewAt: hoursAgo(30),
-      });
+      const mr = new TrackedMrBuilder()
+        .withId('github-acme/core-103')
+        .withMrNumber(103)
+        .withProject('acme/core')
+        .withPlatform('github')
+        .withState('pending-approval')
+        .withCreatedAt(hoursAgo(40))
+        .withLastReviewAt(hoursAgo(30))
+        .build();
 
       const queueModel = buildReviewQueueModel({
         pendingFix: [],
@@ -363,42 +363,42 @@ describe('SPEC-237 — Configurable per-project review SLA (acceptance)', () => 
 
       trackingGateway.create(
         PROJECT_A,
-        TrackedMrFactory.create({
-          id: 'github-acme/core-400',
-          mrNumber: 400,
-          project: 'acme/core',
-          platform: 'github',
-          state: 'pending-approval',
-          createdAt: hoursAgo(40),
-          lastReviewAt: hoursAgo(30),
-        }),
+        new TrackedMrBuilder()
+          .withId('github-acme/core-400')
+          .withMrNumber(400)
+          .withProject('acme/core')
+          .withPlatform('github')
+          .withState('pending-approval')
+          .withCreatedAt(hoursAgo(40))
+          .withLastReviewAt(hoursAgo(30))
+          .build(),
       );
       for (let index = 0; index < 10; index += 1) {
         trackingGateway.create(
           PROJECT_A,
-          TrackedMrFactory.create({
-            id: `github-acme/core-${410 + index}`,
-            mrNumber: 410 + index,
-            project: 'acme/core',
-            platform: 'github',
-            state: 'pending-approval',
-            createdAt: daysAgo(60),
-            lastReviewAt: daysAgo(45),
-          }),
+          new TrackedMrBuilder()
+            .withId(`github-acme/core-${410 + index}`)
+            .withMrNumber(410 + index)
+            .withProject('acme/core')
+            .withPlatform('github')
+            .withState('pending-approval')
+            .withCreatedAt(daysAgo(60))
+            .withLastReviewAt(daysAgo(45))
+            .build(),
         );
       }
       trackingGateway.create(
         PROJECT_A,
-        TrackedMrFactory.create({
-          id: 'github-acme/core-499',
-          mrNumber: 499,
-          project: 'acme/core',
-          platform: 'github',
-          state: 'pending-approval',
-          createdAt: hoursAgo(50),
-          lastReviewAt: hoursAgo(40),
-          parkedAt: hoursAgo(5),
-        }),
+        new TrackedMrBuilder()
+          .withId('github-acme/core-499')
+          .withMrNumber(499)
+          .withProject('acme/core')
+          .withPlatform('github')
+          .withState('pending-approval')
+          .withCreatedAt(hoursAgo(50))
+          .withLastReviewAt(hoursAgo(40))
+          .withParkedAt(hoursAgo(5))
+          .build(),
       );
 
       const summaryUseCase = new GetProjectSlaSummaryUseCase({
@@ -449,37 +449,37 @@ describe('SPEC-237 — Configurable per-project review SLA (acceptance)', () => 
       setLanguage('fr');
       const pendingApproval: Array<Record<string, unknown>> = [
         {
-          ...TrackedMrFactory.create({
-            id: 'github-acme/core-501',
-            mrNumber: 501,
-            project: 'acme/core',
-            platform: 'github',
-            state: 'pending-approval',
-            createdAt: hoursAgo(8),
-            lastReviewAt: hoursAgo(5),
-          }),
+          ...new TrackedMrBuilder()
+            .withId('github-acme/core-501')
+            .withMrNumber(501)
+            .withProject('acme/core')
+            .withPlatform('github')
+            .withState('pending-approval')
+            .withCreatedAt(hoursAgo(8))
+            .withLastReviewAt(hoursAgo(5))
+            .build(),
         },
         {
-          ...TrackedMrFactory.create({
-            id: 'github-acme/core-502',
-            mrNumber: 502,
-            project: 'acme/core',
-            platform: 'github',
-            state: 'pending-approval',
-            createdAt: hoursAgo(12),
-            lastReviewAt: hoursAgo(10),
-          }),
+          ...new TrackedMrBuilder()
+            .withId('github-acme/core-502')
+            .withMrNumber(502)
+            .withProject('acme/core')
+            .withPlatform('github')
+            .withState('pending-approval')
+            .withCreatedAt(hoursAgo(12))
+            .withLastReviewAt(hoursAgo(10))
+            .build(),
         },
         {
-          ...TrackedMrFactory.create({
-            id: 'github-acme/core-503',
-            mrNumber: 503,
-            project: 'acme/core',
-            platform: 'github',
-            state: 'pending-approval',
-            createdAt: hoursAgo(40),
-            lastReviewAt: hoursAgo(30),
-          }),
+          ...new TrackedMrBuilder()
+            .withId('github-acme/core-503')
+            .withMrNumber(503)
+            .withProject('acme/core')
+            .withPlatform('github')
+            .withState('pending-approval')
+            .withCreatedAt(hoursAgo(40))
+            .withLastReviewAt(hoursAgo(30))
+            .build(),
         },
       ];
 
@@ -509,40 +509,40 @@ describe('SPEC-237 — Configurable per-project review SLA (acceptance)', () => 
       setLanguage('fr');
       const pendingApproval: Array<Record<string, unknown>> = [
         {
-          ...TrackedMrFactory.create({
-            id: 'github-acme/core-602',
-            mrNumber: 602,
-            title: 'feat: PR B',
-            project: 'acme/core',
-            platform: 'github',
-            state: 'pending-approval',
-            createdAt: hoursAgo(15),
-            lastReviewAt: hoursAgo(12),
-          }),
+          ...new TrackedMrBuilder()
+            .withId('github-acme/core-602')
+            .withMrNumber(602)
+            .withTitle('feat: PR B')
+            .withProject('acme/core')
+            .withPlatform('github')
+            .withState('pending-approval')
+            .withCreatedAt(hoursAgo(15))
+            .withLastReviewAt(hoursAgo(12))
+            .build(),
         },
         {
-          ...TrackedMrFactory.create({
-            id: 'github-acme/core-603',
-            mrNumber: 603,
-            title: 'feat: PR C',
-            project: 'acme/core',
-            platform: 'github',
-            state: 'pending-approval',
-            createdAt: hoursAgo(30),
-            lastReviewAt: hoursAgo(28),
-          }),
+          ...new TrackedMrBuilder()
+            .withId('github-acme/core-603')
+            .withMrNumber(603)
+            .withTitle('feat: PR C')
+            .withProject('acme/core')
+            .withPlatform('github')
+            .withState('pending-approval')
+            .withCreatedAt(hoursAgo(30))
+            .withLastReviewAt(hoursAgo(28))
+            .build(),
         },
         {
-          ...TrackedMrFactory.create({
-            id: 'github-acme/core-601',
-            mrNumber: 601,
-            title: 'feat: PR A',
-            project: 'acme/core',
-            platform: 'github',
-            state: 'pending-approval',
-            createdAt: hoursAgo(45),
-            lastReviewAt: hoursAgo(40),
-          }),
+          ...new TrackedMrBuilder()
+            .withId('github-acme/core-601')
+            .withMrNumber(601)
+            .withTitle('feat: PR A')
+            .withProject('acme/core')
+            .withPlatform('github')
+            .withState('pending-approval')
+            .withCreatedAt(hoursAgo(45))
+            .withLastReviewAt(hoursAgo(40))
+            .build(),
         },
       ];
 

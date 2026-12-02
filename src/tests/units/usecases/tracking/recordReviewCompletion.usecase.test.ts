@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 
 import { RecordReviewCompletionUseCase } from '@/modules/tracking/usecases/tracking/recordReviewCompletion.usecase.js';
 import { DiffStatsBuilder } from '@/tests/builders/diffStats.builder.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 
-import { TrackedMrFactory } from '../../../factories/trackedMr.factory.js';
 import { InMemoryReviewRequestTrackingGateway } from '../../../stubs/reviewRequestTracking.stub.js';
 
 describe('RecordReviewCompletionUseCase', () => {
@@ -22,7 +22,7 @@ describe('RecordReviewCompletionUseCase', () => {
 
   it('should record review event and update aggregates', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({ id: 'mr-1' });
+    const mr = new TrackedMrBuilder().withId('mr-1').build();
     gateway.create('/project', mr);
     const useCase = new RecordReviewCompletionUseCase(gateway);
 
@@ -39,7 +39,7 @@ describe('RecordReviewCompletionUseCase', () => {
 
   it('should transition to pending-fix when blocking issues exist', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({ id: 'mr-1', state: 'pending-review' });
+    const mr = new TrackedMrBuilder().withId('mr-1').withState('pending-review').build();
     gateway.create('/project', mr);
     const useCase = new RecordReviewCompletionUseCase(gateway);
 
@@ -54,7 +54,11 @@ describe('RecordReviewCompletionUseCase', () => {
 
   it('should transition to pending-approval when no blocking issues', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({ id: 'mr-1', state: 'pending-review', openThreads: 0 });
+    const mr = new TrackedMrBuilder()
+      .withId('mr-1')
+      .withState('pending-review')
+      .withOpenThreads(0)
+      .build();
     gateway.create('/project', mr);
     const useCase = new RecordReviewCompletionUseCase(gateway);
 
@@ -69,7 +73,7 @@ describe('RecordReviewCompletionUseCase', () => {
 
   it('should track open threads from review', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({ id: 'mr-1', openThreads: 1 });
+    const mr = new TrackedMrBuilder().withId('mr-1').withOpenThreads(1).build();
     gateway.create('/project', mr);
     const useCase = new RecordReviewCompletionUseCase(gateway);
 
@@ -85,7 +89,7 @@ describe('RecordReviewCompletionUseCase', () => {
 
   it('should record followup type separately', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({ id: 'mr-1' });
+    const mr = new TrackedMrBuilder().withId('mr-1').build();
     gateway.create('/project', mr);
     const useCase = new RecordReviewCompletionUseCase(gateway);
 
@@ -101,9 +105,9 @@ describe('RecordReviewCompletionUseCase', () => {
 
   it('should let a followup that fixed everything ask for approval', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({
-      id: 'mr-1',
-      reviews: [
+    const mr = new TrackedMrBuilder()
+      .withId('mr-1')
+      .withReviews([
         {
           type: 'review',
           timestamp: '2024-01-01T00:00:00Z',
@@ -116,11 +120,11 @@ describe('RecordReviewCompletionUseCase', () => {
           threadsOpened: 1,
           diffStats: null,
         },
-      ],
-      totalReviews: 1,
-      openThreads: 1,
-      totalThreads: 1,
-    });
+      ])
+      .withTotalReviews(1)
+      .withOpenThreads(1)
+      .withTotalThreads(1)
+      .build();
     gateway.create('/project', mr);
     const useCase = new RecordReviewCompletionUseCase(gateway);
 
@@ -146,7 +150,7 @@ describe('RecordReviewCompletionUseCase', () => {
 
   it('should record diffStats in review event when provided', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({ id: 'mr-1' });
+    const mr = new TrackedMrBuilder().withId('mr-1').build();
     gateway.create('/project', mr);
     const useCase = new RecordReviewCompletionUseCase(gateway);
 
@@ -172,7 +176,7 @@ describe('RecordReviewCompletionUseCase', () => {
 
   it('should set diffStats to null when not provided', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({ id: 'mr-1' });
+    const mr = new TrackedMrBuilder().withId('mr-1').build();
     gateway.create('/project', mr);
     const useCase = new RecordReviewCompletionUseCase(gateway);
 
@@ -193,7 +197,11 @@ describe('RecordReviewCompletionUseCase', () => {
 
   it('should stay in pending-fix when the grade is below threshold even without blockers', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({ id: 'mr-1', state: 'pending-review', openThreads: 0 });
+    const mr = new TrackedMrBuilder()
+      .withId('mr-1')
+      .withState('pending-review')
+      .withOpenThreads(0)
+      .build();
     gateway.create('/project', mr);
     const useCase = new RecordReviewCompletionUseCase(gateway);
 
@@ -216,7 +224,11 @@ describe('RecordReviewCompletionUseCase', () => {
 
   it('should transition to pending-approval when a ready review meets the threshold', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({ id: 'mr-1', state: 'pending-review', openThreads: 0 });
+    const mr = new TrackedMrBuilder()
+      .withId('mr-1')
+      .withState('pending-review')
+      .withOpenThreads(0)
+      .build();
     gateway.create('/project', mr);
     const useCase = new RecordReviewCompletionUseCase(gateway);
 
@@ -239,7 +251,11 @@ describe('RecordReviewCompletionUseCase', () => {
 
   it('should stay in pending-fix when the review gave no verdict', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({ id: 'mr-1', state: 'pending-review', openThreads: 0 });
+    const mr = new TrackedMrBuilder()
+      .withId('mr-1')
+      .withState('pending-review')
+      .withOpenThreads(0)
+      .build();
     gateway.create('/project', mr);
     const useCase = new RecordReviewCompletionUseCase(gateway);
 
@@ -262,7 +278,7 @@ describe('RecordReviewCompletionUseCase', () => {
 
   it('should record the verdict and the grade on the review event', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    gateway.create('/project', TrackedMrFactory.create({ id: 'mr-1' }));
+    gateway.create('/project', new TrackedMrBuilder().withId('mr-1').build());
     const useCase = new RecordReviewCompletionUseCase(gateway);
 
     const result = useCase.execute({ projectPath: '/project', mrId: 'mr-1', reviewData });
@@ -272,7 +288,11 @@ describe('RecordReviewCompletionUseCase', () => {
 
   it('should stay in pending-fix when blockers are present', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({ id: 'mr-1', state: 'pending-review', openThreads: 0 });
+    const mr = new TrackedMrBuilder()
+      .withId('mr-1')
+      .withState('pending-review')
+      .withOpenThreads(0)
+      .build();
     gateway.create('/project', mr);
     const useCase = new RecordReviewCompletionUseCase(gateway);
 
@@ -288,11 +308,11 @@ describe('RecordReviewCompletionUseCase', () => {
 
   it('should clear an active bypass when a new completed review arrives', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({
-      id: 'mr-1',
-      state: 'pending-approval',
-      bypass: { author: 'alice', reason: 'hotfix', recordedAt: '2026-05-25T08:00:00.000Z' },
-    });
+    const mr = new TrackedMrBuilder()
+      .withId('mr-1')
+      .withState('pending-approval')
+      .withBypass({ author: 'alice', reason: 'hotfix', recordedAt: '2026-05-25T08:00:00.000Z' })
+      .build();
     gateway.create('/project', mr);
     const useCase = new RecordReviewCompletionUseCase(gateway);
 
@@ -316,7 +336,11 @@ describe('RecordReviewCompletionUseCase', () => {
 
   it('should preserve legacy behavior when qualityThreshold is null', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({ id: 'mr-1', state: 'pending-review', openThreads: 0 });
+    const mr = new TrackedMrBuilder()
+      .withId('mr-1')
+      .withState('pending-review')
+      .withOpenThreads(0)
+      .build();
     gateway.create('/project', mr);
     const useCase = new RecordReviewCompletionUseCase(gateway);
 
@@ -332,11 +356,11 @@ describe('RecordReviewCompletionUseCase', () => {
 
   it('should automatically unpark a parked MR when a review or followup completes', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({
-      id: 'mr-1',
-      state: 'pending-fix',
-      parkedAt: '2026-11-10T10:00:00Z',
-    });
+    const mr = new TrackedMrBuilder()
+      .withId('mr-1')
+      .withState('pending-fix')
+      .withParkedAt('2026-11-10T10:00:00Z')
+      .build();
     gateway.create('/project', mr);
     const useCase = new RecordReviewCompletionUseCase(gateway);
 

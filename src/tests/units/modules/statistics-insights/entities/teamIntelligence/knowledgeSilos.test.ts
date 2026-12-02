@@ -6,7 +6,7 @@ import {
   computeReviewLoad,
 } from '@/modules/statistics-insights/entities/teamIntelligence/knowledgeSilos.js';
 import { ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 
 const NOW = new Date('2026-11-30T12:00:00Z');
 const DAY_MS = 86_400_000;
@@ -56,13 +56,13 @@ describe('knowledgeSilos & reviewLoad', () => {
 
   it('detects bus-factor-1 silo with >= 5 reviews and reflects co-reviewer pairing', () => {
     const mrs = Array.from({ length: 10 }, (_, index) =>
-      TrackedMrFactory.create({
-        mrNumber: 10 + index,
-        title: `feat(checkout): item ${index}`,
-        author: { username: 'alice', displayName: null },
-        assignment: { username: index < 9 ? 'claire' : 'hugo', assignedAt: daysAgoIso(4) },
-        createdAt: daysAgoIso(4),
-      }),
+      new TrackedMrBuilder()
+        .withMrNumber(10 + index)
+        .withTitle(`feat(checkout): item ${index}`)
+        .withAuthor({ username: 'alice', displayName: null })
+        .withAssignment({ username: index < 9 ? 'claire' : 'hugo', assignedAt: daysAgoIso(4) })
+        .withCreatedAt(daysAgoIso(4))
+        .build(),
     );
     const reviews = mrs.map((mr, index) =>
       new ReviewStatsBuilder()
