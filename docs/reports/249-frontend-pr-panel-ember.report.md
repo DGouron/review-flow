@@ -11,8 +11,8 @@ Spec: `docs/specs/249-frontend-pr-panel-ember.md` (implemented). Plan: `docs/pla
 
 ## Verification
 
-- `yarn verify`: typecheck (3 programs) + lint (0 errors) + format + **845 test files / 6834 tests passed**.
-- `yarn build`: green (`dist/dashboard/assets/app-<hash>.js` 451 kB, 123 kB gzip).
+- `yarn verify` (after merging lot 259 from master): typecheck (3 programs) + lint (0 errors) + format + **847 test files / 6862 tests passed**.
+- `yarn build`: green (`dist/dashboard/assets/app-<hash>.js` 452 kB, 124 kB gzip).
 - Coverage of the new code (`modules/pullRequestDetail`, `shared/stream`): 98.2 % statements, 90.0 % branches, 98.6 % functions, 98.9 % lines.
 - Acceptance test `src/tests/acceptance/frontend/249-frontend-pr-panel-ember.acceptance.test.ts`: 24 scenarios (one `describe` per spec rule) through the real `composePullRequestDetail` with `FakeHttpServer`, a scripted `TextStreamClient`, `ManualScheduler`, `FakeAnimationFrames` and Node fakes of the page. Two mutations (final announce, queue-only selection) each failed one scenario.
 - Honest note on the loop: the acceptance test was written after a first implementation pass, not RED first. The unit tests written afterwards caught one real defect (a brief without `areas` was rejected as malformed), fixed.
@@ -88,7 +88,7 @@ No foundation file edited. Test kit: builders `pullRequestRow`, `mergeRequestRec
 
 ## What later lots must know
 
-- **248 / 259**: the queue now runs `reviewQueueCommand` and reads `explainingPullRequests`; keep both when reshaping the controller. `promptMarkMerged` is now used by the composition itself.
+- **248 / 259**: merged with lot 259 (#519) without functional conflict (both sides kept). The queue now runs `reviewQueueCommand` and reads `explainingPullRequests`; keep both when reshaping the controller. `promptMarkMerged` is now used by the composition itself.
 - **253**: `Open PR detail` works through `openMergeRequestDetail`; nothing to change.
 - **254**: delete `prDetailPanel.js`, `prBrief.js`, `mrSheet.js`, `mergeRequestTokenUsage.js`, `emberContext.js`, `emberChat.js`, `emberAvatar.js`, `emberAvatarRenderer.js`, their tests in `src/tests/units/dashboard/modules/`, and the drawer / Ember / sheet parts of the inline script.
 - `shared/stream` is the seam for any other streamed POST (the foundation `EventStreamClient` only covers GET `EventSource`).
