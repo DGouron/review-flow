@@ -89,6 +89,7 @@ Rules:
 | 252 | Settings, projects & overview | `settingsModal`, `budgetSettings`, `aiProviderCatalog`, `managePanel`, `tokenUsage`, `overview`, `keyInsights`, `collapsibleList` | 247 | 3 |
 | 253 | Tribunal 3D | `tribunal*` (6 files) | 247 | 3 |
 | 256 | Factories → builders | convert `src/tests/factories/*` to builders in `src/tests/builders/`, update their tests, delete the factories, sweep the remaining factory mentions in `.claude/skills/clean-architecture/examples.md` | 244 | 2 |
+| 259 | Wave-3 integration | cross-lot seams left open by 248, 250, 251, 252: queue rows → team counters, `focusReviewQueue` semantics, settings SLA impact and saved SLA / dormant policy, capacity badge after a save, review files after a purge, single `/api/repositories` parser | `master` | 4 |
 | 254 | Cutover | preview page becomes `index.html`; delete `src/dashboard` legacy, its tests and dead modules (`queueLanes`, `cardCounters`, `assignee`, `cleanup`, `teamTab`); `allowJs` off; docs | all | 5 |
 
 Cross-lot seams known in advance: `formatBytes` (worktreePanel → monitoring, worktree view), `formatIdleAge` + SLA (queue → PR panel, settings), density preference (shell → queue), `formatTokenCount` (token usage → PR panel), `drawGradeTrendChart` (stats → index). Shared pure helpers move to `src/frontend/shared/` in the lot that first needs them; later lots reuse them.

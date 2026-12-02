@@ -4,7 +4,8 @@ import { DictionaryTranslator } from '@/frontend/shared/foundation/translator.js
 import type { ReviewJobsSnapshot } from '@/frontend/shared/shell/activityPorts.js';
 import { LanguageSwitch } from '@/frontend/shared/shell/languageSwitch.js';
 import type { ShellViewName } from '@/frontend/shared/shell/navigation.js';
-import { ObservableValue } from '@/frontend/shared/shell/observableValue.js';
+import { IntentChannel, ObservableValue } from '@/frontend/shared/shell/observableValue.js';
+import type { ReviewFilesChange } from '@/frontend/shared/shell/viewSlot.js';
 import { PublishedWorktreeHealth } from '@/frontend/shared/shell/worktreeHealth.js';
 import { WorktreePoolBuilder } from '@/tests/builders/frontend/worktreePool.builder.js';
 import { flushPendingWork } from '@/tests/helpers/frontend/flushPendingWork.js';
@@ -33,6 +34,9 @@ function mountedWorktrees(server: FakeHttpServer = poolServer()) {
   const worktreeHealth = new PublishedWorktreeHealth();
   const motion = new RecordingWorktreePoolMotion();
   const root = new FakeViewRoot();
+  const reviewFilesChanged = new IntentChannel<ReviewFilesChange>();
+  const reviewFilesChanges: ReviewFilesChange[] = [];
+  reviewFilesChanged.subscribe((change) => reviewFilesChanges.push(change));
   const unmount = composeWorktrees({
     httpClient: server.httpClient(),
     scheduler,
@@ -44,6 +48,7 @@ function mountedWorktrees(server: FakeHttpServer = poolServer()) {
     notifier: new RecordingNotifier(),
     reviewJobs: new ObservableValue<ReviewJobsSnapshot>({ activeReviews: [], recentReviews: [] }),
     motion,
+    intents: { reviewFilesChanged },
   }).mount(root);
   return {
     server,
@@ -54,6 +59,7 @@ function mountedWorktrees(server: FakeHttpServer = poolServer()) {
     worktreeHealth,
     motion,
     root,
+    reviewFilesChanges,
     unmount,
   };
 }
@@ -148,6 +154,25 @@ describe('WorktreePoolController', () => {
 
     expect(server.countOf('POST', '/api/reviews/cleanup')).toBe(1);
     expect(server.countOf('GET', '/api/worktrees')).toBe(fetchesAfterPurge);
+  });
+
+  it('tells the review queue its review files changed after a successful purge only', async () => {
+    const purged = mountedWorktrees(
+      poolServer().answerJson('POST', '/api/reviews/cleanup', { success: true, deletedCount: 2 }),
+    );
+    const refused = mountedWorktrees(
+      poolServer().answerJson('POST', '/api/reviews/cleanup', { success: false }),
+    );
+    await flushPendingWork();
+
+    for (const { root } of [purged, refused]) {
+      root.clickAction('purge-reports');
+      root.clickAction('purge-reports');
+    }
+    await flushPendingWork();
+
+    expect(purged.reviewFilesChanges).toEqual([{ cause: 'reportsPurged' }]);
+    expect(refused.reviewFilesChanges).toEqual([]);
   });
 
   it('reloads the pool on a language change once a pool was loaded', async () => {

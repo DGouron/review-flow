@@ -6,6 +6,7 @@ import { LanguageSwitch } from '@/frontend/shared/shell/languageSwitch.js';
 import { ObservableValue } from '@/frontend/shared/shell/observableValue.js';
 import type { ProjectSelection } from '@/frontend/shared/shell/projectSelection.js';
 import { ShellPopovers } from '@/frontend/shared/shell/shellPopovers.js';
+import { ProjectConfigBuilder } from '@/tests/builders/frontend/projectConfig.builder.js';
 import { ReviewJobPayloadBuilder } from '@/tests/builders/frontend/reviewJobPayload.builder.js';
 import { flushPendingWork } from '@/tests/helpers/frontend/flushPendingWork.js';
 import { FakeHttpServer } from '@/tests/stubs/frontend/fakeHttpServer.stub.js';
@@ -123,6 +124,31 @@ describe('CapacityController', () => {
 
     expect(whileOnProject).toBe(0);
     expect(server.countOf('GET', '/api/overview')).toBe(3);
+  });
+
+  it('refreshes after a settings save of the open project, not when a project opens', async () => {
+    const { server, projectSelection } = mountedCapacity();
+    const config = new ProjectConfigBuilder().build();
+
+    projectSelection.set({
+      kind: 'project',
+      path: '/repos/api',
+      status: 'loaded',
+      origin: 'opened',
+      config,
+    });
+    const afterOpening = server.countOf('GET', '/api/overview');
+    projectSelection.set({
+      kind: 'project',
+      path: '/repos/api',
+      status: 'loaded',
+      origin: 'saved',
+      config,
+    });
+    await flushPendingWork();
+
+    expect(afterOpening).toBe(0);
+    expect(server.countOf('GET', '/api/overview')).toBe(1);
   });
 
   it('keeps the current capacity when the overview fails or has none', async () => {

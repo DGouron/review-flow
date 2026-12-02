@@ -124,6 +124,10 @@ export class StubProjectSelection implements ProjectSelectionPort {
   fail(path: string): void {
     this.selection.set({ kind: 'project', path, status: 'failed' });
   }
+
+  save(path: string, config: ProjectConfig): void {
+    this.selection.set({ kind: 'project', path, status: 'loaded', origin: 'saved', config });
+  }
 }
 
 export class StubNavigation implements NavigationPort {

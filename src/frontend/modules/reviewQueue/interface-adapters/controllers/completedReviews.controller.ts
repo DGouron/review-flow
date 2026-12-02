@@ -25,10 +25,11 @@ import type { Scheduler } from '@/frontend/shared/foundation/scheduler.js';
 import type { Language } from '@/frontend/shared/foundation/translator.js';
 import type { LoadingTracker } from '@/frontend/shared/shell/activityPorts.js';
 import type { IconRenderer } from '@/frontend/shared/shell/browserPorts.js';
-import type { ReadableValue } from '@/frontend/shared/shell/observableValue.js';
+import type { IntentChannel, ReadableValue } from '@/frontend/shared/shell/observableValue.js';
 import type { ProjectSelection } from '@/frontend/shared/shell/projectSelection.js';
 import type { ShellElement } from '@/frontend/shared/shell/shellElement.js';
 import { keyOf } from '@/frontend/shared/shell/shellElement.js';
+import type { ReviewFilesChange } from '@/frontend/shared/shell/viewSlot.js';
 
 export type CompletedReviewsRegions = {
   readonly section: ShellElement;
@@ -53,6 +54,8 @@ export type CompletedReviewsControllerDependencies = {
   readonly loading: LoadingTracker;
   readonly scheduler: Scheduler;
   readonly icons: IconRenderer;
+  /** Another view changed the review files on disk (legacy purge → `fetchReviewFiles`). */
+  readonly reviewFilesChanged: Pick<IntentChannel<ReviewFilesChange>, 'subscribe'>;
 };
 
 const REVIEW_FILES_POLL_MILLISECONDS = 30_000;
@@ -94,6 +97,7 @@ export class CompletedReviewsController {
       this.dependencies.tracking.subscribe(() => this.render()),
       this.dependencies.language.subscribe(() => this.render()),
       scheduler.every(REVIEW_FILES_POLL_MILLISECONDS, () => void this.refreshFiles()),
+      this.dependencies.reviewFilesChanged.subscribe(() => void this.refreshFiles()),
       delegateActions(regions.files, 'click', {
         'toggle-review-file': (element) => toggleFile(element.dataset.filename),
         'delete-review-file': (element) =>

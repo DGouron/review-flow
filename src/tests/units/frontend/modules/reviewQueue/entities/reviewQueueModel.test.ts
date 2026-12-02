@@ -259,6 +259,18 @@ describe('review queue model', () => {
     ]);
   });
 
+  it('counts the breached rows of every active lane whatever the filters', () => {
+    const lateFix = new TrackedMergeRequestBuilder()
+      .withMergeRequest(3)
+      .createdAt('2026-12-01T04:00:00.000Z')
+      .build();
+    const tracking = { pendingApproval: approvals, pendingFix: [lateFix] };
+
+    const model = modelOf({ tracking }, { activeLane: 'dormant', authorFilter: 'alice' });
+
+    expect(model.totalSlaBreachCount).toBe(2);
+  });
+
   it('pages the rows by density and clamps the page', () => {
     const many = Array.from({ length: 20 }, (_, index) =>
       new TrackedMergeRequestBuilder().withMergeRequest(100 + index).build(),

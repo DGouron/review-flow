@@ -14,6 +14,7 @@ import type { Language, Translator } from '@/frontend/shared/foundation/translat
 import type { Notifier, ReviewJobsFeed } from '@/frontend/shared/shell/activityPorts.js';
 import type { NavigationBadgesPort, ShellViewName } from '@/frontend/shared/shell/navigation.js';
 import type { ReadableValue } from '@/frontend/shared/shell/observableValue.js';
+import type { ShellIntents } from '@/frontend/shared/shell/viewSlot.js';
 import type { WorktreeHealthPort } from '@/frontend/shared/shell/worktreeHealth.js';
 
 export type WorktreesModuleDependencies = {
@@ -27,6 +28,7 @@ export type WorktreesModuleDependencies = {
   notifier: Notifier;
   reviewJobs: ReviewJobsFeed;
   motion: WorktreePoolMotion;
+  intents: Pick<ShellIntents, 'reviewFilesChanged'>;
 };
 
 export function composeWorktrees(
@@ -49,5 +51,6 @@ export function composeWorktrees(
     notifier: dependencies.notifier,
     language: dependencies.language,
     motion: dependencies.motion,
+    reviewFilesChanged: dependencies.intents.reviewFilesChanged,
   });
 }

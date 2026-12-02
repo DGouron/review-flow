@@ -48,6 +48,13 @@ export type CapacityControllerDependencies = {
   totalCapacity: Pick<ObservableValue<number>, 'set'>;
 };
 
+/** Legacy settings save ended with `refreshHeaderCapacityBadge()`: the max concurrency may change. */
+function isSettingsSave(selection: ProjectSelection): boolean {
+  return (
+    selection.kind === 'project' && selection.status === 'loaded' && selection.origin === 'saved'
+  );
+}
+
 /** Legacy `applyHeaderCapacityViewModel`, `refreshHeaderCapacityBadge`, `renderCapacityPopover`. */
 export class CapacityController {
   private regions: CapacityRegions | null = null;
@@ -66,7 +73,9 @@ export class CapacityController {
     const stops = [
       this.dependencies.activeJobs.onChange(() => this.render()),
       this.dependencies.overviewRefresh.onServerState(refreshOnOverview),
-      projectSelection.subscribe(refreshOnOverview),
+      projectSelection.subscribe((selection) => {
+        if (selection.kind === 'overview' || isSettingsSave(selection)) void this.refresh();
+      }),
       popovers.subscribe(() => this.renderPopover()),
       this.dependencies.language.subscribe(() => {
         this.render();
