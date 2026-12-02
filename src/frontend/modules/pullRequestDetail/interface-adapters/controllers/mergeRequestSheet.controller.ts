@@ -16,9 +16,13 @@ import type { ChartCanvas } from '@/frontend/shared/charts/chartCanvas.js';
 import { paintChart } from '@/frontend/shared/charts/chartCanvas.js';
 import { delegateActions } from '@/frontend/shared/foundation/actionDelegation.js';
 import type { AnimationFrames } from '@/frontend/shared/foundation/animationFrames.js';
-import type { ActionElement, ViewTarget } from '@/frontend/shared/foundation/domSeam.js';
+import type {
+  ActionElement,
+  ActionRoot,
+  DelegatedEvent,
+  ViewTarget,
+} from '@/frontend/shared/foundation/domSeam.js';
 import type { Scheduler } from '@/frontend/shared/foundation/scheduler.js';
-import { DEFAULT_TARGET_GRADE, parseQualityGrade } from '@/frontend/shared/quality/qualityGrade.js';
 import type { QualityGrade } from '@/frontend/shared/quality/qualityGrade.js';
 import type { SessionActivity } from '@/frontend/shared/shell/activityPorts.js';
 import type { IconRenderer } from '@/frontend/shared/shell/browserPorts.js';
@@ -29,12 +33,15 @@ import {
   selectedProjectPath,
 } from '@/frontend/shared/shell/projectSelection.js';
 import type { ShellElement } from '@/frontend/shared/shell/shellElement.js';
+import { keyOf } from '@/frontend/shared/shell/shellElement.js';
 import type { ShellIntents } from '@/frontend/shared/shell/viewSlot.js';
 
 export type MergeRequestSheetRegions = {
   readonly body: ShellElement;
   readonly overlay: ShellElement;
   readonly sheet: ShellElement;
+  /** The page: closing a sheet or opening the logs cancels a pending opening. */
+  readonly page: ActionRoot;
   /** `#mr-sheet-content`: rewritten on open, receives the footer clicks. */
   readonly content: ShellElement;
   readonly tokenUsage: () => ViewTarget | null;
@@ -68,7 +75,17 @@ export class MergeRequestSheetController {
 
   mount(regions: MergeRequestSheetRegions): () => void {
     this.regions = regions;
+    const cancelPending = (): void => this.dependencies.openSheet.cancelPending();
+    const cancelOnEscape = (event: DelegatedEvent): void => {
+      if (keyOf(event) === 'Escape') cancelPending();
+    };
+    regions.page.addEventListener('keydown', cancelOnEscape);
     const stops = [
+      delegateActions(regions.page, 'click', {
+        'close-mr-sheet': cancelPending,
+        'toggle-logs': cancelPending,
+      }),
+      () => regions.page.removeEventListener('keydown', cancelOnEscape),
       this.dependencies.intents.openMergeRequestDetail.subscribe((request) =>
         this.open(request.mergeRequestId),
       ),
@@ -92,19 +109,12 @@ export class MergeRequestSheetController {
     void this.show(mrId);
   }
 
-  private targetGrade(): QualityGrade {
-    const config = loadedProjectConfig(this.dependencies.projectSelection.current());
-    return parseQualityGrade(config?.qualityThreshold) ?? DEFAULT_TARGET_GRADE;
-  }
-
   private async show(mrId: string): Promise<void> {
-    const projectPath = selectedProjectPath(this.dependencies.projectSelection.current());
-    if (projectPath === null) return;
-    const sheet = await this.dependencies.openSheet.execute({ projectPath, mrId });
+    const opened = await this.dependencies.openSheet.execute(mrId);
     const regions = this.regions;
-    if (sheet === null || regions === null) return;
+    if (opened === null || regions === null) return;
+    const { sheet, targetGrade } = opened;
     const { presenter, scheduler } = this.dependencies;
-    const targetGrade = this.targetGrade();
     regions.content.innerHTML = mergeRequestSheetView(
       presenter.present({ sheet, targetGrade, nowMilliseconds: scheduler.now() }),
     ).toString();

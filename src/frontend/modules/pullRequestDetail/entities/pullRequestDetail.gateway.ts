@@ -2,6 +2,14 @@ import type { EmberEvent } from '@/frontend/modules/pullRequestDetail/entities/e
 import type { TrackedMergeRequestSheet } from '@/frontend/modules/pullRequestDetail/entities/mergeRequestSheet.js';
 import type { MergeRequestTokenUsage } from '@/frontend/modules/pullRequestDetail/entities/mergeRequestTokenUsage.js';
 import type { BriefOutcome } from '@/frontend/modules/pullRequestDetail/entities/pullRequestBrief.js';
+import type { ProjectConfig } from '@/frontend/shared/shell/projectSelection.js';
+
+/** The project the dashboard shows now (the shell selection), read when an answer comes back. */
+export interface ActiveProject {
+  path(): string | null;
+  /** `null` until its config is loaded. */
+  config(): ProjectConfig | null;
+}
 
 export type BriefRequest = {
   readonly projectPath: string;

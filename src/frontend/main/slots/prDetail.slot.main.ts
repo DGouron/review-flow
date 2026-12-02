@@ -109,6 +109,7 @@ export const prDetailSlot: ViewSlot = {
         send,
       },
       mergeRequestSheet: {
+        page: document,
         body: document.body,
         overlay: sheetOverlay,
         sheet,

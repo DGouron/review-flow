@@ -28,10 +28,14 @@ function translatorIn(language: Language): DictionaryTranslator {
   return new DictionaryTranslator(language, [pullRequestDetailTranslations]);
 }
 
+const ACTIVE_PROJECT = { path: () => '/repos/api', config: () => null };
+
 async function openSheet(server: FakeHttpServer, mrId = 'gitlab-acme/api-42') {
-  return new OpenMergeRequestSheetUseCase(
+  const opened = await new OpenMergeRequestSheetUseCase(
     new MergeRequestTrackingHttpGateway(server.httpClient()),
-  ).execute({ projectPath: '/repos/api', mrId });
+    ACTIVE_PROJECT,
+  ).execute(mrId);
+  return opened?.sheet ?? null;
 }
 
 async function presentSheet(server: FakeHttpServer, language: Language = 'en') {

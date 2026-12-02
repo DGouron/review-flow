@@ -1,3 +1,5 @@
+import type { QualityGrade } from '@/frontend/shared/quality/qualityGrade.js';
+import { DEFAULT_TARGET_GRADE, parseQualityGrade } from '@/frontend/shared/quality/qualityGrade.js';
 import type { ReviewOutcome } from '@/frontend/shared/quality/reviewOutcome.js';
 
 /** The `/api/mr-tracking` list a merge request comes from (legacy `_sheetType`). */
@@ -59,4 +61,9 @@ export function resolvedThreadsOf(sheet: TrackedMergeRequestSheet): number {
 /** The diff of the latest review that recorded one. */
 export function latestDiffStatsOf(sheet: TrackedMergeRequestSheet): DiffStats | null {
   return sheet.reviews.findLast((review) => review.diffStats !== null)?.diffStats ?? null;
+}
+
+/** Legacy `activeTargetGrade`: the project quality threshold, `B` when it sets none (or an unknown one). */
+export function targetGradeOf(qualityThreshold: string | null): QualityGrade {
+  return parseQualityGrade(qualityThreshold) ?? DEFAULT_TARGET_GRADE;
 }

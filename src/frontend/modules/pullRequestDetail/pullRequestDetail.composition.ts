@@ -1,3 +1,4 @@
+import type { ActiveProject } from '@/frontend/modules/pullRequestDetail/entities/pullRequestDetail.gateway.js';
 import type { SidePanelState } from '@/frontend/modules/pullRequestDetail/entities/sidePanelState.js';
 import { INITIAL_SIDE_PANEL } from '@/frontend/modules/pullRequestDetail/entities/sidePanelState.js';
 import { EmberAvatarController } from '@/frontend/modules/pullRequestDetail/interface-adapters/controllers/emberAvatar.controller.js';
@@ -38,6 +39,10 @@ import type { NavigationPort } from '@/frontend/shared/shell/navigation.js';
 import type { ReadableValue } from '@/frontend/shared/shell/observableValue.js';
 import { ObservableValue } from '@/frontend/shared/shell/observableValue.js';
 import type { ProjectSelection, Repository } from '@/frontend/shared/shell/projectSelection.js';
+import {
+  loadedProjectConfig,
+  selectedProjectPath,
+} from '@/frontend/shared/shell/projectSelection.js';
 import type { ShellIntents } from '@/frontend/shared/shell/viewSlot.js';
 import type { TextStreamClient } from '@/frontend/shared/stream/textStream.js';
 
@@ -73,6 +78,10 @@ export type PullRequestDetailRegions = {
 export function composePullRequestDetail(dependencies: PullRequestDetailModuleDependencies) {
   const { httpClient, translator, scheduler } = dependencies;
   const trackingGateway = new MergeRequestTrackingHttpGateway(httpClient);
+  const activeProject: ActiveProject = {
+    path: () => selectedProjectPath(dependencies.projectSelection.current()),
+    config: () => loadedProjectConfig(dependencies.projectSelection.current()),
+  };
   const state = new ObservableValue<SidePanelState>(INITIAL_SIDE_PANEL);
   const noticePresenter = new TrackingNoticePresenter(translator);
   const briefPresenter = new PullRequestBriefPresenter(translator);
@@ -91,7 +100,7 @@ export function composePullRequestDetail(dependencies: PullRequestDetailModuleDe
     repositories: dependencies.repositories,
   });
   const sheet = new MergeRequestSheetController({
-    openSheet: new OpenMergeRequestSheetUseCase(trackingGateway),
+    openSheet: new OpenMergeRequestSheetUseCase(trackingGateway, activeProject),
     loadTokenUsage: new LoadMergeRequestTokenUsageUseCase(trackingGateway),
     approve: new ApproveMergeRequestUseCase(trackingGateway),
     presenter: new MergeRequestSheetPresenter(translator),

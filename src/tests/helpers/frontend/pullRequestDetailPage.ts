@@ -114,6 +114,7 @@ export function pullRequestDetailPage(options: PullRequestDetailPageOptions = {}
   const scoreCanvas = new RecordingChartCanvas();
   const issuesCanvas = new RecordingChartCanvas();
   const sheet = {
+    page: sidePanel.page,
     body: new FakeShellElement(),
     overlay: new FakeShellElement('sheet-overlay'),
     sheet: new FakeShellElement('sheet-panel'),
