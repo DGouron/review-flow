@@ -7,7 +7,7 @@ import { TransportRejectionLog } from '@/modules/platform-integration/interface-
 import { ForwardedForClientIpResolver } from '@/modules/platform-integration/interface-adapters/gateways/transport/clientIpResolver.forwardedFor.gateway.js';
 import { GitHubHookRangesHttpGateway } from '@/modules/platform-integration/interface-adapters/gateways/transport/hookRanges.github.http.gateway.js';
 import { RefreshGitHubWebhookAllowlistUseCase } from '@/modules/platform-integration/usecases/transport/refreshGitHubWebhookAllowlist.usecase.js';
-import { HookRangesSnapshotFactory } from '@/tests/factories/hookRangesSnapshot.factory.js';
+import { HookRangesSnapshotBuilder } from '@/tests/builders/hookRangesSnapshot.builder.js';
 import { createCapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 import { StubGitHubHookRangesGateway } from '@/tests/stubs/githubHookRanges.stub.js';
 import { StubHookRangesCacheGateway } from '@/tests/stubs/hookRangesCache.stub.js';
@@ -85,7 +85,9 @@ describe('GitHub webhook allowlist read from GitHub meta (acceptance)', () => {
   it('keeps accepting from the cached ranges when GitHub meta is unreachable', async () => {
     const outcome = await deliverGitHubWebhook({
       hookRangesGateway: StubGitHubHookRangesGateway.failing('getaddrinfo ENOTFOUND'),
-      hookRangesCacheGateway: new StubHookRangesCacheGateway(HookRangesSnapshotFactory.create()),
+      hookRangesCacheGateway: new StubHookRangesCacheGateway(
+        new HookRangesSnapshotBuilder().build(),
+      ),
       senderAddress: NEW_GITHUB_SENDER,
     });
 
@@ -106,7 +108,7 @@ describe('GitHub webhook allowlist read from GitHub meta (acceptance)', () => {
   });
 
   it('ignores a poisoned GitHub meta answer: the cache is kept and the reason is logged', async () => {
-    const goodSnapshot = HookRangesSnapshotFactory.create();
+    const goodSnapshot = new HookRangesSnapshotBuilder().build();
     const hookRangesCacheGateway = new StubHookRangesCacheGateway(goodSnapshot);
     const poisonedMeta = new GitHubHookRangesHttpGateway({
       fetchFunction: async () =>

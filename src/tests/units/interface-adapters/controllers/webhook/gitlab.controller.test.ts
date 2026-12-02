@@ -125,7 +125,7 @@ import { TrackAssignmentUseCase } from '@/modules/tracking/usecases/tracking/tra
 import { TransitionStateUseCase } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
 import { verifyGitLabSignature, getGitLabEventType } from '@/security/verifier.js';
 import { ChangedFileBuilder } from '@/tests/builders/changedFile.builder.js';
-import { GitLabEventFactory } from '@/tests/factories/gitLabEvent.factory.js';
+import { GitLabMergeRequestEventBuilder } from '@/tests/builders/gitLabEvent.builder.js';
 import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
 import { StubApprovalRevocationGateway } from '@/tests/stubs/approvalRevocation.stub.js';
 import { StubChangedFilesFetchGateway } from '@/tests/stubs/changedFilesFetch.stub.js';
@@ -290,7 +290,7 @@ describe('handleGitLabWebhook', () => {
 
   describe('when MR is merged', () => {
     it('should transition state to merged via gateway', async () => {
-      const event = GitLabEventFactory.createMergedMr();
+      const event = new GitLabMergeRequestEventBuilder().withMergedMergeRequest().build();
       const request = {
         body: event,
         headers: {},
@@ -310,7 +310,7 @@ describe('handleGitLabWebhook', () => {
 
   describe('when MR is approved', () => {
     it('should transition state to approved via gateway', async () => {
-      const event = GitLabEventFactory.createApprovedMr();
+      const event = new GitLabMergeRequestEventBuilder().withApprovedAction().build();
       const request = {
         body: event,
         headers: {},
@@ -331,7 +331,7 @@ describe('handleGitLabWebhook', () => {
   describe('assignedBy attribution', () => {
     it('should use MR assignee as assignedBy when assignee is present', async () => {
       mockGateway.getById.mockReturnValue(null);
-      const event = GitLabEventFactory.createWithReviewerAdded('claude-bot');
+      const event = new GitLabMergeRequestEventBuilder().withReviewerAdded('claude-bot').build();
       event.assignees = [{ username: 'mr-owner', name: 'MR Owner' }];
       event.user = { username: 'reviewer-who-added', name: 'Reviewer Who Added' };
 
@@ -355,7 +355,7 @@ describe('handleGitLabWebhook', () => {
 
     it('should fallback to event.user when no assignee is present', async () => {
       mockGateway.getById.mockReturnValue(null);
-      const event = GitLabEventFactory.createWithReviewerAdded('claude-bot');
+      const event = new GitLabMergeRequestEventBuilder().withReviewerAdded('claude-bot').build();
       event.assignees = [];
       event.user = { username: 'webhook-trigger', name: 'Webhook Trigger' };
 
@@ -379,7 +379,7 @@ describe('handleGitLabWebhook', () => {
 
     it('should use first assignee when multiple assignees exist', async () => {
       mockGateway.getById.mockReturnValue(null);
-      const event = GitLabEventFactory.createWithReviewerAdded('claude-bot');
+      const event = new GitLabMergeRequestEventBuilder().withReviewerAdded('claude-bot').build();
       event.assignees = [
         { username: 'primary-owner', name: 'Primary Owner' },
         { username: 'secondary-owner', name: 'Secondary Owner' },
@@ -406,7 +406,7 @@ describe('handleGitLabWebhook', () => {
 
     it('should fallback to event.user when assignees field is undefined', async () => {
       mockGateway.getById.mockReturnValue(null);
-      const event = GitLabEventFactory.createWithReviewerAdded('claude-bot');
+      const event = new GitLabMergeRequestEventBuilder().withReviewerAdded('claude-bot').build();
       (event as Record<string, unknown>).assignees = undefined;
       event.user = { username: 'fallback-user', name: 'Fallback User' };
 
@@ -431,7 +431,7 @@ describe('handleGitLabWebhook', () => {
 
   describe('dependency injection: handleClose on MR close', () => {
     it('should delegate cleanup to handleClose when MR is closed', async () => {
-      const event = GitLabEventFactory.createClosedMr();
+      const event = new GitLabMergeRequestEventBuilder().withClosedMergeRequest().build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitLabWebhook(request, mockReply, logger, defaultDeps);
@@ -450,7 +450,7 @@ describe('handleGitLabWebhook', () => {
         return true;
       });
 
-      const event = GitLabEventFactory.createWithReviewerAdded('claude-bot');
+      const event = new GitLabMergeRequestEventBuilder().withReviewerAdded('claude-bot').build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitLabWebhook(request, mockReply, logger, defaultDeps);
@@ -477,7 +477,7 @@ describe('handleGitLabWebhook', () => {
         return true;
       });
 
-      const event = GitLabEventFactory.createWithReviewerAdded('claude-bot');
+      const event = new GitLabMergeRequestEventBuilder().withReviewerAdded('claude-bot').build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitLabWebhook(request, mockReply, logger, defaultDeps);
@@ -488,7 +488,7 @@ describe('handleGitLabWebhook', () => {
 
   describe('worktree cleanup on close and merge', () => {
     it('maps the handleClose cleanup result onto a 200 cleaned reply on MR close', async () => {
-      const event = GitLabEventFactory.createClosedMr();
+      const event = new GitLabMergeRequestEventBuilder().withClosedMergeRequest().build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitLabWebhook(request, mockReply, logger, defaultDeps);
@@ -522,7 +522,7 @@ describe('handleGitLabWebhook', () => {
             logger: createStubLogger(),
           }),
       };
-      const event = GitLabEventFactory.createMergedMr();
+      const event = new GitLabMergeRequestEventBuilder().withMergedMergeRequest().build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitLabWebhook(request, mockReply, logger, deps);
@@ -546,7 +546,7 @@ describe('handleGitLabWebhook', () => {
         trackingArchived: false,
         contextDeleted: false,
       });
-      const event = GitLabEventFactory.createClosedMr();
+      const event = new GitLabMergeRequestEventBuilder().withClosedMergeRequest().build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitLabWebhook(request, mockReply, logger, defaultDeps);
@@ -575,7 +575,7 @@ describe('handleGitLabWebhook', () => {
       const broadcastBudgetExceeded = vi.fn();
       const deps = { ...defaultDeps, enforceBudget, broadcastBudgetExceeded };
 
-      const event = GitLabEventFactory.createWithReviewerAdded('claude-bot');
+      const event = new GitLabMergeRequestEventBuilder().withReviewerAdded('claude-bot').build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitLabWebhook(request, mockReply, logger, deps);
@@ -599,7 +599,7 @@ describe('handleGitLabWebhook', () => {
 
     it('enqueues a fresh review when enforceBudget returns accepted=true', async () => {
       mockGateway.getById.mockReturnValue(null);
-      const event = GitLabEventFactory.createWithReviewerAdded('claude-bot');
+      const event = new GitLabMergeRequestEventBuilder().withReviewerAdded('claude-bot').build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitLabWebhook(request, mockReply, logger, defaultDeps);
@@ -624,7 +624,7 @@ describe('handleGitLabWebhook', () => {
         ...defaultDeps,
         guardDiffSize: new GuardDiffSizeUseCase({ changedFilesFetchGateway }),
       };
-      const event = GitLabEventFactory.createWithReviewerAdded('claude-bot');
+      const event = new GitLabMergeRequestEventBuilder().withReviewerAdded('claude-bot').build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitLabWebhook(request, mockReply, logger, deps);
@@ -667,7 +667,7 @@ describe('handleGitLabWebhook', () => {
         const pendingGateway = new StubPendingReviewRequestGateway();
         const deps = buildGatedDeps(memberAccess, pendingGateway);
 
-        const event = GitLabEventFactory.createWithReviewerAdded('claude-bot');
+        const event = new GitLabMergeRequestEventBuilder().withReviewerAdded('claude-bot').build();
         event.user = { username: 'reporter-actor', name: 'Reporter Actor' };
         const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
@@ -687,7 +687,7 @@ describe('handleGitLabWebhook', () => {
         const pendingGateway = new StubPendingReviewRequestGateway();
         const deps = buildGatedDeps(memberAccess, pendingGateway);
 
-        const event = GitLabEventFactory.createWithReviewerAdded('claude-bot');
+        const event = new GitLabMergeRequestEventBuilder().withReviewerAdded('claude-bot').build();
         event.user = { username: 'dev-actor', name: 'Dev Actor' };
         const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
@@ -723,7 +723,7 @@ describe('handleGitLabWebhook', () => {
         const pendingGateway = new StubPendingReviewRequestGateway();
         const deps = buildGatedDeps(memberAccess, pendingGateway);
 
-        const event = GitLabEventFactory.createMrUpdate();
+        const event = new GitLabMergeRequestEventBuilder().withUpdateAction().build();
         event.user = { username: 'reporter-actor', name: 'Reporter Actor' };
         const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
@@ -743,7 +743,7 @@ describe('handleGitLabWebhook', () => {
         const pendingGateway = new StubPendingReviewRequestGateway();
         const deps = buildGatedDeps(memberAccess, pendingGateway);
 
-        const event = GitLabEventFactory.createMrUpdate();
+        const event = new GitLabMergeRequestEventBuilder().withUpdateAction().build();
         event.user = { username: 'dev-actor', name: 'Dev Actor' };
         const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
@@ -805,7 +805,7 @@ describe('handleGitLabWebhook', () => {
         const pendingGateway = new StubPendingReviewRequestGateway();
         const deps = buildGatedDeps(memberAccess, pendingGateway);
 
-        const event = GitLabEventFactory.createWithReviewerAdded('claude-bot');
+        const event = new GitLabMergeRequestEventBuilder().withReviewerAdded('claude-bot').build();
         event.user = { username: 'dev-actor', name: 'Dev Actor' };
         const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
@@ -825,7 +825,7 @@ describe('handleGitLabWebhook', () => {
         const pendingGateway = new StubPendingReviewRequestGateway();
         const deps = buildGatedDeps(memberAccess, pendingGateway);
 
-        const event = GitLabEventFactory.createMrUpdate();
+        const event = new GitLabMergeRequestEventBuilder().withUpdateAction().build();
         event.user = { username: 'dev-actor', name: 'Dev Actor' };
         const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
@@ -883,7 +883,7 @@ describe('handleGitLabWebhook', () => {
   describe('request gating before payload parsing', () => {
     it('returns 401 when the GitLab signature is invalid', async () => {
       vi.mocked(verifyGitLabSignature).mockReturnValueOnce({ valid: false, error: 'bad-token' });
-      const event = GitLabEventFactory.createWithReviewerAdded('claude-bot');
+      const event = new GitLabMergeRequestEventBuilder().withReviewerAdded('claude-bot').build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitLabWebhook(request, mockReply, logger, defaultDeps);
@@ -899,7 +899,7 @@ describe('handleGitLabWebhook', () => {
       memberAccess.setAccess('dev-actor', MEMBER_ACCESS_LEVELS.developer);
       const deps = { ...defaultDeps, isTrustedActor: new IsTrustedActorUseCase(memberAccess) };
 
-      const event = GitLabEventFactory.createWithReviewerAdded('claude-bot');
+      const event = new GitLabMergeRequestEventBuilder().withReviewerAdded('claude-bot').build();
       event.user = { username: 'dev-actor', name: 'Dev Actor' };
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
@@ -911,7 +911,7 @@ describe('handleGitLabWebhook', () => {
 
     it('ignores events that are neither Note Hook nor Merge Request Hook', async () => {
       vi.mocked(getGitLabEventType).mockReturnValueOnce('Pipeline Hook');
-      const event = GitLabEventFactory.createWithReviewerAdded('claude-bot');
+      const event = new GitLabMergeRequestEventBuilder().withReviewerAdded('claude-bot').build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitLabWebhook(request, mockReply, logger, defaultDeps);
@@ -1106,7 +1106,7 @@ describe('handleGitLabWebhook', () => {
   describe('closed MR with unconfigured repository', () => {
     it('acknowledges without cleanup when the repo is not configured', async () => {
       vi.mocked(findRepositoryByProjectPath).mockReturnValueOnce(undefined);
-      const event = GitLabEventFactory.createClosedMr();
+      const event = new GitLabMergeRequestEventBuilder().withClosedMergeRequest().build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitLabWebhook(request, mockReply, logger, defaultDeps);
@@ -1145,7 +1145,7 @@ describe('handleGitLabWebhook', () => {
         noteCommentPostGateway,
       };
 
-      const event = GitLabEventFactory.createApprovedMr();
+      const event = new GitLabMergeRequestEventBuilder().withApprovedAction().build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitLabWebhook(request, mockReply, logger, deps);
@@ -1169,7 +1169,7 @@ describe('handleGitLabWebhook', () => {
         noteCommentPostGateway,
       };
 
-      const event = GitLabEventFactory.createApprovedMr();
+      const event = new GitLabMergeRequestEventBuilder().withApprovedAction().build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitLabWebhook(request, mockReply, logger, deps);
@@ -1182,7 +1182,7 @@ describe('handleGitLabWebhook', () => {
 
     it('ignores the approval when the MR is not tracked', async () => {
       mockGateway.getById.mockReturnValue(null);
-      const event = GitLabEventFactory.createApprovedMr();
+      const event = new GitLabMergeRequestEventBuilder().withApprovedAction().build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitLabWebhook(request, mockReply, logger, defaultDeps);
@@ -1229,7 +1229,7 @@ describe('handleGitLabWebhook', () => {
       const broadcastBudgetExceeded = vi.fn();
       const deps = { ...defaultDeps, enforceBudget, broadcastBudgetExceeded };
 
-      const event = GitLabEventFactory.createMrUpdate();
+      const event = new GitLabMergeRequestEventBuilder().withUpdateAction().build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitLabWebhook(request, mockReply, logger, deps);
@@ -1259,7 +1259,7 @@ describe('handleGitLabWebhook', () => {
       mockGateway.getByNumber.mockReturnValue(followupMr);
       mockGateway.recordPush.mockReturnValue(followupMr);
 
-      const event = GitLabEventFactory.createMrUpdate();
+      const event = new GitLabMergeRequestEventBuilder().withUpdateAction().build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitLabWebhook(request, mockReply, logger, defaultDeps);

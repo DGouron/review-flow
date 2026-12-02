@@ -6,8 +6,8 @@ import {
   type ReviewBriefMaterial,
 } from '@/modules/review-brief/usecases/explainReviewRequest/reviewBriefPrompt.js';
 import { ChangedFileBuilder } from '@/tests/builders/changedFile.builder.js';
+import { ReviewBriefModelOutputBuilder } from '@/tests/builders/reviewBrief.builder.js';
 import { ReviewContextThreadBuilder } from '@/tests/builders/reviewContext.builder.js';
-import { ReviewBriefFactory } from '@/tests/factories/reviewBrief.factory.js';
 
 function material(overrides: Partial<ReviewBriefMaterial> = {}): ReviewBriefMaterial {
   return {
@@ -277,13 +277,13 @@ describe('buildReviewBriefPrompt — length caps', () => {
 
 describe('parseReviewBriefModelOutput', () => {
   it('reads a bare JSON object', () => {
-    const output = ReviewBriefFactory.modelOutput();
+    const output = new ReviewBriefModelOutputBuilder().build();
 
     expect(parseReviewBriefModelOutput(JSON.stringify(output))).toEqual(output);
   });
 
   it('reads a JSON object wrapped in a code fence', () => {
-    const output = ReviewBriefFactory.modelOutput();
+    const output = new ReviewBriefModelOutputBuilder().build();
 
     expect(parseReviewBriefModelOutput('```json\n' + JSON.stringify(output) + '\n```')).toEqual(
       output,
@@ -291,7 +291,7 @@ describe('parseReviewBriefModelOutput', () => {
   });
 
   it('reads a JSON object surrounded by prose', () => {
-    const output = ReviewBriefFactory.modelOutput();
+    const output = new ReviewBriefModelOutputBuilder().build();
 
     expect(parseReviewBriefModelOutput(`Here it is: ${JSON.stringify(output)} Done.`)).toEqual(
       output,
@@ -307,7 +307,7 @@ describe('parseReviewBriefModelOutput', () => {
   });
 
   it('returns null when the object breaks the brief schema', () => {
-    const broken = ReviewBriefFactory.modelOutput({ risks: ['a', 'b', 'c', 'd'] });
+    const broken = new ReviewBriefModelOutputBuilder().withRisks(['a', 'b', 'c', 'd']).build();
 
     expect(parseReviewBriefModelOutput(JSON.stringify(broken))).toBeNull();
   });

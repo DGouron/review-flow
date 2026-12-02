@@ -113,7 +113,7 @@ import { SyncThreadsUseCase } from '@/modules/tracking/usecases/tracking/syncThr
 import { TrackAssignmentUseCase } from '@/modules/tracking/usecases/tracking/trackAssignment.usecase.js';
 import { TransitionStateUseCase } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
 import { verifyGitLabSignature, getGitLabEventType } from '@/security/verifier.js';
-import { GitLabEventFactory } from '@/tests/factories/gitLabEvent.factory.js';
+import { GitLabMergeRequestEventBuilder } from '@/tests/builders/gitLabEvent.builder.js';
 import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
 import { StubApprovalRevocationGateway } from '@/tests/stubs/approvalRevocation.stub.js';
 import { StubChangedFilesFetchGateway } from '@/tests/stubs/changedFilesFetch.stub.js';
@@ -339,7 +339,9 @@ describe('SPEC-197 trusted-actor trigger provenance gate (acceptance — full ch
       const reporterPending = new StubPendingReviewRequestGateway();
       const reporterDeps = buildGatedDeps(reporterTracking, reporterMembers, reporterPending);
 
-      const reporterEvent = GitLabEventFactory.createWithReviewerAdded('claude-bot');
+      const reporterEvent = new GitLabMergeRequestEventBuilder()
+        .withReviewerAdded('claude-bot')
+        .build();
       reporterEvent.user = { username: 'reporter-actor', name: 'Reporter Actor' };
 
       await handleGitLabWebhook(asRequest(reporterEvent), mockReply, logger, reporterDeps);
@@ -353,7 +355,9 @@ describe('SPEC-197 trusted-actor trigger provenance gate (acceptance — full ch
       const developerPending = new StubPendingReviewRequestGateway();
       const developerDeps = buildGatedDeps(developerTracking, developerMembers, developerPending);
 
-      const developerEvent = GitLabEventFactory.createWithReviewerAdded('claude-bot');
+      const developerEvent = new GitLabMergeRequestEventBuilder()
+        .withReviewerAdded('claude-bot')
+        .build();
       developerEvent.user = { username: 'dev-actor', name: 'Dev Actor' };
 
       await handleGitLabWebhook(asRequest(developerEvent), mockReply, logger, developerDeps);
@@ -373,7 +377,7 @@ describe('SPEC-197 trusted-actor trigger provenance gate (acceptance — full ch
       const reporterPending = new StubPendingReviewRequestGateway();
       const reporterDeps = buildGatedDeps(reporterTracking, reporterMembers, reporterPending);
 
-      const reporterEvent = GitLabEventFactory.createMrUpdate();
+      const reporterEvent = new GitLabMergeRequestEventBuilder().withUpdateAction().build();
       reporterEvent.user = { username: 'reporter-actor', name: 'Reporter Actor' };
 
       await handleGitLabWebhook(asRequest(reporterEvent), mockReply, logger, reporterDeps);
@@ -389,7 +393,7 @@ describe('SPEC-197 trusted-actor trigger provenance gate (acceptance — full ch
       const developerPending = new StubPendingReviewRequestGateway();
       const developerDeps = buildGatedDeps(developerTracking, developerMembers, developerPending);
 
-      const developerEvent = GitLabEventFactory.createMrUpdate();
+      const developerEvent = new GitLabMergeRequestEventBuilder().withUpdateAction().build();
       developerEvent.user = { username: 'dev-actor', name: 'Dev Actor' };
 
       await handleGitLabWebhook(asRequest(developerEvent), mockReply, logger, developerDeps);
@@ -468,7 +472,9 @@ describe('SPEC-197 trusted-actor trigger provenance gate (acceptance — full ch
       const reviewerPending = new StubPendingReviewRequestGateway();
       const reviewerDeps = buildGatedDeps(reviewerTracking, reviewerMembers, reviewerPending);
 
-      const reviewerEvent = GitLabEventFactory.createWithReviewerAdded('claude-bot');
+      const reviewerEvent = new GitLabMergeRequestEventBuilder()
+        .withReviewerAdded('claude-bot')
+        .build();
       reviewerEvent.user = { username: 'dev-actor', name: 'Dev Actor' };
 
       await handleGitLabWebhook(asRequest(reviewerEvent), mockReply, logger, reviewerDeps);
@@ -484,7 +490,7 @@ describe('SPEC-197 trusted-actor trigger provenance gate (acceptance — full ch
       const followupPending = new StubPendingReviewRequestGateway();
       const followupDeps = buildGatedDeps(followupTracking, followupMembers, followupPending);
 
-      const followupEvent = GitLabEventFactory.createMrUpdate();
+      const followupEvent = new GitLabMergeRequestEventBuilder().withUpdateAction().build();
       followupEvent.user = { username: 'dev-actor', name: 'Dev Actor' };
 
       await handleGitLabWebhook(asRequest(followupEvent), mockReply, logger, followupDeps);
@@ -533,7 +539,9 @@ describe('SPEC-197 trusted-actor trigger provenance gate (acceptance — full ch
 
       const trustedTracking = createMockTrackingGateway(null);
       const trustedDeps = buildGatedDeps(trustedTracking, memberAccess, pendingGateway);
-      const trustedEvent = GitLabEventFactory.createWithReviewerAdded('claude-bot');
+      const trustedEvent = new GitLabMergeRequestEventBuilder()
+        .withReviewerAdded('claude-bot')
+        .build();
       trustedEvent.user = { username: 'dev-actor', name: 'Dev Actor' };
 
       await handleGitLabWebhook(asRequest(trustedEvent), mockReply, logger, trustedDeps);
@@ -543,7 +551,9 @@ describe('SPEC-197 trusted-actor trigger provenance gate (acceptance — full ch
 
       const malloryTracking = createMockTrackingGateway(null);
       const malloryDeps = buildGatedDeps(malloryTracking, memberAccess, pendingGateway);
-      const malloryEvent = GitLabEventFactory.createWithReviewerAdded('claude-bot');
+      const malloryEvent = new GitLabMergeRequestEventBuilder()
+        .withReviewerAdded('claude-bot')
+        .build();
       malloryEvent.user = { username: 'mallory', name: 'Mallory' };
 
       await handleGitLabWebhook(asRequest(malloryEvent), mockReply, logger, malloryDeps);
@@ -566,7 +576,7 @@ describe('SPEC-197 trusted-actor trigger provenance gate (acceptance — full ch
       const pendingGateway = new StubPendingReviewRequestGateway();
       const deps = buildGatedDeps(tracking, memberAccess, pendingGateway);
 
-      const event = GitLabEventFactory.createWithReviewerAdded('claude-bot');
+      const event = new GitLabMergeRequestEventBuilder().withReviewerAdded('claude-bot').build();
       event.user = { username: 'dev-actor', name: 'Dev Actor' };
 
       await handleGitLabWebhook(asRequest(event), mockReply, logger, deps);

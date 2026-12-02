@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 import { HookRangesCacheFileSystemGateway } from '@/modules/platform-integration/interface-adapters/gateways/transport/hookRangesCache.fileSystem.gateway.js';
-import { HookRangesSnapshotFactory } from '@/tests/factories/hookRangesSnapshot.factory.js';
+import { HookRangesSnapshotBuilder } from '@/tests/builders/hookRangesSnapshot.builder.js';
 import { createCapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 
 describe('HookRangesCacheFileSystemGateway', () => {
@@ -39,7 +39,7 @@ describe('HookRangesCacheFileSystemGateway', () => {
 
   it('loads back what it saved, creating the parent directory', async () => {
     const { gateway } = buildGateway();
-    const snapshot = HookRangesSnapshotFactory.create();
+    const snapshot = new HookRangesSnapshotBuilder().build();
 
     await gateway.save(snapshot);
 
@@ -50,8 +50,10 @@ describe('HookRangesCacheFileSystemGateway', () => {
   it('writes the cache readable by its owner only, through a temporary file it does not leave behind', async () => {
     const { gateway } = buildGateway();
 
-    await gateway.save(HookRangesSnapshotFactory.create());
-    await gateway.save(HookRangesSnapshotFactory.create({ fetchedAt: '2026-11-16T10:00:00.000Z' }));
+    await gateway.save(new HookRangesSnapshotBuilder().build());
+    await gateway.save(
+      new HookRangesSnapshotBuilder().withFetchedAt('2026-11-16T10:00:00.000Z').build(),
+    );
 
     expect(statSync(cacheFilePath).mode & 0o777).toBe(0o600);
     expect(readdirSync(dirname(cacheFilePath))).toEqual(['github-hook-ranges.json']);
@@ -59,7 +61,7 @@ describe('HookRangesCacheFileSystemGateway', () => {
 
   it('returns null and warns when the cache file is not valid json', async () => {
     const { gateway, capturing } = buildGateway();
-    await gateway.save(HookRangesSnapshotFactory.create());
+    await gateway.save(new HookRangesSnapshotBuilder().build());
     writeFileSync(cacheFilePath, '{ truncated', 'utf-8');
 
     expect(await gateway.load()).toBeNull();
@@ -69,7 +71,7 @@ describe('HookRangesCacheFileSystemGateway', () => {
 
   it('returns null when the cache file does not match the snapshot shape', async () => {
     const { gateway } = buildGateway();
-    await gateway.save(HookRangesSnapshotFactory.create());
+    await gateway.save(new HookRangesSnapshotBuilder().build());
     writeFileSync(cacheFilePath, JSON.stringify({ ranges: [] }), 'utf-8');
 
     expect(await gateway.load()).toBeNull();
@@ -77,10 +79,10 @@ describe('HookRangesCacheFileSystemGateway', () => {
 
   it('refuses and logs a cache holding a range that is too broad', async () => {
     const { gateway, capturing } = buildGateway();
-    await gateway.save(HookRangesSnapshotFactory.create());
+    await gateway.save(new HookRangesSnapshotBuilder().build());
     writeFileSync(
       cacheFilePath,
-      JSON.stringify(HookRangesSnapshotFactory.create({ ranges: ['0.0.0.0/0'] })),
+      JSON.stringify(new HookRangesSnapshotBuilder().withRanges(['0.0.0.0/0']).build()),
       'utf-8',
     );
 

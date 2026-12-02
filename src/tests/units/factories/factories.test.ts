@@ -1,7 +1,9 @@
+import { GitHubPullRequestEventBuilder } from '@/tests/builders/gitHubEvent.builder.js';
+import {
+  GitLabMergeRequestEventBuilder,
+  GitLabPushEventBuilder,
+} from '@/tests/builders/gitLabEvent.builder.js';
 import { ReviewJobBuilder } from '@/tests/builders/reviewJob.builder.js';
-
-import { GitHubEventFactory } from '../../factories/gitHubEvent.factory.js';
-import { GitLabEventFactory } from '../../factories/gitLabEvent.factory.js';
 
 describe('ReviewJobFactory', () => {
   it('should create a valid ReviewJob with defaults', () => {
@@ -37,7 +39,7 @@ describe('ReviewJobFactory', () => {
 
 describe('GitLabEventFactory', () => {
   it('should create a valid MR event with defaults', () => {
-    const event = GitLabEventFactory.createMergeRequestEvent();
+    const event = new GitLabMergeRequestEventBuilder().build();
 
     expect(event.object_kind).toBe('merge_request');
     expect(event.object_attributes.state).toBe('opened');
@@ -45,12 +47,12 @@ describe('GitLabEventFactory', () => {
   });
 
   it('should allow deep overrides', () => {
-    const event = GitLabEventFactory.createMergeRequestEvent({
-      object_attributes: {
+    const event = new GitLabMergeRequestEventBuilder()
+      .withObjectAttributes({
         iid: 99,
         title: 'Custom MR',
-      },
-    });
+      })
+      .build();
 
     expect(event.object_attributes.iid).toBe(99);
     expect(event.object_attributes.title).toBe('Custom MR');
@@ -58,13 +60,13 @@ describe('GitLabEventFactory', () => {
   });
 
   it('should create a draft MR', () => {
-    const event = GitLabEventFactory.createDraftMr();
+    const event = new GitLabMergeRequestEventBuilder().withDraftMergeRequest().build();
 
     expect(event.object_attributes.draft).toBe(true);
   });
 
   it('should create an MR with reviewer added', () => {
-    const event = GitLabEventFactory.createWithReviewerAdded('claude-reviewer');
+    const event = new GitLabMergeRequestEventBuilder().withReviewerAdded('claude-reviewer').build();
 
     expect(event.reviewers).toContainEqual(
       expect.objectContaining({ username: 'claude-reviewer' }),
@@ -74,14 +76,14 @@ describe('GitLabEventFactory', () => {
   });
 
   it('should create a closed MR', () => {
-    const event = GitLabEventFactory.createClosedMr();
+    const event = new GitLabMergeRequestEventBuilder().withClosedMergeRequest().build();
 
     expect(event.object_attributes.state).toBe('closed');
     expect(event.object_attributes.action).toBe('close');
   });
 
   it('should create a push event', () => {
-    const event = GitLabEventFactory.createPushEvent();
+    const event = new GitLabPushEventBuilder().build();
 
     expect(event.object_kind).toBe('push');
     expect(event.commits.length).toBeGreaterThan(0);
@@ -90,7 +92,7 @@ describe('GitLabEventFactory', () => {
 
 describe('GitHubEventFactory', () => {
   it('should create a valid PR event with defaults', () => {
-    const event = GitHubEventFactory.createPullRequestEvent();
+    const event = new GitHubPullRequestEventBuilder().build();
 
     expect(event.action).toBe('opened');
     expect(event.pull_request.state).toBe('open');
@@ -98,12 +100,12 @@ describe('GitHubEventFactory', () => {
   });
 
   it('should allow deep overrides', () => {
-    const event = GitHubEventFactory.createPullRequestEvent({
-      number: 456,
-      pull_request: {
+    const event = new GitHubPullRequestEventBuilder()
+      .withNumber(456)
+      .withPullRequest({
         title: 'Custom PR',
-      },
-    });
+      })
+      .build();
 
     expect(event.number).toBe(456);
     expect(event.pull_request.title).toBe('Custom PR');
@@ -111,20 +113,22 @@ describe('GitHubEventFactory', () => {
   });
 
   it('should create a draft PR', () => {
-    const event = GitHubEventFactory.createDraftPr();
+    const event = new GitHubPullRequestEventBuilder().withDraftPullRequest().build();
 
     expect(event.pull_request.draft).toBe(true);
   });
 
   it('should create a PR with review requested', () => {
-    const event = GitHubEventFactory.createReviewRequestedPr('claude-reviewer');
+    const event = new GitHubPullRequestEventBuilder()
+      .withReviewRequestedFrom('claude-reviewer')
+      .build();
 
     expect(event.action).toBe('review_requested');
     expect(event.requested_reviewer?.login).toBe('claude-reviewer');
   });
 
   it('should create a closed PR', () => {
-    const event = GitHubEventFactory.createClosedPr();
+    const event = new GitHubPullRequestEventBuilder().withClosedPullRequest().build();
 
     expect(event.action).toBe('closed');
     expect(event.pull_request.state).toBe('closed');

@@ -3,8 +3,8 @@ import { describe, it, expect } from 'vitest';
 import { RefreshGitHubWebhookAllowlistUseCase } from '@/modules/platform-integration/usecases/transport/refreshGitHubWebhookAllowlist.usecase.js';
 import {
   GITHUB_HOOK_RANGES_SAMPLE,
-  HookRangesSnapshotFactory,
-} from '@/tests/factories/hookRangesSnapshot.factory.js';
+  HookRangesSnapshotBuilder,
+} from '@/tests/builders/hookRangesSnapshot.builder.js';
 import { createCapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 import { StubGitHubHookRangesGateway } from '@/tests/stubs/githubHookRanges.stub.js';
 import { StubHookRangesCacheGateway } from '@/tests/stubs/hookRangesCache.stub.js';
@@ -91,7 +91,7 @@ describe('RefreshGitHubWebhookAllowlistUseCase', () => {
       const { useCase } = buildUseCase({
         hookRangesGateway: StubGitHubHookRangesGateway.failing('HTTP 503'),
         hookRangesCacheGateway: new StubHookRangesCacheGateway(
-          HookRangesSnapshotFactory.create({ ranges: ['192.30.252.0/22'] }),
+          new HookRangesSnapshotBuilder().withRanges(['192.30.252.0/22']).build(),
         ),
       });
 
@@ -104,7 +104,9 @@ describe('RefreshGitHubWebhookAllowlistUseCase', () => {
     it('warns with the failure reason and the cache age', async () => {
       const { useCase, capturing } = buildUseCase({
         hookRangesGateway: StubGitHubHookRangesGateway.failing('HTTP 503'),
-        hookRangesCacheGateway: new StubHookRangesCacheGateway(HookRangesSnapshotFactory.create()),
+        hookRangesCacheGateway: new StubHookRangesCacheGateway(
+          new HookRangesSnapshotBuilder().build(),
+        ),
       });
 
       await useCase.execute();
@@ -118,7 +120,7 @@ describe('RefreshGitHubWebhookAllowlistUseCase', () => {
 
     it('logs the manual-only fallback when the cache disappears after serving from it', async () => {
       const hookRangesCacheGateway = new StubHookRangesCacheGateway(
-        HookRangesSnapshotFactory.create(),
+        new HookRangesSnapshotBuilder().build(),
       );
       const { useCase, capturing } = buildUseCase({
         hookRangesGateway: StubGitHubHookRangesGateway.failing('HTTP 503'),
@@ -143,7 +145,7 @@ describe('RefreshGitHubWebhookAllowlistUseCase', () => {
       });
 
       const withoutCache = await useCase.execute();
-      hookRangesCacheGateway.stored = HookRangesSnapshotFactory.create();
+      hookRangesCacheGateway.stored = new HookRangesSnapshotBuilder().build();
       const fromCache = await useCase.execute();
 
       expect(withoutCache.source).toBe('manual-only');

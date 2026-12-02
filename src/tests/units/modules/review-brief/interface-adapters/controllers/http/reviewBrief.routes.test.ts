@@ -7,7 +7,7 @@ import type { Language } from '@/modules/shared-kernel/entities/language/languag
 import type { RepositoryConfig } from '@/modules/shared-kernel/entities/repositoryConfig/repositoryConfig.js';
 import { ChangedFileBuilder } from '@/tests/builders/changedFile.builder.js';
 import { RepositoryConfigBuilder } from '@/tests/builders/repositoryConfig.builder.js';
-import { ReviewRequestOverviewFactory } from '@/tests/factories/reviewRequestOverview.factory.js';
+import { ReviewRequestOverviewBuilder } from '@/tests/builders/reviewRequestOverview.builder.js';
 import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
 import { createCapturingLogger, type CapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 import { StubChangedFilesFetchGateway } from '@/tests/stubs/changedFilesFetch.stub.js';
@@ -33,7 +33,7 @@ describe('reviewBriefRoutes — POST /api/mr-tracking/brief', () => {
     const tracking = new InMemoryReviewRequestTrackingGateway();
     tracking.create(PROJECT_PATH, TrackedMrFactory.create({ mrNumber: MR_NUMBER }));
     const overview = new StubReviewRequestOverviewFetchGateway();
-    overview.setOverview(MR_NUMBER, ReviewRequestOverviewFactory.create());
+    overview.setOverview(MR_NUMBER, new ReviewRequestOverviewBuilder().build());
     changedFiles = new StubChangedFilesFetchGateway();
     changedFiles.setResponse(MR_NUMBER, [
       new ChangedFileBuilder().withAdditions(3).withDeletions(1).build(),

@@ -73,18 +73,18 @@ import {
 import type { QualityGrade } from '@/modules/shared-kernel/entities/reviewVerdict/reviewVerdict.js';
 import type { TrackedMr } from '@/modules/tracking/entities/tracking/trackedMr.js';
 import type { TransitionStateResult } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
-import { GitHubEventFactory } from '@/tests/factories/gitHubEvent.factory.js';
+import { GitHubPullRequestEventBuilder } from '@/tests/builders/gitHubEvent.builder.js';
 import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 
 function createSynchronizePr() {
-  return GitHubEventFactory.createPullRequestEvent({
-    action: 'synchronize',
-    pull_request: {
+  return new GitHubPullRequestEventBuilder()
+    .withAction('synchronize')
+    .withPullRequest({
       state: 'open',
       draft: false,
-    },
-  });
+    })
+    .build();
 }
 
 const NO_TRACKED_MR = Symbol('NO_TRACKED_MR');
@@ -285,13 +285,13 @@ describe('Acceptance — Spec #46: GitHub Followup Review on Push', () => {
     });
 
     it('Push on draft PR is ignored', async () => {
-      const event = GitHubEventFactory.createPullRequestEvent({
-        action: 'synchronize',
-        pull_request: {
+      const event = new GitHubPullRequestEventBuilder()
+        .withAction('synchronize')
+        .withPullRequest({
           state: 'open',
           draft: true,
-        },
-      });
+        })
+        .build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitHubWebhook(request, mockReply, logger, defaultDeps);
@@ -302,13 +302,13 @@ describe('Acceptance — Spec #46: GitHub Followup Review on Push', () => {
     });
 
     it('Push on closed PR is ignored', async () => {
-      const event = GitHubEventFactory.createPullRequestEvent({
-        action: 'synchronize',
-        pull_request: {
+      const event = new GitHubPullRequestEventBuilder()
+        .withAction('synchronize')
+        .withPullRequest({
           state: 'closed',
           draft: false,
-        },
-      });
+        })
+        .build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitHubWebhook(request, mockReply, logger, defaultDeps);

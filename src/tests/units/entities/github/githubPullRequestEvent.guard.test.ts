@@ -1,13 +1,14 @@
 import { describe, it, expect } from 'vitest';
 
 import { gitHubPullRequestEventGuard } from '@/modules/platform-integration/entities/github/githubPullRequestEvent.guard.js';
-
-import { GitHubEventFactory } from '../../../factories/gitHubEvent.factory.js';
+import { GitHubPullRequestEventBuilder } from '@/tests/builders/gitHubEvent.builder.js';
 
 describe('gitHubPullRequestEventGuard', () => {
   describe('safeParse', () => {
     it('should return success for valid review_requested payload', () => {
-      const validPayload = GitHubEventFactory.createReviewRequestedPr('claude-bot');
+      const validPayload = new GitHubPullRequestEventBuilder()
+        .withReviewRequestedFrom('claude-bot')
+        .build();
 
       const result = gitHubPullRequestEventGuard.safeParse(validPayload);
 
@@ -27,7 +28,7 @@ describe('gitHubPullRequestEventGuard', () => {
     });
 
     it('should return success for payload with assignees', () => {
-      const payloadWithAssignees = GitHubEventFactory.createPullRequestEvent();
+      const payloadWithAssignees = new GitHubPullRequestEventBuilder().build();
       payloadWithAssignees.pull_request.assignees = [
         { login: 'pr-owner' },
         { login: 'co-assignee' },
@@ -43,7 +44,7 @@ describe('gitHubPullRequestEventGuard', () => {
     });
 
     it('should return success for payload with empty assignees array', () => {
-      const payloadWithEmptyAssignees = GitHubEventFactory.createPullRequestEvent();
+      const payloadWithEmptyAssignees = new GitHubPullRequestEventBuilder().build();
       payloadWithEmptyAssignees.pull_request.assignees = [];
 
       const result = gitHubPullRequestEventGuard.safeParse(payloadWithEmptyAssignees);
@@ -55,7 +56,7 @@ describe('gitHubPullRequestEventGuard', () => {
     });
 
     it('should return success for payload without assignees field', () => {
-      const payloadWithoutAssignees = GitHubEventFactory.createPullRequestEvent();
+      const payloadWithoutAssignees = new GitHubPullRequestEventBuilder().build();
       (payloadWithoutAssignees.pull_request as Record<string, unknown>).assignees = undefined;
 
       const result = gitHubPullRequestEventGuard.safeParse(payloadWithoutAssignees);
@@ -67,7 +68,7 @@ describe('gitHubPullRequestEventGuard', () => {
     });
 
     it('should parse payload with head.repo and base.repo for cross-fork detection', () => {
-      const payload = GitHubEventFactory.createPullRequestEvent();
+      const payload = new GitHubPullRequestEventBuilder().build();
       (payload.pull_request.head as Record<string, unknown>).repo = {
         full_name: 'contributor/test-repo',
         clone_url: 'https://github.com/contributor/test-repo.git',
@@ -89,7 +90,7 @@ describe('gitHubPullRequestEventGuard', () => {
     });
 
     it('should parse payload without head.repo and base.repo (backwards compatible)', () => {
-      const payload = GitHubEventFactory.createPullRequestEvent();
+      const payload = new GitHubPullRequestEventBuilder().build();
 
       const result = gitHubPullRequestEventGuard.safeParse(payload);
 
