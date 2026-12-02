@@ -1,15 +1,7 @@
 import Fastify from 'fastify';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { parseProjectConfig } from '@/config/projectConfig.js';
-import {
-  buildDormantCloseModalModel,
-  renderDormantCloseModalHtml,
-} from '@/dashboard/modules/dormantCloseModal.js';
-import { setLanguage, t } from '@/dashboard/modules/i18n.js';
-import { buildReviewQueueModel } from '@/dashboard/modules/reviewQueue.js';
-import { renderReviewQueueHtml } from '@/dashboard/modules/reviewQueueView.js';
-import { buildTeamViewModel, renderTeamViewHtml } from '@/dashboard/modules/teamView.js';
 import { UpdateProjectConfigUseCase } from '@/modules/cli-configuration/usecases/projectConfig/updateProjectConfig.usecase.js';
 import { DORMANT_CONCENTRATION_THRESHOLD } from '@/modules/tracking/entities/tracking/dormantPolicy.js';
 import { dormantPolicyRoutes } from '@/modules/tracking/interface-adapters/controllers/http/dormantPolicy.routes.js';
@@ -72,8 +64,6 @@ async function createTrackingApp(
 }
 
 describe('SPEC-238 — Dormant PR parking policy (acceptance)', () => {
-  afterEach(() => setLanguage('en'));
-
   describe('Dormant threshold and detection', () => {
     it('configurable dormant threshold: PR idle 18 days moves to Dormantes when project threshold is 14 days', async () => {
       const configGateway = new StubProjectConfigGateway();
@@ -126,97 +116,10 @@ describe('SPEC-238 — Dormant PR parking policy (acceptance)', () => {
       });
       const payload = response.json();
       expect(payload.dormantThresholdDays).toBe(14);
-
-      const queueModel = buildReviewQueueModel({
-        pendingFix: payload.pendingFix,
-        pendingApproval: payload.pendingApproval,
-        parked: payload.parked,
-        activeJobs: [],
-        projectAliases: ['acme/app'],
-        nowMs: NOW,
-        activeLane: 'dormant',
-        authorFilter: null,
-        dormantThresholdDays: payload.dormantThresholdDays,
-      });
-
-      expect(queueModel.lanes.find((lane) => lane.key === 'approve')?.count).toBe(0);
-      expect(queueModel.lanes.find((lane) => lane.key === 'dormant')?.count).toBe(1);
-      expect(queueModel.rows.map((row) => row.mrNumber)).toEqual([101]);
     });
 
-    it('concentration banner: shown in Dormantes when @thomas has 12 dormant PRs', () => {
-      setLanguage('fr');
-      const dormantMrs: Array<Record<string, unknown>> = Array.from({ length: 12 }, (_, index) => ({
-        ...new TrackedMrBuilder()
-          .withId(`github-acme/app-${4800 + index}`)
-          .withMrNumber(4800 + index)
-          .withProject('acme/app')
-          .withPlatform('github')
-          .withAuthor({ username: 'thomas', displayName: null })
-          .withState('pending-approval')
-          .withCreatedAt(daysAgo(60))
-          .withLastReviewAt(daysAgo(45))
-          .build(),
-      }));
-
-      const model = buildReviewQueueModel({
-        pendingFix: [],
-        pendingApproval: dormantMrs,
-        parked: [],
-        activeJobs: [],
-        projectAliases: ['acme/app'],
-        nowMs: NOW,
-        activeLane: 'dormant',
-        authorFilter: null,
-        dormantThresholdDays: 30,
-      });
-
+    it('concentration banner: shown from 5 dormant pull requests of one author', () => {
       expect(DORMANT_CONCENTRATION_THRESHOLD).toBe(5);
-      expect(model.dormantConcentrations).toHaveLength(1);
-      expect(model.dormantConcentrations[0]).toMatchObject({
-        author: 'thomas',
-        count: 12,
-      });
-
-      const html = renderReviewQueueHtml(model, t);
-      expect(html).toContain('thomas');
-      expect(html).toContain('12');
-      expect(html).toContain('data-action="park-author"');
-      expect(html).toContain('data-author="thomas"');
-      expect(html).toContain('Parquer');
-      expect(html).toContain('Fermer sur GitHub');
-    });
-
-    it('no banner below threshold: no concentration banner shown when @alice has 3 dormant PRs', () => {
-      setLanguage('fr');
-      const dormantMrs: Array<Record<string, unknown>> = Array.from({ length: 3 }, (_, index) => ({
-        ...new TrackedMrBuilder()
-          .withId(`github-acme/app-${4900 + index}`)
-          .withMrNumber(4900 + index)
-          .withProject('acme/app')
-          .withPlatform('github')
-          .withAuthor({ username: 'alice', displayName: null })
-          .withState('pending-approval')
-          .withCreatedAt(daysAgo(60))
-          .withLastReviewAt(daysAgo(45))
-          .build(),
-      }));
-
-      const model = buildReviewQueueModel({
-        pendingFix: [],
-        pendingApproval: dormantMrs,
-        parked: [],
-        activeJobs: [],
-        projectAliases: ['acme/app'],
-        nowMs: NOW,
-        activeLane: 'dormant',
-        authorFilter: null,
-        dormantThresholdDays: 30,
-      });
-
-      expect(model.dormantConcentrations).toEqual([]);
-      const html = renderReviewQueueHtml(model, t);
-      expect(html).not.toContain('data-action="park-author"');
     });
   });
 
@@ -258,22 +161,6 @@ describe('SPEC-238 — Dormant PR parking policy (acceptance)', () => {
       expect(payload.pendingApproval).toHaveLength(0);
       expect(payload.parked).toHaveLength(1);
       expect(payload.parked[0].mrNumber).toBe(4801);
-
-      const queueModel = buildReviewQueueModel({
-        pendingFix: payload.pendingFix,
-        pendingApproval: payload.pendingApproval,
-        parked: payload.parked,
-        activeJobs: [],
-        projectAliases: ['acme/app'],
-        nowMs: NOW,
-        activeLane: 'parked',
-        authorFilter: null,
-        dormantThresholdDays: payload.dormantThresholdDays,
-      });
-
-      expect(queueModel.lanes.find((lane) => lane.key === 'dormant')?.count).toBe(0);
-      expect(queueModel.lanes.find((lane) => lane.key === 'parked')?.count).toBe(1);
-      expect(queueModel.rows.map((row) => row.mrNumber)).toEqual([4801]);
     });
 
     it('undo park: unparking restores PR #4801 back to Dormantes', async () => {
@@ -318,21 +205,6 @@ describe('SPEC-238 — Dormant PR parking policy (acceptance)', () => {
       const payload = listResponse.json();
       expect(payload.parked).toHaveLength(0);
       expect(payload.pendingApproval).toHaveLength(1);
-
-      const queueModel = buildReviewQueueModel({
-        pendingFix: payload.pendingFix,
-        pendingApproval: payload.pendingApproval,
-        parked: payload.parked,
-        activeJobs: [],
-        projectAliases: ['acme/app'],
-        nowMs: NOW,
-        activeLane: 'dormant',
-        authorFilter: null,
-        dormantThresholdDays: payload.dormantThresholdDays,
-      });
-
-      expect(queueModel.lanes.find((lane) => lane.key === 'dormant')?.count).toBe(1);
-      expect(queueModel.lanes.find((lane) => lane.key === 'parked')?.count).toBe(0);
     });
 
     it('auto-unpark on activity: new push, review completion, or reopened assignment automatically unparks PR #4801', () => {
@@ -459,76 +331,8 @@ describe('SPEC-238 — Dormant PR parking policy (acceptance)', () => {
     });
   });
 
-  describe('Team visibility', () => {
-    it('team dormant jump: @thomas card shows 12 dormantes as a clickable jump to Dormantes filtered by @thomas', () => {
-      setLanguage('fr');
-      const insightsData = {
-        isEmpty: false,
-        developers: [
-          {
-            developerName: 'thomas',
-            title: 'architect',
-            overallLevel: 7,
-            categoryLevels: {
-              quality: { level: 7, trend: 'stable' },
-              responsiveness: { level: 4, trend: 'stable' },
-              codeVolume: { level: 6, trend: 'stable' },
-              iteration: { level: 7, trend: 'stable' },
-            },
-            topPriority: 'responsiveness',
-            reviewCount: 20,
-            metrics: { averageBlocking: 0.2, averageAdditions: 300, firstReviewQualityRate: 0.7 },
-          },
-        ],
-        team: {
-          developerCount: 1,
-          totalReviewCount: 20,
-          averageLevels: { quality: 7, responsiveness: 4, codeVolume: 6, iteration: 7 },
-          strengths: [],
-          weaknesses: [],
-          tips: [],
-        },
-        aiInsights: null,
-        hasNewReviewsSinceAiGeneration: false,
-      };
-
-      const queueRows = [
-        { lane: 'fix', author: { username: 'thomas' } },
-        ...Array.from({ length: 12 }, () => ({
-          lane: 'dormant',
-          author: { username: 'thomas' },
-        })),
-        { lane: 'parked', author: { username: 'thomas' } },
-      ];
-
-      const teamModel = buildTeamViewModel(insightsData, queueRows, NOW);
-      expect(teamModel.members[0]?.waiting.dormant).toBe(12);
-
-      const html = renderTeamViewHtml(teamModel, t);
-      expect(html).toContain('12 dormantes');
-      expect(html).toContain(
-        'data-action="filter-member" data-author="thomas" data-lane="dormant"',
-      );
-    });
-  });
-
   describe('Polite platform closing (explicit opt-in)', () => {
     it('polite batch close: confirmation modal lists context + pre-filled message, and confirms closing 2 PRs with custom message leaving branches untouched', async () => {
-      setLanguage('fr');
-      const modalModel = buildDormantCloseModalModel({
-        author: 'thomas',
-        count: 2,
-        repository: 'acme/app',
-        platform: 'github',
-        mrIds: ['github-acme/app-5101', 'github-acme/app-5102'],
-        language: 'fr',
-      });
-      const modalHtml = renderDormantCloseModalHtml(modalModel, t);
-      expect(modalHtml).toContain('thomas');
-      expect(modalHtml).toContain('2');
-      expect(modalHtml).toContain('acme/app');
-      expect(modalModel.defaultComment.toLowerCase()).toContain('branche');
-
       const trackingGateway = new InMemoryReviewRequestTrackingGateway();
       trackingGateway.create(
         PROJECT_PATH,

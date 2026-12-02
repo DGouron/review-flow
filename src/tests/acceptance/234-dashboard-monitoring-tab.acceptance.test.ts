@@ -2,21 +2,12 @@
  * SPEC-234 — Monitoring view of the server and its review sessions.
  *
  * Outer-loop acceptance test. Source of truth: docs/specs/234-dashboard-monitoring-tab.md.
+ * The view itself is covered by the frontend acceptance test of SPEC-251.
  */
 
 import Fastify from 'fastify';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { setLanguage, t } from '@/dashboard/modules/i18n.js';
-import {
-  MONITORING_REFRESH_INTERVAL_MS,
-  createMonitoringPoller,
-} from '@/dashboard/modules/monitoringPolling.js';
-import {
-  buildMonitoringViewModel,
-  renderMonitoringViewHtml,
-} from '@/dashboard/modules/monitoringView.js';
-import { DASHBOARD_VIEWS } from '@/dashboard/modules/viewNavigation.js';
 import { monitoringRoutes } from '@/modules/runtime-monitoring/interface-adapters/controllers/http/monitoring.routes.js';
 import { GetMonitoringSnapshotUseCase } from '@/modules/runtime-monitoring/usecases/getMonitoringSnapshot.usecase.js';
 import { createSupervisorStatus } from '@/modules/supervisor-management/entities/supervisor/supervisorStatus.schema.js';
@@ -102,8 +93,6 @@ async function fetchSnapshot(environment: ReturnType<typeof buildEnvironment>) {
 }
 
 describe('SPEC-234 — Monitoring view', () => {
-  afterEach(() => setLanguage('en'));
-
   it('nominal server: reports status, uptime, version and supervisor state', async () => {
     const environment = buildEnvironment();
 
@@ -240,49 +229,5 @@ describe('SPEC-234 — Monitoring view', () => {
     expect(body.sessions).toEqual({ available: false, resourcesAvailable: true, items: [] });
     expect(body.server.version).toBe('3.57.0');
     expect(body.process.memory.rssBytes).toBe(200 * MEGABYTE);
-  });
-
-  it('the dashboard offers a Monitoring view', () => {
-    expect(DASHBOARD_VIEWS).toContain('monitoring');
-  });
-
-  it('view polling: refreshes every 5 s while active, stops when another view is shown', async () => {
-    vi.useFakeTimers();
-    const fetchMonitoring = vi.fn(async () => undefined);
-    const poller = createMonitoringPoller({ refresh: fetchMonitoring });
-
-    poller.start();
-    await vi.advanceTimersByTimeAsync(MONITORING_REFRESH_INTERVAL_MS * 2);
-    poller.stop();
-    await vi.advanceTimersByTimeAsync(MONITORING_REFRESH_INTERVAL_MS * 3);
-    vi.useRealTimers();
-
-    expect(MONITORING_REFRESH_INTERVAL_MS).toBe(5000);
-    expect(fetchMonitoring).toHaveBeenCalledTimes(3);
-  });
-
-  it('view rendering: no active session', async () => {
-    setLanguage('fr');
-    const environment = buildEnvironment();
-    environment.sessionListing.sessions = [];
-    const { body } = await fetchSnapshot(environment);
-
-    const html = renderMonitoringViewHtml(buildMonitoringViewModel(body, t), t);
-
-    expect(html).toContain('Aucune session de revue active');
-    expect(html).toContain('3.57.0');
-    expect(html).toContain('mesure en cours');
-  });
-
-  it('view rendering: unavailable session measures', async () => {
-    setLanguage('fr');
-    const environment = buildEnvironment();
-    environment.processTable.records = null;
-    const { body } = await fetchSnapshot(environment);
-
-    const html = renderMonitoringViewHtml(buildMonitoringViewModel(body, t), t);
-
-    expect(html).toContain('github-acme-app-1526');
-    expect(html).toContain('indisponible');
   });
 });
