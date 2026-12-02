@@ -8,6 +8,7 @@ import type { Repository } from '@/frontend/shared/shell/projectSelection.js';
 import type { PullRequestDetailRequest } from '@/frontend/shared/shell/pullRequestDetail.js';
 import type {
   FocusReviewQueueRequest,
+  OpenMergeRequestDetailRequest,
   OpenTribunalRequest,
   ShellIntents,
 } from '@/frontend/shared/shell/viewSlot.js';
@@ -96,6 +97,7 @@ export function reviewQueuePage(options: ReviewQueuePageOptions = {}) {
     openTribunal: new IntentChannel<OpenTribunalRequest>(),
     focusReviewQueue: new IntentChannel<FocusReviewQueueRequest>(),
     openPullRequestDetail: new IntentChannel<PullRequestDetailRequest>(),
+    openMergeRequestDetail: new IntentChannel<OpenMergeRequestDetailRequest>(),
   };
   const tribunalRequests: OpenTribunalRequest[] = [];
   const detailRequests: PullRequestDetailRequest[] = [];
