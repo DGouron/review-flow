@@ -10,8 +10,7 @@ Applies to every test of the repository, backend and frontend. This is the one p
 ## Rule
 
 - New test data is built with **builders**: fluent classes extending `EntityBuilder` (`src/tests/builders/entityBuilder.ts`).
-- **No new factory.** Do not add a file to `src/tests/factories/`, and do not add a `createX(overrides)` helper anywhere.
-- Existing factories stay until **lot 256** converts them. A test you touch for another reason keeps its factory — converting it is lot 256's scope, not yours (`scope-discipline.md`).
+- **No factory.** `src/tests/factories/` is gone (lot 256 converted the factories, lot 254 deleted the last two). Do not recreate it, and do not add a `createX(overrides)` helper anywhere.
 
 ## The base class
 

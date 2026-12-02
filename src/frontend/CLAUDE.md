@@ -1,6 +1,6 @@
 # ReviewFlow frontend — `src/frontend/`
 
-The TypeScript dashboard replacing the vanilla JS `src/dashboard/`, page by page (Strangler Fig). Clean Architecture, TypeScript vanilla + Vite, no UI framework, the existing `styles.css` / `shell.css` kept.
+The TypeScript dashboard. It replaced the vanilla JS `src/dashboard/` page by page (Strangler Fig, lots 244 to 254); the legacy folder is gone. Clean Architecture, TypeScript vanilla + Vite, no UI framework, the existing `styles.css` / `shell.css` kept.
 
 This file adds to the root `CLAUDE.md`; it replaces none of it.
 
@@ -31,7 +31,7 @@ Gemini CLI does not load path-scoped rules automatically (Antigravity does, thro
 - **Zero functional change** during the migration: same endpoints, WebSocket messages, texts (en/fr), DOM ids and classes. A legacy bug goes in the report, not in the diff.
 - Views are `(viewModel) => html`; presenters own every word and format; controllers bind `data-action` events and stay thin; `main/*.main.ts` and `*.composition.ts` are the only places that instantiate.
 - No `window.X`, no inline `on*=` handler, no module-level mutable state in views or controllers.
-- A module never imports another module, `src/dashboard/`, or server code.
+- A module never imports another module or server code.
 - `vite` is the only approved new dependency.
 - Do not edit `docs/feature-tracker.md` from a migration lot (the orchestrator does).
 
@@ -43,4 +43,9 @@ yarn test:ci     # Vitest one-shot
 yarn build       # includes the Vite build of src/frontend
 ```
 
-The exact frontend scripts (dev server, frontend-only typecheck) are defined by lot 244 in `package.json`.
+## Pages, assets and the dev loop
+
+- Pages: `index.html` (the dashboard, `/dashboard/`), `setup.html`, `stats.html`; each loads one `main/<page>.main.ts` (`vite.config.ts` lists them).
+- Static assets: `public/` (`styles.css`, `shell.css`, `vendor/lucide-local.js`, `vendor/anime.esm.min.js`) is the Vite `publicDir`, copied as is to `dist/dashboard/` and served at `/dashboard/<file>`. Pages reference them relatively with `vite-ignore`.
+- `yarn build` runs `tsc` then `vite build`, which empties and rebuilds `dist/dashboard/`.
+- `yarn dev`: `predev` builds the pages once, then the server runs from the sources and serves `src/frontend/public/` first (stylesheet edits are live on reload) and `dist/dashboard/` for the pages and bundles. Run `yarn dev:frontend` (`vite build --watch`) in a second terminal to rebuild the bundles when a `.ts` or `.html` file changes.
