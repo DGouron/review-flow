@@ -1,6 +1,8 @@
 import { APP_SHELL_TRANSLATIONS, mountAppShell } from '@/frontend/main/appShell.main.js';
 import { composeOverview } from '@/frontend/modules/overview/overview.composition.js';
 import { overviewTranslations } from '@/frontend/modules/overview/overview.translations.js';
+import { composeProjectManagement } from '@/frontend/modules/projectManagement/projectManagement.composition.js';
+import { projectManagementTranslations } from '@/frontend/modules/projectManagement/projectManagement.translations.js';
 import type { Language } from '@/frontend/shared/foundation/translator.js';
 import { DictionaryTranslator } from '@/frontend/shared/foundation/translator.js';
 import type { ShellPorts } from '@/frontend/shared/shell/viewSlot.js';
@@ -12,6 +14,8 @@ import { fakeAppShellPage } from '@/tests/helpers/frontend/fakeAppShellPage.js';
 import { flushPendingWork } from '@/tests/helpers/frontend/flushPendingWork.js';
 import { FakeHttpServer } from '@/tests/stubs/frontend/fakeHttpServer.stub.js';
 import { FakeRealtimeClient } from '@/tests/stubs/frontend/fakeRealtimeClient.stub.js';
+import { FakeFormField, FakeRegionLookups } from '@/tests/stubs/frontend/fakeRegionLookups.stub.js';
+import { FakeShellElement } from '@/tests/stubs/frontend/fakeShellElement.stub.js';
 import { InMemoryStorage } from '@/tests/stubs/frontend/inMemoryStorage.stub.js';
 import { ManualScheduler } from '@/tests/stubs/frontend/manualScheduler.stub.js';
 import {
@@ -64,6 +68,7 @@ export async function startedSettingsOverviewPage(options: SettingsOverviewPageO
   const translator = new DictionaryTranslator(options.language ?? 'en', [
     ...APP_SHELL_TRANSLATIONS,
     overviewTranslations,
+    projectManagementTranslations,
   ]);
   const shellPage = fakeAppShellPage();
   const shell = mountAppShell(
@@ -84,7 +89,43 @@ export async function startedSettingsOverviewPage(options: SettingsOverviewPageO
   const ports: ShellPorts = shell.ports;
   const overviewSection = shellPage.regions.projectSwitcher.overviewSection;
   composeOverview({ ...ports }).mount(overviewSection);
+  const management = fakeManagePanel();
+  composeProjectManagement({ ...ports }).mount(management.regions);
   shell.start();
   await flushPendingWork();
-  return { server, realtimeClient, scheduler, ports, shellPage, overviewSection };
+  return { server, realtimeClient, scheduler, ports, shellPage, overviewSection, management };
+}
+
+function managedRow(localPath: string): FakeShellElement {
+  const row = new FakeShellElement('manage-row');
+  row.dataset.localPath = localPath;
+  return row;
+}
+
+/** `#manage-projects-toggle`, `#manage-panel` and the parts of the rendered panel. */
+function fakeManagePanel() {
+  const toggle = new FakeShellElement('manage-projects-toggle');
+  const panel = new FakeShellElement('manage-panel');
+  const pathInput = new FakeFormField();
+  const submit = new FakeShellElement('add-form-submit');
+  const form = new FakeShellElement('add-form');
+  const errorMessage = new FakeShellElement('add-form-error');
+  errorMessage.hidden = true;
+  const apiRow = managedRow('/repos/api');
+  const lookups = new FakeRegionLookups()
+    .placeFields('input.add-form-input', pathInput)
+    .placeElements('button.add-form-submit', submit)
+    .placeElements('form.add-form', form)
+    .placeElements('[data-role="error-message"]', errorMessage)
+    .placeElements('.manage-row', apiRow);
+  return {
+    regions: { toggle, panel, elements: lookups.elements, fields: lookups.fields },
+    toggle,
+    panel,
+    pathInput,
+    submit,
+    form,
+    errorMessage,
+    apiRow,
+  };
 }
