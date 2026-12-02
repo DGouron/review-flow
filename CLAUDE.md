@@ -312,7 +312,7 @@ Bug found → gh issue create --label bug,P{1,2,3},scope
 ## Refactoring
 
 - **Guideline**: https://refactoring.guru/refactoring/smells
-- **Techniques**: Mikado and Strangler Pattern
+- **Techniques**: Mikado and Strangler Pattern (`/refactoring-campaign`), one named move at a time (`/refactoring`)
 - **Focus**: Dead code, unused imports, ubiquitous language, deprecated elements
 
 ## Available Skills
@@ -330,7 +330,7 @@ Bug found → gh issue create --label bug,P{1,2,3},scope
 **Workflow**:
 1. `/anti-overengineering` -> Challenge if the approach is justified
 2. `/architecture` -> Design the component structure
-3. `/tdd` -> Implement with Red-Green-Refactor cycle
+3. `/tdd` -> Implement with RED → SUPER GREEN → REFINING cycle
 
 ### SDD Pipeline (Spec-Driven Development)
 
@@ -341,7 +341,7 @@ Bug found → gh issue create --label bug,P{1,2,3},scope
 ```
 
 - **Outer loop** (SDD): Acceptance test created FIRST, stays RED during implementation, passes GREEN when spec is satisfied
-- **Inner loop** (TDD): RED-GREEN-REFACTOR per file, inside-out (entity → use case → controller)
+- **Inner loop** (TDD): RED → SUPER GREEN → REFINING per file, inside-out (entity → use case → controller)
 - **Feature tracker**: `docs/feature-tracker.md` tracks status (drafted → planned → implementing → implemented)
 - **Plans persisted**: `docs/plans/<feature>.plan.md`
 - **Reports persisted**: `docs/reports/<feature>.report.md`
@@ -352,6 +352,7 @@ Bug found → gh issue create --label bug,P{1,2,3},scope
 |-------|-------------|
 | `/implement-feature` | Autonomous feature implementation (planner + TDD implementer agents) |
 | `/refactor-feature` | Spec-driven refactoring with contract tests + batch execution |
+| `/refactoring-campaign` | Goal-driven refactoring loop without a spec: net first, Mikado / Strangler Fig, one step per `refactoring-craftsman` run, exit gate, digest report |
 | `/product-manager` | Spec tickets, challenge scope, RICE scoring (`/product-manager rice #XX`) |
 | `/agent-creator` | Design new Claude Code agents with patterns and checklist |
 
@@ -360,7 +361,11 @@ Bug found → gh issue create --label bug,P{1,2,3},scope
 | Skill | When to use |
 |-------|-------------|
 | `/frontend-architecture` | Creating or migrating a component of the TypeScript dashboard in `src/frontend/` |
-| `/refactoring` | Migration, library replacement, module splitting |
+| `/refactoring` | The refactoring gesture: which named move, on which signal, without breaking green |
+| `/clean-code` | Readability, naming, functions, smells — the writing standard of SUPER GREEN |
+| `/typescript` | Utility types, guards (`createGuard`), narrowing, branded types — instead of `as` |
+| `/naming-audit` | Blind audit of file and symbol names against the glossary and the suffix conventions |
+| `/mutation-testing` | Stryker on a scoped module (`yarn test:mutation --mutate …`): do the tests catch a change? |
 | `/ddd` | Split domain, define ubiquitous language |
 | `/security` | Scan for secrets before commit, detect tokens and API keys |
 | `/solid` | Apply SOLID principles from Clean Architecture |
@@ -399,7 +404,7 @@ Frontend entry point: `src/frontend/CLAUDE.md` (nested, loads when working in `s
 
 ## Persona Robert (.claude/skills/robert/)
 
-Robert is the shared senior-dev voice (named after Robert C. Martin): how he thinks, speaks, refuses, and where he finds the why (git, PRs, `docs/specs`, `docs/plans`, `docs/reports`, `docs/architecture`, bug issues). The reviewer, feature-planner, feature-implementer, debug, pair-programming and tdd agents load him; their role file still defines the protocol.
+Robert is the shared senior-dev voice (named after Robert C. Martin): how he thinks, speaks, refuses, and where he finds the why (git, PRs, `docs/specs`, `docs/plans`, `docs/reports`, `docs/architecture`, bug issues). The reviewer, feature-planner, feature-implementer, refactoring-craftsman, debug, pair-programming and tdd agents load him; their role file still defines the protocol.
 
 ## Agents (.claude/agents/)
 
@@ -407,6 +412,7 @@ Robert is the shared senior-dev voice (named after Robert C. Martin): how he thi
 |-------|-------------|------|
 | feature-planner | architect + Robert | Plan feature implementation (read-only, produces structured plan) |
 | feature-implementer | senior-dev + Robert | Implement features via TDD with self-review loop |
+| refactoring-craftsman | Robert | One refactoring step in TDD + self-review, driven by `/refactoring-campaign` |
 | architect | architect | Design & implement features |
 | reviewer | code-reviewer + Robert | Pre-PR code review |
 | product-manager | specifier | Specs & discovery |

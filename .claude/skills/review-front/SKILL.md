@@ -617,12 +617,12 @@ At the end of the report, recommend the appropriate skills based on detected iss
 
 | Detected issue | Skill to use | Why |
 |----------------|--------------|-----|
-| Missing tests | `/tdd` | Guided RED-GREEN-REFACTOR workflow |
+| Missing tests | `/tdd` | Guided RED → SUPER GREEN → REFINING workflow |
 | New component to create | `/architecture` | Clean Architecture structure |
 | Abstraction to challenge | `/anti-overengineering` | Validate YAGNI before extracting |
 | SOLID violation detected | `/solid` | Concrete principles and examples |
 | Readability / smells / long functions / poor naming | `/clean-code` | Naming, functions, smells, REFACTOR heuristics |
-| Massive refactoring | `/refactoring` | Mikado Graph, Strangler Fig |
+| Massive refactoring | `/refactoring-campaign` | Mikado Graph, Strangler Fig |
 | Anemic model (DDD) | `/ddd` | Bounded Context, Rich Entities |
 | Potential secrets | `/security` | Scan before commit |
 
@@ -630,7 +630,7 @@ At the end of the report, recommend the appropriate skills based on detected iss
 ```
 ## Skills to Use for Corrections
 
-1. **Missing tests** -> Run `/tdd` to create tests with the RED-GREEN-REFACTOR cycle
+1. **Missing tests** -> Run `/tdd` to create tests with the RED → SUPER GREEN → REFINING cycle
 2. **Duplication to factor** -> Run `/anti-overengineering` then `/architecture` to validate the approach
 3. **Dependency Rule violation** -> Consult `/solid` to understand DIP in detail
 ```

@@ -1,0 +1,4 @@
+description = "Apply ReviewFlow TypeScript practices: utility types, guards, narrowing, branded types, no assertions"
+prompt = """
+Read `.claude/skills/typescript/SKILL.md` and `.claude/rules/coding-standards.md`, then apply them to: {{args}}
+"""
