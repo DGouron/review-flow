@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
 
 import { teamInsightSchema } from '@/modules/statistics-insights/entities/insight/teamInsight.schema.js';
-import { TeamInsightFactory } from '@/tests/factories/teamInsight.factory.js';
+import { TeamInsightBuilder } from '@/tests/builders/teamInsight.builder.js';
 
 describe('TeamInsight schema', () => {
   it('should validate a complete team insight', () => {
-    const insight = TeamInsightFactory.create();
+    const insight = new TeamInsightBuilder().build();
 
     const result = teamInsightSchema.safeParse(insight);
 
@@ -13,7 +13,7 @@ describe('TeamInsight schema', () => {
   });
 
   it('should require developer count', () => {
-    const insight = TeamInsightFactory.create();
+    const insight = new TeamInsightBuilder().build();
     const { developerCount: _, ...withoutCount } = insight;
 
     const result = teamInsightSchema.safeParse(withoutCount);
@@ -22,10 +22,7 @@ describe('TeamInsight schema', () => {
   });
 
   it('should accept empty strengths and weaknesses arrays', () => {
-    const insight = TeamInsightFactory.create({
-      strengths: [],
-      weaknesses: [],
-    });
+    const insight = new TeamInsightBuilder().withStrengths([]).withWeaknesses([]).build();
 
     const result = teamInsightSchema.safeParse(insight);
 
@@ -33,9 +30,7 @@ describe('TeamInsight schema', () => {
   });
 
   it('should validate strengths contain valid categories', () => {
-    const insight = TeamInsightFactory.create({
-      strengths: ['invalid'],
-    });
+    const insight = { ...new TeamInsightBuilder().build(), strengths: ['invalid'] };
 
     const result = teamInsightSchema.safeParse(insight);
 
@@ -43,14 +38,14 @@ describe('TeamInsight schema', () => {
   });
 
   it('should validate average levels are between 1 and 10', () => {
-    const insight = TeamInsightFactory.create({
-      averageLevels: {
+    const insight = new TeamInsightBuilder()
+      .withAverageLevels({
         quality: 11,
         responsiveness: 5,
         codeVolume: 5,
         iteration: 5,
-      },
-    });
+      })
+      .build();
 
     const result = teamInsightSchema.safeParse(insight);
 
@@ -58,9 +53,7 @@ describe('TeamInsight schema', () => {
   });
 
   it('should accept empty tips array', () => {
-    const insight = TeamInsightFactory.create({
-      tips: [],
-    });
+    const insight = new TeamInsightBuilder().withTips([]).build();
 
     const result = teamInsightSchema.safeParse(insight);
 
@@ -68,7 +61,7 @@ describe('TeamInsight schema', () => {
   });
 
   it('should require total review count', () => {
-    const insight = TeamInsightFactory.create();
+    const insight = new TeamInsightBuilder().build();
     const { totalReviewCount: _, ...withoutTotal } = insight;
 
     const result = teamInsightSchema.safeParse(withoutTotal);

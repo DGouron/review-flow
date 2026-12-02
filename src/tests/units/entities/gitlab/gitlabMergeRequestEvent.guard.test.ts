@@ -1,13 +1,12 @@
 import { describe, it, expect } from 'vitest';
 
 import { gitLabMergeRequestEventGuard } from '@/modules/platform-integration/entities/gitlab/gitlabMergeRequestEvent.guard.js';
-
-import { GitLabEventFactory } from '../../../factories/gitLabEvent.factory.js';
+import { GitLabMergeRequestEventBuilder } from '@/tests/builders/gitLabEvent.builder.js';
 
 describe('gitLabMergeRequestEventGuard', () => {
   describe('safeParse', () => {
     it('should return success for valid MR payload', () => {
-      const validPayload = GitLabEventFactory.createMergeRequestEvent();
+      const validPayload = new GitLabMergeRequestEventBuilder().build();
 
       const result = gitLabMergeRequestEventGuard.safeParse(validPayload);
 
@@ -19,7 +18,9 @@ describe('gitLabMergeRequestEventGuard', () => {
     });
 
     it('should return success for payload with reviewer changes', () => {
-      const validPayload = GitLabEventFactory.createWithReviewerAdded('claude-reviewer');
+      const validPayload = new GitLabMergeRequestEventBuilder()
+        .withReviewerAdded('claude-reviewer')
+        .build();
 
       const result = gitLabMergeRequestEventGuard.safeParse(validPayload);
 
@@ -41,7 +42,7 @@ describe('gitLabMergeRequestEventGuard', () => {
 
     it('should return failure for payload with wrong object_kind', () => {
       const wrongKindPayload = {
-        ...GitLabEventFactory.createMergeRequestEvent(),
+        ...new GitLabMergeRequestEventBuilder().build(),
         object_kind: 'push',
       };
 
@@ -52,9 +53,9 @@ describe('gitLabMergeRequestEventGuard', () => {
 
     it('should return failure for payload with invalid state', () => {
       const invalidStatePayload = {
-        ...GitLabEventFactory.createMergeRequestEvent(),
+        ...new GitLabMergeRequestEventBuilder().build(),
         object_attributes: {
-          ...GitLabEventFactory.createMergeRequestEvent().object_attributes,
+          ...new GitLabMergeRequestEventBuilder().build().object_attributes,
           state: 'invalid_state',
         },
       };
@@ -66,7 +67,7 @@ describe('gitLabMergeRequestEventGuard', () => {
 
     it('should return success for payload with assignees', () => {
       const payloadWithAssignees = {
-        ...GitLabEventFactory.createMergeRequestEvent(),
+        ...new GitLabMergeRequestEventBuilder().build(),
         assignees: [
           { username: 'mr-owner', name: 'MR Owner' },
           { username: 'co-assignee', name: 'Co Assignee' },
@@ -85,7 +86,7 @@ describe('gitLabMergeRequestEventGuard', () => {
 
     it('should return success for payload with empty assignees array', () => {
       const payloadWithEmptyAssignees = {
-        ...GitLabEventFactory.createMergeRequestEvent(),
+        ...new GitLabMergeRequestEventBuilder().build(),
         assignees: [],
       };
 
@@ -98,7 +99,7 @@ describe('gitLabMergeRequestEventGuard', () => {
     });
 
     it('should return success for payload without assignees field', () => {
-      const payloadWithoutAssignees = GitLabEventFactory.createMergeRequestEvent();
+      const payloadWithoutAssignees = new GitLabMergeRequestEventBuilder().build();
       (payloadWithoutAssignees as Record<string, unknown>).assignees = undefined;
 
       const result = gitLabMergeRequestEventGuard.safeParse(payloadWithoutAssignees);
@@ -112,7 +113,7 @@ describe('gitLabMergeRequestEventGuard', () => {
 
   describe('isValid', () => {
     it('should return true for valid payload', () => {
-      const validPayload = GitLabEventFactory.createMergeRequestEvent();
+      const validPayload = new GitLabMergeRequestEventBuilder().build();
 
       expect(gitLabMergeRequestEventGuard.isValid(validPayload)).toBe(true);
     });

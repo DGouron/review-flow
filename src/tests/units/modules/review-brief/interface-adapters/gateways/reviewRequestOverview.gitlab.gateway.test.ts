@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import { GitLabReviewRequestOverviewFetchGateway } from '@/modules/review-brief/interface-adapters/gateways/reviewRequestOverview.gitlab.gateway.js';
-import { GitLabApiResponseFactory } from '@/tests/factories/gitlabApiResponse.factory.js';
+import { GitLabMergeRequestResponseBuilder } from '@/tests/builders/gitLabApiResponse.builder.js';
 
 describe('GitLabReviewRequestOverviewFetchGateway', () => {
   it('reads the title, description and head sha of the merge request', () => {
     const gateway = new GitLabReviewRequestOverviewFetchGateway(() =>
-      GitLabApiResponseFactory.createMergeRequestResponse({
-        title: 'Add VAT',
-        description: 'VAT per line',
-        sha: 'abc123',
-      }),
+      new GitLabMergeRequestResponseBuilder()
+        .withTitle('Add VAT')
+        .withDescription('VAT per line')
+        .withSha('abc123')
+        .build(),
     );
 
     expect(gateway.fetchOverview('group/project', 7)).toEqual({
@@ -22,7 +22,7 @@ describe('GitLabReviewRequestOverviewFetchGateway', () => {
 
   it('reads an empty description when the merge request has none', () => {
     const gateway = new GitLabReviewRequestOverviewFetchGateway(() =>
-      GitLabApiResponseFactory.createMergeRequestResponse({ description: null }),
+      new GitLabMergeRequestResponseBuilder().withDescription(null).build(),
     );
 
     expect(gateway.fetchOverview('group/project', 7)?.description).toBe('');
@@ -32,7 +32,7 @@ describe('GitLabReviewRequestOverviewFetchGateway', () => {
     const calls: Array<{ command: string; args: string[] }> = [];
     const gateway = new GitLabReviewRequestOverviewFetchGateway((command, args) => {
       calls.push({ command, args });
-      return GitLabApiResponseFactory.createMergeRequestResponse();
+      return new GitLabMergeRequestResponseBuilder().build();
     });
 
     gateway.fetchOverview('group/sub/project', 7);

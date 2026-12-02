@@ -23,7 +23,7 @@ import {
   setJobTimeoutMs,
 } from '@/frameworks/queue/pQueueAdapter.js';
 import type { ReviewJob } from '@/modules/review-execution/entities/job/reviewJob.js';
-import { ProjectConfigFactory } from '@/tests/factories/projectConfig.factory.js';
+import { ProjectConfigBuilder } from '@/tests/builders/projectConfig.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 
 function createJob(overrides: Partial<ReviewJob>): ReviewJob {
@@ -333,7 +333,7 @@ function projectWithReviewMode(mode: 'single' | 'orchestrated'): string {
   mkdirSync(join(localPath, '.claude', 'reviews'), { recursive: true });
   writeFileSync(
     join(localPath, '.claude', 'reviews', 'config.json'),
-    JSON.stringify(ProjectConfigFactory.create({ review: { mode } })),
+    JSON.stringify(new ProjectConfigBuilder().withReview({ mode }).build()),
   );
   return localPath;
 }

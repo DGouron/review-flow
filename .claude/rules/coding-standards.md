@@ -52,7 +52,7 @@ src/
 | Use case | `.usecase.ts` | `cancelReview.usecase.ts` |
 | Presenter | `.presenter.ts` | `jobStatus.presenter.ts` |
 | Test | `.test.ts` | `cancelReview.usecase.test.ts` |
-| Factory | `.factory.ts` | `reviewContext.factory.ts` |
+| Builder (test data) | `.builder.ts` | `reviewContext.builder.ts` |
 | Stub | `.stub.ts` | `reviewContext.stub.ts` |
 
 ## Imports
@@ -95,6 +95,8 @@ Controllers receive dependencies via typed `Dependencies` interface. Instantiati
 
 ## Views (Dashboard)
 
+Legacy `src/dashboard/` (JS). The TypeScript frontend in `src/frontend/` follows `frontend-coding-standards.md` instead.
+
 - **Humble Objects**: zero logic, render ViewModel only
 - **JSDoc typed** (browser-served JS, not compiled TypeScript)
 - Modular exports, functional style
@@ -105,7 +107,7 @@ Controllers receive dependencies via typed `Dependencies` interface. Instantiati
 - **Framework**: Vitest — `yarn test:ci`
 - **School**: Detroit (Inside-Out, state-based)
 - **Location**: `src/tests/units/` mirrors `src/`
-- **Factories**: always, never hardcoded — `ReviewStatsFactory.create({ ... })`
+- **Builders**: always, never hardcoded — `new ReviewStatsBuilder().withX(...).build()` in `src/tests/builders/`. Rule: `test-data-builders.md`. Existing factories in `src/tests/factories/` are converted by lot 256; never add a new one
 - **Stubs**: `StubReviewContextGateway implements ReviewContextGateway`
 - **Mocks**: only I/O boundaries (gateways, CLI, filesystem)
 - **Language**: English only

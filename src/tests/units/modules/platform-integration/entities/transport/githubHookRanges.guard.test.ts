@@ -6,8 +6,8 @@ import {
 } from '@/modules/platform-integration/entities/transport/githubHookRanges.guard.js';
 import {
   GITHUB_HOOK_RANGES_SAMPLE,
-  HookRangesSnapshotFactory,
-} from '@/tests/factories/hookRangesSnapshot.factory.js';
+  HookRangesSnapshotBuilder,
+} from '@/tests/builders/hookRangesSnapshot.builder.js';
 
 function issueMessages(result: ReturnType<typeof safeParseGitHubMetaResponse>): string {
   return result.success ? '' : result.error.issues.map((issue) => issue.message).join('\n');
@@ -54,13 +54,14 @@ describe('GitHub hook ranges guard', () => {
   });
 
   it('applies the same rules to the cached snapshot', () => {
-    expect(safeParseHookRangesSnapshot(HookRangesSnapshotFactory.create()).success).toBe(true);
+    expect(safeParseHookRangesSnapshot(new HookRangesSnapshotBuilder().build()).success).toBe(true);
     expect(
-      safeParseHookRangesSnapshot(HookRangesSnapshotFactory.create({ ranges: ['0.0.0.0/0'] }))
+      safeParseHookRangesSnapshot(new HookRangesSnapshotBuilder().withRanges(['0.0.0.0/0']).build())
         .success,
     ).toBe(false);
     expect(
-      safeParseHookRangesSnapshot(HookRangesSnapshotFactory.create({ ranges: ['oops'] })).success,
+      safeParseHookRangesSnapshot(new HookRangesSnapshotBuilder().withRanges(['oops']).build())
+        .success,
     ).toBe(false);
   });
 });

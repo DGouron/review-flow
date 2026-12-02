@@ -2,7 +2,13 @@ import { describe, it, expect } from 'vitest';
 
 import { avatarStateFromEvents, shouldUseAvatar } from '@/dashboard/modules/setupWizardAvatar.js';
 import { wizardStreamEventGuard } from '@/modules/setup-wizard/entities/wizardStreamEvent/wizardStreamEvent.guard.js';
-import { WizardStreamEventFactory } from '@/tests/factories/wizardStreamEvent.factory.js';
+import {
+  WizardAwaitingInputEventBuilder,
+  WizardDoneEventBuilder,
+  WizardStepCompletedEventBuilder,
+  WizardStepStartedEventBuilder,
+  WizardWarningEventBuilder,
+} from '@/tests/builders/wizardStreamEvent.builder.js';
 
 function validEventsFrom(lines: string[]): Record<string, unknown>[] {
   const parsed = lines.map((line) => JSON.parse(line));
@@ -16,33 +22,39 @@ describe('Setup Wizard wireframe avatar (acceptance, SPEC-188 Phase 1)', () => {
 
       const timeline: string[][] = [
         [],
-        [WizardStreamEventFactory.stepStarted({ step: 'dependencies' })],
+        [new WizardStepStartedEventBuilder().withStep('dependencies').build()],
         [
-          WizardStreamEventFactory.stepStarted({ step: 'dependencies' }),
-          WizardStreamEventFactory.stepCompleted({ step: 'dependencies', status: 'succeeded' }),
+          new WizardStepStartedEventBuilder().withStep('dependencies').build(),
+          new WizardStepCompletedEventBuilder()
+            .withStep('dependencies')
+            .withStatus('succeeded')
+            .build(),
         ],
         [
-          WizardStreamEventFactory.stepStarted({ step: 'claude-login' }),
-          WizardStreamEventFactory.stepCompleted({ step: 'claude-login', status: 'skipped' }),
+          new WizardStepStartedEventBuilder().withStep('claude-login').build(),
+          new WizardStepCompletedEventBuilder()
+            .withStep('claude-login')
+            .withStatus('skipped')
+            .build(),
         ],
         [
-          WizardStreamEventFactory.stepStarted({ step: 'pipeline' }),
-          WizardStreamEventFactory.stepCompleted({
-            step: 'pipeline',
-            status: 'blocked',
-            message: 'Aucun remote git',
-            remediation: 'Ajoutez un remote git',
-          }),
+          new WizardStepStartedEventBuilder().withStep('pipeline').build(),
+          new WizardStepCompletedEventBuilder()
+            .withStep('pipeline')
+            .withStatus('blocked')
+            .withMessage('Aucun remote git')
+            .withRemediation('Ajoutez un remote git')
+            .build(),
         ],
         [
-          WizardStreamEventFactory.awaitingInput({
-            step: 'add-project',
-            kind: 'choice',
-            options: [{ label: 'GitHub', value: 'github' }],
-          }),
+          new WizardAwaitingInputEventBuilder()
+            .withStep('add-project')
+            .withKind('choice')
+            .withOptions([{ label: 'GitHub', value: 'github' }])
+            .build(),
         ],
-        [WizardStreamEventFactory.warning('Daemon already running')],
-        [WizardStreamEventFactory.done()],
+        [new WizardWarningEventBuilder().withMessage('Daemon already running').build()],
+        [new WizardDoneEventBuilder().build()],
       ];
 
       for (const lines of timeline) {
@@ -63,12 +75,12 @@ describe('Setup Wizard wireframe avatar (acceptance, SPEC-188 Phase 1)', () => {
 
     it('keeps the blocked remediation message available verbatim for the error state', () => {
       const events = validEventsFrom([
-        WizardStreamEventFactory.stepCompleted({
-          step: 'pipeline',
-          status: 'blocked',
-          message: 'Aucun remote git',
-          remediation: 'Ajoutez un remote git puis relancez',
-        }),
+        new WizardStepCompletedEventBuilder()
+          .withStep('pipeline')
+          .withStatus('blocked')
+          .withMessage('Aucun remote git')
+          .withRemediation('Ajoutez un remote git puis relancez')
+          .build(),
       ]);
 
       expect(avatarStateFromEvents(events)).toBe('error');

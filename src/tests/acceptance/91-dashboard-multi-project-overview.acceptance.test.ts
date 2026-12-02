@@ -11,17 +11,16 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { describe, expect, it } from 'vitest';
 
 import { repositoriesRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/repositories.routes.js';
+import type { RepositoryConfig } from '@/modules/shared-kernel/entities/repositoryConfig/repositoryConfig.js';
 import { OverviewPresenter } from '@/modules/statistics-insights/interface-adapters/presenters/overview.presenter.js';
-import { ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
-import { ProjectStatsApiResponseFactory } from '@/tests/factories/projectStatsApiResponse.factory.js';
-import { RecentReviewFileFactory } from '@/tests/factories/recentReviewFile.factory.js';
-import { RepositoryConfigFactory } from '@/tests/factories/repositoryConfig.factory.js';
+import { ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
+import { ProjectStatsApiResponseBuilder } from '@/tests/builders/projectStatsApiResponse.builder.js';
+import { RecentReviewFileBuilder } from '@/tests/builders/recentReviewFile.builder.js';
+import { RepositoryConfigBuilder } from '@/tests/builders/repositoryConfig.builder.js';
 
 const NOW = new Date('2026-05-25T12:00:00.000Z');
 
-async function buildAcceptanceApp(
-  repositories: ReturnType<typeof RepositoryConfigFactory.create>[],
-): Promise<FastifyInstance> {
+async function buildAcceptanceApp(repositories: RepositoryConfig[]): Promise<FastifyInstance> {
   const app = Fastify();
   await app.register(repositoriesRoutes, {
     getRepositories: () => repositories,
@@ -36,18 +35,18 @@ describe('Acceptance — SPEC-91: Dashboard Multi-Project Overview', () => {
   describe('GET /api/repositories — tab bar data source', () => {
     it('returns enabled and disabled repos with name, localPath, platform, enabled', async () => {
       const repositories = [
-        RepositoryConfigFactory.create({
-          name: 'frontend',
-          localPath: '/repos/frontend',
-          platform: 'gitlab',
-          enabled: true,
-        }),
-        RepositoryConfigFactory.create({
-          name: 'api',
-          localPath: '/repos/api',
-          platform: 'github',
-          enabled: false,
-        }),
+        new RepositoryConfigBuilder()
+          .withName('frontend')
+          .withLocalPath('/repos/frontend')
+          .withPlatform('gitlab')
+          .withEnabled(true)
+          .build(),
+        new RepositoryConfigBuilder()
+          .withName('api')
+          .withLocalPath('/repos/api')
+          .withPlatform('github')
+          .withEnabled(false)
+          .build(),
       ];
       const app = await buildAcceptanceApp(repositories);
 
@@ -103,16 +102,16 @@ describe('Acceptance — SPEC-91: Dashboard Multi-Project Overview', () => {
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({
-            name: 'frontend',
-            localPath: '/repos/frontend',
-            platform: 'gitlab',
-          }),
-          RepositoryConfigFactory.create({
-            name: 'api',
-            localPath: '/repos/api',
-            platform: 'github',
-          }),
+          new RepositoryConfigBuilder()
+            .withName('frontend')
+            .withLocalPath('/repos/frontend')
+            .withPlatform('gitlab')
+            .build(),
+          new RepositoryConfigBuilder()
+            .withName('api')
+            .withLocalPath('/repos/api')
+            .withPlatform('github')
+            .build(),
         ],
         activeJobs: [
           {
@@ -156,43 +155,46 @@ describe('Acceptance — SPEC-91: Dashboard Multi-Project Overview', () => {
       const presenter = new OverviewPresenter({ now: () => NOW });
 
       const frontendReviews = Array.from({ length: 12 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `frontend-${index}`,
-          timestamp: new Date(NOW.getTime() - (12 - index) * 60_000).toISOString(),
-          mrNumber: 100 + index,
-          score: 7,
-        }),
+        new ReviewStatsBuilder()
+          .withId(`frontend-${index}`)
+          .withTimestamp(new Date(NOW.getTime() - (12 - index) * 60_000).toISOString())
+          .withMrNumber(100 + index)
+          .withScore(7)
+          .build(),
       );
       const apiReviews = Array.from({ length: 8 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `api-${index}`,
-          timestamp: new Date(NOW.getTime() - (8 - index) * 60_000).toISOString(),
-          mrNumber: 20 + index,
-          score: 8,
-        }),
+        new ReviewStatsBuilder()
+          .withId(`api-${index}`)
+          .withTimestamp(new Date(NOW.getTime() - (8 - index) * 60_000).toISOString())
+          .withMrNumber(20 + index)
+          .withScore(8)
+          .build(),
       );
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({ name: 'frontend', localPath: '/repos/frontend' }),
-          RepositoryConfigFactory.create({ name: 'api', localPath: '/repos/api' }),
+          new RepositoryConfigBuilder()
+            .withName('frontend')
+            .withLocalPath('/repos/frontend')
+            .build(),
+          new RepositoryConfigBuilder().withName('api').withLocalPath('/repos/api').build(),
         ],
         activeJobs: [],
         projectStats: [
-          ProjectStatsApiResponseFactory.create({
-            project: 'frontend',
-            path: '/repos/frontend',
-            totalReviews: 12,
-            readyRate: 70,
-            reviews: frontendReviews,
-          }),
-          ProjectStatsApiResponseFactory.create({
-            project: 'api',
-            path: '/repos/api',
-            totalReviews: 8,
-            readyRate: 80,
-            reviews: apiReviews,
-          }),
+          new ProjectStatsApiResponseBuilder()
+            .withProject('frontend')
+            .withPath('/repos/frontend')
+            .withTotalReviews(12)
+            .withReadyRate(70)
+            .withReviews(frontendReviews)
+            .build(),
+          new ProjectStatsApiResponseBuilder()
+            .withProject('api')
+            .withPath('/repos/api')
+            .withTotalReviews(8)
+            .withReadyRate(80)
+            .withReviews(apiReviews)
+            .build(),
         ],
         recentReviews: [],
       });
@@ -214,20 +216,25 @@ describe('Acceptance — SPEC-91: Dashboard Multi-Project Overview', () => {
     it('Scenario 6: recent reviews feed across projects, ordered DESC, capped at 10', () => {
       const presenter = new OverviewPresenter({ now: () => NOW });
       const recentReviews = Array.from({ length: 12 }, (_, index) =>
-        RecentReviewFileFactory.create({
-          filename: `2026-05-25-MR-${100 + index}.md`,
-          path: `/repos/${index % 2 === 0 ? 'frontend' : 'api'}/.claude/reviews/2026-05-25-MR-${100 + index}.md`,
-          mrNumber: String(100 + index),
-          type: 'MR',
-          mtime: new Date(NOW.getTime() - (12 - index) * 60_000).toISOString(),
-          title: `Review ${index}`,
-        }),
+        new RecentReviewFileBuilder()
+          .withFilename(`2026-05-25-MR-${100 + index}.md`)
+          .withPath(
+            `/repos/${index % 2 === 0 ? 'frontend' : 'api'}/.claude/reviews/2026-05-25-MR-${100 + index}.md`,
+          )
+          .withMrNumber(String(100 + index))
+          .withType('MR')
+          .withMtime(new Date(NOW.getTime() - (12 - index) * 60_000).toISOString())
+          .withTitle(`Review ${index}`)
+          .build(),
       );
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({ name: 'frontend', localPath: '/repos/frontend' }),
-          RepositoryConfigFactory.create({ name: 'api', localPath: '/repos/api' }),
+          new RepositoryConfigBuilder()
+            .withName('frontend')
+            .withLocalPath('/repos/frontend')
+            .build(),
+          new RepositoryConfigBuilder().withName('api').withLocalPath('/repos/api').build(),
         ],
         activeJobs: [],
         projectStats: [],
@@ -264,17 +271,17 @@ describe('Acceptance — SPEC-91: Dashboard Multi-Project Overview', () => {
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({ name: 'new-project', localPath: '/repos/new' }),
+          new RepositoryConfigBuilder().withName('new-project').withLocalPath('/repos/new').build(),
         ],
         activeJobs: [],
         projectStats: [
-          ProjectStatsApiResponseFactory.create({
-            project: 'new-project',
-            path: '/repos/new',
-            totalReviews: 0,
-            readyRate: null,
-            reviews: [],
-          }),
+          new ProjectStatsApiResponseBuilder()
+            .withProject('new-project')
+            .withPath('/repos/new')
+            .withTotalReviews(0)
+            .withReadyRate(null)
+            .withReviews([])
+            .build(),
         ],
         recentReviews: [],
       });
@@ -293,7 +300,10 @@ describe('Acceptance — SPEC-91: Dashboard Multi-Project Overview', () => {
 
       const beforeCompletion = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({ name: 'frontend', localPath: '/repos/frontend' }),
+          new RepositoryConfigBuilder()
+            .withName('frontend')
+            .withLocalPath('/repos/frontend')
+            .build(),
         ],
         activeJobs: [
           {
@@ -313,19 +323,22 @@ describe('Acceptance — SPEC-91: Dashboard Multi-Project Overview', () => {
 
       const afterCompletion = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({ name: 'frontend', localPath: '/repos/frontend' }),
+          new RepositoryConfigBuilder()
+            .withName('frontend')
+            .withLocalPath('/repos/frontend')
+            .build(),
         ],
         activeJobs: [],
         projectStats: [],
         recentReviews: [
-          RecentReviewFileFactory.create({
-            filename: '2026-05-25-MR-142.md',
-            path: '/repos/frontend/.claude/reviews/2026-05-25-MR-142.md',
-            mrNumber: '142',
-            type: 'MR',
-            mtime: NOW.toISOString(),
-            title: 'feat: dashboard',
-          }),
+          new RecentReviewFileBuilder()
+            .withFilename('2026-05-25-MR-142.md')
+            .withPath('/repos/frontend/.claude/reviews/2026-05-25-MR-142.md')
+            .withMrNumber('142')
+            .withType('MR')
+            .withMtime(NOW.toISOString())
+            .withTitle('feat: dashboard')
+            .build(),
         ],
       });
 

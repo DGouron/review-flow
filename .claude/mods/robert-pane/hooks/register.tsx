@@ -99,6 +99,13 @@ export const register: Register = (on) => {
     return { text: 'Robert tab opened.' };
   });
 
+  // /panes belongs to the overview: open this tab, then let the command go on.
+  on('command.run', { command: 'panes' }, async ($, e, next) => {
+    await update($, isDismissed, () => false);
+    await openPane($);
+    return next(e);
+  }).catch(($, e, next) => next(e));
+
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) =>
     drawPane($.ui.resolve(e), {
       explanations: await read($, explanations),

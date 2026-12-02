@@ -32,7 +32,7 @@ import { enqueueReview } from '@/frameworks/queue/pQueueAdapter.js';
 import type { SyncSummary } from '@/modules/tracking/entities/platformSync/syncSummary.js';
 import type { TrackedMr } from '@/modules/tracking/entities/tracking/trackedMr.js';
 import { mrTrackingAdvancedRoutes } from '@/modules/tracking/interface-adapters/controllers/http/mrTrackingAdvanced.routes.js';
-import { TrackedMrFactory, MrTrackingDataFactory } from '@/tests/factories/trackedMr.factory.js';
+import { MrTrackingDataBuilder, TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { StubNoteCommentPostGateway } from '@/tests/stubs/noteCommentPost.stub.js';
 
@@ -162,13 +162,13 @@ describe('mrTrackingAdvancedRoutes POST /api/mr-tracking/followup', () => {
       enforceBudgetAccepted: false,
       consumedUsd: 200.1,
       limitUsd: 200,
-      trackedMr: TrackedMrFactory.create({
-        id: 'gitlab-test-org/test-project-42',
-        mrNumber: 42,
-        project: 'test-org/test-project',
-        sourceBranch: 'feature/refresh',
-        targetBranch: 'main',
-      }),
+      trackedMr: new TrackedMrBuilder()
+        .withId('gitlab-test-org/test-project-42')
+        .withMrNumber(42)
+        .withProject('test-org/test-project')
+        .withSourceBranch('feature/refresh')
+        .withTargetBranch('main')
+        .build(),
     });
 
     const response = await app.inject({
@@ -199,13 +199,13 @@ describe('mrTrackingAdvancedRoutes POST /api/mr-tracking/followup', () => {
   it('enqueues the followup with sourceBranch and targetBranch from TrackedMr when MR is tracked', async () => {
     const { app, broadcastBudgetExceeded, enforceBudgetExecute, getByNumber } = await buildApp({
       enforceBudgetAccepted: true,
-      trackedMr: TrackedMrFactory.create({
-        id: 'gitlab-test-org/test-project-42',
-        mrNumber: 42,
-        project: 'test-org/test-project',
-        sourceBranch: 'feature/refresh',
-        targetBranch: 'main',
-      }),
+      trackedMr: new TrackedMrBuilder()
+        .withId('gitlab-test-org/test-project-42')
+        .withMrNumber(42)
+        .withProject('test-org/test-project')
+        .withSourceBranch('feature/refresh')
+        .withTargetBranch('main')
+        .build(),
     });
 
     await app.inject({
@@ -353,7 +353,10 @@ describe('mrTrackingAdvancedRoutes POST /api/mr-tracking/followup', () => {
     (enqueueReview as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce(false);
     const { app } = await buildApp({
       enforceBudgetAccepted: true,
-      trackedMr: TrackedMrFactory.create({ id: 'gitlab-test-org/test-project-42', mrNumber: 42 }),
+      trackedMr: new TrackedMrBuilder()
+        .withId('gitlab-test-org/test-project-42')
+        .withMrNumber(42)
+        .build(),
     });
 
     const response = await app.inject({
@@ -374,7 +377,10 @@ describe('mrTrackingAdvancedRoutes POST /api/mr-tracking/followup', () => {
   it('returns pending-confirmation when gateClaudeInvocation parks the job', async () => {
     const { app, gateExecute } = await buildApp({
       enforceBudgetAccepted: true,
-      trackedMr: TrackedMrFactory.create({ id: 'gitlab-test-org/test-project-42', mrNumber: 42 }),
+      trackedMr: new TrackedMrBuilder()
+        .withId('gitlab-test-org/test-project-42')
+        .withMrNumber(42)
+        .build(),
       gateResult: { status: 'pending', pendingId: 'pending-1' },
     });
 
@@ -399,7 +405,10 @@ describe('mrTrackingAdvancedRoutes POST /api/mr-tracking/followup', () => {
   it('returns success=false when gateClaudeInvocation rejects the job', async () => {
     const { app } = await buildApp({
       enforceBudgetAccepted: true,
-      trackedMr: TrackedMrFactory.create({ id: 'gitlab-test-org/test-project-42', mrNumber: 42 }),
+      trackedMr: new TrackedMrBuilder()
+        .withId('gitlab-test-org/test-project-42')
+        .withMrNumber(42)
+        .build(),
       gateResult: { status: 'rejected', reason: 'duplicate' },
     });
 
@@ -421,7 +430,10 @@ describe('mrTrackingAdvancedRoutes POST /api/mr-tracking/followup', () => {
   it('returns success with jobId when gateClaudeInvocation enqueues the job', async () => {
     const { app } = await buildApp({
       enforceBudgetAccepted: true,
-      trackedMr: TrackedMrFactory.create({ id: 'gitlab-test-org/test-project-42', mrNumber: 42 }),
+      trackedMr: new TrackedMrBuilder()
+        .withId('gitlab-test-org/test-project-42')
+        .withMrNumber(42)
+        .build(),
       gateResult: { status: 'enqueued', jobId: 'job-1' },
     });
 
@@ -450,11 +462,11 @@ describe('mrTrackingAdvancedRoutes POST /api/mr-tracking/followup', () => {
           remoteUrl: 'https://github.com/test-org/test-project.git',
         },
       ],
-      trackedMr: TrackedMrFactory.create({
-        id: 'github-test-org/test-project-7',
-        mrNumber: 7,
-        platform: 'github',
-      }),
+      trackedMr: new TrackedMrBuilder()
+        .withId('github-test-org/test-project-7')
+        .withMrNumber(7)
+        .withPlatform('github')
+        .build(),
     });
 
     await app.inject({
@@ -553,10 +565,10 @@ describe('mrTrackingAdvancedRoutes POST /api/mr-tracking/auto-followup', () => {
   });
 
   it('returns success with the updated MR when toggling auto-followup', async () => {
-    const mr = TrackedMrFactory.create({
-      id: 'gitlab-test-org/test-project-42',
-      autoFollowup: false,
-    });
+    const mr = new TrackedMrBuilder()
+      .withId('gitlab-test-org/test-project-42')
+      .withAutoFollowup(false)
+      .build();
     const { app, update } = await buildApp({
       enforceBudgetAccepted: true,
       tracking: { update: vi.fn(), getById: vi.fn(() => mr) },
@@ -627,10 +639,10 @@ describe('mrTrackingAdvancedRoutes POST /api/mr-tracking/followup-importants', (
   });
 
   it('returns triggered=0 with empty arrays when no pending-approval MR has warnings', async () => {
-    const noWarnings = TrackedMrFactory.create({
-      id: 'gitlab-test-org/test-project-1',
-      totalWarnings: 0,
-    });
+    const noWarnings = new TrackedMrBuilder()
+      .withId('gitlab-test-org/test-project-1')
+      .withTotalWarnings(0)
+      .build();
     const { app } = await buildApp({
       enforceBudgetAccepted: true,
       tracking: { getByState: vi.fn(() => [noWarnings]) },
@@ -649,12 +661,12 @@ describe('mrTrackingAdvancedRoutes POST /api/mr-tracking/followup-importants', (
   });
 
   it('triggers candidates with warnings and reports successes via the internal followup route', async () => {
-    const candidate = TrackedMrFactory.create({
-      id: 'gitlab-test-org/test-project-42',
-      mrNumber: 42,
-      title: 'Important MR',
-      totalWarnings: 3,
-    });
+    const candidate = new TrackedMrBuilder()
+      .withId('gitlab-test-org/test-project-42')
+      .withMrNumber(42)
+      .withTitle('Important MR')
+      .withTotalWarnings(3)
+      .build();
     const { app } = await buildApp({
       enforceBudgetAccepted: true,
       tracking: { getByState: vi.fn(() => [candidate]) },
@@ -680,11 +692,11 @@ describe('mrTrackingAdvancedRoutes POST /api/mr-tracking/followup-importants', (
   });
 
   it('collects failures when the internal followup route reports success=false', async () => {
-    const candidate = TrackedMrFactory.create({
-      id: 'gitlab-test-org/test-project-42',
-      mrNumber: 42,
-      totalWarnings: 2,
-    });
+    const candidate = new TrackedMrBuilder()
+      .withId('gitlab-test-org/test-project-42')
+      .withMrNumber(42)
+      .withTotalWarnings(2)
+      .build();
     const { app } = await buildApp({
       enforceBudgetAccepted: true,
       tracking: { getByState: vi.fn(() => [candidate]) },
@@ -708,12 +720,12 @@ describe('mrTrackingAdvancedRoutes POST /api/mr-tracking/followup-importants', (
   });
 
   it('excludes parked MRs from followup-importants batch candidates', async () => {
-    const parkedCandidate = TrackedMrFactory.create({
-      id: 'gitlab-test-org/test-project-55',
-      mrNumber: 55,
-      totalWarnings: 3,
-      parkedAt: '2026-11-10T10:00:00Z',
-    });
+    const parkedCandidate = new TrackedMrBuilder()
+      .withId('gitlab-test-org/test-project-55')
+      .withMrNumber(55)
+      .withTotalWarnings(3)
+      .withParkedAt('2026-11-10T10:00:00Z')
+      .build();
     const { app } = await buildApp({
       enforceBudgetAccepted: true,
       tracking: { getByState: vi.fn(() => [parkedCandidate]) },
@@ -772,12 +784,12 @@ describe('mrTrackingAdvancedRoutes POST /api/mr-tracking/sync', () => {
   });
 
   it('returns the synced MR when a specific mrId resolves', async () => {
-    const tracked = TrackedMrFactory.create({ id: 'gitlab-test-org/test-project-42' });
-    const synced = TrackedMrFactory.create({
-      id: 'gitlab-test-org/test-project-42',
-      openThreads: 2,
-      state: 'pending-approval',
-    });
+    const tracked = new TrackedMrBuilder().withId('gitlab-test-org/test-project-42').build();
+    const synced = new TrackedMrBuilder()
+      .withId('gitlab-test-org/test-project-42')
+      .withOpenThreads(2)
+      .withState('pending-approval')
+      .build();
     const { app } = await buildApp({
       enforceBudgetAccepted: true,
       tracking: { getById: vi.fn(() => tracked) },
@@ -799,7 +811,7 @@ describe('mrTrackingAdvancedRoutes POST /api/mr-tracking/sync', () => {
   });
 
   it('returns 404 when a specific mrId is tracked but the sync use case returns null', async () => {
-    const tracked = TrackedMrFactory.create({ id: 'gitlab-test-org/test-project-42' });
+    const tracked = new TrackedMrBuilder().withId('gitlab-test-org/test-project-42').build();
     const { app } = await buildApp({
       enforceBudgetAccepted: true,
       tracking: { getById: vi.fn(() => tracked) },
@@ -819,8 +831,8 @@ describe('mrTrackingAdvancedRoutes POST /api/mr-tracking/sync', () => {
   });
 
   it('syncs all active MRs and returns the loaded tracking list', async () => {
-    const activeMr = TrackedMrFactory.create({ id: 'gitlab-test-org/test-project-1' });
-    const trackingList = MrTrackingDataFactory.withMrs([activeMr]);
+    const activeMr = new TrackedMrBuilder().withId('gitlab-test-org/test-project-1').build();
+    const trackingList = new MrTrackingDataBuilder().withMrs([activeMr]).build();
     const { app } = await buildApp({
       enforceBudgetAccepted: true,
       tracking: {
@@ -862,7 +874,7 @@ describe('mrTrackingAdvancedRoutes POST /api/mr-tracking/sync', () => {
   });
 
   it('ignores individual MR sync failures while syncing all active MRs', async () => {
-    const activeMr = TrackedMrFactory.create({ id: 'gitlab-test-org/test-project-1' });
+    const activeMr = new TrackedMrBuilder().withId('gitlab-test-org/test-project-1').build();
     const failingSync = vi.fn(() => {
       throw new Error('sync boom');
     });
@@ -918,7 +930,7 @@ describe('mrTrackingAdvancedRoutes POST /api/mr-tracking/sync', () => {
       createSyncThreadsExecute,
       tracking: {
         getActiveMrs: vi.fn(() => [
-          TrackedMrFactory.create({ id: 'gitlab-test-org/test-project-42' }),
+          new TrackedMrBuilder().withId('gitlab-test-org/test-project-42').build(),
         ]),
       },
       syncWithPlatform: () => {

@@ -5,10 +5,10 @@ import { reviewBriefRoutes } from '@/modules/review-brief/interface-adapters/con
 import { ExplainReviewRequestUseCase } from '@/modules/review-brief/usecases/explainReviewRequest/explainReviewRequest.usecase.js';
 import type { Language } from '@/modules/shared-kernel/entities/language/language.schema.js';
 import type { RepositoryConfig } from '@/modules/shared-kernel/entities/repositoryConfig/repositoryConfig.js';
-import { ChangedFilesFactory } from '@/tests/factories/changedFiles.factory.js';
-import { RepositoryConfigFactory } from '@/tests/factories/repositoryConfig.factory.js';
-import { ReviewRequestOverviewFactory } from '@/tests/factories/reviewRequestOverview.factory.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { ChangedFileBuilder } from '@/tests/builders/changedFile.builder.js';
+import { RepositoryConfigBuilder } from '@/tests/builders/repositoryConfig.builder.js';
+import { ReviewRequestOverviewBuilder } from '@/tests/builders/reviewRequestOverview.builder.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createCapturingLogger, type CapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 import { StubChangedFilesFetchGateway } from '@/tests/stubs/changedFilesFetch.stub.js';
 import { InMemoryReviewBriefCacheGateway } from '@/tests/stubs/reviewBriefCache.stub.js';
@@ -31,14 +31,16 @@ describe('reviewBriefRoutes — POST /api/mr-tracking/brief', () => {
 
   beforeEach(async () => {
     const tracking = new InMemoryReviewRequestTrackingGateway();
-    tracking.create(PROJECT_PATH, TrackedMrFactory.create({ mrNumber: MR_NUMBER }));
+    tracking.create(PROJECT_PATH, new TrackedMrBuilder().withMrNumber(MR_NUMBER).build());
     const overview = new StubReviewRequestOverviewFetchGateway();
-    overview.setOverview(MR_NUMBER, ReviewRequestOverviewFactory.create());
+    overview.setOverview(MR_NUMBER, new ReviewRequestOverviewBuilder().build());
     changedFiles = new StubChangedFilesFetchGateway();
-    changedFiles.setResponse(MR_NUMBER, ChangedFilesFactory.list([{ additions: 3, deletions: 1 }]));
+    changedFiles.setResponse(MR_NUMBER, [
+      new ChangedFileBuilder().withAdditions(3).withDeletions(1).build(),
+    ]);
     model = new StubReviewBriefModelGateway();
     capturingLogger = createCapturingLogger();
-    repositories = [RepositoryConfigFactory.create({ localPath: PROJECT_PATH })];
+    repositories = [new RepositoryConfigBuilder().withLocalPath(PROJECT_PATH).build()];
     language = 'en';
 
     app = Fastify();
@@ -94,7 +96,9 @@ describe('reviewBriefRoutes — POST /api/mr-tracking/brief', () => {
     });
 
     it('when the project is disabled', async () => {
-      repositories = [RepositoryConfigFactory.create({ localPath: PROJECT_PATH, enabled: false })];
+      repositories = [
+        new RepositoryConfigBuilder().withLocalPath(PROJECT_PATH).withEnabled(false).build(),
+      ];
 
       const response = await post({ projectPath: PROJECT_PATH, mrNumber: MR_NUMBER });
 

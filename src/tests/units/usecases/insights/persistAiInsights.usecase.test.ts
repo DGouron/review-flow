@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 
 import type { AiInsightsResult } from '@/modules/statistics-insights/entities/insight/aiInsight.js';
 import { persistAiInsightsResult } from '@/modules/statistics-insights/usecases/insights/persistAiInsights.usecase.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 import { InMemoryInsightsGateway } from '@/tests/stubs/insights.stub.js';
 import { InMemoryStatsGateway } from '@/tests/stubs/stats.stub.js';
 
@@ -39,9 +39,17 @@ describe('persistAiInsightsResult', () => {
 
   it('should save AI insights into persisted data', () => {
     const reviews = [
-      ReviewStatsFactory.create({ id: 'r1', assignedBy: 'alice', mrNumber: 1, score: 8 }),
+      new ReviewStatsBuilder()
+        .withId('r1')
+        .withAssignedBy('alice')
+        .withMrNumber(1)
+        .withScore(8)
+        .build(),
     ];
-    statsGateway.saveProjectStats('/test/project', ProjectStatsFactory.withReviews(reviews));
+    statsGateway.saveProjectStats(
+      '/test/project',
+      new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
+    );
 
     persistAiInsightsResult({
       projectPath: '/test/project',
@@ -57,10 +65,23 @@ describe('persistAiInsightsResult', () => {
 
   it('should update review count at AI generation', () => {
     const reviews = [
-      ReviewStatsFactory.create({ id: 'r1', assignedBy: 'alice', mrNumber: 1, score: 8 }),
-      ReviewStatsFactory.create({ id: 'r2', assignedBy: 'alice', mrNumber: 2, score: 7 }),
+      new ReviewStatsBuilder()
+        .withId('r1')
+        .withAssignedBy('alice')
+        .withMrNumber(1)
+        .withScore(8)
+        .build(),
+      new ReviewStatsBuilder()
+        .withId('r2')
+        .withAssignedBy('alice')
+        .withMrNumber(2)
+        .withScore(7)
+        .build(),
     ];
-    statsGateway.saveProjectStats('/test/project', ProjectStatsFactory.withReviews(reviews));
+    statsGateway.saveProjectStats(
+      '/test/project',
+      new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
+    );
 
     persistAiInsightsResult({
       projectPath: '/test/project',
@@ -75,9 +96,17 @@ describe('persistAiInsightsResult', () => {
 
   it('should preserve existing persisted data when updating with AI insights', () => {
     const reviews = [
-      ReviewStatsFactory.create({ id: 'r1', assignedBy: 'alice', mrNumber: 1, score: 8 }),
+      new ReviewStatsBuilder()
+        .withId('r1')
+        .withAssignedBy('alice')
+        .withMrNumber(1)
+        .withScore(8)
+        .build(),
     ];
-    statsGateway.saveProjectStats('/test/project', ProjectStatsFactory.withReviews(reviews));
+    statsGateway.saveProjectStats(
+      '/test/project',
+      new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
+    );
 
     insightsGateway.savePersistedInsights('/test/project', {
       developers: [],

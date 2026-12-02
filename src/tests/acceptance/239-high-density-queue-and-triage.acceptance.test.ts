@@ -17,7 +17,7 @@ import {
   toggleLanguageValue,
 } from '@/dashboard/modules/shellPreferences.js';
 import { renderViewNavHtml } from '@/dashboard/modules/viewNavigation.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -37,16 +37,16 @@ function makeApprovalBatch(count: number, project = 'acme/storefront') {
     const mrNumber = 4900 + index;
     const scope = index % 10 === 0 ? 'auth' : 'checkout';
     return {
-      ...TrackedMrFactory.create({
-        id: `github-${project}-${mrNumber}`,
-        mrNumber,
-        title: `feat(${scope}): tighten guard ${mrNumber}`,
-        project,
-        platform: 'github',
-        state: 'pending-approval',
-        createdAt: hoursAgo(20 + (index % 15)),
-        lastReviewAt: hoursAgo(2 + (index % 20)),
-      }),
+      ...new TrackedMrBuilder()
+        .withId(`github-${project}-${mrNumber}`)
+        .withMrNumber(mrNumber)
+        .withTitle(`feat(${scope}): tighten guard ${mrNumber}`)
+        .withProject(project)
+        .withPlatform('github')
+        .withState('pending-approval')
+        .withCreatedAt(hoursAgo(20 + (index % 15)))
+        .withLastReviewAt(hoursAgo(2 + (index % 20)))
+        .build(),
     };
   });
 }
@@ -133,16 +133,16 @@ describe('SPEC-239 — High-density queue, triage, and on-demand drawer (accepta
 
   it('on-demand drawer & SPEC-232 brief: clicking ? Expliquer sets row busy state and mounts #pr-brief-slot in PR detail', () => {
     setLanguage('fr');
-    const mr = TrackedMrFactory.create({
-      id: 'github-acme/storefront-4912',
-      mrNumber: 4912,
-      title: 'feat(auth): validate session token',
-      project: 'acme/storefront',
-      platform: 'github',
-      state: 'pending-approval',
-      createdAt: hoursAgo(8),
-      lastReviewAt: hoursAgo(4),
-    });
+    const mr = new TrackedMrBuilder()
+      .withId('github-acme/storefront-4912')
+      .withMrNumber(4912)
+      .withTitle('feat(auth): validate session token')
+      .withProject('acme/storefront')
+      .withPlatform('github')
+      .withState('pending-approval')
+      .withCreatedAt(hoursAgo(8))
+      .withLastReviewAt(hoursAgo(4))
+      .build();
     const model = buildReviewQueueModel({
       pendingFix: [],
       pendingApproval: [{ ...mr }],

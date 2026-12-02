@@ -1,13 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
 
 import type { ReviewRequestStateValue } from '@/modules/review-execution/entities/reviewRequest/reviewRequestState.valueObject.js';
+import type { TrackedMr } from '@/modules/tracking/entities/tracking/trackedMr.js';
 import {
   MarkReviewAsMergedUseCase,
   type MarkReviewAsMergedDependencies,
 } from '@/modules/tracking/usecases/tracking/markReviewAsMerged.usecase.js';
 import type { RemoveResult } from '@/modules/worktree-management/entities/worktree/worktree.schema.js';
-import { ReviewContextFactory } from '@/tests/factories/reviewContext.factory.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { ReviewContextBuilder } from '@/tests/builders/reviewContext.builder.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createCapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 import { StubReviewContextGateway } from '@/tests/stubs/reviewContextGateway.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
@@ -59,12 +60,12 @@ function buildHarness(overrides?: Partial<MarkReviewAsMergedDependencies>): Harn
 function seedMr(
   harness: Harness,
   state: ReviewRequestStateValue,
-  overrides: Parameters<typeof TrackedMrFactory.create>[0] = {},
+  overrides: Partial<TrackedMr> = {},
 ): void {
-  harness.trackingGateway.create(
-    projectPath,
-    TrackedMrFactory.create({ id: 'mr-42', state, ...overrides }),
-  );
+  harness.trackingGateway.create(projectPath, {
+    ...new TrackedMrBuilder().withId('mr-42').withState(state).build(),
+    ...overrides,
+  });
 }
 
 describe('MarkReviewAsMergedUseCase', () => {
@@ -126,7 +127,7 @@ describe('MarkReviewAsMergedUseCase', () => {
     seedMr(harness, 'pending-fix');
     harness.contextGateway.setContext(
       'mr-42',
-      ReviewContextFactory.create({ mergeRequestId: 'mr-42' }),
+      new ReviewContextBuilder().withMergeRequestId('mr-42').build(),
     );
     const deleteSpy = vi.spyOn(harness.contextGateway, 'delete');
 

@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 
+import { PidFileContentBuilder } from '@/tests/builders/pidFileContent.builder.js';
+
 import {
   readPidFile,
   writePidFile,
@@ -7,7 +9,6 @@ import {
   pidFileExists,
   type PidFileManagerDependencies,
 } from '../../../../shared/services/pidFileManager.js';
-import { createPidFileContent } from '../../../factories/pidFileContent.factory.js';
 
 function createFakeDeps(
   overrides?: Partial<PidFileManagerDependencies>,
@@ -27,7 +28,7 @@ describe('pidFileManager', () => {
 
   describe('readPidFile', () => {
     it('should return parsed PID file content when file exists', () => {
-      const content = createPidFileContent({ pid: 999, port: 4000 });
+      const content = new PidFileContentBuilder().withPid(999).withPort(4000).build();
       const deps = createFakeDeps({
         existsSync: vi.fn(() => true),
         readFileSync: vi.fn(() => JSON.stringify(content)),
@@ -74,7 +75,7 @@ describe('pidFileManager', () => {
 
   describe('writePidFile', () => {
     it('should create directory and write JSON content', () => {
-      const content = createPidFileContent();
+      const content = new PidFileContentBuilder().build();
       const deps = createFakeDeps();
 
       writePidFile(pidPath, content, deps);

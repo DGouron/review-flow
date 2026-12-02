@@ -26,8 +26,8 @@ import { MergeRequestTokenUsagePresenter } from '@/modules/token-accounting/inte
 import { GetBudgetStatusUseCase } from '@/modules/token-accounting/usecases/getBudgetStatus/getBudgetStatus.usecase.js';
 import { GetMergeRequestTokenUsageUseCase } from '@/modules/token-accounting/usecases/getMergeRequestTokenUsage/getMergeRequestTokenUsage.usecase.js';
 import { TrackTokenUsageUseCase } from '@/modules/token-accounting/usecases/trackTokenUsage/trackTokenUsage.usecase.js';
-import { ReviewJobFactory } from '@/tests/factories/reviewJob.factory.js';
-import { RoleSessionJobFileFactory } from '@/tests/factories/roleSessionJobFile.factory.js';
+import { ReviewJobBuilder } from '@/tests/builders/reviewJob.builder.js';
+import { RoleSessionJobFileBuilder } from '@/tests/builders/roleSessionJobFile.builder.js';
 import { StubBillingStateGateway } from '@/tests/stubs/billingState.stub.js';
 import { StubBudgetGateway } from '@/tests/stubs/budget.stub.js';
 import { StubClaudeSessionGateway } from '@/tests/stubs/claudeSession.stub.js';
@@ -37,12 +37,13 @@ import { StubReviewReportGateway } from '@/tests/stubs/reviewReport.stub.js';
 import { StubTokenUsageGateway } from '@/tests/stubs/tokenUsage.stub.js';
 
 const now = new Date('2026-11-27T12:00:00.000Z');
-const job = ReviewJobFactory.createGitHub({
-  id: 'github:acme/app:2111',
-  projectPath: 'acme/app',
-  mrNumber: 2111,
-  localPath: '/home/ai/projects/acme-app',
-});
+const job = new ReviewJobBuilder()
+  .withGitHubPullRequest()
+  .withId('github:acme/app:2111')
+  .withProjectPath('acme/app')
+  .withMrNumber(2111)
+  .withLocalPath('/home/ai/projects/acme-app')
+  .build();
 const worktreePath = '/home/ai/.reviewflow/worktrees/github-acme-app-2111';
 
 const REVIEW_INPUT: RunClaudeReviewJobInput = {
@@ -104,15 +105,15 @@ describe('SPEC-235 lot C — the review job ends its role sessions', () => {
     writeFileSync(
       join(jobsDirectory, 'github-acme-app-2111.json'),
       JSON.stringify(
-        RoleSessionJobFileFactory.create({
-          jobId: job.id,
-          worktreePath,
-          roleSessions: [
+        new RoleSessionJobFileBuilder()
+          .withJobId(job.id)
+          .withWorktreePath(worktreePath)
+          .withRoleSessions([
             { sessionId: 'greffe01', role: 'greffe', launchedAt: '2026-11-27T11:00:00.000Z' },
             { sessionId: 'bugs0001', role: 'lot:bugs', launchedAt: '2026-11-27T11:05:00.000Z' },
             { sessionId: 'bugs0002', role: 'lot:bugs', launchedAt: '2026-11-27T11:20:00.000Z' },
-          ],
-        }),
+          ])
+          .build(),
       ),
     );
     sessionGateway.setSessionUsageFor('greffe01', usageOf('greffe01', 0.4));

@@ -165,7 +165,7 @@ git diff --name-only origin/master...HEAD | grep -E "^src/.*\.ts$"
 3. Naming: descriptive "should... when..."?
 4. Arrangement: clear Given-When-Then?
 5. Isolation: mocks only for external I/O (gateways)?
-6. Factories: used for test data, no hardcoded values?
+6. Builders: used for test data (no new factory), no hardcoded values?
 
 **Score**: X/10 with justification.
 

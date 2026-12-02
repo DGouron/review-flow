@@ -6,7 +6,7 @@ import { BudgetStatusPresenter } from '@/modules/token-accounting/interface-adap
 import { EnforceBudgetUseCase } from '@/modules/token-accounting/usecases/enforceBudget/enforceBudget.usecase.js';
 import { GetBudgetStatusUseCase } from '@/modules/token-accounting/usecases/getBudgetStatus/getBudgetStatus.usecase.js';
 import { UpdateBudgetUseCase } from '@/modules/token-accounting/usecases/updateBudget/updateBudget.usecase.js';
-import { TokenUsageRecordFactory } from '@/tests/factories/tokenUsage.factory.js';
+import { TokenUsageRecordBuilder } from '@/tests/builders/tokenUsage.builder.js';
 import { StubBudgetGateway } from '@/tests/stubs/budget.stub.js';
 import { StubTokenUsageGateway } from '@/tests/stubs/tokenUsage.stub.js';
 
@@ -130,30 +130,30 @@ describe('Acceptance — Spec #163: Token Budget Cap with Live Indicator', () =>
       // Each repo individually is under the cap, but their SUM ($130 + $90 = $220) is over.
       // This is the meaningful R2 ("global cap") integration assertion.
       context.tokenUsageGateway.setRecordsForPath(LOCAL_PATH_A, [
-        TokenUsageRecordFactory.create({
-          recordedAt: '2026-05-10T00:00:00Z',
-          localPath: LOCAL_PATH_A,
-          usage: {
+        new TokenUsageRecordBuilder()
+          .withRecordedAt('2026-05-10T00:00:00Z')
+          .withLocalPath(LOCAL_PATH_A)
+          .withUsage({
             inputTokens: 0,
             outputTokens: 0,
             cacheCreationInputTokens: 0,
             cacheReadInputTokens: 0,
             costUsd: 130,
-          },
-        }),
+          })
+          .build(),
       ]);
       context.tokenUsageGateway.setRecordsForPath(LOCAL_PATH_B, [
-        TokenUsageRecordFactory.create({
-          recordedAt: '2026-05-12T00:00:00Z',
-          localPath: LOCAL_PATH_B,
-          usage: {
+        new TokenUsageRecordBuilder()
+          .withRecordedAt('2026-05-12T00:00:00Z')
+          .withLocalPath(LOCAL_PATH_B)
+          .withUsage({
             inputTokens: 0,
             outputTokens: 0,
             cacheCreationInputTokens: 0,
             cacheReadInputTokens: 0,
             costUsd: 90,
-          },
-        }),
+          })
+          .build(),
       ]);
     });
 
@@ -183,30 +183,30 @@ describe('Acceptance — Spec #163: Token Budget Cap with Live Indicator', () =>
       await context.budgetGateway.save({ limitUsd: 200 });
       // Two repos summing to $189.99 — under the $200 cap.
       context.tokenUsageGateway.setRecordsForPath(LOCAL_PATH_A, [
-        TokenUsageRecordFactory.create({
-          recordedAt: '2026-05-10T00:00:00Z',
-          localPath: LOCAL_PATH_A,
-          usage: {
+        new TokenUsageRecordBuilder()
+          .withRecordedAt('2026-05-10T00:00:00Z')
+          .withLocalPath(LOCAL_PATH_A)
+          .withUsage({
             inputTokens: 0,
             outputTokens: 0,
             cacheCreationInputTokens: 0,
             cacheReadInputTokens: 0,
             costUsd: 100,
-          },
-        }),
+          })
+          .build(),
       ]);
       context.tokenUsageGateway.setRecordsForPath(LOCAL_PATH_B, [
-        TokenUsageRecordFactory.create({
-          recordedAt: '2026-05-12T00:00:00Z',
-          localPath: LOCAL_PATH_B,
-          usage: {
+        new TokenUsageRecordBuilder()
+          .withRecordedAt('2026-05-12T00:00:00Z')
+          .withLocalPath(LOCAL_PATH_B)
+          .withUsage({
             inputTokens: 0,
             outputTokens: 0,
             cacheCreationInputTokens: 0,
             cacheReadInputTokens: 0,
             costUsd: 89.99,
-          },
-        }),
+          })
+          .build(),
       ]);
     });
 
@@ -233,17 +233,17 @@ describe('Acceptance — Spec #163: Token Budget Cap with Live Indicator', () =>
       context = await buildContext(new Date('2026-06-01T00:00:00Z'));
       await context.budgetGateway.save({ limitUsd: 200 });
       context.tokenUsageGateway.setRecordsForPath(LOCAL_PATH_A, [
-        TokenUsageRecordFactory.create({
-          recordedAt: '2026-05-31T23:00:00Z',
-          localPath: LOCAL_PATH_A,
-          usage: {
+        new TokenUsageRecordBuilder()
+          .withRecordedAt('2026-05-31T23:00:00Z')
+          .withLocalPath(LOCAL_PATH_A)
+          .withUsage({
             inputTokens: 0,
             outputTokens: 0,
             cacheCreationInputTokens: 0,
             cacheReadInputTokens: 0,
             costUsd: 200.5,
-          },
-        }),
+          })
+          .build(),
       ]);
     });
 

@@ -11,7 +11,10 @@ import type {
 import type { SetupState } from '@/modules/setup-wizard/entities/setupState/setupState.schema.js';
 import { setupWizardRoutes } from '@/modules/setup-wizard/interface-adapters/controllers/http/setupWizard.routes.js';
 import { SetupRunRegistry } from '@/modules/setup-wizard/usecases/streamSetupRun.usecase.js';
-import { WizardStreamEventFactory } from '@/tests/factories/wizardStreamEvent.factory.js';
+import {
+  WizardStepCompletedEventBuilder,
+  WizardStepStartedEventBuilder,
+} from '@/tests/builders/wizardStreamEvent.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { StubSetupProcessGateway } from '@/tests/stubs/setupProcess.stub.js';
 
@@ -113,10 +116,15 @@ describe('setupWizard routes', () => {
         });
         request.on('error', reject);
 
-        processGateway.emitLine(WizardStreamEventFactory.stepStarted({ step: 'dependencies' }));
+        processGateway.emitLine(
+          new WizardStepStartedEventBuilder().withStep('dependencies').build(),
+        );
         processGateway.emitLine('this is not valid json');
         processGateway.emitLine(
-          WizardStreamEventFactory.stepCompleted({ step: 'dependencies', status: 'succeeded' }),
+          new WizardStepCompletedEventBuilder()
+            .withStep('dependencies')
+            .withStatus('succeeded')
+            .build(),
         );
         processGateway.exit(0);
       },

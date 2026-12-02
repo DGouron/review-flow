@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest';
 
 import { TransitionStateUseCase } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 
-import { TrackedMrFactory } from '../../../factories/trackedMr.factory.js';
 import { InMemoryReviewRequestTrackingGateway } from '../../../stubs/reviewRequestTracking.stub.js';
 
 describe('TransitionStateUseCase', () => {
   it('should transition MR to approved state', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({ id: 'mr-1', state: 'pending-approval' });
+    const mr = new TrackedMrBuilder().withId('mr-1').withState('pending-approval').build();
     gateway.create('/project', mr);
     const useCase = new TransitionStateUseCase(gateway);
 
@@ -26,7 +26,7 @@ describe('TransitionStateUseCase', () => {
 
   it('should transition MR to merged state with mergedAt timestamp', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({ id: 'mr-1', state: 'approved' });
+    const mr = new TrackedMrBuilder().withId('mr-1').withState('approved').build();
     gateway.create('/project', mr);
     const useCase = new TransitionStateUseCase(gateway);
 
@@ -60,7 +60,7 @@ describe('TransitionStateUseCase', () => {
 
   it('should reject approval transition when quality check fails', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({ id: 'mr-1', state: 'pending-approval' });
+    const mr = new TrackedMrBuilder().withId('mr-1').withState('pending-approval').build();
     gateway.create('/project', mr);
     const useCase = new TransitionStateUseCase(gateway);
 
@@ -87,7 +87,7 @@ describe('TransitionStateUseCase', () => {
 
   it('should allow approval transition when quality check passes', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({ id: 'mr-1', state: 'pending-approval' });
+    const mr = new TrackedMrBuilder().withId('mr-1').withState('pending-approval').build();
     gateway.create('/project', mr);
     const useCase = new TransitionStateUseCase(gateway);
 
@@ -105,15 +105,15 @@ describe('TransitionStateUseCase', () => {
 
   it('should bypass a failing quality check when the MR has an active bypass', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({
-      id: 'mr-1',
-      state: 'pending-approval',
-      bypass: {
+    const mr = new TrackedMrBuilder()
+      .withId('mr-1')
+      .withState('pending-approval')
+      .withBypass({
         author: 'alice',
         reason: 'hotfix critique',
         recordedAt: '2026-05-26T12:00:00.000Z',
-      },
-    });
+      })
+      .build();
     gateway.create('/project', mr);
     const useCase = new TransitionStateUseCase(gateway);
 
@@ -134,7 +134,7 @@ describe('TransitionStateUseCase', () => {
 
   it('should reject transition when requireCurrentState does not match', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({ id: 'mr-1', state: 'approved' });
+    const mr = new TrackedMrBuilder().withId('mr-1').withState('approved').build();
     gateway.create('/project', mr);
     const useCase = new TransitionStateUseCase(gateway);
 
@@ -157,7 +157,7 @@ describe('TransitionStateUseCase', () => {
 
   it('should accept transition when requireCurrentState matches', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({ id: 'mr-1', state: 'pending-fix' });
+    const mr = new TrackedMrBuilder().withId('mr-1').withState('pending-fix').build();
     gateway.create('/project', mr);
     const useCase = new TransitionStateUseCase(gateway);
 
@@ -176,7 +176,7 @@ describe('TransitionStateUseCase', () => {
 
   it('should skip quality check for non-approval transitions', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({ id: 'mr-1', state: 'approved' });
+    const mr = new TrackedMrBuilder().withId('mr-1').withState('approved').build();
     gateway.create('/project', mr);
     const useCase = new TransitionStateUseCase(gateway);
 
@@ -200,19 +200,19 @@ describe('TransitionStateUseCase', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
     gateway.create(
       '/project',
-      TrackedMrFactory.create({
-        id: 'mr-merged',
-        state: 'pending-approval',
-        parkedAt: '2026-11-10T10:00:00Z',
-      }),
+      new TrackedMrBuilder()
+        .withId('mr-merged')
+        .withState('pending-approval')
+        .withParkedAt('2026-11-10T10:00:00Z')
+        .build(),
     );
     gateway.create(
       '/project',
-      TrackedMrFactory.create({
-        id: 'mr-closed',
-        state: 'pending-fix',
-        parkedAt: '2026-11-10T10:00:00Z',
-      }),
+      new TrackedMrBuilder()
+        .withId('mr-closed')
+        .withState('pending-fix')
+        .withParkedAt('2026-11-10T10:00:00Z')
+        .build(),
     );
     const useCase = new TransitionStateUseCase(gateway);
 

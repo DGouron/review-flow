@@ -41,6 +41,9 @@ Every rule a mod shows is enforced elsewhere and stays enforced with all mods un
 |-----|-------|-------------|
 | `tdd-pane` | the announced phase against real runs | the `tdd` skill, `pre-commit-gate.sh`, coverage thresholds |
 | `robert-pane` | explanations, decisions waiting | nothing to enforce: it only displays |
+| `gate-lights` | the verdict of each gate and of manual checks | the settings hooks in `.claude/settings.json` (`scripts/hooks/*.sh`), `yarn verify` in the pre-commit gate and CI |
+| `overview` | branch, task, skill, spec files and status, issue or pull request | the SDD skills, `verify-spec-updated.sh`, `docs/feature-tracker.md` kept by hand |
+| `dev-servers` | whether the server and the dashboard answer | nothing to enforce: it only displays, and starts the server on its own button |
 | `orchestration-pane` | the lots of a plan, their pull requests, what waits for a merge | nothing to enforce: it only displays; its controls draft a prompt or open a link, and merging stays the maintainer's, on GitHub |
 
 ## Where they live
