@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { askEmber } from '@/modules/ember-chat/usecases/askEmber/askEmber.usecase.js';
 import type { EmberStreamSubscriber } from '@/modules/ember-chat/usecases/askEmber/askEmber.usecase.js';
 import { clearEmberMemory } from '@/modules/ember-chat/usecases/clearEmberMemory/clearEmberMemory.usecase.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 import { StubEmberAnswerTransportGateway } from '@/tests/stubs/emberAnswerTransport.stub.js';
 import { StubEmberMemoryGateway, StubEmberMemoryStore } from '@/tests/stubs/emberMemory.stub.js';
 import { StubEmberReadDataGateway } from '@/tests/stubs/emberReadData.stub.js';
@@ -14,10 +14,17 @@ const OTHER_PROJECT_PATH = '/projects/beta';
 
 function largeReviewData(): StubEmberReadDataGateway {
   const reviews = Array.from({ length: 500 }, (_, index) =>
-    ReviewStatsFactory.create({ mrNumber: index, score: index % 10, blocking: index % 3 }),
+    new ReviewStatsBuilder()
+      .withMrNumber(index)
+      .withScore(index % 10)
+      .withBlocking(index % 3)
+      .build(),
   );
   const readData = new StubEmberReadDataGateway();
-  readData.setReviewScores(PROJECT_PATH, ProjectStatsFactory.withReviews(reviews));
+  readData.setReviewScores(
+    PROJECT_PATH,
+    new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
+  );
   return readData;
 }
 
@@ -222,7 +229,9 @@ describe('Ground Ember on demand and remember per project (acceptance, SPEC-192)
       const otherReadData = new StubEmberReadDataGateway();
       otherReadData.setReviewScores(
         OTHER_PROJECT_PATH,
-        ProjectStatsFactory.withReviews([ReviewStatsFactory.create({ mrNumber: 1 })]),
+        new ProjectStatsBuilder()
+          .withAggregatedReviews([new ReviewStatsBuilder().withMrNumber(1).build()])
+          .build(),
       );
       const otherSession = await askEmber(
         { question: 'Quoi de neuf sur le projet beta ?' },

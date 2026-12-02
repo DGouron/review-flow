@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 import type { Platform } from '@/modules/setup-wizard/entities/projectContext/projectContext.schema.js';
 import { statsRoutes } from '@/modules/statistics-insights/interface-adapters/controllers/http/stats.routes.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 import { StubDiffStatsFetchGateway } from '@/tests/stubs/diffStatsFetch.stub.js';
 import { InMemoryStatsGateway } from '@/tests/stubs/stats.stub.js';
 
@@ -37,10 +37,12 @@ describe('Self-service backfill button (acceptance)', () => {
       const diffStatsFetchGateway = new StubDiffStatsFetchGateway();
       diffStatsFetchGateway.setResponse(10, { commitsCount: 3, additions: 100, deletions: 20 });
 
-      const reviews = [ReviewStatsFactory.create({ id: 'r1', mrNumber: 10, diffStats: null })];
+      const reviews = [
+        new ReviewStatsBuilder().withId('r1').withMrNumber(10).withDiffStats(null).build(),
+      ];
       statsGateway.saveProjectStats(
         '/repos/main-app-v3/frontend',
-        ProjectStatsFactory.create({ reviews }),
+        new ProjectStatsBuilder().withReviews(reviews).build(),
       );
 
       const fastify = Fastify();
@@ -80,10 +82,12 @@ describe('Self-service backfill button (acceptance)', () => {
       const diffStatsFetchGateway = new StubDiffStatsFetchGateway();
       diffStatsFetchGateway.setResponse(10, { commitsCount: 1, additions: 5, deletions: 1 });
 
-      const reviews = [ReviewStatsFactory.create({ id: 'r1', mrNumber: 10, diffStats: null })];
+      const reviews = [
+        new ReviewStatsBuilder().withId('r1').withMrNumber(10).withDiffStats(null).build(),
+      ];
       statsGateway.saveProjectStats(
         '/repos/main-app-v3/frontend',
-        ProjectStatsFactory.create({ reviews }),
+        new ProjectStatsBuilder().withReviews(reviews).build(),
       );
 
       const fastify = Fastify();
@@ -115,8 +119,13 @@ describe('Self-service backfill button (acceptance)', () => {
       const statsGateway = new InMemoryStatsGateway();
       const diffStatsFetchGateway = new StubDiffStatsFetchGateway();
 
-      const reviews = [ReviewStatsFactory.create({ id: 'r1', mrNumber: 10, diffStats: null })];
-      statsGateway.saveProjectStats('/repos/local-only', ProjectStatsFactory.create({ reviews }));
+      const reviews = [
+        new ReviewStatsBuilder().withId('r1').withMrNumber(10).withDiffStats(null).build(),
+      ];
+      statsGateway.saveProjectStats(
+        '/repos/local-only',
+        new ProjectStatsBuilder().withReviews(reviews).build(),
+      );
 
       const fastify = Fastify();
       await fastify.register(statsRoutes, {
@@ -148,14 +157,15 @@ describe('Self-service backfill button (acceptance)', () => {
       const diffStatsFetchGateway = new StubDiffStatsFetchGateway();
 
       const reviews = [
-        ReviewStatsFactory.withDiffStats(
-          { commitsCount: 2, additions: 50, deletions: 10 },
-          { id: 'r1', mrNumber: 10 },
-        ),
+        new ReviewStatsBuilder()
+          .withDiffStats({ commitsCount: 2, additions: 50, deletions: 10 })
+          .withId('r1')
+          .withMrNumber(10)
+          .build(),
       ];
       statsGateway.saveProjectStats(
         '/repos/main-app-v3/frontend',
-        ProjectStatsFactory.withReviews(reviews),
+        new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
       );
       const before = statsGateway.loadProjectStats('/repos/main-app-v3/frontend');
       const totalAdditionsBefore = before?.totalAdditions;

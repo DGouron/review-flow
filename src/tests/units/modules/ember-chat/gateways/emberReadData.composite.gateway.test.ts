@@ -4,7 +4,7 @@ import { EmberReadDataCompositeGateway } from '@/modules/ember-chat/interface-ad
 import type { WorktreeGateway } from '@/modules/worktree-management/entities/worktree/worktree.gateway.js';
 import { createWorktreePath } from '@/modules/worktree-management/entities/worktree/worktree.js';
 import type { WorktreeEntry } from '@/modules/worktree-management/entities/worktree/worktree.schema.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 import { InMemoryInsightsGateway } from '@/tests/stubs/insights.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
 import { InMemoryStatsGateway } from '@/tests/stubs/stats.stub.js';
@@ -47,9 +47,9 @@ function buildComposite(): {
 describe('EmberReadDataCompositeGateway', () => {
   it('delegates reviewScores to the existing stats gateway', async () => {
     const { composite, stats } = buildComposite();
-    const projectStats = ProjectStatsFactory.withReviews([
-      ReviewStatsFactory.create({ mrNumber: 42, score: 3 }),
-    ]);
+    const projectStats = new ProjectStatsBuilder()
+      .withAggregatedReviews([new ReviewStatsBuilder().withMrNumber(42).withScore(3).build()])
+      .build();
     stats.saveProjectStats(PROJECT_PATH, projectStats);
 
     const result = await composite.reviewScores(PROJECT_PATH);

@@ -28,7 +28,7 @@ import { UpdateProjectConfigUseCase } from '@/modules/cli-configuration/usecases
 import { computeCostUsd } from '@/modules/token-accounting/entities/modelPricing/modelPricing.js';
 import { TokenUsageSummaryPresenter } from '@/modules/token-accounting/interface-adapters/presenters/tokenUsageSummary.presenter.js';
 import { SummarizeTokenUsageUseCase } from '@/modules/token-accounting/usecases/summarizeTokenUsage/summarizeTokenUsage.usecase.js';
-import { TokenUsageRecordFactory } from '@/tests/factories/tokenUsage.factory.js';
+import { TokenUsageRecordBuilder } from '@/tests/builders/tokenUsage.builder.js';
 import { StubAiEngineHealthGateway } from '@/tests/stubs/aiEngineHealth.stub.js';
 import { StubTokenUsageGateway } from '@/tests/stubs/tokenUsage.stub.js';
 
@@ -138,18 +138,18 @@ describe('SPEC-241 — Provider-agnostic AI engine', () => {
 
     const tokenGateway = new StubTokenUsageGateway();
     tokenGateway.setRecordsForPath('/repos/local-ai', [
-      TokenUsageRecordFactory.create({
-        localPath: '/repos/local-ai',
-        provider: 'ollama',
-        model: 'qwen2.5-coder:32b',
-        usage: {
+      new TokenUsageRecordBuilder()
+        .withLocalPath('/repos/local-ai')
+        .withProvider('ollama')
+        .withModel('qwen2.5-coder:32b')
+        .withUsage({
           inputTokens: 40_000,
           outputTokens: 10_000,
           cacheCreationInputTokens: 0,
           cacheReadInputTokens: 0,
           costUsd: 0,
-        },
-      }),
+        })
+        .build(),
     ]);
 
     const summary = await new SummarizeTokenUsageUseCase(tokenGateway).execute({

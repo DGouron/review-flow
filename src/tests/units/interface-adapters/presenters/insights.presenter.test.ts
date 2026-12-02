@@ -2,21 +2,21 @@ import { describe, it, expect } from 'vitest';
 
 import type { DeveloperInsight } from '@/modules/statistics-insights/entities/insight/developerInsight.js';
 import { InsightsPresenter } from '@/modules/statistics-insights/interface-adapters/presenters/insights.presenter.js';
-import { DeveloperInsightFactory } from '@/tests/factories/developerInsight.factory.js';
-import { TeamInsightFactory } from '@/tests/factories/teamInsight.factory.js';
+import { DeveloperInsightBuilder } from '@/tests/builders/developerInsight.builder.js';
+import { TeamInsightBuilder } from '@/tests/builders/teamInsight.builder.js';
 
 describe('InsightsPresenter', () => {
   const presenter = new InsightsPresenter();
 
   it('should present empty state when no developers', () => {
     const developerInsights: DeveloperInsight[] = [];
-    const teamInsight = TeamInsightFactory.createValid({
-      developerCount: 0,
-      totalReviewCount: 0,
-      strengths: [],
-      weaknesses: [],
-      tips: [],
-    });
+    const teamInsight = new TeamInsightBuilder()
+      .withDeveloperCount(0)
+      .withTotalReviewCount(0)
+      .withStrengths([])
+      .withWeaknesses([])
+      .withTips([])
+      .build();
 
     const viewModel = presenter.present({
       developerInsights,
@@ -29,20 +29,11 @@ describe('InsightsPresenter', () => {
 
   it('should present developer cards sorted by overall level descending', () => {
     const developerInsights: DeveloperInsight[] = [
-      DeveloperInsightFactory.createValid({
-        developerName: 'alice',
-        overallLevel: 5,
-      }),
-      DeveloperInsightFactory.createValid({
-        developerName: 'bob',
-        overallLevel: 8,
-      }),
-      DeveloperInsightFactory.createValid({
-        developerName: 'charlie',
-        overallLevel: 6,
-      }),
+      new DeveloperInsightBuilder().withDeveloperName('alice').withOverallLevel(5).build(),
+      new DeveloperInsightBuilder().withDeveloperName('bob').withOverallLevel(8).build(),
+      new DeveloperInsightBuilder().withDeveloperName('charlie').withOverallLevel(6).build(),
     ];
-    const teamInsight = TeamInsightFactory.createValid({ developerCount: 3 });
+    const teamInsight = new TeamInsightBuilder().withDeveloperCount(3).build();
 
     const viewModel = presenter.present({
       developerInsights,
@@ -56,17 +47,17 @@ describe('InsightsPresenter', () => {
 
   it('should include all category levels for each developer', () => {
     const developerInsights: DeveloperInsight[] = [
-      DeveloperInsightFactory.createValid({
-        developerName: 'alice',
-        categoryLevels: {
+      new DeveloperInsightBuilder()
+        .withDeveloperName('alice')
+        .withCategoryLevels({
           quality: { level: 8, trend: 'improving' },
           responsiveness: { level: 6, trend: 'stable' },
           codeVolume: { level: 7, trend: 'stable' },
           iteration: { level: 5, trend: 'declining' },
-        },
-      }),
+        })
+        .build(),
     ];
-    const teamInsight = TeamInsightFactory.createValid({ developerCount: 1 });
+    const teamInsight = new TeamInsightBuilder().withDeveloperCount(1).build();
 
     const viewModel = presenter.present({
       developerInsights,
@@ -82,14 +73,14 @@ describe('InsightsPresenter', () => {
 
   it('should present team insights section', () => {
     const developerInsights: DeveloperInsight[] = [
-      DeveloperInsightFactory.createValid({ developerName: 'alice' }),
+      new DeveloperInsightBuilder().withDeveloperName('alice').build(),
     ];
-    const teamInsight = TeamInsightFactory.createValid({
-      developerCount: 1,
-      strengths: ['quality'],
-      weaknesses: ['responsiveness'],
-      tips: ['Improve response times'],
-    });
+    const teamInsight = new TeamInsightBuilder()
+      .withDeveloperCount(1)
+      .withStrengths(['quality'])
+      .withWeaknesses(['responsiveness'])
+      .withTips(['Improve response times'])
+      .build();
 
     const viewModel = presenter.present({
       developerInsights,
@@ -103,12 +94,9 @@ describe('InsightsPresenter', () => {
 
   it('should include developer title in view model', () => {
     const developerInsights: DeveloperInsight[] = [
-      DeveloperInsightFactory.createValid({
-        developerName: 'alice',
-        title: 'architect',
-      }),
+      new DeveloperInsightBuilder().withDeveloperName('alice').withTitle('architect').build(),
     ];
-    const teamInsight = TeamInsightFactory.createValid({ developerCount: 1 });
+    const teamInsight = new TeamInsightBuilder().withDeveloperCount(1).build();
 
     const viewModel = presenter.present({
       developerInsights,
@@ -120,15 +108,15 @@ describe('InsightsPresenter', () => {
 
   it('should include review count and strengths/weaknesses', () => {
     const developerInsights: DeveloperInsight[] = [
-      DeveloperInsightFactory.createValid({
-        developerName: 'alice',
-        reviewCount: 15,
-        strengths: ['quality', 'responsiveness'],
-        weaknesses: ['iteration'],
-        topPriority: 'iteration',
-      }),
+      new DeveloperInsightBuilder()
+        .withDeveloperName('alice')
+        .withReviewCount(15)
+        .withStrengths(['quality', 'responsiveness'])
+        .withWeaknesses(['iteration'])
+        .withTopPriority('iteration')
+        .build(),
     ];
-    const teamInsight = TeamInsightFactory.createValid({ developerCount: 1 });
+    const teamInsight = new TeamInsightBuilder().withDeveloperCount(1).build();
 
     const viewModel = presenter.present({
       developerInsights,
@@ -144,9 +132,9 @@ describe('InsightsPresenter', () => {
 
   it('should include metrics in developer view model', () => {
     const developerInsights: DeveloperInsight[] = [
-      DeveloperInsightFactory.createValid({
-        developerName: 'alice',
-        metrics: {
+      new DeveloperInsightBuilder()
+        .withDeveloperName('alice')
+        .withMetrics({
           averageBlocking: 0.1,
           averageWarnings: 1.4,
           averageDuration: 60000,
@@ -154,10 +142,10 @@ describe('InsightsPresenter', () => {
           averageAdditions: 200,
           averageDeletions: 50,
           firstReviewQualityRate: 0.85,
-        },
-      }),
+        })
+        .build(),
     ];
-    const teamInsight = TeamInsightFactory.createValid({ developerCount: 1 });
+    const teamInsight = new TeamInsightBuilder().withDeveloperCount(1).build();
 
     const viewModel = presenter.present({
       developerInsights,
@@ -172,19 +160,19 @@ describe('InsightsPresenter', () => {
 
   it('should include insight descriptions in developer view model', () => {
     const developerInsights: DeveloperInsight[] = [
-      DeveloperInsightFactory.createValid({
-        developerName: 'alice',
-        insightDescriptions: [
+      new DeveloperInsightBuilder()
+        .withDeveloperName('alice')
+        .withInsightDescriptions([
           {
             category: 'quality',
             type: 'strength',
             descriptionKey: 'insight.quality.highReadiness',
             params: { readyRate: 80, teamReadyRate: 72, percent: 11 },
           },
-        ],
-      }),
+        ])
+        .build(),
     ];
-    const teamInsight = TeamInsightFactory.createValid({ developerCount: 1 });
+    const teamInsight = new TeamInsightBuilder().withDeveloperCount(1).build();
 
     const viewModel = presenter.present({
       developerInsights,
@@ -198,17 +186,17 @@ describe('InsightsPresenter', () => {
 
   it('should include team average levels', () => {
     const developerInsights: DeveloperInsight[] = [
-      DeveloperInsightFactory.createValid({ developerName: 'alice' }),
+      new DeveloperInsightBuilder().withDeveloperName('alice').build(),
     ];
-    const teamInsight = TeamInsightFactory.createValid({
-      developerCount: 1,
-      averageLevels: {
+    const teamInsight = new TeamInsightBuilder()
+      .withDeveloperCount(1)
+      .withAverageLevels({
         quality: 7,
         responsiveness: 5,
         codeVolume: 6,
         iteration: 4,
-      },
-    });
+      })
+      .build();
 
     const viewModel = presenter.present({
       developerInsights,

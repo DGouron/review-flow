@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 
 import type { DeveloperInsight } from '@/modules/statistics-insights/entities/insight/developerInsight.js';
 import { computeTeamInsights } from '@/modules/statistics-insights/usecases/insights/computeTeamInsights.usecase.js';
-import { DeveloperInsightFactory } from '@/tests/factories/developerInsight.factory.js';
+import { DeveloperInsightBuilder } from '@/tests/builders/developerInsight.builder.js';
 
 describe('computeTeamInsights', () => {
   it('should return empty team insight when no developers provided', () => {
@@ -17,14 +17,8 @@ describe('computeTeamInsights', () => {
 
   it('should count developers and total reviews', () => {
     const insights: DeveloperInsight[] = [
-      DeveloperInsightFactory.createValid({
-        developerName: 'alice',
-        reviewCount: 10,
-      }),
-      DeveloperInsightFactory.createValid({
-        developerName: 'bob',
-        reviewCount: 8,
-      }),
+      new DeveloperInsightBuilder().withDeveloperName('alice').withReviewCount(10).build(),
+      new DeveloperInsightBuilder().withDeveloperName('bob').withReviewCount(8).build(),
     ];
 
     const result = computeTeamInsights(insights);
@@ -35,24 +29,24 @@ describe('computeTeamInsights', () => {
 
   it('should compute average levels across all developers', () => {
     const insights: DeveloperInsight[] = [
-      DeveloperInsightFactory.createValid({
-        developerName: 'alice',
-        categoryLevels: {
+      new DeveloperInsightBuilder()
+        .withDeveloperName('alice')
+        .withCategoryLevels({
           quality: { level: 8, trend: 'stable' },
           responsiveness: { level: 6, trend: 'stable' },
           codeVolume: { level: 4, trend: 'stable' },
           iteration: { level: 7, trend: 'stable' },
-        },
-      }),
-      DeveloperInsightFactory.createValid({
-        developerName: 'bob',
-        categoryLevels: {
+        })
+        .build(),
+      new DeveloperInsightBuilder()
+        .withDeveloperName('bob')
+        .withCategoryLevels({
           quality: { level: 6, trend: 'stable' },
           responsiveness: { level: 8, trend: 'stable' },
           codeVolume: { level: 6, trend: 'stable' },
           iteration: { level: 5, trend: 'stable' },
-        },
-      }),
+        })
+        .build(),
     ];
 
     const result = computeTeamInsights(insights);
@@ -65,24 +59,24 @@ describe('computeTeamInsights', () => {
 
   it('should identify team strengths when average level >= 7', () => {
     const insights: DeveloperInsight[] = [
-      DeveloperInsightFactory.createValid({
-        developerName: 'alice',
-        categoryLevels: {
+      new DeveloperInsightBuilder()
+        .withDeveloperName('alice')
+        .withCategoryLevels({
           quality: { level: 8, trend: 'stable' },
           responsiveness: { level: 8, trend: 'stable' },
           codeVolume: { level: 3, trend: 'stable' },
           iteration: { level: 3, trend: 'stable' },
-        },
-      }),
-      DeveloperInsightFactory.createValid({
-        developerName: 'bob',
-        categoryLevels: {
+        })
+        .build(),
+      new DeveloperInsightBuilder()
+        .withDeveloperName('bob')
+        .withCategoryLevels({
           quality: { level: 8, trend: 'stable' },
           responsiveness: { level: 6, trend: 'stable' },
           codeVolume: { level: 4, trend: 'stable' },
           iteration: { level: 4, trend: 'stable' },
-        },
-      }),
+        })
+        .build(),
     ];
 
     const result = computeTeamInsights(insights);
@@ -92,24 +86,24 @@ describe('computeTeamInsights', () => {
 
   it('should identify team weaknesses when average level <= 4', () => {
     const insights: DeveloperInsight[] = [
-      DeveloperInsightFactory.createValid({
-        developerName: 'alice',
-        categoryLevels: {
+      new DeveloperInsightBuilder()
+        .withDeveloperName('alice')
+        .withCategoryLevels({
           quality: { level: 8, trend: 'stable' },
           responsiveness: { level: 3, trend: 'stable' },
           codeVolume: { level: 3, trend: 'stable' },
           iteration: { level: 7, trend: 'stable' },
-        },
-      }),
-      DeveloperInsightFactory.createValid({
-        developerName: 'bob',
-        categoryLevels: {
+        })
+        .build(),
+      new DeveloperInsightBuilder()
+        .withDeveloperName('bob')
+        .withCategoryLevels({
           quality: { level: 7, trend: 'stable' },
           responsiveness: { level: 4, trend: 'stable' },
           codeVolume: { level: 3, trend: 'stable' },
           iteration: { level: 6, trend: 'stable' },
-        },
-      }),
+        })
+        .build(),
     ];
 
     const result = computeTeamInsights(insights);
@@ -119,24 +113,24 @@ describe('computeTeamInsights', () => {
 
   it('should generate tips based on team patterns', () => {
     const insights: DeveloperInsight[] = [
-      DeveloperInsightFactory.createValid({
-        developerName: 'alice',
-        categoryLevels: {
+      new DeveloperInsightBuilder()
+        .withDeveloperName('alice')
+        .withCategoryLevels({
           quality: { level: 3, trend: 'declining' },
           responsiveness: { level: 5, trend: 'stable' },
           codeVolume: { level: 5, trend: 'stable' },
           iteration: { level: 5, trend: 'stable' },
-        },
-      }),
-      DeveloperInsightFactory.createValid({
-        developerName: 'bob',
-        categoryLevels: {
+        })
+        .build(),
+      new DeveloperInsightBuilder()
+        .withDeveloperName('bob')
+        .withCategoryLevels({
           quality: { level: 3, trend: 'declining' },
           responsiveness: { level: 5, trend: 'stable' },
           codeVolume: { level: 5, trend: 'stable' },
           iteration: { level: 5, trend: 'stable' },
-        },
-      }),
+        })
+        .build(),
     ];
 
     const result = computeTeamInsights(insights);
@@ -150,24 +144,24 @@ describe('computeTeamInsights', () => {
 
   it('should produce valid average levels between 1 and 10', () => {
     const insights: DeveloperInsight[] = [
-      DeveloperInsightFactory.createValid({
-        developerName: 'alice',
-        categoryLevels: {
+      new DeveloperInsightBuilder()
+        .withDeveloperName('alice')
+        .withCategoryLevels({
           quality: { level: 1, trend: 'stable' },
           responsiveness: { level: 10, trend: 'stable' },
           codeVolume: { level: 5, trend: 'stable' },
           iteration: { level: 5, trend: 'stable' },
-        },
-      }),
-      DeveloperInsightFactory.createValid({
-        developerName: 'bob',
-        categoryLevels: {
+        })
+        .build(),
+      new DeveloperInsightBuilder()
+        .withDeveloperName('bob')
+        .withCategoryLevels({
           quality: { level: 10, trend: 'stable' },
           responsiveness: { level: 1, trend: 'stable' },
           codeVolume: { level: 5, trend: 'stable' },
           iteration: { level: 5, trend: 'stable' },
-        },
-      }),
+        })
+        .build(),
     ];
 
     const result = computeTeamInsights(insights);
@@ -180,16 +174,16 @@ describe('computeTeamInsights', () => {
 
   it('should handle single developer team', () => {
     const insights: DeveloperInsight[] = [
-      DeveloperInsightFactory.createValid({
-        developerName: 'alice',
-        reviewCount: 10,
-        categoryLevels: {
+      new DeveloperInsightBuilder()
+        .withDeveloperName('alice')
+        .withReviewCount(10)
+        .withCategoryLevels({
           quality: { level: 8, trend: 'stable' },
           responsiveness: { level: 7, trend: 'stable' },
           codeVolume: { level: 6, trend: 'stable' },
           iteration: { level: 5, trend: 'stable' },
-        },
-      }),
+        })
+        .build(),
     ];
 
     const result = computeTeamInsights(insights);

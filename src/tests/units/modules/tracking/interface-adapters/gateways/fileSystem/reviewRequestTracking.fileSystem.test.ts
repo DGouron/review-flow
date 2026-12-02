@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 import { ProjectStatsCalculator } from '@/modules/statistics-insights/interface-adapters/presenters/projectStats.calculator.js';
 import { FileSystemReviewRequestTrackingGateway } from '@/modules/tracking/interface-adapters/gateways/fileSystem/reviewRequestTracking.fileSystem.js';
-import { TrackedMrFactory, MrTrackingDataFactory } from '@/tests/factories/trackedMr.factory.js';
+import { MrTrackingDataBuilder, TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 
 function trackingFilePath(projectPath: string): string {
   return join(projectPath, '.claude', 'reviews', 'mr-tracking.json');
@@ -70,7 +70,7 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
     });
 
     it('normalizes missing nullable fields on legacy tracked merge requests to null', () => {
-      const legacyMergeRequest = TrackedMrFactory.create({ id: 'mr-legacy' });
+      const legacyMergeRequest = new TrackedMrBuilder().withId('mr-legacy').build();
       Reflect.deleteProperty(legacyMergeRequest, 'sizeBlock');
       Reflect.deleteProperty(legacyMergeRequest, 'bypass');
       Reflect.deleteProperty(legacyMergeRequest, 'author');
@@ -93,8 +93,8 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
     });
 
     it('round-trips data written through saveTracking', () => {
-      const trackedMr = TrackedMrFactory.create({ id: 'mr-roundtrip' });
-      const data = MrTrackingDataFactory.withMrs([trackedMr]);
+      const trackedMr = new TrackedMrBuilder().withId('mr-roundtrip').build();
+      const data = new MrTrackingDataBuilder().withMrs([trackedMr]).build();
 
       gateway.saveTracking(projectPath, data);
       const result = gateway.loadTracking(projectPath);
@@ -107,7 +107,7 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
 
   describe('saveTracking', () => {
     it('creates the .claude/reviews directory when it is missing', () => {
-      const data = MrTrackingDataFactory.create();
+      const data = new MrTrackingDataBuilder().build();
 
       gateway.saveTracking(projectPath, data);
 
@@ -115,8 +115,12 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
     });
 
     it('recomputes stats from the persisted MRs', () => {
-      const reviewed = TrackedMrFactory.create({ id: 'mr-1', totalReviews: 2, totalFollowups: 1 });
-      const data = MrTrackingDataFactory.withMrs([reviewed]);
+      const reviewed = new TrackedMrBuilder()
+        .withId('mr-1')
+        .withTotalReviews(2)
+        .withTotalFollowups(1)
+        .build();
+      const data = new MrTrackingDataBuilder().withMrs([reviewed]).build();
 
       gateway.saveTracking(projectPath, data);
       const result = gateway.loadTracking(projectPath);
@@ -133,13 +137,13 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
     });
 
     it('returns null when the id is not found', () => {
-      gateway.create(projectPath, TrackedMrFactory.create({ id: 'mr-known' }));
+      gateway.create(projectPath, new TrackedMrBuilder().withId('mr-known').build());
 
       expect(gateway.getById(projectPath, 'mr-unknown')).toBeNull();
     });
 
     it('returns the matching MR', () => {
-      gateway.create(projectPath, TrackedMrFactory.create({ id: 'mr-found' }));
+      gateway.create(projectPath, new TrackedMrBuilder().withId('mr-found').build());
 
       expect(gateway.getById(projectPath, 'mr-found')?.id).toBe('mr-found');
     });
@@ -151,13 +155,19 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
     });
 
     it('returns null when number matches but platform differs', () => {
-      gateway.create(projectPath, TrackedMrFactory.create({ mrNumber: 42, platform: 'gitlab' }));
+      gateway.create(
+        projectPath,
+        new TrackedMrBuilder().withMrNumber(42).withPlatform('gitlab').build(),
+      );
 
       expect(gateway.getByNumber(projectPath, 42, 'github')).toBeNull();
     });
 
     it('returns the matching MR by number and platform', () => {
-      gateway.create(projectPath, TrackedMrFactory.create({ mrNumber: 42, platform: 'gitlab' }));
+      gateway.create(
+        projectPath,
+        new TrackedMrBuilder().withMrNumber(42).withPlatform('gitlab').build(),
+      );
 
       expect(gateway.getByNumber(projectPath, 42, 'gitlab')?.mrNumber).toBe(42);
     });
@@ -165,7 +175,7 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
 
   describe('create', () => {
     it('initializes tracking data when none exists yet', () => {
-      gateway.create(projectPath, TrackedMrFactory.create({ id: 'first' }));
+      gateway.create(projectPath, new TrackedMrBuilder().withId('first').build());
 
       const result = gateway.loadTracking(projectPath);
       expect(result?.mrs).toHaveLength(1);
@@ -173,8 +183,8 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
     });
 
     it('appends to existing tracking data', () => {
-      gateway.create(projectPath, TrackedMrFactory.create({ id: 'first' }));
-      gateway.create(projectPath, TrackedMrFactory.create({ id: 'second' }));
+      gateway.create(projectPath, new TrackedMrBuilder().withId('first').build());
+      gateway.create(projectPath, new TrackedMrBuilder().withId('second').build());
 
       const result = gateway.loadTracking(projectPath);
       expect(result?.mrs).toHaveLength(2);
@@ -191,7 +201,7 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
     it('does nothing when the id is not found', () => {
       gateway.create(
         projectPath,
-        TrackedMrFactory.create({ id: 'mr-known', state: 'pending-review' }),
+        new TrackedMrBuilder().withId('mr-known').withState('pending-review').build(),
       );
 
       gateway.update(projectPath, 'mr-missing', { state: 'merged' });
@@ -200,7 +210,10 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
     });
 
     it('updates the matching MR fields', () => {
-      gateway.create(projectPath, TrackedMrFactory.create({ id: 'mr-1', state: 'pending-review' }));
+      gateway.create(
+        projectPath,
+        new TrackedMrBuilder().withId('mr-1').withState('pending-review').build(),
+      );
 
       gateway.update(projectPath, 'mr-1', { state: 'pending-fix' });
 
@@ -214,8 +227,14 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
     });
 
     it('returns MRs matching the state', () => {
-      gateway.create(projectPath, TrackedMrFactory.create({ id: 'mr-1', state: 'pending-fix' }));
-      gateway.create(projectPath, TrackedMrFactory.create({ id: 'mr-2', state: 'pending-review' }));
+      gateway.create(
+        projectPath,
+        new TrackedMrBuilder().withId('mr-1').withState('pending-fix').build(),
+      );
+      gateway.create(
+        projectPath,
+        new TrackedMrBuilder().withId('mr-2').withState('pending-review').build(),
+      );
 
       const result = gateway.getByState(projectPath, 'pending-fix');
 
@@ -230,9 +249,18 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
     });
 
     it('excludes merged and closed MRs', () => {
-      gateway.create(projectPath, TrackedMrFactory.create({ id: 'active', state: 'pending-fix' }));
-      gateway.create(projectPath, TrackedMrFactory.create({ id: 'merged', state: 'merged' }));
-      gateway.create(projectPath, TrackedMrFactory.create({ id: 'closed', state: 'closed' }));
+      gateway.create(
+        projectPath,
+        new TrackedMrBuilder().withId('active').withState('pending-fix').build(),
+      );
+      gateway.create(
+        projectPath,
+        new TrackedMrBuilder().withId('merged').withState('merged').build(),
+      );
+      gateway.create(
+        projectPath,
+        new TrackedMrBuilder().withId('closed').withState('closed').build(),
+      );
 
       const result = gateway.getActiveMrs(projectPath);
 
@@ -247,13 +275,13 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
     });
 
     it('returns false when the id is not found', () => {
-      gateway.create(projectPath, TrackedMrFactory.create({ id: 'mr-known' }));
+      gateway.create(projectPath, new TrackedMrBuilder().withId('mr-known').build());
 
       expect(gateway.remove(projectPath, 'mr-unknown')).toBe(false);
     });
 
     it('removes the matching MR and returns true', () => {
-      gateway.create(projectPath, TrackedMrFactory.create({ id: 'mr-remove' }));
+      gateway.create(projectPath, new TrackedMrBuilder().withId('mr-remove').build());
 
       expect(gateway.remove(projectPath, 'mr-remove')).toBe(true);
       expect(gateway.getById(projectPath, 'mr-remove')).toBeNull();
@@ -268,7 +296,7 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
     it('retains the matching MR as closed instead of deleting it', () => {
       gateway.create(
         projectPath,
-        TrackedMrFactory.create({ id: 'mr-archive', state: 'pending-fix' }),
+        new TrackedMrBuilder().withId('mr-archive').withState('pending-fix').build(),
       );
 
       expect(gateway.archive(projectPath, 'mr-archive')).toBe(true);
@@ -278,7 +306,7 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
     it('surfaces the archived MR through getByState("closed")', () => {
       gateway.create(
         projectPath,
-        TrackedMrFactory.create({ id: 'mr-archive', state: 'pending-fix' }),
+        new TrackedMrBuilder().withId('mr-archive').withState('pending-fix').build(),
       );
 
       gateway.archive(projectPath, 'mr-archive');
@@ -289,11 +317,11 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
     it('clears parkedAt when archiving a parked MR', () => {
       gateway.create(
         projectPath,
-        TrackedMrFactory.create({
-          id: 'mr-parked-archive',
-          state: 'pending-approval',
-          parkedAt: '2026-11-01T10:00:00Z',
-        }),
+        new TrackedMrBuilder()
+          .withId('mr-parked-archive')
+          .withState('pending-approval')
+          .withParkedAt('2026-11-01T10:00:00Z')
+          .build(),
       );
 
       gateway.archive(projectPath, 'mr-parked-archive');
@@ -321,7 +349,7 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
     });
 
     it('does nothing when the MR id is not found', () => {
-      gateway.create(projectPath, TrackedMrFactory.create({ id: 'mr-known' }));
+      gateway.create(projectPath, new TrackedMrBuilder().withId('mr-known').build());
 
       gateway.recordReviewEvent(projectPath, 'mr-missing', {
         type: 'review',
@@ -340,7 +368,7 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
     });
 
     it('records a review event and increments review counters', () => {
-      gateway.create(projectPath, TrackedMrFactory.create({ id: 'mr-1' }));
+      gateway.create(projectPath, new TrackedMrBuilder().withId('mr-1').build());
 
       gateway.recordReviewEvent(projectPath, 'mr-1', {
         type: 'review',
@@ -366,7 +394,7 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
     });
 
     it('records a followup event and increments followup counters', () => {
-      gateway.create(projectPath, TrackedMrFactory.create({ id: 'mr-1' }));
+      gateway.create(projectPath, new TrackedMrBuilder().withId('mr-1').build());
 
       gateway.recordReviewEvent(projectPath, 'mr-1', {
         type: 'followup',
@@ -393,7 +421,10 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
     });
 
     it('returns null when the MR is not found', () => {
-      gateway.create(projectPath, TrackedMrFactory.create({ mrNumber: 42, platform: 'gitlab' }));
+      gateway.create(
+        projectPath,
+        new TrackedMrBuilder().withMrNumber(42).withPlatform('gitlab').build(),
+      );
 
       expect(gateway.recordPush(projectPath, 999, 'gitlab')).toBeNull();
     });
@@ -401,7 +432,7 @@ describe('FileSystemReviewRequestTrackingGateway', () => {
     it('updates lastPushAt and returns the MR', () => {
       gateway.create(
         projectPath,
-        TrackedMrFactory.create({ mrNumber: 42, platform: 'gitlab', lastPushAt: null }),
+        new TrackedMrBuilder().withMrNumber(42).withPlatform('gitlab').withLastPushAt(null).build(),
       );
 
       const result = gateway.recordPush(projectPath, 42, 'gitlab');

@@ -21,7 +21,11 @@ import { monitoringRoutes } from '@/modules/runtime-monitoring/interface-adapter
 import { GetMonitoringSnapshotUseCase } from '@/modules/runtime-monitoring/usecases/getMonitoringSnapshot.usecase.js';
 import { createSupervisorStatus } from '@/modules/supervisor-management/entities/supervisor/supervisorStatus.schema.js';
 import { InMemorySupervisorStatusStore } from '@/modules/supervisor-management/interface-adapters/gateways/supervisorStatusStore.memory.gateway.js';
-import { MonitoringFactory } from '@/tests/factories/monitoring.factory.js';
+import {
+  ProcessRecordBuilder,
+  ReviewSessionBuilder,
+  ServerRuntimeBuilder,
+} from '@/tests/builders/monitoring.builder.js';
 import { StubProcessTableGateway } from '@/tests/stubs/processTable.stub.js';
 import { StubReviewSessionListingGateway } from '@/tests/stubs/reviewSessionListing.stub.js';
 import { StubServerRuntimeGateway } from '@/tests/stubs/serverRuntime.stub.js';
@@ -30,43 +34,43 @@ const MEGABYTE = 1024 * 1024;
 
 function buildEnvironment() {
   const serverRuntime = new StubServerRuntimeGateway(
-    MonitoringFactory.serverRuntime({
-      uptimeSeconds: 3600,
-      cpuTimeMilliseconds: 10_000,
-      sampledAtMilliseconds: 1_000_000,
-      memory: {
+    new ServerRuntimeBuilder()
+      .withUptimeSeconds(3600)
+      .withCpuTimeMilliseconds(10_000)
+      .withSampledAtMilliseconds(1_000_000)
+      .withMemory({
         rssBytes: 200 * MEGABYTE,
         heapUsedBytes: 80 * MEGABYTE,
         heapTotalBytes: 120 * MEGABYTE,
-      },
-    }),
+      })
+      .build(),
   );
   const processTable = new StubProcessTableGateway([
-    MonitoringFactory.processRecord({
-      pid: 4100,
-      parentPid: 1,
-      cpuTimeMilliseconds: 5000,
-      memoryBytes: 300 * MEGABYTE,
-    }),
-    MonitoringFactory.processRecord({
-      pid: 4101,
-      parentPid: 4100,
-      cpuTimeMilliseconds: 1000,
-      memoryBytes: 50 * MEGABYTE,
-    }),
-    MonitoringFactory.processRecord({
-      pid: 4102,
-      parentPid: 4101,
-      cpuTimeMilliseconds: 0,
-      memoryBytes: 10 * MEGABYTE,
-    }),
+    new ProcessRecordBuilder()
+      .withPid(4100)
+      .withParentPid(1)
+      .withCpuTimeMilliseconds(5000)
+      .withMemoryBytes(300 * MEGABYTE)
+      .build(),
+    new ProcessRecordBuilder()
+      .withPid(4101)
+      .withParentPid(4100)
+      .withCpuTimeMilliseconds(1000)
+      .withMemoryBytes(50 * MEGABYTE)
+      .build(),
+    new ProcessRecordBuilder()
+      .withPid(4102)
+      .withParentPid(4101)
+      .withCpuTimeMilliseconds(0)
+      .withMemoryBytes(10 * MEGABYTE)
+      .build(),
   ]);
   const sessionListing = new StubReviewSessionListingGateway([
-    MonitoringFactory.reviewSession({
-      sessionId: 'a1b2c3d4',
-      worktree: 'github-acme-app-1526',
-      mainPid: 4100,
-    }),
+    new ReviewSessionBuilder()
+      .withSessionId('a1b2c3d4')
+      .withWorktree('github-acme-app-1526')
+      .withMainPid(4100)
+      .build(),
   ]);
   const supervisorStatusStore = new InMemorySupervisorStatusStore();
   supervisorStatusStore.set(createSupervisorStatus('up', null, new Date('2026-11-26T10:00:00Z')));
@@ -146,29 +150,29 @@ describe('SPEC-234 — Monitoring view', () => {
   it('second measure: CPU usage of the process and of the session tree over the interval', async () => {
     const environment = buildEnvironment();
     await fetchSnapshot(environment);
-    environment.serverRuntime.runtime = MonitoringFactory.serverRuntime({
-      cpuTimeMilliseconds: 10_500,
-      sampledAtMilliseconds: 1_001_000,
-    });
+    environment.serverRuntime.runtime = new ServerRuntimeBuilder()
+      .withCpuTimeMilliseconds(10_500)
+      .withSampledAtMilliseconds(1_001_000)
+      .build();
     environment.processTable.records = [
-      MonitoringFactory.processRecord({
-        pid: 4100,
-        parentPid: 1,
-        cpuTimeMilliseconds: 6500,
-        memoryBytes: 300 * MEGABYTE,
-      }),
-      MonitoringFactory.processRecord({
-        pid: 4101,
-        parentPid: 4100,
-        cpuTimeMilliseconds: 1500,
-        memoryBytes: 50 * MEGABYTE,
-      }),
-      MonitoringFactory.processRecord({
-        pid: 4102,
-        parentPid: 4101,
-        cpuTimeMilliseconds: 0,
-        memoryBytes: 10 * MEGABYTE,
-      }),
+      new ProcessRecordBuilder()
+        .withPid(4100)
+        .withParentPid(1)
+        .withCpuTimeMilliseconds(6500)
+        .withMemoryBytes(300 * MEGABYTE)
+        .build(),
+      new ProcessRecordBuilder()
+        .withPid(4101)
+        .withParentPid(4100)
+        .withCpuTimeMilliseconds(1500)
+        .withMemoryBytes(50 * MEGABYTE)
+        .build(),
+      new ProcessRecordBuilder()
+        .withPid(4102)
+        .withParentPid(4101)
+        .withCpuTimeMilliseconds(0)
+        .withMemoryBytes(10 * MEGABYTE)
+        .build(),
     ];
 
     const { body } = await fetchSnapshot(environment);
@@ -211,11 +215,11 @@ describe('SPEC-234 — Monitoring view', () => {
   it('session process gone: listed with memory and CPU unavailable', async () => {
     const environment = buildEnvironment();
     environment.sessionListing.sessions = [
-      MonitoringFactory.reviewSession({
-        sessionId: 'deadbeef',
-        worktree: 'gitlab-acme-api-7',
-        mainPid: 4200,
-      }),
+      new ReviewSessionBuilder()
+        .withSessionId('deadbeef')
+        .withWorktree('gitlab-acme-api-7')
+        .withMainPid(4200)
+        .build(),
     ];
 
     const { body } = await fetchSnapshot(environment);

@@ -47,7 +47,7 @@ Validate each point before publishing an agent.
 - [ ] Naming conventions recalled (full words, camelCase .ts, @/ aliases + .js)
 - [ ] Correct language (code/tests English, user-facing French)
 - [ ] TDD mentioned if agent creates code
-- [ ] Factories and stubs for tests (not vi.fn() for gateways)
+- [ ] Builders and stubs for tests (not vi.fn() for gateways)
 
 ## Output
 

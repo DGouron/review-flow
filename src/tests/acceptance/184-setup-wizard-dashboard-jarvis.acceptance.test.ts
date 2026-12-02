@@ -2,7 +2,12 @@ import { describe, it, expect } from 'vitest';
 
 import { STEP_IDS } from '@/modules/setup-wizard/entities/stepId/stepId.schema.js';
 import { wizardStreamEventGuard } from '@/modules/setup-wizard/entities/wizardStreamEvent/wizardStreamEvent.guard.js';
-import { WizardStreamEventFactory } from '@/tests/factories/wizardStreamEvent.factory.js';
+import {
+  WizardDoneEventBuilder,
+  WizardResumeEventBuilder,
+  WizardStepCompletedEventBuilder,
+  WizardStepStartedEventBuilder,
+} from '@/tests/builders/wizardStreamEvent.builder.js';
 import { StubSetupProcessGateway } from '@/tests/stubs/setupProcess.stub.js';
 
 function collectEmittedLines(): string[] {
@@ -12,13 +17,19 @@ function collectEmittedLines(): string[] {
   handle.onLine((line) => lines.push(line));
 
   for (const stepId of STEP_IDS) {
-    gateway.emitLine(WizardStreamEventFactory.stepStarted({ step: stepId }));
-    gateway.emitLine(WizardStreamEventFactory.stepCompleted({ step: stepId, status: 'succeeded' }));
+    gateway.emitLine(new WizardStepStartedEventBuilder().withStep(stepId).build());
+    gateway.emitLine(
+      new WizardStepCompletedEventBuilder().withStep(stepId).withStatus('succeeded').build(),
+    );
   }
   gateway.emitLine(
-    WizardStreamEventFactory.resume({ resumeAt: 'add-project', position: 5, total: 10 }),
+    new WizardResumeEventBuilder()
+      .withResumeAt('add-project')
+      .withPosition(5)
+      .withTotal(10)
+      .build(),
   );
-  gateway.emitLine(WizardStreamEventFactory.done());
+  gateway.emitLine(new WizardDoneEventBuilder().build());
   gateway.exit(0);
 
   return lines;

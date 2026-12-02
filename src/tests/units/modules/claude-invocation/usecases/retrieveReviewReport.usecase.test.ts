@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 
 import { retrieveReviewReport } from '@/modules/claude-invocation/usecases/retrieveReviewReport.usecase.js';
-import { ClaudeSessionFactory } from '@/tests/factories/claudeSession.factory.js';
+import { ClaudeSessionBuilder } from '@/tests/builders/claudeSession.builder.js';
 import { StubReviewReportGateway } from '@/tests/stubs/reviewReport.stub.js';
 
 describe('retrieveReviewReport use case', () => {
@@ -14,7 +14,7 @@ describe('retrieveReviewReport use case', () => {
 
     const result = retrieveReviewReport(
       {
-        session: ClaudeSessionFactory.create(),
+        session: new ClaudeSessionBuilder().build(),
         today: new Date('2026-05-22T10:00:00Z'),
         mergeRequestNumber: 42,
       },
@@ -33,7 +33,7 @@ describe('retrieveReviewReport use case', () => {
 
     const result = retrieveReviewReport(
       {
-        session: ClaudeSessionFactory.create(),
+        session: new ClaudeSessionBuilder().build(),
         today: new Date('2026-05-22T10:00:00Z'),
         mergeRequestNumber: 42,
       },
@@ -52,7 +52,7 @@ describe('retrieveReviewReport use case', () => {
 
     const result = retrieveReviewReport(
       {
-        session: ClaudeSessionFactory.create({ jobType: 'followup' }),
+        session: new ClaudeSessionBuilder().withJobType('followup').build(),
         today: new Date('2026-05-22T10:00:00Z'),
         mergeRequestNumber: 42,
       },
@@ -80,7 +80,7 @@ describe('retrieveReviewReport use case', () => {
 
     const result = retrieveReviewReport(
       {
-        session: ClaudeSessionFactory.create({ localPath: '/wt/repo/frontend' }),
+        session: new ClaudeSessionBuilder().withLocalPath('/wt/repo/frontend').build(),
         today: new Date('2026-05-22T10:00:00Z'),
         mergeRequestNumber: 42,
         fallbackLocalPath: '/wt/repo',
@@ -104,7 +104,7 @@ describe('retrieveReviewReport use case', () => {
 
     const result = retrieveReviewReport(
       {
-        session: ClaudeSessionFactory.create({ localPath: '/wt/repo/frontend' }),
+        session: new ClaudeSessionBuilder().withLocalPath('/wt/repo/frontend').build(),
         today: new Date('2026-05-22T10:00:00Z'),
         mergeRequestNumber: 42,
         fallbackLocalPath: '/wt/repo',
@@ -122,7 +122,7 @@ describe('retrieveReviewReport use case', () => {
 
     const result = retrieveReviewReport(
       {
-        session: ClaudeSessionFactory.create({ localPath: '/wt/repo' }),
+        session: new ClaudeSessionBuilder().withLocalPath('/wt/repo').build(),
         today: new Date('2026-05-22T10:00:00Z'),
         mergeRequestNumber: 42,
         fallbackLocalPath: '/wt/repo',

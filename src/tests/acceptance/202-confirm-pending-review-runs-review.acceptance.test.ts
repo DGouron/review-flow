@@ -9,7 +9,7 @@ import { ProcessorRegistry } from '@/modules/review-execution/services/processor
 import type { ProcessorBuilder } from '@/modules/review-execution/services/processorRegistry.js';
 import { ConfirmPendingReviewUseCase } from '@/modules/review-execution/usecases/confirmPendingReview.usecase.js';
 import type { GateClaudeInvocationProcessor } from '@/modules/review-execution/usecases/gateClaudeInvocation.usecase.js';
-import { PendingReviewRequestFactory } from '@/tests/factories/pendingReviewRequest.factory.js';
+import { PendingReviewRequestBuilder } from '@/tests/builders/pendingReviewRequest.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { StubPendingReviewRequestGateway } from '@/tests/stubs/pendingReviewRequest.stub.js';
 
@@ -81,11 +81,11 @@ class AcceptanceWorld {
 const PLATFORMS: ReadonlyArray<{ platform: Platform; pending: () => PendingReviewRequest }> = [
   {
     platform: 'gitlab',
-    pending: () => PendingReviewRequestFactory.create(),
+    pending: () => new PendingReviewRequestBuilder().build(),
   },
   {
     platform: 'github',
-    pending: () => PendingReviewRequestFactory.github(),
+    pending: () => new PendingReviewRequestBuilder().withGitHubPullRequest().build(),
   },
 ];
 
@@ -182,7 +182,7 @@ describe('Confirm a parked review runs the real review (acceptance, spec-202)', 
 
   describe('Rule: a review already queued or running cannot be started again', () => {
     it('already running: rejects with the exact French message and never enqueues', async () => {
-      const pending = PendingReviewRequestFactory.create();
+      const pending = new PendingReviewRequestBuilder().build();
       world.configureProject(pending.job.projectPath);
       world.registerPlatformBuilders('gitlab');
       world.gateway.prepopulate(pending);

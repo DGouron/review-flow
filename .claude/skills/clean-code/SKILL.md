@@ -132,9 +132,9 @@ Activate `/solid` for SRP, OCP, LSP, ISP, DIP. Mentioned here only as a structur
   - Controller = transforms inbound events into use case calls, no business logic
   - Presenter = pure function `(domainData) => viewModel`
   - View = Humble Object (zero logic, render only)
-- **Factory usage**: factories in `src/tests/factories/` are mandatory for test data. Never hardcoded.
+- **Test data**: builders in `src/tests/builders/` are mandatory (`.claude/rules/test-data-builders.md`). Never hardcoded, never a new factory (existing ones are converted by lot 256).
 - **Naming patterns (project)**:
-  - Suffixes: `.usecase.ts`, `.gateway.ts`, `.presenter.ts`, `.factory.ts`, `.stub.ts`, `.guard.ts`, `.schema.ts`, `.valueObject.ts`
+  - Suffixes: `.usecase.ts`, `.gateway.ts`, `.presenter.ts`, `.builder.ts`, `.stub.ts`, `.guard.ts`, `.schema.ts`, `.valueObject.ts`
   - Gateway impls: `<domain>.<platform>.<transport?>.gateway.ts` (e.g. `threadFetch.gitlab.gateway.ts`)
   - Stubs: `<gateway>.stub.ts` (test doubles), located in `src/tests/stubs/`
   - Imports: `@/` alias + `.js` extension MANDATORY (no relative paths, no barrel `index.ts`)

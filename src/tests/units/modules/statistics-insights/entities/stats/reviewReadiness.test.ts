@@ -5,23 +5,23 @@ import {
   outcomeOfReviewStats,
   readinessOf,
 } from '@/modules/statistics-insights/entities/stats/reviewReadiness.js';
-import { ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 
 describe('outcomeOfReviewStats', () => {
   it('reads the verdict and the grade the review recorded', () => {
-    const review = ReviewStatsFactory.create({ verdict: 'ready', grade: 'B' });
+    const review = new ReviewStatsBuilder().withVerdict('ready').withGrade('B').build();
 
     expect(outcomeOfReviewStats(review)).toEqual({ verdict: 'ready', grade: 'B' });
   });
 
   it('rebuilds them from the counts of a review recorded before verdicts', () => {
-    const review = ReviewStatsFactory.create({ score: 8, blocking: 0, warnings: 1 });
+    const review = new ReviewStatsBuilder().withScore(8).withBlocking(0).withWarnings(1).build();
 
     expect(outcomeOfReviewStats(review)).toEqual({ verdict: 'changes', grade: 'C' });
   });
 
   it('has none for a review recorded before verdicts without a score', () => {
-    const review = ReviewStatsFactory.create({ score: null });
+    const review = new ReviewStatsBuilder().withScore(null).build();
 
     expect(outcomeOfReviewStats(review)).toEqual({ verdict: null, grade: null });
   });
@@ -29,7 +29,7 @@ describe('outcomeOfReviewStats', () => {
 
 describe('readinessOf', () => {
   it('has no rate before any judged review', () => {
-    const readiness = readinessOf([ReviewStatsFactory.create({ score: null })]);
+    const readiness = readinessOf([new ReviewStatsBuilder().withScore(null).build()]);
 
     expect(readiness.readyRate).toBeNull();
     expect(readiness.judged).toBe(0);
@@ -37,11 +37,11 @@ describe('readinessOf', () => {
 
   it('gives the share of ready reviews and the count of each grade', () => {
     const readiness = readinessOf([
-      ReviewStatsFactory.create({ verdict: 'ready', grade: 'A' }),
-      ReviewStatsFactory.create({ verdict: 'ready', grade: 'B' }),
-      ReviewStatsFactory.create({ verdict: 'changes', grade: 'C' }),
-      ReviewStatsFactory.create({ verdict: 'changes', grade: 'D' }),
-      ReviewStatsFactory.create({ score: null }),
+      new ReviewStatsBuilder().withVerdict('ready').withGrade('A').build(),
+      new ReviewStatsBuilder().withVerdict('ready').withGrade('B').build(),
+      new ReviewStatsBuilder().withVerdict('changes').withGrade('C').build(),
+      new ReviewStatsBuilder().withVerdict('changes').withGrade('D').build(),
+      new ReviewStatsBuilder().withScore(null).build(),
     ]);
 
     expect(readiness).toEqual({

@@ -1,15 +1,14 @@
 import { describe, it, expect } from 'vitest';
 
 import { JobStatusPresenter } from '@/modules/review-execution/interface-adapters/presenters/jobStatus.presenter.js';
-
-import { ReviewJobFactory } from '../../../factories/reviewJob.factory.js';
+import { ReviewJobBuilder } from '@/tests/builders/reviewJob.builder.js';
 
 describe('JobStatusPresenter', () => {
   describe('present', () => {
     it('should present queued job with gray status', () => {
       const presenter = new JobStatusPresenter();
       const jobStatus = {
-        job: ReviewJobFactory.create(),
+        job: new ReviewJobBuilder().build(),
         status: 'queued' as const,
       };
 
@@ -24,7 +23,7 @@ describe('JobStatusPresenter', () => {
     it('should present running job with blue status and progress', () => {
       const presenter = new JobStatusPresenter();
       const jobStatus = {
-        job: ReviewJobFactory.create(),
+        job: new ReviewJobBuilder().build(),
         status: 'running' as const,
         startedAt: new Date(),
         progress: {
@@ -46,7 +45,7 @@ describe('JobStatusPresenter', () => {
     it('should present completed job with green status', () => {
       const presenter = new JobStatusPresenter();
       const jobStatus = {
-        job: ReviewJobFactory.create(),
+        job: new ReviewJobBuilder().build(),
         status: 'completed' as const,
         startedAt: new Date(Date.now() - 180000),
         completedAt: new Date(),
@@ -62,7 +61,7 @@ describe('JobStatusPresenter', () => {
     it('should present failed job with red status', () => {
       const presenter = new JobStatusPresenter();
       const jobStatus = {
-        job: ReviewJobFactory.create(),
+        job: new ReviewJobBuilder().build(),
         status: 'failed' as const,
         error: 'Process killed: memory limit',
       };
@@ -77,14 +76,14 @@ describe('JobStatusPresenter', () => {
     it('should include job metadata in view model', () => {
       const presenter = new JobStatusPresenter();
       const jobStatus = {
-        job: ReviewJobFactory.create({
-          id: 'gitlab:my-org/my-repo:42',
-          projectPath: 'my-org/my-repo',
-          mrNumber: 42,
-          mrUrl: 'https://gitlab.com/my-org/my-repo/-/merge_requests/42',
-          title: 'feat: add new feature',
-          jobType: 'review' as const,
-        }),
+        job: new ReviewJobBuilder()
+          .withId('gitlab:my-org/my-repo:42')
+          .withProjectPath('my-org/my-repo')
+          .withMrNumber(42)
+          .withMrUrl('https://gitlab.com/my-org/my-repo/-/merge_requests/42')
+          .withTitle('feat: add new feature')
+          .withJobType('review' as const)
+          .build(),
         status: 'queued' as const,
       };
 
@@ -101,7 +100,7 @@ describe('JobStatusPresenter', () => {
     it('should include error message for failed job', () => {
       const presenter = new JobStatusPresenter();
       const jobStatus = {
-        job: ReviewJobFactory.create(),
+        job: new ReviewJobBuilder().build(),
         status: 'failed' as const,
         error: 'Process killed: memory limit',
       };
@@ -115,7 +114,7 @@ describe('JobStatusPresenter', () => {
     it('should have null error message for successful job', () => {
       const presenter = new JobStatusPresenter();
       const jobStatus = {
-        job: ReviewJobFactory.create(),
+        job: new ReviewJobBuilder().build(),
         status: 'completed' as const,
       };
 
@@ -129,7 +128,7 @@ describe('JobStatusPresenter', () => {
       const presenter = new JobStatusPresenter();
       const twoMinutesAgo = new Date(Date.now() - 120000);
       const jobStatus = {
-        job: ReviewJobFactory.create(),
+        job: new ReviewJobBuilder().build(),
         status: 'running' as const,
         startedAt: twoMinutesAgo,
       };
@@ -142,7 +141,7 @@ describe('JobStatusPresenter', () => {
     it('should format duration for completed job', () => {
       const presenter = new JobStatusPresenter();
       const jobStatus = {
-        job: ReviewJobFactory.create(),
+        job: new ReviewJobBuilder().build(),
         status: 'completed' as const,
         startedAt: new Date(Date.now() - 180000),
         completedAt: new Date(),

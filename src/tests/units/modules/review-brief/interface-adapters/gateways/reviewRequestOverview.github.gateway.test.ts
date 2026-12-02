@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import { GitHubReviewRequestOverviewFetchGateway } from '@/modules/review-brief/interface-adapters/gateways/reviewRequestOverview.github.gateway.js';
-import { GitHubApiResponseFactory } from '@/tests/factories/githubApiResponse.factory.js';
+import { GitHubPullRequestOverviewResponseBuilder } from '@/tests/builders/gitHubApiResponse.builder.js';
 
 describe('GitHubReviewRequestOverviewFetchGateway', () => {
   it('reads the title, description and head sha of the pull request', () => {
     const gateway = new GitHubReviewRequestOverviewFetchGateway(() =>
-      GitHubApiResponseFactory.createPullRequestOverviewResponse({
-        title: 'Add VAT',
-        body: 'VAT per line',
-        headSha: 'abc123',
-      }),
+      new GitHubPullRequestOverviewResponseBuilder()
+        .withTitle('Add VAT')
+        .withBody('VAT per line')
+        .withHeadSha('abc123')
+        .build(),
     );
 
     expect(gateway.fetchOverview('owner/repo', 42)).toEqual({
@@ -22,7 +22,7 @@ describe('GitHubReviewRequestOverviewFetchGateway', () => {
 
   it('reads an empty description when the pull request has no body', () => {
     const gateway = new GitHubReviewRequestOverviewFetchGateway(() =>
-      GitHubApiResponseFactory.createPullRequestOverviewResponse({ body: null }),
+      new GitHubPullRequestOverviewResponseBuilder().withBody(null).build(),
     );
 
     expect(gateway.fetchOverview('owner/repo', 42)?.description).toBe('');
@@ -32,7 +32,7 @@ describe('GitHubReviewRequestOverviewFetchGateway', () => {
     const calls: Array<{ command: string; args: string[] }> = [];
     const gateway = new GitHubReviewRequestOverviewFetchGateway((command, args) => {
       calls.push({ command, args });
-      return GitHubApiResponseFactory.createPullRequestOverviewResponse();
+      return new GitHubPullRequestOverviewResponseBuilder().build();
     });
 
     gateway.fetchOverview('owner/repo', 42);

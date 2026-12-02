@@ -10,11 +10,12 @@ import type {
   ReviewFileGateway,
   ReviewFileInfo,
 } from '@/modules/review-execution/entities/review/reviewFile.gateway.js';
+import type { RepositoryConfig } from '@/modules/shared-kernel/entities/repositoryConfig/repositoryConfig.js';
 import type { ProjectStats } from '@/modules/statistics-insights/entities/stats/projectStats.js';
 import type { StatsGateway } from '@/modules/statistics-insights/entities/stats/stats.gateway.js';
 import { overviewRoutes } from '@/modules/statistics-insights/interface-adapters/controllers/http/overview.routes.js';
 import type { OverviewViewModel } from '@/modules/statistics-insights/interface-adapters/presenters/overview.presenter.js';
-import { RepositoryConfigFactory } from '@/tests/factories/repositoryConfig.factory.js';
+import { RepositoryConfigBuilder } from '@/tests/builders/repositoryConfig.builder.js';
 
 function makeStats(reviews: ProjectStats['reviews']): ProjectStats {
   return {
@@ -88,7 +89,7 @@ function stubProjectConfigGateway(byPath: Record<string, ProjectConfig>): Projec
 }
 
 async function buildApp(options: {
-  repositories: ReturnType<typeof RepositoryConfigFactory.create>[];
+  repositories: RepositoryConfig[];
   activeJobs?: Array<{
     id: string;
     mrNumber: number;
@@ -148,18 +149,18 @@ describe('overviewRoutes — GET /api/overview', () => {
   it('aggregates active jobs, project stats, and recent reviews', async () => {
     const app = await buildApp({
       repositories: [
-        RepositoryConfigFactory.create({
-          name: 'frontend',
-          localPath: '/repos/frontend',
-          platform: 'gitlab',
-          enabled: true,
-        }),
-        RepositoryConfigFactory.create({
-          name: 'api',
-          localPath: '/repos/api',
-          platform: 'github',
-          enabled: true,
-        }),
+        new RepositoryConfigBuilder()
+          .withName('frontend')
+          .withLocalPath('/repos/frontend')
+          .withPlatform('gitlab')
+          .withEnabled(true)
+          .build(),
+        new RepositoryConfigBuilder()
+          .withName('api')
+          .withLocalPath('/repos/api')
+          .withPlatform('github')
+          .withEnabled(true)
+          .build(),
       ],
       activeJobs: [
         {
@@ -230,16 +231,16 @@ describe('overviewRoutes — GET /api/overview', () => {
   it('skips disabled repositories when aggregating stats and reviews', async () => {
     const app = await buildApp({
       repositories: [
-        RepositoryConfigFactory.create({
-          name: 'enabled',
-          localPath: '/repos/enabled',
-          enabled: true,
-        }),
-        RepositoryConfigFactory.create({
-          name: 'disabled',
-          localPath: '/repos/disabled',
-          enabled: false,
-        }),
+        new RepositoryConfigBuilder()
+          .withName('enabled')
+          .withLocalPath('/repos/enabled')
+          .withEnabled(true)
+          .build(),
+        new RepositoryConfigBuilder()
+          .withName('disabled')
+          .withLocalPath('/repos/disabled')
+          .withEnabled(false)
+          .build(),
       ],
       statsByPath: {
         '/repos/disabled': makeStats([
@@ -265,18 +266,18 @@ describe('overviewRoutes — GET /api/overview', () => {
   it('forwards externalLink from the projectConfigGateway into the project card (SPEC-179)', async () => {
     const app = await buildApp({
       repositories: [
-        RepositoryConfigFactory.create({
-          name: 'frontend',
-          localPath: '/repos/frontend',
-          platform: 'gitlab',
-          enabled: true,
-        }),
-        RepositoryConfigFactory.create({
-          name: 'api',
-          localPath: '/repos/api',
-          platform: 'github',
-          enabled: true,
-        }),
+        new RepositoryConfigBuilder()
+          .withName('frontend')
+          .withLocalPath('/repos/frontend')
+          .withPlatform('gitlab')
+          .withEnabled(true)
+          .build(),
+        new RepositoryConfigBuilder()
+          .withName('api')
+          .withLocalPath('/repos/api')
+          .withPlatform('github')
+          .withEnabled(true)
+          .build(),
       ],
       projectConfigsByPath: {
         '/repos/frontend': makeProjectConfig({ externalLink: 'https://notion.so/team/frontend' }),
@@ -297,11 +298,11 @@ describe('overviewRoutes — GET /api/overview', () => {
   it('exposes headerCapacity from the injected getCapacity option (SPEC-186)', async () => {
     const app = await buildApp({
       repositories: [
-        RepositoryConfigFactory.create({
-          name: 'frontend',
-          localPath: '/repos/frontend',
-          enabled: true,
-        }),
+        new RepositoryConfigBuilder()
+          .withName('frontend')
+          .withLocalPath('/repos/frontend')
+          .withEnabled(true)
+          .build(),
       ],
       getCapacity: () => ({ running: 3, max: 5 }),
     });
@@ -320,11 +321,11 @@ describe('overviewRoutes — GET /api/overview', () => {
   it('headerCapacity defaults to "0 / 0" when getCapacity is not provided', async () => {
     const app = await buildApp({
       repositories: [
-        RepositoryConfigFactory.create({
-          name: 'frontend',
-          localPath: '/repos/frontend',
-          enabled: true,
-        }),
+        new RepositoryConfigBuilder()
+          .withName('frontend')
+          .withLocalPath('/repos/frontend')
+          .withEnabled(true)
+          .build(),
       ],
     });
 

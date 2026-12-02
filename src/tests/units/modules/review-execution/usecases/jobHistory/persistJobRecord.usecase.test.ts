@@ -2,13 +2,13 @@ import { describe, it, expect, beforeEach } from 'vitest';
 
 import type { JobStatus } from '@/modules/review-execution/entities/job/reviewJob.js';
 import { PersistJobRecordUseCase } from '@/modules/review-execution/usecases/jobHistory/persistJobRecord.usecase.js';
-import { ReviewJobFactory } from '@/tests/factories/reviewJob.factory.js';
+import { ReviewJobBuilder } from '@/tests/builders/reviewJob.builder.js';
 import { createCapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 import { StubJobHistoryGateway } from '@/tests/stubs/jobHistory.stub.js';
 
 function makeJobStatus(overrides: Partial<JobStatus> = {}): JobStatus {
   return {
-    job: ReviewJobFactory.create(),
+    job: new ReviewJobBuilder().build(),
     status: 'completed',
     startedAt: new Date('2026-05-25T10:00:00.000Z'),
     completedAt: new Date('2026-05-25T10:05:00.000Z'),
@@ -142,7 +142,7 @@ describe('PersistJobRecordUseCase', () => {
 
     await useCase.execute({
       jobStatus: makeJobStatus({
-        job: ReviewJobFactory.createGitHub({ jobType: 'followup' }),
+        job: new ReviewJobBuilder().withGitHubPullRequest().withJobType('followup').build(),
       }),
       abortSignalAborted: false,
       now: () => new Date('2026-05-25T10:05:01.000Z'),

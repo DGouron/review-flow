@@ -1,23 +1,23 @@
 import { describe, it, expect } from 'vitest';
 
 import { SyncThreadsUseCase } from '@/modules/tracking/usecases/tracking/syncThreads.usecase.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 
-import { TrackedMrFactory } from '../../../factories/trackedMr.factory.js';
 import { InMemoryReviewRequestTrackingGateway } from '../../../stubs/reviewRequestTracking.stub.js';
 import { InMemoryThreadFetchGateway } from '../../../stubs/threadFetch.stub.js';
 
 describe('SyncThreadsUseCase', () => {
   it('should update thread counts from fetched threads', () => {
     const trackingGateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({
-      id: 'mr-1',
-      project: 'my/project',
-      mrNumber: 42,
-      platform: 'gitlab',
-      state: 'pending-fix',
-      openThreads: 0,
-      totalThreads: 0,
-    });
+    const mr = new TrackedMrBuilder()
+      .withId('mr-1')
+      .withProject('my/project')
+      .withMrNumber(42)
+      .withPlatform('gitlab')
+      .withState('pending-fix')
+      .withOpenThreads(0)
+      .withTotalThreads(0)
+      .build();
     trackingGateway.create('/project', mr);
 
     const threadFetchGateway = new InMemoryThreadFetchGateway();
@@ -48,13 +48,13 @@ describe('SyncThreadsUseCase', () => {
 
   it('should transition to pending-fix when open threads exist after sync', () => {
     const trackingGateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({
-      id: 'mr-1',
-      project: 'my/project',
-      mrNumber: 42,
-      platform: 'gitlab',
-      state: 'pending-approval',
-    });
+    const mr = new TrackedMrBuilder()
+      .withId('mr-1')
+      .withProject('my/project')
+      .withMrNumber(42)
+      .withPlatform('gitlab')
+      .withState('pending-approval')
+      .build();
     trackingGateway.create('/project', mr);
 
     const threadFetchGateway = new InMemoryThreadFetchGateway();
@@ -71,13 +71,13 @@ describe('SyncThreadsUseCase', () => {
 
   it('should transition to pending-approval when all threads resolved', () => {
     const trackingGateway = new InMemoryReviewRequestTrackingGateway();
-    const mr = TrackedMrFactory.create({
-      id: 'mr-1',
-      project: 'my/project',
-      mrNumber: 42,
-      platform: 'gitlab',
-      state: 'pending-fix',
-    });
+    const mr = new TrackedMrBuilder()
+      .withId('mr-1')
+      .withProject('my/project')
+      .withMrNumber(42)
+      .withPlatform('gitlab')
+      .withState('pending-fix')
+      .build();
     trackingGateway.create('/project', mr);
 
     const threadFetchGateway = new InMemoryThreadFetchGateway();

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 
 import { applyDiffSizeGuard } from '@/modules/platform-integration/interface-adapters/controllers/webhook/diffSizeGuard.helper.js';
 import { GuardDiffSizeUseCase } from '@/modules/platform-integration/usecases/guardDiffSize.usecase.js';
-import { ChangedFilesFactory } from '@/tests/factories/changedFiles.factory.js';
+import { ChangedFileBuilder } from '@/tests/builders/changedFile.builder.js';
 import { StubApprovalRevocationGateway } from '@/tests/stubs/approvalRevocation.stub.js';
 import { StubChangedFilesFetchGateway } from '@/tests/stubs/changedFilesFetch.stub.js';
 import { StubNoteCommentPostGateway } from '@/tests/stubs/noteCommentPost.stub.js';
@@ -30,10 +30,12 @@ function buildHarness(): Harness {
   };
 }
 
-const OVERSIZED = ChangedFilesFactory.list([
-  { path: 'src/big.ts', additions: 2400, deletions: 200 },
-]);
-const UNDER_BUDGET = ChangedFilesFactory.list([{ path: 'src/a.ts', additions: 50, deletions: 10 }]);
+const OVERSIZED = [
+  new ChangedFileBuilder().withPath('src/big.ts').withAdditions(2400).withDeletions(200).build(),
+];
+const UNDER_BUDGET = [
+  new ChangedFileBuilder().withPath('src/a.ts').withAdditions(50).withDeletions(10).build(),
+];
 
 function depsOf(harness: Harness) {
   return {

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 import { SetupStateFileSystemGateway } from '@/modules/setup-wizard/interface-adapters/gateways/setupState.fileSystem.gateway.js';
-import { SetupStateFactory } from '@/tests/factories/setupState.factory.js';
+import { SetupStateBuilder } from '@/tests/builders/setupState.builder.js';
 
 describe('SetupStateFileSystemGateway', () => {
   let rootDir: string;
@@ -29,7 +29,7 @@ describe('SetupStateFileSystemGateway', () => {
 
   it('persists and reloads a state atomically', () => {
     const gateway = new SetupStateFileSystemGateway({ filePath });
-    const state = SetupStateFactory.create();
+    const state = new SetupStateBuilder().build();
     gateway.save(state);
     expect(existsSync(filePath)).toBe(true);
     const reloaded = gateway.load();
@@ -54,14 +54,14 @@ describe('SetupStateFileSystemGateway', () => {
 
   it('reset removes the state file', () => {
     const gateway = new SetupStateFileSystemGateway({ filePath });
-    gateway.save(SetupStateFactory.create());
+    gateway.save(new SetupStateBuilder().build());
     gateway.reset();
     expect(existsSync(filePath)).toBe(false);
   });
 
   it('save uses an atomic tmp+rename so the target never contains partial JSON', () => {
     const gateway = new SetupStateFileSystemGateway({ filePath });
-    gateway.save(SetupStateFactory.create());
+    gateway.save(new SetupStateBuilder().build());
     const content = readFileSync(filePath, 'utf-8');
     expect(() => JSON.parse(content)).not.toThrow();
     expect(existsSync(`${filePath}.tmp`)).toBe(false);

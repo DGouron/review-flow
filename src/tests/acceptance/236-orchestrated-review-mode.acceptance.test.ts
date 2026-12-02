@@ -26,8 +26,8 @@ import { RoleSessionClaudeCliGateway } from '@/modules/claude-invocation/interfa
 import { RoleSessionJobFileSystemGateway } from '@/modules/claude-invocation/interface-adapters/gateways/roleSessionJob.fileSystem.gateway.js';
 import { AwaitRoleSessionsUseCase } from '@/modules/claude-invocation/usecases/awaitRoleSessions.usecase.js';
 import { SweepRoleSessionsUseCase } from '@/modules/claude-invocation/usecases/sweepRoleSessions.usecase.js';
-import { ProjectConfigFactory } from '@/tests/factories/projectConfig.factory.js';
-import { RoleSessionJobFileFactory } from '@/tests/factories/roleSessionJobFile.factory.js';
+import { ProjectConfigBuilder } from '@/tests/builders/projectConfig.builder.js';
+import { RoleSessionJobFileBuilder } from '@/tests/builders/roleSessionJobFile.builder.js';
 
 const MINUTE_MS = 60_000;
 const launchedAt = new Date('2026-11-27T09:00:00.000Z');
@@ -76,7 +76,11 @@ describe('SPEC-236 — orchestrated review mode', () => {
   function configureProject(review: Record<string, unknown> | null): void {
     writeFileSync(
       join(projectPath, '.claude', 'reviews', 'config.json'),
-      JSON.stringify(ProjectConfigFactory.create(review === null ? {} : { review })),
+      JSON.stringify(
+        review === null
+          ? new ProjectConfigBuilder().build()
+          : new ProjectConfigBuilder().withReview(review).build(),
+      ),
     );
   }
 
@@ -84,14 +88,16 @@ describe('SPEC-236 — orchestrated review mode', () => {
     writeFileSync(
       join(jobsDirectory, 'github-acme-app-2111.json'),
       JSON.stringify(
-        RoleSessionJobFileFactory.create({
-          localPath: projectPath,
-          worktreePath: worktree,
-          roleSessions: roleSessions.map((session) => ({
-            ...session,
-            launchedAt: launchedAt.toISOString(),
-          })),
-        }),
+        new RoleSessionJobFileBuilder()
+          .withLocalPath(projectPath)
+          .withWorktreePath(worktree)
+          .withRoleSessions(
+            roleSessions.map((session) => ({
+              ...session,
+              launchedAt: launchedAt.toISOString(),
+            })),
+          )
+          .build(),
       ),
     );
   }
