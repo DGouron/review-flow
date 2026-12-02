@@ -197,7 +197,11 @@ export function mountAppShell(
       reviewJobs: serverActivity.reviewJobs,
       icons,
       clipboard: dependencies.clipboard,
-      intents: { openTribunal: new IntentChannel(), focusReviewQueue: new IntentChannel() },
+      intents: {
+        openTribunal: new IntentChannel(),
+        focusReviewQueue: new IntentChannel(),
+        openPullRequestDetail: new IntentChannel(),
+      },
     },
     start() {
       stops.push(notifications.reviewNotifications.start(), serverActivity.controller.start());
