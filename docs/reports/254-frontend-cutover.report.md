@@ -26,7 +26,7 @@ Spec: `docs/specs/254-frontend-cutover.md` (implemented). Plan: `docs/plans/254-
 
 ## Verification
 
-- `yarn verify`: typecheck (3 programs) + lint (0 errors, warnings only, size limits as before) + format + **772 test files / 6094 tests passed** (base: 847 / 6862; the difference is the deleted legacy tests).
+- `yarn verify`: typecheck (3 programs) + lint (0 errors, warnings only, size limits as before) + format + **779 test files / 6130 tests passed** after merging the lot-249 review fixes (base before this lot: 847 / 6862; the difference is the deleted legacy tests).
 - `yarn build`: green — `dist/dashboard/index.html` 14.5 kB, `assets/index-<hash>.js` 452 kB (124 kB gzip), `setup` 24 kB, `stats` 32 kB, plus `styles.css`, `shell.css`, `vendor/`.
 - `git status --short --ignored src`: clean (no ignored file under `src`).
 - Acceptance test `src/tests/acceptance/254-frontend-cutover.acceptance.test.ts` (10 cases, real `createServer`): redirects `/` → `/dashboard/`, `/setup` → `/dashboard/setup.html`, `/stats?path=%2Fa%20b` → `/dashboard/stats.html?path=%2Fa%20b` (302); `/dashboard/styles.css`, `shell.css`, `vendor/lucide-local.js`, `vendor/anime.esm.min.js` → 200 with the right content type; served folders; legacy gone. Honest note: written after the implementation; it passed at its first run.
