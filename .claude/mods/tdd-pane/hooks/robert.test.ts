@@ -11,11 +11,12 @@ describe("Robert's mood", () => {
   test('follows the phase the model announced', () => {
     expect([
       moodOf(inPhase('RED')),
-      moodOf(inPhase('GREEN')),
-      moodOf(inPhase('REFACTOR')),
+      moodOf(inPhase('SUPER GREEN')),
+      moodOf(inPhase('REFINING')),
+      moodOf(inPhase('DISCOVERY')),
       moodOf(inPhase('IDLE')),
       moodOf(INITIAL_CYCLE),
-    ]).toEqual(['focused', 'relieved', 'thoughtful', 'dozing', 'dozing']);
+    ]).toEqual(['focused', 'relieved', 'thoughtful', 'proud', 'dozing', 'dozing']);
   });
 
   test('reads with his glasses up while a run is in flight, whatever the phase', () => {
@@ -47,7 +48,7 @@ describe("Robert's line", () => {
   });
 
   test('is the same line for the same history: no randomness', () => {
-    const history: RobertEvent[] = ['phase-red', 'run-red', 'phase-green', 'run-green'];
+    const history: RobertEvent[] = ['phase-red', 'run-red', 'phase-super-green', 'run-green'];
     const replay = () => history.reduce(speak, QUIET_ROBERT).line;
     expect(replay()).toBe(replay());
   });
@@ -83,7 +84,7 @@ describe('a long time in a phase', () => {
 
 describe("Robert's face", () => {
   test('keeps one width on every row, whatever the mood or frame', () => {
-    const moods = ['focused', 'relieved', 'thoughtful', 'frowning', 'dozing', 'reading'] as const;
+    const moods = ['focused', 'relieved', 'thoughtful', 'proud', 'frowning', 'dozing', 'reading'] as const;
     const widths = new Set(
       moods.flatMap((mood) => [0, 1, 7].flatMap((frame) => faceOf(mood, frame).map((row) => [...row].length))),
     );
