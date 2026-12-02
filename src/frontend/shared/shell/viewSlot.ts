@@ -17,6 +17,7 @@ import type {
   ProjectSelectionPort,
   RepositoriesPort,
 } from '@/frontend/shared/shell/projectSelection.js';
+import type { WorktreeHealthPort } from '@/frontend/shared/shell/worktreeHealth.js';
 
 /** Queue → tribunal (legacy `openTribunalForPr`): the tribunal lot shows its view on that hearing. */
 export type OpenTribunalRequest = {
@@ -56,6 +57,10 @@ export type ShellPorts = {
   readonly icons: IconRenderer;
   readonly clipboard: ClipboardWriter;
   readonly intents: ShellIntents;
+  /** Header capacity total (`/api/overview` `headerCapacity.totalCapacity`), 2 before the first answer. */
+  readonly reviewCapacity: ReadableValue<number>;
+  /** Published by the worktrees view, read by the health pill. */
+  readonly worktreeHealth: WorktreeHealthPort;
 };
 
 /**

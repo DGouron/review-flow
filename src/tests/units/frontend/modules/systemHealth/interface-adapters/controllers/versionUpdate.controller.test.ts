@@ -6,6 +6,7 @@ import { ObservableValue } from '@/frontend/shared/shell/observableValue.js';
 import type { ProjectSelection } from '@/frontend/shared/shell/projectSelection.js';
 import type { ServerStatusReport } from '@/frontend/shared/shell/serverStatusFeed.js';
 import { ShellPopovers } from '@/frontend/shared/shell/shellPopovers.js';
+import { PublishedWorktreeHealth } from '@/frontend/shared/shell/worktreeHealth.js';
 import { flushPendingWork } from '@/tests/helpers/frontend/flushPendingWork.js';
 import { FakeHttpServer } from '@/tests/stubs/frontend/fakeHttpServer.stub.js';
 import { FakeRealtimeClient } from '@/tests/stubs/frontend/fakeRealtimeClient.stub.js';
@@ -40,6 +41,7 @@ function mountedUpdate() {
     language,
     serverStatus,
     projectSelection: new ObservableValue<ProjectSelection>({ kind: 'overview' }),
+    worktreeHealth: new PublishedWorktreeHealth(),
     popovers: new ShellPopovers(),
     notifier,
     clipboard,

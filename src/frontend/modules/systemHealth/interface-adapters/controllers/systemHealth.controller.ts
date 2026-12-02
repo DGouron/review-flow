@@ -34,6 +34,7 @@ import type {
 import type { ServerStatusFeed, ServerVersion } from '@/frontend/shared/shell/serverStatusFeed.js';
 import type { ShellElement } from '@/frontend/shared/shell/shellElement.js';
 import type { ShellPopovers } from '@/frontend/shared/shell/shellPopovers.js';
+import type { WorktreeHealth } from '@/frontend/shared/shell/worktreeHealth.js';
 
 export type SystemHealthRegions = {
   /** `.health`: the pill and its popover. */
@@ -67,6 +68,7 @@ export type SystemHealthControllerDependencies = {
   noticesPresenter: LoginNoticesPresenter;
   serverStatus: ServerStatusFeed;
   version: ReadableValue<ServerVersion>;
+  worktreeHealth: ReadableValue<WorktreeHealth | null>;
   projectSelection: ReadableValue<ProjectSelection>;
   popovers: ShellPopovers;
   language: ReadableValue<Language>;
@@ -118,6 +120,7 @@ export class SystemHealthController {
         this.renderHealth();
       }),
       this.dependencies.version.subscribe(() => this.renderHealth()),
+      this.dependencies.worktreeHealth.subscribe(() => this.renderHealth()),
       this.dependencies.projectSelection.subscribe((selection) => this.followSelection(selection)),
       popovers.subscribe(() => this.renderHealth()),
       this.dependencies.language.subscribe(() => {
@@ -193,6 +196,7 @@ export class SystemHealthController {
       aiEngine: this.aiEngine,
       platform: this.platform,
       connection: this.connection.mode,
+      worktrees: this.dependencies.worktreeHealth.current(),
       version: this.dependencies.version.current(),
     });
     setHtmlIfChanged(regions.pill, healthPillView(viewModel));

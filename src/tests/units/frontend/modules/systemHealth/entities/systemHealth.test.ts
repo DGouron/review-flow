@@ -10,6 +10,7 @@ const HEALTHY: HealthInput = {
   aiEngine: { state: 'ok', detail: 'claude 2.1' },
   platform: { platform: 'gitlab', state: 'ok', user: 'damien', message: null },
   connection: 'websocket',
+  worktrees: null,
   version: { current: '4.0.1', latest: '4.0.1', updateAvailable: false },
 };
 
@@ -62,6 +63,16 @@ describe('healthTones', () => {
     expect(
       healthTones({ ...HEALTHY, version: { ...HEALTHY.version, updateAvailable: true } }).overall,
     ).toBe('warn');
+  });
+
+  it('reads the worktree pool once published: ok, or a warning with a degraded worktree', () => {
+    const pool = { activeCount: 1, totalSizeBytes: 2048, degradedCount: 0 };
+
+    expect(healthTones({ ...HEALTHY, worktrees: pool }).worktrees).toBe('ok');
+    expect(healthTones({ ...HEALTHY, worktrees: { ...pool, degradedCount: 1 } })).toMatchObject({
+      overall: 'warn',
+      worktrees: 'warn',
+    });
   });
 
   it('never lets polling degrade the pill, but lets offline do it', () => {

@@ -14,10 +14,27 @@ const INPUT: HealthInput = {
   aiEngine: { state: 'ok', detail: 'Claude Code 2.1' },
   platform: { platform: 'gitlab', state: 'ok', user: 'damien', message: null },
   connection: 'polling',
+  worktrees: null,
   version: { current: '4.0.1', latest: '4.1.0', updateAvailable: true },
 };
 
 describe('HealthPanelPresenter', () => {
+  it('summarizes the worktree pool on its line, with the worktrees in error', () => {
+    const worktrees = { activeCount: 2, totalSizeBytes: 780_976_128, degradedCount: 0 };
+
+    const healthy = new HealthPanelPresenter(translator()).present({ ...INPUT, worktrees });
+    const degraded = new HealthPanelPresenter(translator('fr')).present({
+      ...INPUT,
+      worktrees: { ...worktrees, degradedCount: 1 },
+    });
+
+    expect(healthy.lines[3]).toMatchObject({ tone: 'ok', value: '2 active · 744.8 MB' });
+    expect(degraded.lines[3]).toMatchObject({
+      tone: 'warn',
+      value: '2 actifs · 744.8 MB · 1 en erreur',
+    });
+  });
+
   it('folds the services into the pill and lists every line', () => {
     const viewModel = new HealthPanelPresenter(translator()).present(INPUT);
 
