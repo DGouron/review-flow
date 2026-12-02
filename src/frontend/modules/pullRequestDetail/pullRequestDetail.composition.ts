@@ -11,6 +11,7 @@ import { SidePanelController } from '@/frontend/modules/pullRequestDetail/interf
 import { EmberAnswerHttpGateway } from '@/frontend/modules/pullRequestDetail/interface-adapters/gateways/emberAnswer.http.gateway.js';
 import { MergeRequestTrackingHttpGateway } from '@/frontend/modules/pullRequestDetail/interface-adapters/gateways/mergeRequestTracking.http.gateway.js';
 import { PullRequestBriefHttpGateway } from '@/frontend/modules/pullRequestDetail/interface-adapters/gateways/pullRequestBrief.http.gateway.js';
+import { PullRequestSelectionRealtimeGateway } from '@/frontend/modules/pullRequestDetail/interface-adapters/gateways/pullRequestSelection.realtime.gateway.js';
 import { EmberContextPresenter } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/emberContext.presenter.js';
 import { EmberFlamePresenter } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/emberFlame.presenter.js';
 import { MergeRequestChartsPresenter } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/mergeRequestCharts.presenter.js';
@@ -122,6 +123,9 @@ export function composePullRequestDetail(dependencies: PullRequestDetailModuleDe
       state,
       activeProject,
       dependencies.sessionActivity,
+    ),
+    selectionRequests: new PullRequestSelectionRealtimeGateway(
+      dependencies.intents.openPullRequestDetail,
     ),
     toggleAutoFollowup: new ToggleAutoFollowupUseCase(trackingGateway),
     sidePanelPresenter: new SidePanelPresenter(translator),

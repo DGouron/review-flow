@@ -1,9 +1,7 @@
-import type {
-  SheetReviewEvent,
-  TrackedMergeRequestSheet,
-} from '@/frontend/modules/pullRequestDetail/entities/mergeRequestSheet.js';
+import type { TrackedMergeRequestSheet } from '@/frontend/modules/pullRequestDetail/entities/mergeRequestSheet.js';
 import { latestDiffStatsOf } from '@/frontend/modules/pullRequestDetail/entities/mergeRequestSheet.js';
 import type { MergeRequestTokenUsage } from '@/frontend/modules/pullRequestDetail/entities/mergeRequestTokenUsage.js';
+import type { SheetReviewEvent } from '@/frontend/modules/pullRequestDetail/entities/trackedMergeRequest.js';
 import type {
   MergeRequestSheetViewModel,
   SheetHistoryViewModel,

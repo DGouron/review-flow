@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type {
-  SheetReviewEvent,
-  TrackedMergeRequestSheet,
-} from '@/frontend/modules/pullRequestDetail/entities/mergeRequestSheet.js';
+import type { TrackedMergeRequestSheet } from '@/frontend/modules/pullRequestDetail/entities/mergeRequestSheet.js';
+import type { SheetReviewEvent } from '@/frontend/modules/pullRequestDetail/entities/trackedMergeRequest.js';
 import { MergeRequestChartsPresenter } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/mergeRequestCharts.presenter.js';
 import { pullRequestDetailTranslations } from '@/frontend/modules/pullRequestDetail/pullRequestDetail.translations.js';
 import { DictionaryTranslator } from '@/frontend/shared/foundation/translator.js';
@@ -44,6 +42,9 @@ function sheetWith(
     project: 'acme/api',
     assignee: null,
     openThreads,
+    totalReviews: 1,
+    totalFollowups: 0,
+    autoFollowup: true,
     totalDurationMilliseconds: null,
     totalBlocking: blocking,
     totalWarnings: warnings,

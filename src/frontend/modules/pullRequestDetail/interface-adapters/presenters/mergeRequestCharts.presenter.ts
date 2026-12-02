@@ -1,8 +1,6 @@
-import type {
-  SheetReviewEvent,
-  TrackedMergeRequestSheet,
-} from '@/frontend/modules/pullRequestDetail/entities/mergeRequestSheet.js';
+import type { TrackedMergeRequestSheet } from '@/frontend/modules/pullRequestDetail/entities/mergeRequestSheet.js';
 import { resolvedThreadsOf } from '@/frontend/modules/pullRequestDetail/entities/mergeRequestSheet.js';
+import type { SheetReviewEvent } from '@/frontend/modules/pullRequestDetail/entities/trackedMergeRequest.js';
 import { formatSheetTime } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/mergeRequestSheet.presenter.js';
 import type { CanvasScene } from '@/frontend/shared/charts/canvasScene.js';
 import type { CanvasPoint } from '@/frontend/shared/charts/canvasSceneRecorder.js';

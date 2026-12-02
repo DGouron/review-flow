@@ -1,4 +1,5 @@
 import { activeEngineOf } from '@/frontend/modules/pullRequestDetail/entities/activeEngine.js';
+import type { SelectionRequestsGateway } from '@/frontend/modules/pullRequestDetail/entities/pullRequestDetail.gateway.js';
 import { buildPullRequestDetail } from '@/frontend/modules/pullRequestDetail/entities/pullRequestDetail.js';
 import type { SidePanelState } from '@/frontend/modules/pullRequestDetail/entities/sidePanelState.js';
 import {
@@ -68,6 +69,7 @@ export interface MergeRequestSheetOpener {
 export type SidePanelControllerDependencies = {
   readonly state: ObservableValue<SidePanelState>;
   readonly explainPullRequest: ExplainPullRequestUseCase;
+  readonly selectionRequests: SelectionRequestsGateway;
   readonly toggleAutoFollowup: ToggleAutoFollowupUseCase;
   readonly sidePanelPresenter: SidePanelPresenter;
   readonly detailPresenter: PullRequestDetailPresenter;
@@ -98,7 +100,7 @@ export class SidePanelController {
   constructor(private readonly dependencies: SidePanelControllerDependencies) {}
 
   mount(regions: SidePanelRegions): () => void {
-    const { state, intents } = this.dependencies;
+    const { state } = this.dependencies;
     this.projectPath = selectedProjectPath(this.dependencies.projectSelection.current());
     const closeOnEscape = (event: DelegatedEvent): void => {
       if (keyOf(event) === 'Escape') this.change(closePanel);
@@ -112,7 +114,7 @@ export class SidePanelController {
         this.render(regions);
       }),
       this.dependencies.projectSelection.subscribe((selection) => this.followProject(selection)),
-      intents.openPullRequestDetail.subscribe((request) => {
+      this.dependencies.selectionRequests.onRequest((request) => {
         this.change((current) => followDetailRequest(current, request));
         if (request.reason === 'explain') void this.explain(false);
       }),
