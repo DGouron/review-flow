@@ -1,6 +1,6 @@
 # Build test data with builders instead of factories
 
-## Status: implementing
+## Status: implemented
 
 ## Context
 
@@ -42,7 +42,7 @@ The product owner decided that test data is built with **builders**, not factori
 - list: {`ChangedFilesFactory.list([{ path: 'a.ts' }])`} → `[new ChangedFileBuilder().withPath('a.ts').build()]`
 - isolation: {two `build()` calls on the same builder, first result mutated} → second result unchanged
 - clock-free: {`ReviewStatsFactory.create()` used `review-${Date.now()}` as id} → builder default id is a fixed value
-- dashboard exception: {`src/tests/units/dashboard/teamIntelligence*.test.ts` imports `TeamIntelligenceFactory`} → factory kept + every other call site uses `TeamIntelligenceBuilder`
+- dashboard exception: {`src/tests/units/dashboard/modules/tribunalView.test.ts` imports `TribunalHearingFactory`} → factory kept + every other call site uses `TribunalHearingSnapshotBuilder` / `TribunalProjectOverviewBuilder`
 - count: {test count before = N} → test count after = N + `yarn verify` green
 
 ## Out of Scope

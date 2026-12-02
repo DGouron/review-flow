@@ -1,12 +1,12 @@
 # Test builders — plan
 
-## Status: implementing
+## Status: implemented
 
 Spec: `docs/specs/256-test-builders.md`. Base class: `src/tests/builders/entityBuilder.ts` (SPEC-244).
 
 ## Approach
 
-1. Each builder is written by hand from its factory: same defaults in `super({...})`, one `withX()` per override key actually used by a call site, a named `withX()` per factory preset.
+1. Each builder mirrors its factory (simple ones generated from a throwaway field list, the others written by hand): same defaults in `super({...})`, one `withX()` per override key actually used by a call site, a named `withX()` per factory preset.
 2. Call sites are migrated by a throwaway TypeScript-AST codemod (kept outside the repository): `XFactory.method({ a: 1, b })` → `new XBuilder()<preset>.withA(1).withB(b).build()`, `{ a: undefined }` → `.withoutA()`, `list([...])` → array of builds, imports rewritten to `@/tests/builders/<subject>.builder.js`.
 3. Call sites the codemod cannot rewrite (spread overrides, `ReturnType<typeof XFactory.create>`, conditional overrides) are migrated by hand.
 4. After each batch: `oxfmt`, `tsc` (root + frontend tests config, which includes `src/tests/builders/**`), `oxlint`, the affected tests, then the converted factories are deleted and the batch is committed.
