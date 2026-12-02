@@ -1,0 +1,9 @@
+{
+  "name": "dev-servers",
+  "version": "0.1.0",
+  "description": "A band above the prompt saying whether the ReviewFlow server answers on its configured port and serves the dashboard. A stopped server has a start button that runs yarn dev in the background, its output in .logs/reviewflow.log; an open link reaches the dashboard once it answers. Shown only in this repository.",
+  "author": {
+    "name": "ReviewFlow"
+  },
+  "types": "./types/index.d.ts"
+}

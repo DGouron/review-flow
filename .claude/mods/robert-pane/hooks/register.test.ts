@@ -214,6 +214,27 @@ describe('the /robert-pane command', () => {
   });
 });
 
+describe('the /panes command of the overview', () => {
+  test('opens the Robert tab, then hands the command on untouched', async ($, on) => {
+    const surface = quietSurface(on);
+    on('command.run', { command: 'panes' }, () => ({ text: 'answered beneath' }));
+
+    const { text } = await $.command.run({ ...PERSON_RUNS_ROBERT_PANE, command: 'panes' });
+
+    expect(surface.opened).toEqual(['robert-pane']);
+    expect(text).toBe('answered beneath');
+  });
+
+  test('still reaches the mods beneath when the tab cannot open', async ($, on) => {
+    on('ui.open', () => ({ deny: 'no room for a pane' }));
+    on('command.run', { command: 'panes' }, () => ({ text: 'answered beneath' }));
+
+    const { text } = await $.command.run({ ...PERSON_RUNS_ROBERT_PANE, command: 'panes' });
+
+    expect(text).toBe('answered beneath');
+  });
+});
+
 describe('a turn that ends waiting on a decision', () => {
   const ends = ($: Engine, answer: string, agentId?: string) =>
     $.turn.complete({ answer, durationMs: 10, isAborted: false, turnId: 't-1', reason: 'answer', agentId });
