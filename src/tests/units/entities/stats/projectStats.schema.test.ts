@@ -4,19 +4,19 @@ import {
   isValidProjectStats,
   safeParseProjectStats,
 } from '@/modules/statistics-insights/entities/stats/projectStats.guard.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 
 describe('projectStats schema validation', () => {
   it('accepts a fully populated ProjectStats', () => {
-    const stats = ProjectStatsFactory.withReviews([
-      ReviewStatsFactory.create({ id: 'r1', score: 8 }),
-    ]);
+    const stats = new ProjectStatsBuilder()
+      .withAggregatedReviews([new ReviewStatsBuilder().withId('r1').withScore(8).build()])
+      .build();
 
     expect(isValidProjectStats(stats)).toBe(true);
   });
 
   it('accepts an empty ProjectStats', () => {
-    expect(isValidProjectStats(ProjectStatsFactory.create())).toBe(true);
+    expect(isValidProjectStats(new ProjectStatsBuilder().build())).toBe(true);
   });
 
   it('accepts an old-format stats.json that omits optional fields', () => {

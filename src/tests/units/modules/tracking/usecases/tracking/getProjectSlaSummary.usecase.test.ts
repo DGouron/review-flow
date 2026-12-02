@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { GetProjectSlaSummaryUseCase } from '@/modules/tracking/usecases/tracking/getProjectSlaSummary.usecase.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
 
 const NOW = Date.parse('2026-11-30T12:00:00Z');
@@ -21,40 +21,40 @@ describe('GetProjectSlaSummaryUseCase', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
     gateway.create(
       '/repo/A',
-      TrackedMrFactory.create({
-        id: 'mr-1',
-        state: 'pending-approval',
-        createdAt: hoursAgo(40),
-        lastReviewAt: hoursAgo(30),
-      }),
+      new TrackedMrBuilder()
+        .withId('mr-1')
+        .withState('pending-approval')
+        .withCreatedAt(hoursAgo(40))
+        .withLastReviewAt(hoursAgo(30))
+        .build(),
     );
     gateway.create(
       '/repo/A',
-      TrackedMrFactory.create({
-        id: 'mr-2',
-        state: 'pending-fix',
-        createdAt: hoursAgo(12),
-        lastReviewAt: hoursAgo(10),
-      }),
+      new TrackedMrBuilder()
+        .withId('mr-2')
+        .withState('pending-fix')
+        .withCreatedAt(hoursAgo(12))
+        .withLastReviewAt(hoursAgo(10))
+        .build(),
     );
     gateway.create(
       '/repo/A',
-      TrackedMrFactory.create({
-        id: 'mr-dormant',
-        state: 'pending-approval',
-        createdAt: daysAgo(60),
-        lastReviewAt: daysAgo(45),
-      }),
+      new TrackedMrBuilder()
+        .withId('mr-dormant')
+        .withState('pending-approval')
+        .withCreatedAt(daysAgo(60))
+        .withLastReviewAt(daysAgo(45))
+        .build(),
     );
     gateway.create(
       '/repo/A',
-      TrackedMrFactory.create({
-        id: 'mr-parked',
-        state: 'pending-approval',
-        createdAt: hoursAgo(50),
-        lastReviewAt: hoursAgo(36),
-        parkedAt: hoursAgo(1),
-      }),
+      new TrackedMrBuilder()
+        .withId('mr-parked')
+        .withState('pending-approval')
+        .withCreatedAt(hoursAgo(50))
+        .withLastReviewAt(hoursAgo(36))
+        .withParkedAt(hoursAgo(1))
+        .build(),
     );
 
     const usecase = new GetProjectSlaSummaryUseCase({
@@ -76,21 +76,21 @@ describe('GetProjectSlaSummaryUseCase', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
     gateway.create(
       '/repo/A',
-      TrackedMrFactory.create({
-        id: 'mr-a',
-        state: 'pending-approval',
-        createdAt: hoursAgo(36),
-        lastReviewAt: hoursAgo(30),
-      }),
+      new TrackedMrBuilder()
+        .withId('mr-a')
+        .withState('pending-approval')
+        .withCreatedAt(hoursAgo(36))
+        .withLastReviewAt(hoursAgo(30))
+        .build(),
     );
     gateway.create(
       '/repo/B',
-      TrackedMrFactory.create({
-        id: 'mr-b',
-        state: 'pending-approval',
-        createdAt: hoursAgo(36),
-        lastReviewAt: hoursAgo(30),
-      }),
+      new TrackedMrBuilder()
+        .withId('mr-b')
+        .withState('pending-approval')
+        .withCreatedAt(hoursAgo(36))
+        .withLastReviewAt(hoursAgo(30))
+        .build(),
     );
 
     const usecase = new GetProjectSlaSummaryUseCase({

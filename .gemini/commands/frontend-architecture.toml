@@ -1,0 +1,4 @@
+description = "Apply ReviewFlow frontend Clean Architecture tactical guide (src/frontend)"
+prompt = """
+Read `src/frontend/CLAUDE.md`, `.claude/rules/frontend-coding-standards.md`, `.claude/rules/frontend-testing-strategy.md`, `.claude/rules/test-data-builders.md` and `.claude/skills/frontend-architecture/SKILL.md`, then apply their guidelines to: {{args}}
+"""

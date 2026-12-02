@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { GetTeamIntelligenceUseCase } from '@/modules/statistics-insights/usecases/teamIntelligence/getTeamIntelligence.usecase.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
-import { MrTrackingDataFactory, TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
+import { MrTrackingDataBuilder, TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
 import { InMemoryStatsGateway } from '@/tests/stubs/stats.stub.js';
 import { InMemoryTeamIntelligenceStateGateway } from '@/tests/stubs/teamIntelligenceState.stub.js';
@@ -17,33 +17,37 @@ describe('GetTeamIntelligenceUseCase', () => {
 
     statsGateway.saveProjectStats(
       '/repos/project-a',
-      ProjectStatsFactory.withReviews([
-        ReviewStatsFactory.create({
-          id: 'rev-a',
-          mrNumber: 1,
-          timestamp: '2026-11-29T10:00:00Z',
-          blocking: 2,
-          assignedBy: 'claire',
-        }),
-      ]),
+      new ProjectStatsBuilder()
+        .withAggregatedReviews([
+          new ReviewStatsBuilder()
+            .withId('rev-a')
+            .withMrNumber(1)
+            .withTimestamp('2026-11-29T10:00:00Z')
+            .withBlocking(2)
+            .withAssignedBy('claire')
+            .build(),
+        ])
+        .build(),
     );
     statsGateway.saveProjectStats(
       '/repos/project-b',
-      ProjectStatsFactory.withReviews([
-        ReviewStatsFactory.create({
-          id: 'rev-b',
-          mrNumber: 2,
-          timestamp: '2026-11-29T10:00:00Z',
-          blocking: 5,
-          assignedBy: 'thomas',
-        }),
-      ]),
+      new ProjectStatsBuilder()
+        .withAggregatedReviews([
+          new ReviewStatsBuilder()
+            .withId('rev-b')
+            .withMrNumber(2)
+            .withTimestamp('2026-11-29T10:00:00Z')
+            .withBlocking(5)
+            .withAssignedBy('thomas')
+            .build(),
+        ])
+        .build(),
     );
     trackingGateway.saveTracking(
       '/repos/project-a',
-      MrTrackingDataFactory.withMrs([
-        TrackedMrFactory.create({ mrNumber: 1, title: 'feat(checkout): a' }),
-      ]),
+      new MrTrackingDataBuilder()
+        .withMrs([new TrackedMrBuilder().withMrNumber(1).withTitle('feat(checkout): a').build()])
+        .build(),
     );
 
     const useCase = new GetTeamIntelligenceUseCase({

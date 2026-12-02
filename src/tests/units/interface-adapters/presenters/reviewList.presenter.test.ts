@@ -2,8 +2,7 @@ import { describe, it, expect } from 'vitest';
 
 import { JobStatusPresenter } from '@/modules/review-execution/interface-adapters/presenters/jobStatus.presenter.js';
 import { ReviewListPresenter } from '@/modules/review-execution/interface-adapters/presenters/reviewList.presenter.js';
-
-import { ReviewJobFactory } from '../../../factories/reviewJob.factory.js';
+import { ReviewJobBuilder } from '@/tests/builders/reviewJob.builder.js';
 
 describe('ReviewListPresenter', () => {
   const jobPresenter = new JobStatusPresenter();
@@ -23,8 +22,8 @@ describe('ReviewListPresenter', () => {
     it('should present active jobs only', () => {
       const presenter = new ReviewListPresenter(jobPresenter);
       const activeJobs = [
-        { job: ReviewJobFactory.create(), status: 'queued' as const },
-        { job: ReviewJobFactory.create(), status: 'running' as const },
+        { job: new ReviewJobBuilder().build(), status: 'queued' as const },
+        { job: new ReviewJobBuilder().build(), status: 'running' as const },
       ];
 
       const viewModel = presenter.present(activeJobs, []);
@@ -39,11 +38,11 @@ describe('ReviewListPresenter', () => {
 
     it('should present mix of active and recent jobs', () => {
       const presenter = new ReviewListPresenter(jobPresenter);
-      const activeJobs = [{ job: ReviewJobFactory.create(), status: 'running' as const }];
+      const activeJobs = [{ job: new ReviewJobBuilder().build(), status: 'running' as const }];
       const recentJobs = [
-        { job: ReviewJobFactory.create(), status: 'completed' as const },
-        { job: ReviewJobFactory.create(), status: 'failed' as const },
-        { job: ReviewJobFactory.create(), status: 'completed' as const },
+        { job: new ReviewJobBuilder().build(), status: 'completed' as const },
+        { job: new ReviewJobBuilder().build(), status: 'failed' as const },
+        { job: new ReviewJobBuilder().build(), status: 'completed' as const },
       ];
 
       const viewModel = presenter.present(activeJobs, recentJobs);
@@ -58,11 +57,11 @@ describe('ReviewListPresenter', () => {
     it('should include quick stats', () => {
       const presenter = new ReviewListPresenter(jobPresenter);
       const activeJobs = [
-        { job: ReviewJobFactory.create(), status: 'queued' as const },
-        { job: ReviewJobFactory.create(), status: 'queued' as const },
-        { job: ReviewJobFactory.create(), status: 'running' as const },
+        { job: new ReviewJobBuilder().build(), status: 'queued' as const },
+        { job: new ReviewJobBuilder().build(), status: 'queued' as const },
+        { job: new ReviewJobBuilder().build(), status: 'running' as const },
       ];
-      const recentJobs = [{ job: ReviewJobFactory.create(), status: 'failed' as const }];
+      const recentJobs = [{ job: new ReviewJobBuilder().build(), status: 'failed' as const }];
 
       const viewModel = presenter.present(activeJobs, recentJobs);
 

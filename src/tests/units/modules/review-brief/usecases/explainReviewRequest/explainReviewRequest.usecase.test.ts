@@ -5,11 +5,11 @@ import {
   type ExplainReviewRequestInput,
 } from '@/modules/review-brief/usecases/explainReviewRequest/explainReviewRequest.usecase.js';
 import type { Platform } from '@/modules/tracking/entities/tracking/reviewRequestTracking.gateway.js';
-import { ChangedFilesFactory } from '@/tests/factories/changedFiles.factory.js';
-import { ReviewBriefFactory } from '@/tests/factories/reviewBrief.factory.js';
-import { ReviewContextFactory } from '@/tests/factories/reviewContext.factory.js';
-import { ReviewRequestOverviewFactory } from '@/tests/factories/reviewRequestOverview.factory.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { ChangedFileBuilder } from '@/tests/builders/changedFile.builder.js';
+import { ReviewBriefModelOutputBuilder } from '@/tests/builders/reviewBrief.builder.js';
+import { ReviewContextThreadBuilder } from '@/tests/builders/reviewContext.builder.js';
+import { ReviewRequestOverviewBuilder } from '@/tests/builders/reviewRequestOverview.builder.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { StubChangedFilesFetchGateway } from '@/tests/stubs/changedFilesFetch.stub.js';
 import { InMemoryReviewBriefCacheGateway } from '@/tests/stubs/reviewBriefCache.stub.js';
 import { StubReviewBriefModelGateway } from '@/tests/stubs/reviewBriefModel.stub.js';
@@ -46,18 +46,30 @@ describe('ExplainReviewRequestUseCase', () => {
     tracking = new InMemoryReviewRequestTrackingGateway();
     tracking.create(
       LOCAL_PATH,
-      TrackedMrFactory.create({ mrNumber: MR_NUMBER, platform: 'github', project: 'org/sample' }),
+      new TrackedMrBuilder()
+        .withMrNumber(MR_NUMBER)
+        .withPlatform('github')
+        .withProject('org/sample')
+        .build(),
     );
     overview = new StubReviewRequestOverviewFetchGateway();
-    overview.setOverview(MR_NUMBER, ReviewRequestOverviewFactory.create({ headSha: 'aaa111' }));
-    changedFiles = new StubChangedFilesFetchGateway();
-    changedFiles.setResponse(
+    overview.setOverview(
       MR_NUMBER,
-      ChangedFilesFactory.list([
-        { path: 'src/billing/invoice.ts', additions: 10, deletions: 2 },
-        { path: 'src/billing/tax.ts', additions: 5, deletions: 1 },
-      ]),
+      new ReviewRequestOverviewBuilder().withHeadSha('aaa111').build(),
     );
+    changedFiles = new StubChangedFilesFetchGateway();
+    changedFiles.setResponse(MR_NUMBER, [
+      new ChangedFileBuilder()
+        .withPath('src/billing/invoice.ts')
+        .withAdditions(10)
+        .withDeletions(2)
+        .build(),
+      new ChangedFileBuilder()
+        .withPath('src/billing/tax.ts')
+        .withAdditions(5)
+        .withDeletions(1)
+        .build(),
+    ]);
     threads = new InMemoryThreadFetchGateway();
     reviewFiles = new InMemoryReviewFileGateway();
     model = new StubReviewBriefModelGateway();
@@ -103,7 +115,9 @@ describe('ExplainReviewRequestUseCase', () => {
 
   describe('brief generation', () => {
     it('explains the request with the model output', async () => {
-      model.respondWith(JSON.stringify(ReviewBriefFactory.modelOutput({ what: 'Adds taxes' })));
+      model.respondWith(
+        JSON.stringify(new ReviewBriefModelOutputBuilder().withWhat('Adds taxes').build()),
+      );
 
       const result = await useCase.execute(input());
 
@@ -138,7 +152,10 @@ describe('ExplainReviewRequestUseCase', () => {
     it('gives the model the title, description and changed files', async () => {
       overview.setOverview(
         MR_NUMBER,
-        ReviewRequestOverviewFactory.create({ title: 'VAT title', description: 'VAT body' }),
+        new ReviewRequestOverviewBuilder()
+          .withTitle('VAT title')
+          .withDescription('VAT body')
+          .build(),
       );
 
       await useCase.execute(input());
@@ -170,9 +187,9 @@ describe('ExplainReviewRequestUseCase', () => {
 
     it('gives the model the review threads', async () => {
       threads.setThreads([
-        ReviewContextFactory.createThread({
-          comments: [{ author: 'alice', body: 'Why round here?', createdAt: '' }],
-        }),
+        new ReviewContextThreadBuilder()
+          .withComments([{ author: 'alice', body: 'Why round here?', createdAt: '' }])
+          .build(),
       ]);
 
       await useCase.execute(input());
@@ -201,7 +218,10 @@ describe('ExplainReviewRequestUseCase', () => {
 
     it('calls the model again when the head sha changed', async () => {
       await useCase.execute(input());
-      overview.setOverview(MR_NUMBER, ReviewRequestOverviewFactory.create({ headSha: 'bbb222' }));
+      overview.setOverview(
+        MR_NUMBER,
+        new ReviewRequestOverviewBuilder().withHeadSha('bbb222').build(),
+      );
 
       const result = await useCase.execute(input());
 
@@ -219,7 +239,9 @@ describe('ExplainReviewRequestUseCase', () => {
 
     it('regenerates and replaces the cached brief on refresh', async () => {
       await useCase.execute(input());
-      model.respondWith(JSON.stringify(ReviewBriefFactory.modelOutput({ what: 'Regenerated' })));
+      model.respondWith(
+        JSON.stringify(new ReviewBriefModelOutputBuilder().withWhat('Regenerated').build()),
+      );
 
       await useCase.execute(input({ refresh: true }));
       const served = await useCase.execute(input());
@@ -247,7 +269,9 @@ describe('ExplainReviewRequestUseCase', () => {
     it('starts a new generation after a failed one', async () => {
       model.failWith('review-brief-timeout');
       await useCase.execute(input());
-      model.respondWith(JSON.stringify(ReviewBriefFactory.modelOutput({ what: 'Retried' })));
+      model.respondWith(
+        JSON.stringify(new ReviewBriefModelOutputBuilder().withWhat('Retried').build()),
+      );
 
       const retried = await useCase.execute(input());
 
@@ -260,7 +284,9 @@ describe('ExplainReviewRequestUseCase', () => {
       changedFiles.setFailure(MR_NUMBER);
       await expect(useCase.execute(input())).rejects.toThrow();
       changedFiles = new StubChangedFilesFetchGateway();
-      changedFiles.setResponse(MR_NUMBER, ChangedFilesFactory.list([{ path: 'src/retried.ts' }]));
+      changedFiles.setResponse(MR_NUMBER, [
+        new ChangedFileBuilder().withPath('src/retried.ts').build(),
+      ]);
 
       const retried = await useCase.execute(input());
 

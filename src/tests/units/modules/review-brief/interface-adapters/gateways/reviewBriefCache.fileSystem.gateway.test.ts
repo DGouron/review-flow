@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { ReviewBriefCacheKey } from '@/modules/review-brief/entities/reviewBrief/reviewBriefCache.gateway.js';
 import { ReviewBriefCacheFileSystemGateway } from '@/modules/review-brief/interface-adapters/gateways/reviewBriefCache.fileSystem.gateway.js';
-import { ReviewBriefFactory } from '@/tests/factories/reviewBrief.factory.js';
+import { ReviewBriefBuilder } from '@/tests/builders/reviewBrief.builder.js';
 
 function cacheKey(overrides: Partial<ReviewBriefCacheKey> = {}): ReviewBriefCacheKey {
   return {
@@ -44,7 +44,7 @@ describe('ReviewBriefCacheFileSystemGateway', () => {
   });
 
   it('returns the brief it saved for the same key', async () => {
-    const brief = ReviewBriefFactory.create();
+    const brief = new ReviewBriefBuilder().build();
 
     await gateway.save(cacheKey(), brief);
 
@@ -60,15 +60,21 @@ describe('ReviewBriefCacheFileSystemGateway', () => {
   ] satisfies Array<[string, Partial<ReviewBriefCacheKey>]>)(
     'misses when the %s differs',
     async (_label, difference) => {
-      await gateway.save(cacheKey(), ReviewBriefFactory.create());
+      await gateway.save(cacheKey(), new ReviewBriefBuilder().build());
 
       expect(await gateway.load(cacheKey(difference))).toBeNull();
     },
   );
 
   it('keeps two project paths that only differ by a slash or an underscore in two folders', async () => {
-    await gateway.save(cacheKey({ localPath: '/a_b' }), ReviewBriefFactory.create({ what: 'A_B' }));
-    await gateway.save(cacheKey({ localPath: '/a/b' }), ReviewBriefFactory.create({ what: 'A/B' }));
+    await gateway.save(
+      cacheKey({ localPath: '/a_b' }),
+      new ReviewBriefBuilder().withWhat('A_B').build(),
+    );
+    await gateway.save(
+      cacheKey({ localPath: '/a/b' }),
+      new ReviewBriefBuilder().withWhat('A/B').build(),
+    );
 
     expect(readdirSync(join(homeDir, '.claude-review', 'review-briefs'))).toHaveLength(2);
     expect((await gateway.load(cacheKey({ localPath: '/a_b' })))?.what).toBe('A_B');
@@ -76,8 +82,8 @@ describe('ReviewBriefCacheFileSystemGateway', () => {
   });
 
   it('replaces the brief saved for the same key', async () => {
-    await gateway.save(cacheKey(), ReviewBriefFactory.create({ what: 'First' }));
-    await gateway.save(cacheKey(), ReviewBriefFactory.create({ what: 'Second' }));
+    await gateway.save(cacheKey(), new ReviewBriefBuilder().withWhat('First').build());
+    await gateway.save(cacheKey(), new ReviewBriefBuilder().withWhat('Second').build());
 
     expect((await gateway.load(cacheKey()))?.what).toBe('Second');
     expect(cachedFiles(homeDir)).toHaveLength(1);
@@ -86,21 +92,21 @@ describe('ReviewBriefCacheFileSystemGateway', () => {
   it('stores briefs under the review-flow home directory, never inside the reviewed repository', async () => {
     const repositoryPath = join(homeDir, 'repository');
 
-    await gateway.save(cacheKey({ localPath: repositoryPath }), ReviewBriefFactory.create());
+    await gateway.save(cacheKey({ localPath: repositoryPath }), new ReviewBriefBuilder().build());
 
     expect(cachedFiles(homeDir)).toHaveLength(1);
     expect(existsSync(repositoryPath)).toBe(false);
   });
 
   it('keeps a hostile head sha inside the cache directory', async () => {
-    await gateway.save(cacheKey({ headSha: '../../escape' }), ReviewBriefFactory.create());
+    await gateway.save(cacheKey({ headSha: '../../escape' }), new ReviewBriefBuilder().build());
 
     expect(cachedFiles(homeDir)).toHaveLength(1);
     expect(readdirSync(homeDir)).toEqual(['.claude-review']);
   });
 
   it('treats a corrupted cache file as a miss', async () => {
-    await gateway.save(cacheKey(), ReviewBriefFactory.create());
+    await gateway.save(cacheKey(), new ReviewBriefBuilder().build());
     const [file] = cachedFiles(homeDir);
     writeFileSync(join(homeDir, '.claude-review', 'review-briefs', file), '{not json', 'utf-8');
 
@@ -108,7 +114,7 @@ describe('ReviewBriefCacheFileSystemGateway', () => {
   });
 
   it('treats a cache file that breaks the brief schema as a miss', async () => {
-    await gateway.save(cacheKey(), ReviewBriefFactory.create());
+    await gateway.save(cacheKey(), new ReviewBriefBuilder().build());
     const [file] = cachedFiles(homeDir);
     writeFileSync(
       join(homeDir, '.claude-review', 'review-briefs', file),

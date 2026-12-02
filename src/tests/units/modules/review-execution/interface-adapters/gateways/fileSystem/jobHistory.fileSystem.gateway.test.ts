@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 import { JobHistoryFileSystemGateway } from '@/modules/review-execution/interface-adapters/gateways/fileSystem/jobHistory.fileSystem.gateway.js';
-import { JobRecordFactory } from '@/tests/factories/jobRecord.factory.js';
+import { JobRecordBuilder } from '@/tests/builders/jobRecord.builder.js';
 import { createCapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 
 describe('JobHistoryFileSystemGateway', () => {
@@ -32,7 +32,7 @@ describe('JobHistoryFileSystemGateway', () => {
       const nestedRoot = join(rootDir, 'nested', 'jobs');
       const { logger } = createCapturingLogger();
       const gateway = new JobHistoryFileSystemGateway({ rootDir: nestedRoot, logger });
-      const record = JobRecordFactory.create();
+      const record = new JobRecordBuilder().build();
 
       await gateway.appendRecord(record);
 
@@ -47,8 +47,8 @@ describe('JobHistoryFileSystemGateway', () => {
       const { logger } = createCapturingLogger();
       const gateway = new JobHistoryFileSystemGateway({ rootDir, logger });
 
-      await gateway.appendRecord(JobRecordFactory.create({ jobId: 'first' }));
-      await gateway.appendRecord(JobRecordFactory.create({ jobId: 'second' }));
+      await gateway.appendRecord(new JobRecordBuilder().withJobId('first').build());
+      await gateway.appendRecord(new JobRecordBuilder().withJobId('second').build());
 
       const filePath = join(rootDir, '2026-05-25.jsonl');
       const lines = readFileSync(filePath, 'utf-8').trim().split('\n');
@@ -62,7 +62,7 @@ describe('JobHistoryFileSystemGateway', () => {
       const gateway = new JobHistoryFileSystemGateway({ rootDir, logger });
 
       await gateway.appendRecord(
-        JobRecordFactory.create({ completedAt: '2026-06-01T08:00:00.000Z' }),
+        new JobRecordBuilder().withCompletedAt('2026-06-01T08:00:00.000Z').build(),
       );
 
       expect(existsSync(join(rootDir, '2026-06-01.jsonl'))).toBe(true);
@@ -86,16 +86,13 @@ describe('JobHistoryFileSystemGateway', () => {
       const { logger } = createCapturingLogger();
       const gateway = new JobHistoryFileSystemGateway({ rootDir, logger });
       await gateway.appendRecord(
-        JobRecordFactory.create({
-          jobId: 'old',
-          completedAt: '2026-05-10T10:00:00.000Z',
-        }),
+        new JobRecordBuilder().withJobId('old').withCompletedAt('2026-05-10T10:00:00.000Z').build(),
       );
       await gateway.appendRecord(
-        JobRecordFactory.create({
-          jobId: 'recent',
-          completedAt: '2026-05-24T10:00:00.000Z',
-        }),
+        new JobRecordBuilder()
+          .withJobId('recent')
+          .withCompletedAt('2026-05-24T10:00:00.000Z')
+          .build(),
       );
 
       const result = await gateway.loadRecordsWithinWindow(7, new Date('2026-05-25T12:00:00.000Z'));
@@ -107,7 +104,7 @@ describe('JobHistoryFileSystemGateway', () => {
     it('skips malformed JSONL lines and logs a warning per line', async () => {
       const { logger, warnMessages } = createCapturingLogger();
       const gateway = new JobHistoryFileSystemGateway({ rootDir, logger });
-      const valid = JobRecordFactory.create({ jobId: 'valid' });
+      const valid = new JobRecordBuilder().withJobId('valid').build();
       mkdirSync(rootDir, { recursive: true });
       writeFileSync(
         join(rootDir, '2026-05-25.jsonl'),
@@ -142,7 +139,7 @@ describe('JobHistoryFileSystemGateway', () => {
     it('tolerates empty lines silently', async () => {
       const { logger } = createCapturingLogger();
       const gateway = new JobHistoryFileSystemGateway({ rootDir, logger });
-      const record = JobRecordFactory.create();
+      const record = new JobRecordBuilder().build();
       mkdirSync(rootDir, { recursive: true });
       writeFileSync(join(rootDir, '2026-05-25.jsonl'), `${JSON.stringify(record)}\n\n`);
 

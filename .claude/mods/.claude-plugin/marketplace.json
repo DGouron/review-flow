@@ -8,6 +8,11 @@
   },
   "plugins": [
     {
+      "name": "overview",
+      "source": "./overview",
+      "description": "The Overview docked under every tab, folded by default: the branch, worktree and model, the request that opened the task, the active ReviewFlow skill with its spec, plan and report and the spec status in the feature tracker, and the GitHub issue or pull request the session names. /panes opens every harness tab."
+    },
+    {
       "name": "robert-pane",
       "source": "./robert-pane",
       "description": "A Robert tab where the model posts explanations through a tool: a title, a markdown body and its source. The latest shown in full, a short history kept for the session. A native notification when a turn ends waiting on a decision."
@@ -16,6 +21,21 @@
       "name": "tdd-pane",
       "source": "./tdd-pane",
       "description": "Makes the TDD cycle visible: the model announces RED, GREEN and REFACTOR through a tool, real vitest and yarn test runs confirm or contradict it, a status line gives phase, cycle and test, and Robert reacts in a live pane."
+    },
+    {
+      "name": "gate-lights",
+      "source": "./gate-lights",
+      "description": "Status lights for the ReviewFlow gates: the settings hooks on edits, commits, pushes and agents, and manual yarn verify, lint and typecheck runs. A toast gives each verdict and its duration. Observes the gates; never blocks."
+    },
+    {
+      "name": "dev-servers",
+      "source": "./dev-servers",
+      "description": "A band above the prompt saying whether the ReviewFlow server answers on its configured port and serves the dashboard. A stopped server has a start button that runs yarn dev in the background, its output in .logs/reviewflow.log; an open link reaches the dashboard once it answers. Shown only in this repository."
+    },
+    {
+      "name": "orchestration-pane",
+      "source": "./orchestration-pane",
+      "description": "An Orchestration tab for sessions that run several lots as stacked pull requests: it reads the lots table of a plan in docs/plans/, shows each lot with its wave, branch and pull request read from gh, and lists the pull requests to merge in stack order. Opens on /orchestration <plan> or on a lot's branch; its controls only draft a prompt or open a link."
     }
   ]
 }

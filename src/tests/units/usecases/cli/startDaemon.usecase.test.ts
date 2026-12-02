@@ -5,8 +5,7 @@ import {
   type StartDaemonDependencies,
   type StartDaemonInput,
 } from '@/modules/cli-configuration/usecases/cli/startDaemon.usecase.js';
-
-import { createPidFileContent } from '../../../factories/pidFileContent.factory.js';
+import { PidFileContentBuilder } from '@/tests/builders/pidFileContent.builder.js';
 
 function createFakeInput(overrides?: Partial<StartDaemonInput>): StartDaemonInput {
   return {
@@ -64,7 +63,7 @@ describe('StartDaemonUseCase', () => {
 
   describe('when server is already running', () => {
     it('should return already-running when PID file exists and process is alive', () => {
-      const existing = createPidFileContent({ pid: 555, port: 3000 });
+      const existing = new PidFileContentBuilder().withPid(555).withPort(3000).build();
       const deps = createFakeDeps({
         readPidFile: vi.fn(() => existing),
         isProcessRunning: vi.fn(() => true),
@@ -78,7 +77,7 @@ describe('StartDaemonUseCase', () => {
     });
 
     it('should clean stale PID file and proceed when process is dead', () => {
-      const stale = createPidFileContent({ pid: 666 });
+      const stale = new PidFileContentBuilder().withPid(666).build();
       const deps = createFakeDeps({
         readPidFile: vi.fn(() => stale),
         isProcessRunning: vi.fn(() => false),

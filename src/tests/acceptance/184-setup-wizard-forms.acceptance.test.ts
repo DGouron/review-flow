@@ -2,7 +2,6 @@ import Fastify from 'fastify';
 import type { FastifyInstance } from 'fastify';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
-import { buildFormModel, buildInputPayload } from '@/dashboard/modules/setupWizardForms.js';
 import { serializeSetupInput } from '@/modules/setup-wizard/entities/setupInput/setupInput.schema.js';
 import type {
   SetupStateGateway,
@@ -10,7 +9,10 @@ import type {
 } from '@/modules/setup-wizard/entities/setupState/setupState.gateway.js';
 import { setupWizardRoutes } from '@/modules/setup-wizard/interface-adapters/controllers/http/setupWizard.routes.js';
 import { SetupRunRegistry } from '@/modules/setup-wizard/usecases/streamSetupRun.usecase.js';
-import { WizardStreamEventFactory } from '@/tests/factories/wizardStreamEvent.factory.js';
+import {
+  WizardAwaitingInputEventBuilder,
+  WizardStepCompletedEventBuilder,
+} from '@/tests/builders/wizardStreamEvent.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { StubSetupProcessGateway } from '@/tests/stubs/setupProcess.stub.js';
 
@@ -53,7 +55,7 @@ describe('Setup Wizard interactive forms (acceptance, Iteration B1)', () => {
     it('text: writes the raw string the gateway parses as a text answer', async () => {
       const runId = await startRun(application);
       processGateway.emitLine(
-        WizardStreamEventFactory.awaitingInput({ step: 'add-project', kind: 'text' }),
+        new WizardAwaitingInputEventBuilder().withStep('add-project').withKind('text').build(),
       );
 
       const response = await application.inject({
@@ -70,7 +72,7 @@ describe('Setup Wizard interactive forms (acceptance, Iteration B1)', () => {
     it('confirm: writes a JSON boolean the gateway parses as a confirm answer', async () => {
       const runId = await startRun(application);
       processGateway.emitLine(
-        WizardStreamEventFactory.awaitingInput({ step: 'secrets', kind: 'confirm' }),
+        new WizardAwaitingInputEventBuilder().withStep('secrets').withKind('confirm').build(),
       );
 
       const response = await application.inject({
@@ -86,14 +88,14 @@ describe('Setup Wizard interactive forms (acceptance, Iteration B1)', () => {
     it('choice: writes a JSON string the gateway parses as a choice answer', async () => {
       const runId = await startRun(application);
       processGateway.emitLine(
-        WizardStreamEventFactory.awaitingInput({
-          step: 'pipeline',
-          kind: 'choice',
-          options: [
+        new WizardAwaitingInputEventBuilder()
+          .withStep('pipeline')
+          .withKind('choice')
+          .withOptions([
             { label: 'Backend', value: 'backend' },
             { label: 'Frontend', value: 'frontend' },
-          ],
-        }),
+          ])
+          .build(),
       );
 
       const response = await application.inject({
@@ -109,14 +111,14 @@ describe('Setup Wizard interactive forms (acceptance, Iteration B1)', () => {
     it('multiSelect: writes a JSON array the gateway parses as a multi-select answer', async () => {
       const runId = await startRun(application);
       processGateway.emitLine(
-        WizardStreamEventFactory.awaitingInput({
-          step: 'pipeline',
-          kind: 'multiSelect',
-          options: [
+        new WizardAwaitingInputEventBuilder()
+          .withStep('pipeline')
+          .withKind('multiSelect')
+          .withOptions([
             { label: 'SOLID', value: 'solid' },
             { label: 'Testing', value: 'testing' },
-          ],
-        }),
+          ])
+          .build(),
       );
 
       const response = await application.inject({
@@ -180,7 +182,7 @@ describe('Setup Wizard interactive forms (acceptance, Iteration B1)', () => {
       });
 
       processGateway.emitLine(
-        WizardStreamEventFactory.awaitingInput({ step: 'add-project', kind: 'text' }),
+        new WizardAwaitingInputEventBuilder().withStep('add-project').withKind('text').build(),
       );
       await application.inject({
         method: 'POST',
@@ -188,152 +190,15 @@ describe('Setup Wizard interactive forms (acceptance, Iteration B1)', () => {
         payload: { runId, kind: 'text', value: '/home/u/api' },
       });
       processGateway.emitLine(
-        WizardStreamEventFactory.stepCompleted({ step: 'add-project', status: 'succeeded' }),
+        new WizardStepCompletedEventBuilder()
+          .withStep('add-project')
+          .withStatus('succeeded')
+          .build(),
       );
 
       expect(processGateway.lastWrittenLine).toBe('/home/u/api');
       const advanced = received.some((line) => line.includes('"status":"succeeded"'));
       expect(advanced).toBe(true);
-    });
-  });
-
-  describe('the dashboard form model produces a body the input endpoint accepts (Iteration B2)', () => {
-    function parseAwaitingInput(line: string): Record<string, unknown> {
-      return JSON.parse(line);
-    }
-
-    it('text: form model + payload write the raw string to stdin', async () => {
-      const runId = await startRun(application);
-      const eventLine = WizardStreamEventFactory.awaitingInput({
-        step: 'add-project',
-        kind: 'text',
-        defaultValue: '/home/u/cwd',
-      });
-      processGateway.emitLine(eventLine);
-
-      const model = buildFormModel(parseAwaitingInput(eventLine));
-      if (model === null) {
-        throw new Error('expected a form model');
-      }
-      expect(model.kind).toBe('text');
-      const result = buildInputPayload(model.kind, runId, '/home/u/api', model.options);
-      if (!result.ok) {
-        throw new Error(result.error);
-      }
-
-      const response = await application.inject({
-        method: 'POST',
-        url: '/api/setup/input',
-        payload: result.body,
-      });
-
-      expect(response.statusCode).toBe(200);
-      expect(processGateway.lastWrittenLine).toBe('/home/u/api');
-    });
-
-    it('confirm: form model + payload write a JSON boolean to stdin', async () => {
-      const runId = await startRun(application);
-      const eventLine = WizardStreamEventFactory.awaitingInput({
-        step: 'secrets',
-        kind: 'confirm',
-      });
-      processGateway.emitLine(eventLine);
-
-      const model = buildFormModel(parseAwaitingInput(eventLine));
-      if (model === null) {
-        throw new Error('expected a form model');
-      }
-      const result = buildInputPayload(model.kind, runId, true, model.options);
-      if (!result.ok) {
-        throw new Error(result.error);
-      }
-
-      const response = await application.inject({
-        method: 'POST',
-        url: '/api/setup/input',
-        payload: result.body,
-      });
-
-      expect(response.statusCode).toBe(200);
-      expect(processGateway.lastWrittenLine).toBe('true');
-    });
-
-    it('choice: form model + payload write a JSON string to stdin', async () => {
-      const runId = await startRun(application);
-      const eventLine = WizardStreamEventFactory.awaitingInput({
-        step: 'pipeline',
-        kind: 'choice',
-        options: [
-          { label: 'Backend', value: 'backend' },
-          { label: 'Frontend', value: 'frontend' },
-        ],
-      });
-      processGateway.emitLine(eventLine);
-
-      const model = buildFormModel(parseAwaitingInput(eventLine));
-      if (model === null) {
-        throw new Error('expected a form model');
-      }
-      const result = buildInputPayload(model.kind, runId, 'backend', model.options);
-      if (!result.ok) {
-        throw new Error(result.error);
-      }
-
-      const response = await application.inject({
-        method: 'POST',
-        url: '/api/setup/input',
-        payload: result.body,
-      });
-
-      expect(response.statusCode).toBe(200);
-      expect(processGateway.lastWrittenLine).toBe('"backend"');
-    });
-
-    it('multiSelect: form model + payload write a JSON array to stdin', async () => {
-      const runId = await startRun(application);
-      const eventLine = WizardStreamEventFactory.awaitingInput({
-        step: 'pipeline',
-        kind: 'multiSelect',
-        options: [
-          { label: 'SOLID', value: 'solid' },
-          { label: 'Testing', value: 'testing' },
-        ],
-      });
-      processGateway.emitLine(eventLine);
-
-      const model = buildFormModel(parseAwaitingInput(eventLine));
-      if (model === null) {
-        throw new Error('expected a form model');
-      }
-      const result = buildInputPayload(model.kind, runId, ['solid', 'testing'], model.options);
-      if (!result.ok) {
-        throw new Error(result.error);
-      }
-
-      const response = await application.inject({
-        method: 'POST',
-        url: '/api/setup/input',
-        payload: result.body,
-      });
-
-      expect(response.statusCode).toBe(200);
-      expect(processGateway.lastWrittenLine).toBe('["solid","testing"]');
-    });
-
-    it('rejects a choice value not among the offered options before posting', () => {
-      const eventLine = WizardStreamEventFactory.awaitingInput({
-        step: 'pipeline',
-        kind: 'choice',
-        options: [{ label: 'Backend', value: 'backend' }],
-      });
-      const model = buildFormModel(parseAwaitingInput(eventLine));
-      if (model === null) {
-        throw new Error('expected a form model');
-      }
-
-      const result = buildInputPayload(model.kind, 'run-1', 'database', model.options);
-
-      expect(result.ok).toBe(false);
     });
   });
 });

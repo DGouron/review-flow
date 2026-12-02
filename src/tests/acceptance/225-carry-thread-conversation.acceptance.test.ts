@@ -25,9 +25,8 @@ import { GitLabThreadFetchGateway } from '@/modules/platform-integration/interfa
 import { JobContextMemoryGateway } from '@/modules/review-execution/interface-adapters/gateways/jobContext.memory.gateway.js';
 import { ReviewContextFileSystemGateway } from '@/modules/review-execution/interface-adapters/gateways/reviewContext.fileSystem.gateway.js';
 import { getThreads } from '@/modules/review-execution/usecases/mcp/getThreads.usecase.js';
-
-import { GitHubApiResponseFactory } from '../factories/githubApiResponse.factory.js';
-import { GitLabApiResponseFactory } from '../factories/gitlabApiResponse.factory.js';
+import { GitHubReviewThreadsResponseBuilder } from '@/tests/builders/gitHubApiResponse.builder.js';
+import { GitLabDiscussionsResponseBuilder } from '@/tests/builders/gitLabApiResponse.builder.js';
 
 describe('Acceptance — SPEC-225: Carry the whole thread conversation', () => {
   let localPath: string;
@@ -42,27 +41,29 @@ describe('Acceptance — SPEC-225: Carry the whole thread conversation', () => {
 
   describe('Rule: a thread carries its ordered conversation, opener first', () => {
     it('multi-comment GitHub thread: the review agent reads the author replies through get_threads', () => {
-      const githubResponse = GitHubApiResponseFactory.createReviewThreadsResponse([
-        {
-          id: 'PRRT_1',
-          isResolved: false,
-          path: 'src/gateway.ts',
-          line: 88,
-          body: 'Nullable access not guarded',
-          comments: [
-            {
-              author: 'maintainer',
-              body: 'Nullable access not guarded',
-              createdAt: '2026-08-01T10:00:00Z',
-            },
-            {
-              author: 'maintainer',
-              body: 'Intentional, the gateway already guarantees non-null',
-              createdAt: '2026-08-01T11:00:00Z',
-            },
-          ],
-        },
-      ]);
+      const githubResponse = new GitHubReviewThreadsResponseBuilder()
+        .withThreads([
+          {
+            id: 'PRRT_1',
+            isResolved: false,
+            path: 'src/gateway.ts',
+            line: 88,
+            body: 'Nullable access not guarded',
+            comments: [
+              {
+                author: 'maintainer',
+                body: 'Nullable access not guarded',
+                createdAt: '2026-08-01T10:00:00Z',
+              },
+              {
+                author: 'maintainer',
+                body: 'Intentional, the gateway already guarantees non-null',
+                createdAt: '2026-08-01T11:00:00Z',
+              },
+            ],
+          },
+        ])
+        .build();
 
       const gateway = new GitHubThreadFetchGateway(() => githubResponse);
       const threads = gateway.fetchThreads('owner/repo', 1421);
@@ -101,29 +102,31 @@ describe('Acceptance — SPEC-225: Carry the whole thread conversation', () => {
     });
 
     it('multi-note GitLab discussion: every note becomes a comment with its username and date', () => {
-      const gitlabResponse = GitLabApiResponseFactory.createDiscussionsResponse([
-        {
-          id: 'discussion1',
-          notes: [
-            {
-              resolvable: true,
-              resolved: false,
-              body: 'Missing validation',
-              position: { new_path: 'src/service.ts', new_line: 42 },
-              author: { username: 'maintainer' },
-              created_at: '2026-08-01T10:00:00Z',
-            },
-            {
-              resolvable: true,
-              resolved: false,
-              body: 'Validated upstream by the guard',
-              position: null,
-              author: { username: 'author' },
-              created_at: '2026-08-01T11:00:00Z',
-            },
-          ],
-        },
-      ]);
+      const gitlabResponse = new GitLabDiscussionsResponseBuilder()
+        .withDiscussions([
+          {
+            id: 'discussion1',
+            notes: [
+              {
+                resolvable: true,
+                resolved: false,
+                body: 'Missing validation',
+                position: { new_path: 'src/service.ts', new_line: 42 },
+                author: { username: 'maintainer' },
+                created_at: '2026-08-01T10:00:00Z',
+              },
+              {
+                resolvable: true,
+                resolved: false,
+                body: 'Validated upstream by the guard',
+                position: null,
+                author: { username: 'author' },
+                created_at: '2026-08-01T11:00:00Z',
+              },
+            ],
+          },
+        ])
+        .build();
 
       const gateway = new GitLabThreadFetchGateway(() => gitlabResponse);
       const threads = gateway.fetchThreads('group/project', 99);
@@ -142,19 +145,25 @@ describe('Acceptance — SPEC-225: Carry the whole thread conversation', () => {
 
   describe('Rule: author is nullable', () => {
     it('GitHub thread with a deleted author: the comment keeps a null author', () => {
-      const githubResponse = GitHubApiResponseFactory.createReviewThreadsResponse([
-        {
-          id: 'PRRT_2',
-          isResolved: false,
-          path: 'src/file.ts',
-          line: 3,
-          body: 'Finding',
-          comments: [
-            { author: 'maintainer', body: 'Finding', createdAt: '2026-08-01T10:00:00Z' },
-            { author: null, body: 'Reply from a gone account', createdAt: '2026-08-01T12:00:00Z' },
-          ],
-        },
-      ]);
+      const githubResponse = new GitHubReviewThreadsResponseBuilder()
+        .withThreads([
+          {
+            id: 'PRRT_2',
+            isResolved: false,
+            path: 'src/file.ts',
+            line: 3,
+            body: 'Finding',
+            comments: [
+              { author: 'maintainer', body: 'Finding', createdAt: '2026-08-01T10:00:00Z' },
+              {
+                author: null,
+                body: 'Reply from a gone account',
+                createdAt: '2026-08-01T12:00:00Z',
+              },
+            ],
+          },
+        ])
+        .build();
 
       const gateway = new GitHubThreadFetchGateway(() => githubResponse);
       const threads = gateway.fetchThreads('owner/repo', 7);
@@ -169,7 +178,7 @@ describe('Acceptance — SPEC-225: Carry the whole thread conversation', () => {
       const githubCalls: Array<{ command: string; args: string[] }> = [];
       new GitHubThreadFetchGateway((command, args) => {
         githubCalls.push({ command, args });
-        return GitHubApiResponseFactory.createReviewThreadsResponse([]);
+        return new GitHubReviewThreadsResponseBuilder().withThreads([]).build();
       }).fetchThreads("owner'; touch pwned; #/repo", 42);
 
       expect(githubCalls[0].command).toBe('gh');
@@ -179,7 +188,7 @@ describe('Acceptance — SPEC-225: Carry the whole thread conversation', () => {
       const gitlabCalls: Array<{ command: string; args: string[] }> = [];
       new GitLabThreadFetchGateway((command, args) => {
         gitlabCalls.push({ command, args });
-        return GitLabApiResponseFactory.createDiscussionsResponse([]);
+        return new GitLabDiscussionsResponseBuilder().withDiscussions([]).build();
       }).fetchThreads("group/proj'; touch pwned; #", 42);
 
       expect(gitlabCalls[0].command).toBe('glab');

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 import { EmberMemoryFileSystemGateway } from '@/modules/ember-chat/interface-adapters/gateways/emberMemory.fileSystem.gateway.js';
-import { EmberMemoryTurnFactory } from '@/tests/factories/emberMemory.factory.js';
+import { EmberMemoryTurnBuilder } from '@/tests/builders/emberMemory.builder.js';
 
 const PROJECT_A = '/projects/alpha';
 const PROJECT_B = '/projects/beta';
@@ -29,7 +29,10 @@ describe('EmberMemoryFileSystemGateway', () => {
 
   it('persists an appended turn and reads it back', async () => {
     const gateway = new EmberMemoryFileSystemGateway({ homeDir });
-    const turn = EmberMemoryTurnFactory.create({ question: 'Statut ?', answer: 'Tout va bien.' });
+    const turn = new EmberMemoryTurnBuilder()
+      .withQuestion('Statut ?')
+      .withAnswer('Tout va bien.')
+      .build();
 
     await gateway.appendTurn(PROJECT_A, turn);
     const loaded = await gateway.load(PROJECT_A);
@@ -39,7 +42,7 @@ describe('EmberMemoryFileSystemGateway', () => {
 
   it('reloads persisted turns from a fresh instance over the same home (survives a restart)', async () => {
     const writer = new EmberMemoryFileSystemGateway({ homeDir });
-    const turn = EmberMemoryTurnFactory.create();
+    const turn = new EmberMemoryTurnBuilder().build();
     await writer.appendTurn(PROJECT_A, turn);
 
     const reader = new EmberMemoryFileSystemGateway({ homeDir });
@@ -50,8 +53,14 @@ describe('EmberMemoryFileSystemGateway', () => {
 
   it('keeps one project memory isolated from another', async () => {
     const gateway = new EmberMemoryFileSystemGateway({ homeDir });
-    const turnA = EmberMemoryTurnFactory.create({ question: 'A ?', answer: 'constat sur A' });
-    const turnB = EmberMemoryTurnFactory.create({ question: 'B ?', answer: 'constat sur B' });
+    const turnA = new EmberMemoryTurnBuilder()
+      .withQuestion('A ?')
+      .withAnswer('constat sur A')
+      .build();
+    const turnB = new EmberMemoryTurnBuilder()
+      .withQuestion('B ?')
+      .withAnswer('constat sur B')
+      .build();
 
     await gateway.appendTurn(PROJECT_A, turnA);
     await gateway.appendTurn(PROJECT_B, turnB);
@@ -62,8 +71,8 @@ describe('EmberMemoryFileSystemGateway', () => {
 
   it('appends in order, preserving earlier turns', async () => {
     const gateway = new EmberMemoryFileSystemGateway({ homeDir });
-    const first = EmberMemoryTurnFactory.create({ question: 'Q1', answer: 'A1' });
-    const second = EmberMemoryTurnFactory.create({ question: 'Q2', answer: 'A2' });
+    const first = new EmberMemoryTurnBuilder().withQuestion('Q1').withAnswer('A1').build();
+    const second = new EmberMemoryTurnBuilder().withQuestion('Q2').withAnswer('A2').build();
 
     await gateway.appendTurn(PROJECT_A, first);
     await gateway.appendTurn(PROJECT_A, second);
@@ -73,7 +82,7 @@ describe('EmberMemoryFileSystemGateway', () => {
 
   it('returns null without throwing when the notebook is corrupted', async () => {
     const gateway = new EmberMemoryFileSystemGateway({ homeDir });
-    await gateway.appendTurn(PROJECT_A, EmberMemoryTurnFactory.create());
+    await gateway.appendTurn(PROJECT_A, new EmberMemoryTurnBuilder().build());
     const notebook = join(
       homeDir,
       '.claude-review',
@@ -87,7 +96,7 @@ describe('EmberMemoryFileSystemGateway', () => {
 
   it('clears a project memory so a later load returns null', async () => {
     const gateway = new EmberMemoryFileSystemGateway({ homeDir });
-    await gateway.appendTurn(PROJECT_A, EmberMemoryTurnFactory.create());
+    await gateway.appendTurn(PROJECT_A, new EmberMemoryTurnBuilder().build());
 
     await gateway.clear(PROJECT_A);
 
@@ -107,7 +116,7 @@ describe('EmberMemoryFileSystemGateway', () => {
   it('keeps recorded insights when a later turn is appended', async () => {
     const gateway = new EmberMemoryFileSystemGateway({ homeDir });
     await gateway.appendInsight(PROJECT_A, 'Régression du vendredi.');
-    await gateway.appendTurn(PROJECT_A, EmberMemoryTurnFactory.create());
+    await gateway.appendTurn(PROJECT_A, new EmberMemoryTurnBuilder().build());
 
     const loaded = await gateway.load(PROJECT_A);
 

@@ -1,16 +1,16 @@
 import { describe, it, expect } from 'vitest';
 
 import { AnalyticsHeaderPresenter } from '@/modules/statistics-insights/interface-adapters/presenters/analyticsHeader.presenter.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 
 const NOW = new Date('2024-12-15T12:00:00Z');
 
-const present = (stats = ProjectStatsFactory.create(), now = NOW) =>
+const present = (stats = new ProjectStatsBuilder().build(), now = NOW) =>
   new AnalyticsHeaderPresenter().present(stats, now);
 
 describe('AnalyticsHeaderPresenter', () => {
   it('exposes PRs Reviewed as the total review count', () => {
-    const viewModel = present(ProjectStatsFactory.create({ totalReviews: 43 }));
+    const viewModel = present(new ProjectStatsBuilder().withTotalReviews(43).build());
 
     expect(viewModel.prsReviewed.labelKey).toBe('stats.kpi.prsReviewed');
     expect(viewModel.prsReviewed.value).toBe(43);
@@ -18,7 +18,11 @@ describe('AnalyticsHeaderPresenter', () => {
 
   it('counts Bugs Caught as blocking plus important, suggestions excluded', () => {
     const viewModel = present(
-      ProjectStatsFactory.create({ totalReviews: 5, totalBlocking: 3, totalWarnings: 5 }),
+      new ProjectStatsBuilder()
+        .withTotalReviews(5)
+        .withTotalBlocking(3)
+        .withTotalWarnings(5)
+        .build(),
     );
 
     expect(viewModel.bugsCaught.labelKey).toBe('stats.kpi.bugsCaught');
@@ -27,7 +31,7 @@ describe('AnalyticsHeaderPresenter', () => {
 
   it('formats Average Review Time human-readable', () => {
     const viewModel = present(
-      ProjectStatsFactory.create({ totalReviews: 1, averageDuration: 4320000 }),
+      new ProjectStatsBuilder().withTotalReviews(1).withAverageDuration(4320000).build(),
     );
 
     expect(viewModel.averageReviewTime.labelKey).toBe('stats.kpi.averageReviewTime');
@@ -36,11 +40,11 @@ describe('AnalyticsHeaderPresenter', () => {
 
   it('produces the trailing twelve-month review volume series', () => {
     const reviews = [
-      ReviewStatsFactory.create({ id: 'a', timestamp: '2024-01-10T10:00:00Z' }),
-      ReviewStatsFactory.create({ id: 'b', timestamp: '2024-12-01T10:00:00Z' }),
+      new ReviewStatsBuilder().withId('a').withTimestamp('2024-01-10T10:00:00Z').build(),
+      new ReviewStatsBuilder().withId('b').withTimestamp('2024-12-01T10:00:00Z').build(),
     ];
 
-    const viewModel = present(ProjectStatsFactory.withReviews(reviews));
+    const viewModel = present(new ProjectStatsBuilder().withAggregatedReviews(reviews).build());
 
     expect(viewModel.reviewsPerMonth).toHaveLength(12);
     const byMonth = new Map(viewModel.reviewsPerMonth.map((point) => [point.month, point.count]));
@@ -50,7 +54,9 @@ describe('AnalyticsHeaderPresenter', () => {
 
   it('hides every KPI delta in v1', () => {
     const viewModel = present(
-      ProjectStatsFactory.withReviews([ReviewStatsFactory.create({ id: 'only' })]),
+      new ProjectStatsBuilder()
+        .withAggregatedReviews([new ReviewStatsBuilder().withId('only').build()])
+        .build(),
     );
 
     expect(viewModel.prsReviewed.delta).toBeNull();
@@ -59,14 +65,14 @@ describe('AnalyticsHeaderPresenter', () => {
   });
 
   it('flags the empty state with the French message when there are no reviews', () => {
-    const viewModel = present(ProjectStatsFactory.create());
+    const viewModel = present(new ProjectStatsBuilder().build());
 
     expect(viewModel.isEmpty).toBe(true);
     expect(viewModel.emptyMessage).toBe('Aucune review enregistrée');
   });
 
   it('is not empty when the project has at least one review', () => {
-    const viewModel = present(ProjectStatsFactory.create({ totalReviews: 1 }));
+    const viewModel = present(new ProjectStatsBuilder().withTotalReviews(1).build());
 
     expect(viewModel.isEmpty).toBe(false);
   });

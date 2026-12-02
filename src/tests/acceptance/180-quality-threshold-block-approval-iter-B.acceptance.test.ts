@@ -87,8 +87,8 @@ import { RecordReviewCompletionUseCase } from '@/modules/tracking/usecases/track
 import { SyncThreadsUseCase } from '@/modules/tracking/usecases/tracking/syncThreads.usecase.js';
 import { TrackAssignmentUseCase } from '@/modules/tracking/usecases/tracking/trackAssignment.usecase.js';
 import { TransitionStateUseCase } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
-import { ReviewEventFactory } from '@/tests/factories/reviewEvent.factory.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { ReviewEventBuilder } from '@/tests/builders/reviewEvent.builder.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { StubNoteCommentPostGateway } from '@/tests/stubs/noteCommentPost.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
@@ -203,15 +203,15 @@ describe('Acceptance — SPEC-180 Iteration B: Comment-based bypass', () => {
     it('scenario 4 — bypass marker with reason allows approval despite failing gate', async () => {
       tracking.create(
         PROJECT_PATH,
-        TrackedMrFactory.create({
-          id: MR_ID,
-          mrNumber: MR_NUMBER,
-          platform: 'gitlab',
-          project: 'test-org/test-project',
-          state: 'pending-approval',
-          reviews: [ReviewEventFactory.create({ verdict: 'changes', grade: 'D' })],
-          openThreads: 1,
-        }),
+        new TrackedMrBuilder()
+          .withId(MR_ID)
+          .withMrNumber(MR_NUMBER)
+          .withPlatform('gitlab')
+          .withProject('test-org/test-project')
+          .withState('pending-approval')
+          .withReviews([new ReviewEventBuilder().withVerdict('changes').withGrade('D').build()])
+          .withOpenThreads(1)
+          .build(),
       );
 
       const noteBody = '/bypass-quality "hotfix critique"';
@@ -251,15 +251,15 @@ describe('Acceptance — SPEC-180 Iteration B: Comment-based bypass', () => {
     it('scenario 5 — bypass marker without reason posts FR comment and does not store bypass', async () => {
       tracking.create(
         PROJECT_PATH,
-        TrackedMrFactory.create({
-          id: MR_ID,
-          mrNumber: MR_NUMBER,
-          platform: 'gitlab',
-          project: 'test-org/test-project',
-          state: 'pending-approval',
-          reviews: [ReviewEventFactory.create({ verdict: 'changes', grade: 'C' })],
-          openThreads: 0,
-        }),
+        new TrackedMrBuilder()
+          .withId(MR_ID)
+          .withMrNumber(MR_NUMBER)
+          .withPlatform('gitlab')
+          .withProject('test-org/test-project')
+          .withState('pending-approval')
+          .withReviews([new ReviewEventBuilder().withVerdict('changes').withGrade('C').build()])
+          .withOpenThreads(0)
+          .build(),
       );
 
       const request = {
@@ -285,20 +285,20 @@ describe('Acceptance — SPEC-180 Iteration B: Comment-based bypass', () => {
     it('scenario 9 — new completed review clears bypass and re-evaluates state', () => {
       tracking.create(
         PROJECT_PATH,
-        TrackedMrFactory.create({
-          id: MR_ID,
-          mrNumber: MR_NUMBER,
-          platform: 'gitlab',
-          project: 'test-org/test-project',
-          state: 'pending-approval',
-          reviews: [ReviewEventFactory.create({ verdict: 'changes', grade: 'C' })],
-          openThreads: 0,
-          bypass: {
+        new TrackedMrBuilder()
+          .withId(MR_ID)
+          .withMrNumber(MR_NUMBER)
+          .withPlatform('gitlab')
+          .withProject('test-org/test-project')
+          .withState('pending-approval')
+          .withReviews([new ReviewEventBuilder().withVerdict('changes').withGrade('C').build()])
+          .withOpenThreads(0)
+          .withBypass({
             author: 'alice',
             reason: 'hotfix critique',
             recordedAt: '2026-05-25T08:00:00.000Z',
-          },
-        }),
+          })
+          .build(),
       );
 
       const recordCompletion = new RecordReviewCompletionUseCase(tracking);
@@ -329,15 +329,15 @@ describe('Acceptance — SPEC-180 Iteration B: Comment-based bypass', () => {
     it('scenario 10 — valid bypass stored, state untouched', async () => {
       tracking.create(
         PROJECT_PATH,
-        TrackedMrFactory.create({
-          id: MR_ID,
-          mrNumber: MR_NUMBER,
-          platform: 'gitlab',
-          project: 'test-org/test-project',
-          state: 'pending-approval',
-          reviews: [ReviewEventFactory.create({ verdict: 'ready', grade: 'A' })],
-          openThreads: 0,
-        }),
+        new TrackedMrBuilder()
+          .withId(MR_ID)
+          .withMrNumber(MR_NUMBER)
+          .withPlatform('gitlab')
+          .withProject('test-org/test-project')
+          .withState('pending-approval')
+          .withReviews([new ReviewEventBuilder().withVerdict('ready').withGrade('A').build()])
+          .withOpenThreads(0)
+          .build(),
       );
 
       const request = {

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { parseSessionId } from '@/modules/claude-invocation/entities/claudeSession/claudeSession.schema.js';
 import type { BackgroundSession } from '@/modules/claude-invocation/entities/roleSession/roleSession.gateway.js';
 import { SweepRoleSessionsUseCase } from '@/modules/claude-invocation/usecases/sweepRoleSessions.usecase.js';
-import { RoleSessionJobFactory } from '@/tests/factories/roleSessionJob.factory.js';
+import { RoleSessionJobBuilder } from '@/tests/builders/roleSessionJob.builder.js';
 import { StubClaudeSessionGateway } from '@/tests/stubs/claudeSession.stub.js';
 import { StubRoleSessionGateway } from '@/tests/stubs/roleSession.stub.js';
 import { InMemoryRoleSessionJobGateway } from '@/tests/stubs/roleSessionJob.stub.js';
@@ -70,16 +70,16 @@ describe('SweepRoleSessionsUseCase', () => {
 
   function recordForActiveJob(sessionId: string, launchedAt: Date): void {
     roleSessionJobGateway.save(
-      RoleSessionJobFactory.create({
-        jobId,
-        roleSessions: [
+      new RoleSessionJobBuilder()
+        .withJobId(jobId)
+        .withRoleSessions([
           {
             sessionId: parseSessionId(sessionId),
             role: 'lot:bugs',
             launchedAt: launchedAt.toISOString(),
           },
-        ],
-      }),
+        ])
+        .build(),
     );
   }
 

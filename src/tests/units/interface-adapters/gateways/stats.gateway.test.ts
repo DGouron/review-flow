@@ -1,9 +1,7 @@
 import { describe, it, expect } from 'vitest';
 
-import {
-  ProjectStatsFactory,
-  ReviewStatsFactory,
-} from '../../../factories/projectStats.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
+
 import { InMemoryStatsGateway } from '../../../stubs/stats.stub.js';
 
 describe('StatsGateway', () => {
@@ -18,7 +16,7 @@ describe('StatsGateway', () => {
 
     it('should return saved stats', () => {
       const gateway = new InMemoryStatsGateway();
-      const stats = ProjectStatsFactory.create({ totalReviews: 5 });
+      const stats = new ProjectStatsBuilder().withTotalReviews(5).build();
 
       gateway.saveProjectStats('/my/project', stats);
       const result = gateway.loadProjectStats('/my/project');
@@ -31,7 +29,7 @@ describe('StatsGateway', () => {
   describe('saveProjectStats', () => {
     it('should update lastUpdated on save', () => {
       const gateway = new InMemoryStatsGateway();
-      const stats = ProjectStatsFactory.create({ lastUpdated: '2020-01-01T00:00:00Z' });
+      const stats = new ProjectStatsBuilder().withLastUpdated('2020-01-01T00:00:00Z').build();
 
       gateway.saveProjectStats('/my/project', stats);
       const result = gateway.loadProjectStats('/my/project');
@@ -42,10 +40,10 @@ describe('StatsGateway', () => {
     it('should preserve reviews array', () => {
       const gateway = new InMemoryStatsGateway();
       const reviews = [
-        ReviewStatsFactory.create({ mrNumber: 1 }),
-        ReviewStatsFactory.create({ mrNumber: 2 }),
+        new ReviewStatsBuilder().withMrNumber(1).build(),
+        new ReviewStatsBuilder().withMrNumber(2).build(),
       ];
-      const stats = ProjectStatsFactory.withReviews(reviews);
+      const stats = new ProjectStatsBuilder().withAggregatedReviews(reviews).build();
 
       gateway.saveProjectStats('/my/project', stats);
       const result = gateway.loadProjectStats('/my/project');
@@ -63,7 +61,7 @@ describe('StatsGateway', () => {
 
     it('should return true when stats exist', () => {
       const gateway = new InMemoryStatsGateway();
-      gateway.saveProjectStats('/my/project', ProjectStatsFactory.create());
+      gateway.saveProjectStats('/my/project', new ProjectStatsBuilder().build());
 
       expect(gateway.statsFileExists('/my/project')).toBe(true);
     });

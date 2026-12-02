@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 
 import { parseReviewOutput } from '@/modules/statistics-insights/entities/stats/reviewOutput.parser.js';
 import { AddReviewStatsUseCase } from '@/modules/statistics-insights/usecases/stats/addReviewStats.usecase.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 import { InMemoryStatsGateway } from '@/tests/stubs/stats.stub.js';
 
 const PROJECT = '/project';
@@ -39,12 +39,12 @@ describe('AddReviewStatsUseCase cumulative counters', () => {
   it('counts a re-review of an already-recorded mrNumber once, not twice', () => {
     statsGateway.saveProjectStats(
       PROJECT,
-      ProjectStatsFactory.create({
-        totalReviews: 1,
-        totalBlocking: 1,
-        totalWarnings: 2,
-        reviews: [ReviewStatsFactory.create({ id: 'r1', mrNumber: 7, score: 6 })],
-      }),
+      new ProjectStatsBuilder()
+        .withTotalReviews(1)
+        .withTotalBlocking(1)
+        .withTotalWarnings(2)
+        .withReviews([new ReviewStatsBuilder().withId('r1').withMrNumber(7).withScore(6).build()])
+        .build(),
     );
 
     useCase.execute({
@@ -61,14 +61,15 @@ describe('AddReviewStatsUseCase cumulative counters', () => {
 
   it('keeps counting reviews past the 100-review trim window', () => {
     const reviews = Array.from({ length: 100 }, (_, index) =>
-      ReviewStatsFactory.create({ id: `review-${index}`, mrNumber: index + 1, score: 7 }),
+      new ReviewStatsBuilder()
+        .withId(`review-${index}`)
+        .withMrNumber(index + 1)
+        .withScore(7)
+        .build(),
     );
     statsGateway.saveProjectStats(
       PROJECT,
-      ProjectStatsFactory.create({
-        totalReviews: 300,
-        reviews,
-      }),
+      new ProjectStatsBuilder().withTotalReviews(300).withReviews(reviews).build(),
     );
 
     useCase.execute({

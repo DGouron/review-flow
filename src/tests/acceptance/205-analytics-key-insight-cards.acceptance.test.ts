@@ -16,10 +16,13 @@ import Fastify from 'fastify';
 import type { FastifyInstance } from 'fastify';
 import { describe, it, expect, afterEach } from 'vitest';
 
-import type { ReviewStats } from '@/modules/statistics-insights/entities/stats/projectStats.js';
+import type {
+  ProjectStats,
+  ReviewStats,
+} from '@/modules/statistics-insights/entities/stats/projectStats.js';
 import { statsRoutes } from '@/modules/statistics-insights/interface-adapters/controllers/http/stats.routes.js';
 import { KeyInsightsPresenter } from '@/modules/statistics-insights/interface-adapters/presenters/keyInsights.presenter.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 import { InMemoryStatsGateway } from '@/tests/stubs/stats.stub.js';
 
 const NOW = new Date('2024-12-15T12:00:00Z');
@@ -27,15 +30,18 @@ const NOW = new Date('2024-12-15T12:00:00Z');
 const daysBefore = (days: number): string =>
   new Date(NOW.getTime() - days * 24 * 60 * 60 * 1000).toISOString();
 
-const reviewAt = (id: string, daysAgo: number, overrides: Partial<ReviewStats> = {}): ReviewStats =>
-  ReviewStatsFactory.create({ id, timestamp: daysBefore(daysAgo), ...overrides });
+const reviewAt = (
+  id: string,
+  daysAgo: number,
+  overrides: Partial<ReviewStats> = {},
+): ReviewStats => ({
+  ...new ReviewStatsBuilder().withId(id).withTimestamp(daysBefore(daysAgo)).build(),
+  ...overrides,
+});
 
-const present = (
-  reviews: ReviewStats[],
-  extra: Partial<ReturnType<typeof ProjectStatsFactory.withReviews>> = {},
-) =>
+const present = (reviews: ReviewStats[], extra: Partial<ProjectStats> = {}) =>
   new KeyInsightsPresenter().present(
-    { ...ProjectStatsFactory.withReviews(reviews), ...extra },
+    { ...new ProjectStatsBuilder().withAggregatedReviews(reviews).build(), ...extra },
     NOW,
   );
 
@@ -126,7 +132,7 @@ describe('Acceptance — SPEC-205: Show key insight cards on the analytics overv
 
   describe('an empty state appears when no candidate qualifies', () => {
     it('empty: a project with no reviews shows the French empty message', () => {
-      const viewModel = new KeyInsightsPresenter().present(ProjectStatsFactory.create(), NOW);
+      const viewModel = new KeyInsightsPresenter().present(new ProjectStatsBuilder().build(), NOW);
 
       expect(viewModel.isEmpty).toBe(true);
       expect(viewModel.emptyMessage).toBe('Aucun insight disponible pour le moment');
@@ -144,16 +150,16 @@ describe('Acceptance — SPEC-205: Show key insight cards on the analytics overv
       const statsGateway = new InMemoryStatsGateway();
       statsGateway.saveProjectStats(
         '/known/project',
-        ProjectStatsFactory.create({
-          categoryBreakdown: {
+        new ProjectStatsBuilder()
+          .withCategoryBreakdown({
             security: 0,
             logic: 4,
             performance: 0,
             typeSafety: 0,
             style: 0,
             dependencies: 0,
-          },
-        }),
+          })
+          .build(),
       );
 
       app = Fastify();
@@ -170,7 +176,7 @@ describe('Acceptance — SPEC-205: Show key insight cards on the analytics overv
 
     it('flags the empty keyInsights state when the project has no reviews', async () => {
       const statsGateway = new InMemoryStatsGateway();
-      statsGateway.saveProjectStats('/empty/project', ProjectStatsFactory.create());
+      statsGateway.saveProjectStats('/empty/project', new ProjectStatsBuilder().build());
 
       app = Fastify();
       await app.register(statsRoutes, { statsGateway, getRepositories: () => [] });

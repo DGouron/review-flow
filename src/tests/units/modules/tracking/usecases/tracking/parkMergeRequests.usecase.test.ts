@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { ParkMergeRequestsUseCase } from '@/modules/tracking/usecases/tracking/parkMergeRequests.usecase.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
 
 const PROJECT_PATH = '/repo/app';
@@ -12,7 +12,11 @@ describe('ParkMergeRequestsUseCase', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
     gateway.create(
       PROJECT_PATH,
-      TrackedMrFactory.create({ id: 'mr-1', state: 'pending-approval', parkedAt: null }),
+      new TrackedMrBuilder()
+        .withId('mr-1')
+        .withState('pending-approval')
+        .withParkedAt(null)
+        .build(),
     );
     const useCase = new ParkMergeRequestsUseCase(gateway);
 
@@ -30,10 +34,22 @@ describe('ParkMergeRequestsUseCase', () => {
 
   it('parks multiple open merge requests, skips closed/merged ones, and reports missing IDs', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    gateway.create(PROJECT_PATH, TrackedMrFactory.create({ id: 'mr-1', state: 'pending-fix' }));
-    gateway.create(PROJECT_PATH, TrackedMrFactory.create({ id: 'mr-2', state: 'pending-review' }));
-    gateway.create(PROJECT_PATH, TrackedMrFactory.create({ id: 'mr-merged', state: 'merged' }));
-    gateway.create(PROJECT_PATH, TrackedMrFactory.create({ id: 'mr-closed', state: 'closed' }));
+    gateway.create(
+      PROJECT_PATH,
+      new TrackedMrBuilder().withId('mr-1').withState('pending-fix').build(),
+    );
+    gateway.create(
+      PROJECT_PATH,
+      new TrackedMrBuilder().withId('mr-2').withState('pending-review').build(),
+    );
+    gateway.create(
+      PROJECT_PATH,
+      new TrackedMrBuilder().withId('mr-merged').withState('merged').build(),
+    );
+    gateway.create(
+      PROJECT_PATH,
+      new TrackedMrBuilder().withId('mr-closed').withState('closed').build(),
+    );
     const useCase = new ParkMergeRequestsUseCase(gateway);
 
     const result = useCase.execute({

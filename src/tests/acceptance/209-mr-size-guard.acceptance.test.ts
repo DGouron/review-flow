@@ -20,7 +20,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { applyDiffSizeGuard } from '@/modules/platform-integration/interface-adapters/controllers/webhook/diffSizeGuard.helper.js';
 import { GuardDiffSizeUseCase } from '@/modules/platform-integration/usecases/guardDiffSize.usecase.js';
-import { ChangedFilesFactory } from '@/tests/factories/changedFiles.factory.js';
+import { ChangedFileBuilder } from '@/tests/builders/changedFile.builder.js';
 import { StubApprovalRevocationGateway } from '@/tests/stubs/approvalRevocation.stub.js';
 import { StubChangedFilesFetchGateway } from '@/tests/stubs/changedFilesFetch.stub.js';
 import { StubNoteCommentPostGateway } from '@/tests/stubs/noteCommentPost.stub.js';
@@ -59,10 +59,9 @@ describe('Acceptance — SPEC-209: Guard oversized merge requests', () => {
 
   describe('Rule: a non-oversized MR is processed exactly as before', () => {
     it('under budget gitlab review → not blocked, no comment, no revocation', async () => {
-      harness.changedFilesGateway.setResponse(
-        42,
-        ChangedFilesFactory.list([{ path: 'src/a.ts', additions: 50, deletions: 10 }]),
-      );
+      harness.changedFilesGateway.setResponse(42, [
+        new ChangedFileBuilder().withPath('src/a.ts').withAdditions(50).withDeletions(10).build(),
+      ]);
 
       const result = await applyDiffSizeGuard({
         projectIdentifier: 'group/project',
@@ -84,14 +83,15 @@ describe('Acceptance — SPEC-209: Guard oversized merge requests', () => {
     });
 
     it('lockfiles and package.json are excluded from the counted size', async () => {
-      harness.changedFilesGateway.setResponse(
-        7,
-        ChangedFilesFactory.list([
-          { path: 'yarn.lock', additions: 5000, deletions: 0 },
-          { path: 'package.json', additions: 3000, deletions: 0 },
-          { path: 'src/a.ts', additions: 30, deletions: 0 },
-        ]),
-      );
+      harness.changedFilesGateway.setResponse(7, [
+        new ChangedFileBuilder().withPath('yarn.lock').withAdditions(5000).withDeletions(0).build(),
+        new ChangedFileBuilder()
+          .withPath('package.json')
+          .withAdditions(3000)
+          .withDeletions(0)
+          .build(),
+        new ChangedFileBuilder().withPath('src/a.ts').withAdditions(30).withDeletions(0).build(),
+      ]);
 
       const result = await applyDiffSizeGuard({
         projectIdentifier: 'group/project',
@@ -114,10 +114,13 @@ describe('Acceptance — SPEC-209: Guard oversized merge requests', () => {
 
   describe('Rule: an oversized MR requesting a review is blocked with a FR split comment', () => {
     it('over budget gitlab review → blocked, FR comment posted, no revocation', async () => {
-      harness.changedFilesGateway.setResponse(
-        42,
-        ChangedFilesFactory.list([{ path: 'src/big.ts', additions: 2000, deletions: 500 }]),
-      );
+      harness.changedFilesGateway.setResponse(42, [
+        new ChangedFileBuilder()
+          .withPath('src/big.ts')
+          .withAdditions(2000)
+          .withDeletions(500)
+          .build(),
+      ]);
 
       const result = await applyDiffSizeGuard({
         projectIdentifier: 'group/project',
@@ -146,10 +149,13 @@ describe('Acceptance — SPEC-209: Guard oversized merge requests', () => {
 
   describe('Rule: an oversized MR approval is revoked with a FR split comment', () => {
     it('over budget github approve → blocked, revocation + FR comment', async () => {
-      harness.changedFilesGateway.setResponse(
-        99,
-        ChangedFilesFactory.list([{ path: 'src/huge.ts', additions: 2400, deletions: 100 }]),
-      );
+      harness.changedFilesGateway.setResponse(99, [
+        new ChangedFileBuilder()
+          .withPath('src/huge.ts')
+          .withAdditions(2400)
+          .withDeletions(100)
+          .build(),
+      ]);
 
       const result = await applyDiffSizeGuard({
         projectIdentifier: 'owner/repo',
@@ -177,10 +183,13 @@ describe('Acceptance — SPEC-209: Guard oversized merge requests', () => {
 
   describe('Rule: an oversized follow-up push is blocked silently (anti-spam)', () => {
     it('over budget followup → blocked, no comment, no revocation', async () => {
-      harness.changedFilesGateway.setResponse(
-        42,
-        ChangedFilesFactory.list([{ path: 'src/big.ts', additions: 2400, deletions: 200 }]),
-      );
+      harness.changedFilesGateway.setResponse(42, [
+        new ChangedFileBuilder()
+          .withPath('src/big.ts')
+          .withAdditions(2400)
+          .withDeletions(200)
+          .build(),
+      ]);
 
       const result = await applyDiffSizeGuard({
         projectIdentifier: 'group/project',

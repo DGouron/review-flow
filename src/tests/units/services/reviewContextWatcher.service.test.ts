@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { ReviewContextWatcherService } from '@/modules/review-execution/services/reviewContextWatcher.service.js';
+import { ReviewContextBuilder } from '@/tests/builders/reviewContext.builder.js';
 
-import { ReviewContextFactory } from '../../factories/reviewContext.factory.js';
 import { StubReviewContextGateway } from '../../stubs/reviewContextGateway.stub.js';
 
 describe('ReviewContextWatcherService', () => {
@@ -25,7 +25,7 @@ describe('ReviewContextWatcherService', () => {
     const localPath = '/tmp/repo';
     const receivedProgress: Array<{ phase: string; currentStep: string | null }> = [];
 
-    const initialContext = ReviewContextFactory.create({ mergeRequestId });
+    const initialContext = new ReviewContextBuilder().withMergeRequestId(mergeRequestId).build();
     gateway.setContext(mergeRequestId, initialContext);
 
     watcher.start(localPath, mergeRequestId, (progress) => {
@@ -53,7 +53,7 @@ describe('ReviewContextWatcherService', () => {
     const localPath = '/tmp/repo';
     let callCount = 0;
 
-    const context = ReviewContextFactory.createInProgress('verify', ['context']);
+    const context = new ReviewContextBuilder().withAgentsRunning('verify', ['context']).build();
     gateway.setContext(mergeRequestId, context);
 
     watcher.start(localPath, mergeRequestId, () => {
@@ -74,7 +74,7 @@ describe('ReviewContextWatcherService', () => {
     const localPath = '/tmp/repo';
     let callCount = 0;
 
-    const context = ReviewContextFactory.createInProgress('verify', ['context']);
+    const context = new ReviewContextBuilder().withAgentsRunning('verify', ['context']).build();
     gateway.setContext(mergeRequestId, context);
 
     watcher.start(localPath, mergeRequestId, () => {
@@ -115,7 +115,7 @@ describe('ReviewContextWatcherService', () => {
 
     gateway.setContext(
       mergeRequestId,
-      ReviewContextFactory.createInProgress('scan', ['context', 'verify']),
+      new ReviewContextBuilder().withAgentsRunning('scan', ['context', 'verify']).build(),
     );
 
     await vi.advanceTimersByTimeAsync(600);
@@ -131,7 +131,7 @@ describe('ReviewContextWatcherService', () => {
     const localPath = '/tmp/repo';
     let callCount = 0;
 
-    const context = ReviewContextFactory.createInProgress('verify', ['context']);
+    const context = new ReviewContextBuilder().withAgentsRunning('verify', ['context']).build();
     gateway.setContext(mergeRequestId, context);
 
     customWatcher.start(localPath, mergeRequestId, () => {

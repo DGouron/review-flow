@@ -2,8 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 import { executeStop, type StopDeps } from '@/main/commands/stop.command.js';
 import type { StopDaemonDependencies } from '@/modules/cli-configuration/usecases/cli/stopDaemon.usecase.js';
-
-import { createPidFileContent } from '../../factories/pidFileContent.factory.js';
+import { PidFileContentBuilder } from '@/tests/builders/pidFileContent.builder.js';
 
 function createFakeStopDeps(overrides?: Partial<StopDaemonDependencies>): StopDaemonDependencies {
   return {
@@ -35,7 +34,7 @@ describe('executeStop', () => {
   });
 
   it('should log success when server is stopped', () => {
-    const pidContent = createPidFileContent({ pid: 123 });
+    const pidContent = new PidFileContentBuilder().withPid(123).build();
     const deps = createFakeDeps({
       stopDaemonDeps: createFakeStopDeps({
         readPidFile: vi.fn(() => pidContent),
@@ -49,7 +48,7 @@ describe('executeStop', () => {
   });
 
   it('should call exit(1) when stop fails', () => {
-    const pidContent = createPidFileContent({ pid: 444 });
+    const pidContent = new PidFileContentBuilder().withPid(444).build();
     const deps = createFakeDeps({
       stopDaemonDeps: createFakeStopDeps({
         readPidFile: vi.fn(() => pidContent),

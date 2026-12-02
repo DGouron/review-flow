@@ -3,8 +3,9 @@ import * as os from 'node:os';
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+import { ReviewJobBuilder } from '@/tests/builders/reviewJob.builder.js';
+
 import { writeMcpContext, cleanupMcpContext } from '../../../../frameworks/claude/claudeInvoker.js';
-import { ReviewJobFactory } from '../../../factories/reviewJob.factory.js';
 
 vi.mock('node:fs');
 vi.mock('node:os', () => ({
@@ -20,7 +21,7 @@ describe('MCP Context file management', () => {
 
   describe('writeMcpContext', () => {
     it('should write per-job context file with correct content', () => {
-      const job = ReviewJobFactory.create({ id: 'job-123' });
+      const job = new ReviewJobBuilder().withId('job-123').build();
 
       writeMcpContext(job, '/wt/review');
 
@@ -34,7 +35,7 @@ describe('MCP Context file management', () => {
     });
 
     it('should sanitize job ID with special characters in file path', () => {
-      const job = ReviewJobFactory.create({ id: 'gitlab:org/repo:mr-5' });
+      const job = new ReviewJobBuilder().withId('gitlab:org/repo:mr-5').build();
 
       writeMcpContext(job, '/wt/review');
 
@@ -45,14 +46,14 @@ describe('MCP Context file management', () => {
     });
 
     it('should include mergeRequestId, jobType, and localPath in context', () => {
-      const job = ReviewJobFactory.create({
-        id: 'job-456',
-        platform: 'gitlab',
-        projectPath: 'my-org/my-repo',
-        mrNumber: 10,
-        localPath: '/tmp/repos/my-repo',
-        jobType: 'followup',
-      });
+      const job = new ReviewJobBuilder()
+        .withId('job-456')
+        .withPlatform('gitlab')
+        .withProjectPath('my-org/my-repo')
+        .withMrNumber(10)
+        .withLocalPath('/tmp/repos/my-repo')
+        .withJobType('followup')
+        .build();
 
       writeMcpContext(job, '/wt/review');
 
@@ -66,7 +67,7 @@ describe('MCP Context file management', () => {
     });
 
     it('records the pull request number and the worktree role sessions run in', () => {
-      const job = ReviewJobFactory.create({ id: 'job-789', mrNumber: 2111 });
+      const job = new ReviewJobBuilder().withId('job-789').withMrNumber(2111).build();
 
       writeMcpContext(job, '/home/testuser/.reviewflow/worktrees/gitlab-org-repo-2111');
 
@@ -76,8 +77,8 @@ describe('MCP Context file management', () => {
     });
 
     it('should write two separate files for concurrent jobs', () => {
-      const jobA = ReviewJobFactory.create({ id: 'job-a' });
-      const jobB = ReviewJobFactory.createFollowup({ id: 'job-b' });
+      const jobA = new ReviewJobBuilder().withId('job-a').build();
+      const jobB = new ReviewJobBuilder().withJobType('followup').withId('job-b').build();
 
       writeMcpContext(jobA, '/wt/review');
       writeMcpContext(jobB, '/wt/review');
@@ -92,7 +93,7 @@ describe('MCP Context file management', () => {
       vi.mocked(fs.mkdirSync).mockImplementation(() => {
         throw new Error('disk full');
       });
-      const job = ReviewJobFactory.create();
+      const job = new ReviewJobBuilder().build();
 
       expect(() => writeMcpContext(job, '/wt/review')).not.toThrow();
     });

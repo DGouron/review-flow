@@ -15,8 +15,8 @@ import {
 } from '@/modules/review-execution/usecases/executeReview.usecase.js';
 import { RecordReviewCompletionUseCase } from '@/modules/tracking/usecases/tracking/recordReviewCompletion.usecase.js';
 import type { ExecutionResult } from '@/shared/foundation/executionGateway.base.js';
-import { ReviewJobFactory } from '@/tests/factories/reviewJob.factory.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { ReviewJobBuilder } from '@/tests/builders/reviewJob.builder.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { ClaudeReviewInvokerStub } from '@/tests/stubs/claudeReviewInvoker.stub.js';
 import { StubDiffMetadataFetchGateway } from '@/tests/stubs/diffMetadataFetch.stub.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
@@ -152,7 +152,7 @@ function createHarness(): Harness {
 
 function reviewInput(overrides?: Partial<ExecuteReviewInput>): ExecuteReviewInput {
   return {
-    job: ReviewJobFactory.create({ jobType: 'review' }),
+    job: new ReviewJobBuilder().withJobType('review').build(),
     signal: new AbortController().signal,
     platform: 'gitlab',
     isFollowup: false,
@@ -167,15 +167,15 @@ function reviewInput(overrides?: Partial<ExecuteReviewInput>): ExecuteReviewInpu
 function seedTrackedMr(harness: Harness, mergeRequestId: string): void {
   harness.trackingGateway.create(
     '/tmp/repos/test-project',
-    TrackedMrFactory.create({
-      id: mergeRequestId,
-      mrNumber: 42,
-      project: 'test-org/test-project',
-      platform: 'gitlab',
-      state: 'pending-fix',
-      openThreads: 2,
-      totalThreads: 2,
-    }),
+    new TrackedMrBuilder()
+      .withId(mergeRequestId)
+      .withMrNumber(42)
+      .withProject('test-org/test-project')
+      .withPlatform('gitlab')
+      .withState('pending-fix')
+      .withOpenThreads(2)
+      .withTotalThreads(2)
+      .build(),
   );
 }
 
@@ -210,7 +210,7 @@ describe('executeReview', () => {
 
   describe('review success', () => {
     it('completes, runs context actions as primary, and records stats', async () => {
-      const job = ReviewJobFactory.create({ jobType: 'review' });
+      const job = new ReviewJobBuilder().withJobType('review').build();
       const mergeRequestId = `gitlab-${job.projectPath}-${job.mrNumber}`;
       seedTrackedMr(harness, mergeRequestId);
       appendContextActionsDuringInvoke(harness, mergeRequestId, ['t-1']);
@@ -225,7 +225,7 @@ describe('executeReview', () => {
     });
 
     it('notifies start and completion with the merge-request prefix', async () => {
-      const job = ReviewJobFactory.create({ jobType: 'review' });
+      const job = new ReviewJobBuilder().withJobType('review').build();
       const mergeRequestId = `gitlab-${job.projectPath}-${job.mrNumber}`;
       seedTrackedMr(harness, mergeRequestId);
       appendContextActionsDuringInvoke(harness, mergeRequestId, ['t-1']);
@@ -240,7 +240,7 @@ describe('executeReview', () => {
 
   describe('fallback to stdout markers', () => {
     it('runs the fallback executor (not context) when there are no context actions', async () => {
-      const job = ReviewJobFactory.create({ jobType: 'review' });
+      const job = new ReviewJobBuilder().withJobType('review').build();
       const mergeRequestId = `gitlab-${job.projectPath}-${job.mrNumber}`;
       seedTrackedMr(harness, mergeRequestId);
 
@@ -262,7 +262,7 @@ describe('executeReview', () => {
         },
       };
       harness.setContextThreadsClosed(3);
-      const job = ReviewJobFactory.createFollowup();
+      const job = new ReviewJobBuilder().withJobType('followup').build();
       const mergeRequestId = `gitlab-${job.projectPath}-${job.mrNumber}`;
       seedTrackedMr(harness, mergeRequestId);
       appendContextActionsDuringInvoke(harness, mergeRequestId, ['t-1', 't-2', 't-3']);
@@ -287,7 +287,7 @@ describe('executeReview', () => {
         stderr: '',
         durationMs: 0,
       });
-      const job = ReviewJobFactory.create({ jobType: 'review' });
+      const job = new ReviewJobBuilder().withJobType('review').build();
       const mergeRequestId = `gitlab-${job.projectPath}-${job.mrNumber}`;
       seedTrackedMr(harness, mergeRequestId);
 
@@ -310,7 +310,7 @@ describe('executeReview', () => {
         stderr: 'exploded',
         durationMs: 500,
       });
-      const job = ReviewJobFactory.create({ jobType: 'review' });
+      const job = new ReviewJobBuilder().withJobType('review').build();
 
       const result = await executeReview(reviewInput({ job }), harness.deps);
 
@@ -324,7 +324,7 @@ describe('executeReview', () => {
 
   describe('unreadable review context', () => {
     it('returns failed when the context file is gone after Claude ran', async () => {
-      const job = ReviewJobFactory.create({ jobType: 'followup' });
+      const job = new ReviewJobBuilder().withJobType('followup').build();
       const mergeRequestId = `gitlab-${job.projectPath}-${job.mrNumber}`;
       seedTrackedMr(harness, mergeRequestId);
       dropContextDuringInvoke(harness, mergeRequestId);
@@ -338,7 +338,7 @@ describe('executeReview', () => {
     });
 
     it('notifies failure instead of completion', async () => {
-      const job = ReviewJobFactory.create({ jobType: 'followup' });
+      const job = new ReviewJobBuilder().withJobType('followup').build();
       const mergeRequestId = `gitlab-${job.projectPath}-${job.mrNumber}`;
       seedTrackedMr(harness, mergeRequestId);
       dropContextDuringInvoke(harness, mergeRequestId);
@@ -349,7 +349,7 @@ describe('executeReview', () => {
     });
 
     it('never silently falls back to stdout markers and records no stats', async () => {
-      const job = ReviewJobFactory.create({ jobType: 'followup' });
+      const job = new ReviewJobBuilder().withJobType('followup').build();
       const mergeRequestId = `gitlab-${job.projectPath}-${job.mrNumber}`;
       seedTrackedMr(harness, mergeRequestId);
       dropContextDuringInvoke(harness, mergeRequestId);
@@ -366,7 +366,7 @@ describe('executeReview', () => {
   describe('best-effort context creation', () => {
     it('still invokes Claude when thread resolution fails, then reports the lost context', async () => {
       harness.setResolveThreadsError(new Error('thread fetch boom'));
-      const job = ReviewJobFactory.create({ jobType: 'review' });
+      const job = new ReviewJobBuilder().withJobType('review').build();
       const mergeRequestId = `gitlab-${job.projectPath}-${job.mrNumber}`;
       seedTrackedMr(harness, mergeRequestId);
 
@@ -379,7 +379,7 @@ describe('executeReview', () => {
 
     it('still invokes Claude when diff metadata fetch fails', async () => {
       harness.diffMetadata.failWith(new Error('diff boom'));
-      const job = ReviewJobFactory.create({ jobType: 'review' });
+      const job = new ReviewJobBuilder().withJobType('review').build();
       const mergeRequestId = `gitlab-${job.projectPath}-${job.mrNumber}`;
       seedTrackedMr(harness, mergeRequestId);
       appendContextActionsDuringInvoke(harness, mergeRequestId, ['t-1']);
@@ -393,7 +393,7 @@ describe('executeReview', () => {
 
   describe('review-in-progress label', () => {
     it('marks the merge request before Claude runs and clears it afterwards', async () => {
-      const job = ReviewJobFactory.create({ jobType: 'review' });
+      const job = new ReviewJobBuilder().withJobType('review').build();
 
       await executeReview(reviewInput({ job }), harness.deps);
 
@@ -462,7 +462,7 @@ describe('executeReview', () => {
     });
 
     it('clears the label when the review context is unreadable after the run', async () => {
-      const job = ReviewJobFactory.create({ jobType: 'review' });
+      const job = new ReviewJobBuilder().withJobType('review').build();
       const mergeRequestId = `gitlab-${job.projectPath}-${job.mrNumber}`;
       dropContextDuringInvoke(harness, mergeRequestId);
 
@@ -497,7 +497,7 @@ describe('executeReview', () => {
     });
 
     it('applies the label on follow-up reviews too', async () => {
-      const job = ReviewJobFactory.createFollowup();
+      const job = new ReviewJobBuilder().withJobType('followup').build();
       const mergeRequestId = `gitlab-${job.projectPath}-${job.mrNumber}`;
       appendContextActionsDuringInvoke(harness, mergeRequestId, ['t-1']);
 
@@ -515,7 +515,7 @@ describe('executeReview', () => {
 
   describe('review-done label', () => {
     it('applies the done label when an initial review completes', async () => {
-      const job = ReviewJobFactory.create({ jobType: 'review' });
+      const job = new ReviewJobBuilder().withJobType('review').build();
 
       await executeReview(reviewInput({ job }), harness.deps);
 
@@ -527,7 +527,7 @@ describe('executeReview', () => {
     });
 
     it('applies the done label when a follow-up completes', async () => {
-      const job = ReviewJobFactory.createFollowup();
+      const job = new ReviewJobBuilder().withJobType('followup').build();
 
       const result = await executeReview(reviewInput({ job, isFollowup: true }), harness.deps);
 
@@ -573,7 +573,7 @@ describe('executeReview', () => {
     });
 
     it('applies nothing when the review context is unreadable after the run', async () => {
-      const job = ReviewJobFactory.create({ jobType: 'review' });
+      const job = new ReviewJobBuilder().withJobType('review').build();
       const mergeRequestId = `gitlab-${job.projectPath}-${job.mrNumber}`;
       dropContextDuringInvoke(harness, mergeRequestId);
 
@@ -587,7 +587,7 @@ describe('executeReview', () => {
 
   describe('progress watcher lifecycle', () => {
     it('starts before invoking Claude and stops afterwards', async () => {
-      const job = ReviewJobFactory.create({ jobType: 'review' });
+      const job = new ReviewJobBuilder().withJobType('review').build();
       const mergeRequestId = `gitlab-${job.projectPath}-${job.mrNumber}`;
       seedTrackedMr(harness, mergeRequestId);
       appendContextActionsDuringInvoke(harness, mergeRequestId, ['t-1']);

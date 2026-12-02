@@ -6,7 +6,7 @@ import type {
 } from '@/modules/claude-invocation/entities/claudeSession/claudeSession.gateway.js';
 import { parseSessionId } from '@/modules/claude-invocation/entities/claudeSession/claudeSession.schema.js';
 import { awaitSessionCompletion } from '@/modules/claude-invocation/usecases/awaitSessionCompletion.usecase.js';
-import { ClaudeSessionFactory } from '@/tests/factories/claudeSession.factory.js';
+import { ClaudeSessionBuilder } from '@/tests/builders/claudeSession.builder.js';
 import { StubClaudeSessionGateway } from '@/tests/stubs/claudeSession.stub.js';
 import { StubMcpCompletionBridge } from '@/tests/stubs/mcpCompletion.stub.js';
 
@@ -17,7 +17,7 @@ describe('awaitSessionCompletion use case', () => {
   });
 
   it('returns the MCP completion when it arrives first', async () => {
-    const session = ClaudeSessionFactory.create({ sessionId: parseSessionId('mcp00001') });
+    const session = new ClaudeSessionBuilder().withSessionId(parseSessionId('mcp00001')).build();
     const bridge = new StubMcpCompletionBridge();
     const sessionGateway = new StubClaudeSessionGateway();
     bridge.scheduleCompletion(session.jobId, {
@@ -38,7 +38,7 @@ describe('awaitSessionCompletion use case', () => {
   });
 
   it('returns the polling completion when MCP stays silent', async () => {
-    const session = ClaudeSessionFactory.create({ sessionId: parseSessionId('poll0002') });
+    const session = new ClaudeSessionBuilder().withSessionId(parseSessionId('poll0002')).build();
     const bridge = new StubMcpCompletionBridge();
     const sessionGateway = new StubClaudeSessionGateway();
     sessionGateway.scheduleAgentCompletion('poll0002', 'completed', 1);
@@ -55,7 +55,7 @@ describe('awaitSessionCompletion use case', () => {
   });
 
   it('maps a stopped agent status to a stopped polling outcome', async () => {
-    const session = ClaudeSessionFactory.create({ sessionId: parseSessionId('stop0003') });
+    const session = new ClaudeSessionBuilder().withSessionId(parseSessionId('stop0003')).build();
     const bridge = new StubMcpCompletionBridge();
     const sessionGateway = new StubClaudeSessionGateway();
     sessionGateway.scheduleAgentCompletion('stop0003', 'stopped', 1);
@@ -73,7 +73,7 @@ describe('awaitSessionCompletion use case', () => {
   });
 
   it('maps a failed agent status to a failed polling outcome', async () => {
-    const session = ClaudeSessionFactory.create({ sessionId: parseSessionId('fail0004') });
+    const session = new ClaudeSessionBuilder().withSessionId(parseSessionId('fail0004')).build();
     const bridge = new StubMcpCompletionBridge();
     const sessionGateway = new StubClaudeSessionGateway();
     sessionGateway.scheduleAgentCompletion('fail0004', 'failed', 1);
@@ -91,7 +91,7 @@ describe('awaitSessionCompletion use case', () => {
   });
 
   it('keeps polling while the agent is still running, then settles when it completes', async () => {
-    const session = ClaudeSessionFactory.create({ sessionId: parseSessionId('run00005') });
+    const session = new ClaudeSessionBuilder().withSessionId(parseSessionId('run00005')).build();
     const bridge = new StubMcpCompletionBridge();
     class RunningThenDoneSessionGateway extends StubClaudeSessionGateway {
       override async listAgents(): Promise<AgentStatusEntry[]> {
@@ -117,7 +117,7 @@ describe('awaitSessionCompletion use case', () => {
   });
 
   it('treats a listAgents error as non-fatal and retries on the next tick', async () => {
-    const session = ClaudeSessionFactory.create({ sessionId: parseSessionId('errr0006') });
+    const session = new ClaudeSessionBuilder().withSessionId(parseSessionId('errr0006')).build();
     const bridge = new StubMcpCompletionBridge();
     class ThrowOnceSessionGateway extends StubClaudeSessionGateway {
       private hasThrown = false;
@@ -145,7 +145,7 @@ describe('awaitSessionCompletion use case', () => {
   });
 
   it('returns timeout when no signal arrives within the timeout window', async () => {
-    const session = ClaudeSessionFactory.create({ sessionId: parseSessionId('time0002') });
+    const session = new ClaudeSessionBuilder().withSessionId(parseSessionId('time0002')).build();
     const bridge = new StubMcpCompletionBridge();
     const sessionGateway = new StubClaudeSessionGateway();
     let nowMs = new Date('2026-05-22T10:00:00Z').getTime();

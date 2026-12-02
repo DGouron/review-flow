@@ -81,8 +81,8 @@ import { RecordSizeBlockUseCase } from '@/modules/tracking/usecases/tracking/rec
 import { SyncThreadsUseCase } from '@/modules/tracking/usecases/tracking/syncThreads.usecase.js';
 import { TrackAssignmentUseCase } from '@/modules/tracking/usecases/tracking/trackAssignment.usecase.js';
 import { TransitionStateUseCase } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
-import { GitLabEventFactory } from '@/tests/factories/gitLabEvent.factory.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { GitLabMergeRequestEventBuilder } from '@/tests/builders/gitLabEvent.builder.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { StubApprovalRevocationGateway } from '@/tests/stubs/approvalRevocation.stub.js';
 import { StubChangedFilesFetchGateway } from '@/tests/stubs/changedFilesFetch.stub.js';
 import { StubIdempotencyStore } from '@/tests/stubs/idempotencyStore.stub.js';
@@ -110,12 +110,12 @@ class StubGateClaudeInvocation {
 }
 
 function createMockTrackingGateway() {
-  const basicMr = TrackedMrFactory.create({
-    id: 'gitlab-test-org/test-project-42',
-    mrNumber: 42,
-    platform: 'gitlab',
-    project: 'test-org/test-project',
-  });
+  const basicMr = new TrackedMrBuilder()
+    .withId('gitlab-test-org/test-project-42')
+    .withMrNumber(42)
+    .withPlatform('gitlab')
+    .withProject('test-org/test-project')
+    .build();
 
   return {
     getById: vi.fn((): TrackedMr | null => basicMr),
@@ -242,7 +242,7 @@ function requestWith(uuid: string | undefined): FastifyRequest {
     headers['x-gitlab-event-uuid'] = uuid;
   }
   return {
-    body: GitLabEventFactory.createWithReviewerAdded('claude-bot'),
+    body: new GitLabMergeRequestEventBuilder().withReviewerAdded('claude-bot').build(),
     headers,
   } as unknown as FastifyRequest;
 }

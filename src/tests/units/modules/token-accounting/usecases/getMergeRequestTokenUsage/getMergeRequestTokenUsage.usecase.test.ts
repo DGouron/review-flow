@@ -1,10 +1,7 @@
 import { describe, it, expect } from 'vitest';
 
 import { GetMergeRequestTokenUsageUseCase } from '@/modules/token-accounting/usecases/getMergeRequestTokenUsage/getMergeRequestTokenUsage.usecase.js';
-import {
-  TokenUsageFactory,
-  TokenUsageRecordFactory,
-} from '@/tests/factories/tokenUsage.factory.js';
+import { TokenUsageBuilder, TokenUsageRecordBuilder } from '@/tests/builders/tokenUsage.builder.js';
 import { StubTokenUsageGateway } from '@/tests/stubs/tokenUsage.stub.js';
 
 const PROJECT = 'Practic-IO/practivizio-app';
@@ -18,15 +15,15 @@ const session = (overrides: {
   costUsd?: number;
   projectPath?: string;
 }) =>
-  TokenUsageRecordFactory.create({
-    projectPath: overrides.projectPath ?? PROJECT,
-    mrNumber: overrides.mrNumber,
-    jobType: overrides.jobType ?? 'review',
-    recordedAt: overrides.recordedAt,
-    sessionId: `${overrides.mrNumber}-${overrides.recordedAt}`,
-    localPath: LOCAL_PATH,
-    usage: TokenUsageFactory.create({ costUsd: overrides.costUsd ?? 1 }),
-  });
+  new TokenUsageRecordBuilder()
+    .withProjectPath(overrides.projectPath ?? PROJECT)
+    .withMrNumber(overrides.mrNumber)
+    .withJobType(overrides.jobType ?? 'review')
+    .withRecordedAt(overrides.recordedAt)
+    .withSessionId(`${overrides.mrNumber}-${overrides.recordedAt}`)
+    .withLocalPath(LOCAL_PATH)
+    .withUsage(new TokenUsageBuilder().withCostUsd(overrides.costUsd ?? 1).build())
+    .build();
 
 function useCaseOver(records: ReturnType<typeof session>[]) {
   const gateway = new StubTokenUsageGateway();

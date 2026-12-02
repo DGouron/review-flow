@@ -2,21 +2,21 @@ import { describe, it, expect } from 'vitest';
 
 import type { ReviewStats } from '@/modules/statistics-insights/entities/stats/projectStats.js';
 import { computeDeveloperInsights } from '@/modules/statistics-insights/usecases/insights/computeDeveloperInsights.usecase.js';
-import { ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 
 function createReviewsForDeveloper(
   developerName: string,
   count: number,
   overrides: Partial<ReviewStats> = {},
 ): ReviewStats[] {
-  return Array.from({ length: count }, (_, index) =>
-    ReviewStatsFactory.create({
-      id: `${developerName}-${index}`,
-      assignedBy: developerName,
-      mrNumber: index + 1,
-      ...overrides,
-    }),
-  );
+  return Array.from({ length: count }, (_, index) => ({
+    ...new ReviewStatsBuilder()
+      .withId(`${developerName}-${index}`)
+      .withAssignedBy(developerName)
+      .withMrNumber(index + 1)
+      .build(),
+    ...overrides,
+  }));
 }
 
 describe('computeDeveloperInsights', () => {
@@ -29,8 +29,8 @@ describe('computeDeveloperInsights', () => {
 
     it('should skip reviews without assignedBy', () => {
       const reviews = [
-        ReviewStatsFactory.create({ assignedBy: undefined }),
-        ReviewStatsFactory.create({ assignedBy: undefined }),
+        new ReviewStatsBuilder().withoutAssignedBy().build(),
+        new ReviewStatsBuilder().withoutAssignedBy().build(),
       ];
 
       const result = computeDeveloperInsights(reviews);
@@ -174,28 +174,28 @@ describe('computeDeveloperInsights', () => {
   describe('trend computation', () => {
     it('should detect improving trend when recent reviews are better', () => {
       const olderReviews = Array.from({ length: 10 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `alice-old-${index}`,
-          assignedBy: 'alice',
-          mrNumber: index + 1,
-          verdict: 'changes',
-          grade: 'C',
-          blocking: 0,
-          warnings: 1,
-          timestamp: new Date(2024, 0, index + 1).toISOString(),
-        }),
+        new ReviewStatsBuilder()
+          .withId(`alice-old-${index}`)
+          .withAssignedBy('alice')
+          .withMrNumber(index + 1)
+          .withVerdict('changes')
+          .withGrade('C')
+          .withBlocking(0)
+          .withWarnings(1)
+          .withTimestamp(new Date(2024, 0, index + 1).toISOString())
+          .build(),
       );
       const recentReviews = Array.from({ length: 10 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `alice-new-${index}`,
-          assignedBy: 'alice',
-          mrNumber: index + 11,
-          verdict: 'ready',
-          grade: 'A',
-          blocking: 0,
-          warnings: 0,
-          timestamp: new Date(2024, 6, index + 1).toISOString(),
-        }),
+        new ReviewStatsBuilder()
+          .withId(`alice-new-${index}`)
+          .withAssignedBy('alice')
+          .withMrNumber(index + 11)
+          .withVerdict('ready')
+          .withGrade('A')
+          .withBlocking(0)
+          .withWarnings(0)
+          .withTimestamp(new Date(2024, 6, index + 1).toISOString())
+          .build(),
       );
       const reviews = [...olderReviews, ...recentReviews];
 
@@ -207,27 +207,27 @@ describe('computeDeveloperInsights', () => {
 
     it('should detect declining trend when recent reviews are worse', () => {
       const olderReviews = Array.from({ length: 10 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `alice-old-${index}`,
-          assignedBy: 'alice',
-          mrNumber: index + 1,
-          verdict: 'ready',
-          grade: 'A',
-          blocking: 0,
-          warnings: 0,
-          timestamp: new Date(2024, 0, index + 1).toISOString(),
-        }),
+        new ReviewStatsBuilder()
+          .withId(`alice-old-${index}`)
+          .withAssignedBy('alice')
+          .withMrNumber(index + 1)
+          .withVerdict('ready')
+          .withGrade('A')
+          .withBlocking(0)
+          .withWarnings(0)
+          .withTimestamp(new Date(2024, 0, index + 1).toISOString())
+          .build(),
       );
       const recentReviews = Array.from({ length: 10 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `alice-new-${index}`,
-          assignedBy: 'alice',
-          mrNumber: index + 11,
-          verdict: 'changes',
-          grade: 'D',
-          blocking: 5,
-          timestamp: new Date(2024, 6, index + 1).toISOString(),
-        }),
+        new ReviewStatsBuilder()
+          .withId(`alice-new-${index}`)
+          .withAssignedBy('alice')
+          .withMrNumber(index + 11)
+          .withVerdict('changes')
+          .withGrade('D')
+          .withBlocking(5)
+          .withTimestamp(new Date(2024, 6, index + 1).toISOString())
+          .build(),
       );
       const reviews = [...olderReviews, ...recentReviews];
 
@@ -239,16 +239,16 @@ describe('computeDeveloperInsights', () => {
 
     it('should detect stable trend when grades are consistent', () => {
       const reviews = Array.from({ length: 20 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `alice-${index}`,
-          assignedBy: 'alice',
-          mrNumber: index + 1,
-          score: 7,
-          blocking: 1,
-          warnings: 2,
-          duration: 60000,
-          timestamp: new Date(2024, 0, index + 1).toISOString(),
-        }),
+        new ReviewStatsBuilder()
+          .withId(`alice-${index}`)
+          .withAssignedBy('alice')
+          .withMrNumber(index + 1)
+          .withScore(7)
+          .withBlocking(1)
+          .withWarnings(2)
+          .withDuration(60000)
+          .withTimestamp(new Date(2024, 0, index + 1).toISOString())
+          .build(),
       );
 
       const result = computeDeveloperInsights(reviews);
@@ -380,16 +380,16 @@ describe('computeDeveloperInsights', () => {
 
     it('should assign polyvalent title when all categories are balanced', () => {
       const reviews = Array.from({ length: 20 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `alice-${index}`,
-          assignedBy: 'alice',
-          mrNumber: index + 1,
-          score: 7,
-          blocking: 1,
-          warnings: 1,
-          duration: 60000,
-          diffStats: { commitsCount: 3, additions: 100, deletions: 50 },
-        }),
+        new ReviewStatsBuilder()
+          .withId(`alice-${index}`)
+          .withAssignedBy('alice')
+          .withMrNumber(index + 1)
+          .withScore(7)
+          .withBlocking(1)
+          .withWarnings(1)
+          .withDuration(60000)
+          .withDiffStats({ commitsCount: 3, additions: 100, deletions: 50 })
+          .build(),
       );
 
       const result = computeDeveloperInsights(reviews);
@@ -460,20 +460,20 @@ describe('computeDeveloperInsights', () => {
     it('should report the share of judged reviews ready at first review as quality rate', () => {
       const readyReviews = createReviewsForDeveloper('alice', 3, { verdict: 'ready', grade: 'B' });
       const changesReviews = Array.from({ length: 2 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `alice-changes-${index}`,
-          assignedBy: 'alice',
-          mrNumber: index + 4,
-          verdict: 'changes',
-          grade: 'C',
-        }),
+        new ReviewStatsBuilder()
+          .withId(`alice-changes-${index}`)
+          .withAssignedBy('alice')
+          .withMrNumber(index + 4)
+          .withVerdict('changes')
+          .withGrade('C')
+          .build(),
       );
-      const unjudgedReview = ReviewStatsFactory.create({
-        id: 'alice-unjudged',
-        assignedBy: 'alice',
-        mrNumber: 6,
-        score: null,
-      });
+      const unjudgedReview = new ReviewStatsBuilder()
+        .withId('alice-unjudged')
+        .withAssignedBy('alice')
+        .withMrNumber(6)
+        .withScore(null)
+        .build();
 
       const result = computeDeveloperInsights([...readyReviews, ...changesReviews, unjudgedReview]);
 
@@ -488,14 +488,14 @@ describe('computeDeveloperInsights', () => {
         warnings: 0,
       });
       const highScoreButBlocking = Array.from({ length: 2 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `alice-blocking-${index}`,
-          assignedBy: 'alice',
-          mrNumber: index + 4,
-          score: 9,
-          blocking: 1,
-          warnings: 0,
-        }),
+        new ReviewStatsBuilder()
+          .withId(`alice-blocking-${index}`)
+          .withAssignedBy('alice')
+          .withMrNumber(index + 4)
+          .withScore(9)
+          .withBlocking(1)
+          .withWarnings(0)
+          .build(),
       );
 
       const result = computeDeveloperInsights([...cleanReviews, ...highScoreButBlocking]);
@@ -522,15 +522,15 @@ describe('computeDeveloperInsights', () => {
         warnings: 0,
       });
       const bobReviews = Array.from({ length: 10 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `bob-${index}`,
-          assignedBy: 'bob',
-          mrNumber: index + 1,
-          verdict: index < 5 ? 'ready' : 'changes',
-          grade: index < 5 ? 'B' : 'D',
-          blocking: index < 5 ? 0 : 2,
-          warnings: 2,
-        }),
+        new ReviewStatsBuilder()
+          .withId(`bob-${index}`)
+          .withAssignedBy('bob')
+          .withMrNumber(index + 1)
+          .withVerdict(index < 5 ? 'ready' : 'changes')
+          .withGrade(index < 5 ? 'B' : 'D')
+          .withBlocking(index < 5 ? 0 : 2)
+          .withWarnings(2)
+          .build(),
       );
 
       const result = computeDeveloperInsights([...aliceReviews, ...bobReviews]);

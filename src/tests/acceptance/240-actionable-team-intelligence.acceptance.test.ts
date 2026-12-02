@@ -17,9 +17,9 @@ import { FileSystemTeamIntelligenceStateGateway } from '@/modules/statistics-ins
 import { ApplyPreventiveActionUseCase } from '@/modules/statistics-insights/usecases/teamIntelligence/applyPreventiveAction.usecase.js';
 import { GetTeamIntelligenceUseCase } from '@/modules/statistics-insights/usecases/teamIntelligence/getTeamIntelligence.usecase.js';
 import { ToggleCoReviewerPairingUseCase } from '@/modules/statistics-insights/usecases/teamIntelligence/toggleCoReviewerPairing.usecase.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
-import { ReviewEventFactory } from '@/tests/factories/reviewEvent.factory.js';
-import { MrTrackingDataFactory, TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
+import { ReviewEventBuilder } from '@/tests/builders/reviewEvent.builder.js';
+import { MrTrackingDataBuilder, TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
 import { InMemoryStatsGateway } from '@/tests/stubs/stats.stub.js';
@@ -109,42 +109,47 @@ describe('SPEC-240 — Actionable, blameless team intelligence', () => {
       const lastReviewAt = new Date(completedMs - 9 * HOUR_MS).toISOString();
       const firstReviewAt = new Date(completedMs - 23 * HOUR_MS).toISOString();
       const createdAt = new Date(completedMs - 41 * HOUR_MS).toISOString();
-      return TrackedMrFactory.create({
-        id: `github-acme/app-${mrNumber}`,
-        mrNumber,
-        title: `feat(checkout): improve flow #${mrNumber}`,
-        state: 'merged',
-        author: { username: index % 2 === 0 ? 'alice' : 'bob', displayName: null },
-        assignment: { username: index < 15 ? 'claire' : 'hugo', assignedAt: createdAt },
-        createdAt,
-        lastReviewAt,
-        approvedAt: completedAt,
-        mergedAt: completedAt,
-        totalFollowups: 1,
-        reviews: [ReviewEventFactory.create({ timestamp: firstReviewAt, blocking: 1 })],
-      });
+      return new TrackedMrBuilder()
+        .withId(`github-acme/app-${mrNumber}`)
+        .withMrNumber(mrNumber)
+        .withTitle(`feat(checkout): improve flow #${mrNumber}`)
+        .withState('merged')
+        .withAuthor({ username: index % 2 === 0 ? 'alice' : 'bob', displayName: null })
+        .withAssignment({ username: index < 15 ? 'claire' : 'hugo', assignedAt: createdAt })
+        .withCreatedAt(createdAt)
+        .withLastReviewAt(lastReviewAt)
+        .withApprovedAt(completedAt)
+        .withMergedAt(completedAt)
+        .withTotalFollowups(1)
+        .withReviews([
+          new ReviewEventBuilder().withTimestamp(firstReviewAt).withBlocking(1).build(),
+        ])
+        .build();
     });
 
     const reviews = mrs.map((mr, index) =>
-      ReviewStatsFactory.create({
-        id: `rev-${index}`,
-        mrNumber: mr.mrNumber,
-        timestamp: isoOffset(-(index + 1) * DAY_MS),
-        blocking: 2,
-        assignedBy: mr.assignment.username,
-        categoryBreakdown: {
+      new ReviewStatsBuilder()
+        .withId(`rev-${index}`)
+        .withMrNumber(mr.mrNumber)
+        .withTimestamp(isoOffset(-(index + 1) * DAY_MS))
+        .withBlocking(2)
+        .withAssignedBy(mr.assignment.username)
+        .withCategoryBreakdown({
           security: 1,
           logic: 1,
           performance: 0,
           typeSafety: 0,
           style: 0,
           dependencies: 0,
-        },
-      }),
+        })
+        .build(),
     );
 
-    trackingGateway.saveTracking(projectPath, MrTrackingDataFactory.withMrs(mrs));
-    statsGateway.saveProjectStats(projectPath, ProjectStatsFactory.withReviews(reviews));
+    trackingGateway.saveTracking(projectPath, new MrTrackingDataBuilder().withMrs(mrs).build());
+    statsGateway.saveProjectStats(
+      projectPath,
+      new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
+    );
 
     const response = await app.inject({
       method: 'GET',
@@ -171,17 +176,17 @@ describe('SPEC-240 — Actionable, blameless team intelligence', () => {
     const { app, projectPath, trackingGateway } = await buildTestApp();
 
     const mrs = [1, 2].map((index) =>
-      TrackedMrFactory.create({
-        id: `mr-${index}`,
-        mrNumber: index,
-        state: 'merged',
-        createdAt: isoOffset(-3 * DAY_MS),
-        lastReviewAt: isoOffset(-2 * DAY_MS),
-        approvedAt: isoOffset(-1 * DAY_MS),
-        mergedAt: isoOffset(-1 * DAY_MS),
-      }),
+      new TrackedMrBuilder()
+        .withId(`mr-${index}`)
+        .withMrNumber(index)
+        .withState('merged')
+        .withCreatedAt(isoOffset(-3 * DAY_MS))
+        .withLastReviewAt(isoOffset(-2 * DAY_MS))
+        .withApprovedAt(isoOffset(-1 * DAY_MS))
+        .withMergedAt(isoOffset(-1 * DAY_MS))
+        .build(),
     );
-    trackingGateway.saveTracking(projectPath, MrTrackingDataFactory.withMrs(mrs));
+    trackingGateway.saveTracking(projectPath, new MrTrackingDataBuilder().withMrs(mrs).build());
 
     const response = await app.inject({
       method: 'GET',
@@ -204,20 +209,22 @@ describe('SPEC-240 — Actionable, blameless team intelligence', () => {
       const lastReviewMs = completedMs - 9 * HOUR_MS;
       const firstReviewMs = lastReviewMs - 14 * HOUR_MS;
       const createdMs = firstReviewMs - 18 * HOUR_MS;
-      return TrackedMrFactory.create({
-        id: `mr-bn-${index}`,
-        mrNumber: 200 + index,
-        title: `fix(checkout): bottleneck sample #${index}`,
-        state: 'merged',
-        createdAt: new Date(createdMs).toISOString(),
-        lastReviewAt: new Date(lastReviewMs).toISOString(),
-        approvedAt: new Date(completedMs).toISOString(),
-        mergedAt: new Date(completedMs).toISOString(),
-        reviews: [ReviewEventFactory.create({ timestamp: new Date(firstReviewMs).toISOString() })],
-      });
+      return new TrackedMrBuilder()
+        .withId(`mr-bn-${index}`)
+        .withMrNumber(200 + index)
+        .withTitle(`fix(checkout): bottleneck sample #${index}`)
+        .withState('merged')
+        .withCreatedAt(new Date(createdMs).toISOString())
+        .withLastReviewAt(new Date(lastReviewMs).toISOString())
+        .withApprovedAt(new Date(completedMs).toISOString())
+        .withMergedAt(new Date(completedMs).toISOString())
+        .withReviews([
+          new ReviewEventBuilder().withTimestamp(new Date(firstReviewMs).toISOString()).build(),
+        ])
+        .build();
     });
 
-    trackingGateway.saveTracking(projectPath, MrTrackingDataFactory.withMrs(mrs));
+    trackingGateway.saveTracking(projectPath, new MrTrackingDataBuilder().withMrs(mrs).build());
 
     const response = await app.inject({
       method: 'GET',
@@ -250,39 +257,42 @@ describe('SPEC-240 — Actionable, blameless team intelligence', () => {
     );
 
     const mrs = [1, 2, 3].map((index) =>
-      TrackedMrFactory.create({
-        id: `mr-pat-${index}`,
-        mrNumber: 300 + index,
-        title: `feat(checkout): payment step #${index}`,
-        state: 'merged',
-        createdAt: isoOffset(-6 * DAY_MS),
-        lastReviewAt: isoOffset(-4 * DAY_MS),
-        approvedAt: isoOffset(-2 * DAY_MS),
-        mergedAt: isoOffset(-2 * DAY_MS),
-        totalFollowups: 2,
-      }),
+      new TrackedMrBuilder()
+        .withId(`mr-pat-${index}`)
+        .withMrNumber(300 + index)
+        .withTitle(`feat(checkout): payment step #${index}`)
+        .withState('merged')
+        .withCreatedAt(isoOffset(-6 * DAY_MS))
+        .withLastReviewAt(isoOffset(-4 * DAY_MS))
+        .withApprovedAt(isoOffset(-2 * DAY_MS))
+        .withMergedAt(isoOffset(-2 * DAY_MS))
+        .withTotalFollowups(2)
+        .build(),
     );
     const reviews = mrs.map((mr, index) =>
-      ReviewStatsFactory.create({
-        id: `pat-rev-${index}`,
-        mrNumber: mr.mrNumber,
-        timestamp: isoOffset(-2 * DAY_MS),
-        blocking: 3,
-        assignedBy: 'claire',
-        diffStats: { commitsCount: 5, additions: 700, deletions: 150 },
-        categoryBreakdown: {
+      new ReviewStatsBuilder()
+        .withId(`pat-rev-${index}`)
+        .withMrNumber(mr.mrNumber)
+        .withTimestamp(isoOffset(-2 * DAY_MS))
+        .withBlocking(3)
+        .withAssignedBy('claire')
+        .withDiffStats({ commitsCount: 5, additions: 700, deletions: 150 })
+        .withCategoryBreakdown({
           security: 2,
           logic: 1,
           performance: 0,
           typeSafety: 0,
           style: 0,
           dependencies: 0,
-        },
-      }),
+        })
+        .build(),
     );
 
-    trackingGateway.saveTracking(projectPath, MrTrackingDataFactory.withMrs(mrs));
-    statsGateway.saveProjectStats(projectPath, ProjectStatsFactory.withReviews(reviews));
+    trackingGateway.saveTracking(projectPath, new MrTrackingDataBuilder().withMrs(mrs).build());
+    statsGateway.saveProjectStats(
+      projectPath,
+      new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
+    );
 
     const initialPayload = (
       await app.inject({
@@ -356,69 +366,78 @@ describe('SPEC-240 — Actionable, blameless team intelligence', () => {
     const { app, projectPath, statsGateway, trackingGateway } = await buildTestApp();
 
     const checkoutMrs = Array.from({ length: 10 }, (_, index) =>
-      TrackedMrFactory.create({
-        id: `mr-silo-${index}`,
-        mrNumber: 400 + index,
-        title: `feat(checkout): silo item #${index}`,
-        state: 'merged',
-        author: { username: 'lucas', displayName: null },
-        assignment: { username: index < 9 ? 'claire' : 'hugo', assignedAt: isoOffset(-3 * DAY_MS) },
-        createdAt: isoOffset(-5 * DAY_MS),
-        lastReviewAt: isoOffset(-3 * DAY_MS),
-        approvedAt: isoOffset(-2 * DAY_MS),
-        mergedAt: isoOffset(-2 * DAY_MS),
-      }),
+      new TrackedMrBuilder()
+        .withId(`mr-silo-${index}`)
+        .withMrNumber(400 + index)
+        .withTitle(`feat(checkout): silo item #${index}`)
+        .withState('merged')
+        .withAuthor({ username: 'lucas', displayName: null })
+        .withAssignment({
+          username: index < 9 ? 'claire' : 'hugo',
+          assignedAt: isoOffset(-3 * DAY_MS),
+        })
+        .withCreatedAt(isoOffset(-5 * DAY_MS))
+        .withLastReviewAt(isoOffset(-3 * DAY_MS))
+        .withApprovedAt(isoOffset(-2 * DAY_MS))
+        .withMergedAt(isoOffset(-2 * DAY_MS))
+        .build(),
     );
 
     const reviews = [
       ...checkoutMrs.map((mr, index) =>
-        ReviewStatsFactory.create({
-          id: `silo-rev-${index}`,
-          mrNumber: mr.mrNumber,
-          timestamp: isoOffset(-2 * DAY_MS),
-          blocking: 1,
-          assignedBy: index < 9 ? 'claire' : 'hugo',
-          categoryBreakdown: {
+        new ReviewStatsBuilder()
+          .withId(`silo-rev-${index}`)
+          .withMrNumber(mr.mrNumber)
+          .withTimestamp(isoOffset(-2 * DAY_MS))
+          .withBlocking(1)
+          .withAssignedBy(index < 9 ? 'claire' : 'hugo')
+          .withCategoryBreakdown({
             security: 0,
             logic: 1,
             performance: 0,
             typeSafety: 0,
             style: 0,
             dependencies: 0,
-          },
-        }),
+          })
+          .build(),
       ),
       ...Array.from({ length: 10 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `claire-extra-${index}`,
-          mrNumber: 500 + index,
-          timestamp: isoOffset(-1 * DAY_MS),
-          blocking: 0,
-          assignedBy: 'claire',
-        }),
+        new ReviewStatsBuilder()
+          .withId(`claire-extra-${index}`)
+          .withMrNumber(500 + index)
+          .withTimestamp(isoOffset(-1 * DAY_MS))
+          .withBlocking(0)
+          .withAssignedBy('claire')
+          .build(),
       ),
       ...Array.from({ length: 5 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `hugo-extra-${index}`,
-          mrNumber: 600 + index,
-          timestamp: isoOffset(-1 * DAY_MS),
-          blocking: 0,
-          assignedBy: 'hugo',
-        }),
+        new ReviewStatsBuilder()
+          .withId(`hugo-extra-${index}`)
+          .withMrNumber(600 + index)
+          .withTimestamp(isoOffset(-1 * DAY_MS))
+          .withBlocking(0)
+          .withAssignedBy('hugo')
+          .build(),
       ),
       ...Array.from({ length: 6 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `lea-extra-${index}`,
-          mrNumber: 700 + index,
-          timestamp: isoOffset(-1 * DAY_MS),
-          blocking: 0,
-          assignedBy: 'lea',
-        }),
+        new ReviewStatsBuilder()
+          .withId(`lea-extra-${index}`)
+          .withMrNumber(700 + index)
+          .withTimestamp(isoOffset(-1 * DAY_MS))
+          .withBlocking(0)
+          .withAssignedBy('lea')
+          .build(),
       ),
     ];
 
-    trackingGateway.saveTracking(projectPath, MrTrackingDataFactory.withMrs(checkoutMrs));
-    statsGateway.saveProjectStats(projectPath, ProjectStatsFactory.withReviews(reviews));
+    trackingGateway.saveTracking(
+      projectPath,
+      new MrTrackingDataBuilder().withMrs(checkoutMrs).build(),
+    );
+    statsGateway.saveProjectStats(
+      projectPath,
+      new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
+    );
 
     const beforePairing = (
       await app.inject({
