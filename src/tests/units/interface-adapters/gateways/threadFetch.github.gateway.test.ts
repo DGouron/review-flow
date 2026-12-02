@@ -1,22 +1,23 @@
 import { describe, it, expect } from 'vitest';
 
 import { GitHubThreadFetchGateway } from '@/modules/platform-integration/interface-adapters/gateways/threadFetch.github.gateway.js';
-
-import { GitHubApiResponseFactory } from '../../../factories/githubApiResponse.factory.js';
+import { GitHubReviewThreadsResponseBuilder } from '@/tests/builders/gitHubApiResponse.builder.js';
 
 describe('GitHubThreadFetchGateway', () => {
   describe('fetchThreads', () => {
     it('should fetch threads with full metadata from GitHub API', () => {
       const stubExecutor = () =>
-        GitHubApiResponseFactory.createReviewThreadsResponse([
-          {
-            id: 'PRRT_kwDONxxx123',
-            isResolved: false,
-            path: 'src/services/mrTrackingService.ts',
-            line: 320,
-            body: 'Missing test for threadsOpened',
-          },
-        ]);
+        new GitHubReviewThreadsResponseBuilder()
+          .withThreads([
+            {
+              id: 'PRRT_kwDONxxx123',
+              isResolved: false,
+              path: 'src/services/mrTrackingService.ts',
+              line: 320,
+              body: 'Missing test for threadsOpened',
+            },
+          ])
+          .build();
 
       const gateway = new GitHubThreadFetchGateway(stubExecutor);
       const threads = gateway.fetchThreads('owner/repo', 42);
@@ -31,15 +32,17 @@ describe('GitHubThreadFetchGateway', () => {
 
     it('should mark resolved threads with status resolved', () => {
       const stubExecutor = () =>
-        GitHubApiResponseFactory.createReviewThreadsResponse([
-          {
-            id: 'PRRT_resolved',
-            isResolved: true,
-            path: 'src/file.ts',
-            line: 10,
-            body: 'Fixed issue',
-          },
-        ]);
+        new GitHubReviewThreadsResponseBuilder()
+          .withThreads([
+            {
+              id: 'PRRT_resolved',
+              isResolved: true,
+              path: 'src/file.ts',
+              line: 10,
+              body: 'Fixed issue',
+            },
+          ])
+          .build();
 
       const gateway = new GitHubThreadFetchGateway(stubExecutor);
       const threads = gateway.fetchThreads('owner/repo', 42);
@@ -49,28 +52,34 @@ describe('GitHubThreadFetchGateway', () => {
 
     it('should carry the whole conversation oldest first, opener at index 0', () => {
       const stubExecutor = () =>
-        GitHubApiResponseFactory.createReviewThreadsResponse([
-          {
-            id: 'PRRT_conversation',
-            isResolved: false,
-            path: 'src/file.ts',
-            line: 12,
-            body: 'Nullable access not guarded',
-            comments: [
-              {
-                author: 'maintainer',
-                body: 'Nullable access not guarded',
-                createdAt: '2026-08-01T10:00:00Z',
-              },
-              {
-                author: 'maintainer',
-                body: 'Intentional, the gateway already guarantees non-null',
-                createdAt: '2026-08-01T11:30:00Z',
-              },
-              { author: 'maintainer', body: 'Fixed in abc1234', createdAt: '2026-08-02T09:00:00Z' },
-            ],
-          },
-        ]);
+        new GitHubReviewThreadsResponseBuilder()
+          .withThreads([
+            {
+              id: 'PRRT_conversation',
+              isResolved: false,
+              path: 'src/file.ts',
+              line: 12,
+              body: 'Nullable access not guarded',
+              comments: [
+                {
+                  author: 'maintainer',
+                  body: 'Nullable access not guarded',
+                  createdAt: '2026-08-01T10:00:00Z',
+                },
+                {
+                  author: 'maintainer',
+                  body: 'Intentional, the gateway already guarantees non-null',
+                  createdAt: '2026-08-01T11:30:00Z',
+                },
+                {
+                  author: 'maintainer',
+                  body: 'Fixed in abc1234',
+                  createdAt: '2026-08-02T09:00:00Z',
+                },
+              ],
+            },
+          ])
+          .build();
 
       const gateway = new GitHubThreadFetchGateway(stubExecutor);
       const threads = gateway.fetchThreads('owner/repo', 42);
@@ -93,23 +102,25 @@ describe('GitHubThreadFetchGateway', () => {
 
     it('should keep a null author when the GitHub account is gone', () => {
       const stubExecutor = () =>
-        GitHubApiResponseFactory.createReviewThreadsResponse([
-          {
-            id: 'PRRT_deleted_author',
-            isResolved: false,
-            path: 'src/file.ts',
-            line: 3,
-            body: 'Finding',
-            comments: [
-              { author: 'maintainer', body: 'Finding', createdAt: '2026-08-01T10:00:00Z' },
-              {
-                author: null,
-                body: 'Reply from a deleted account',
-                createdAt: '2026-08-01T12:00:00Z',
-              },
-            ],
-          },
-        ]);
+        new GitHubReviewThreadsResponseBuilder()
+          .withThreads([
+            {
+              id: 'PRRT_deleted_author',
+              isResolved: false,
+              path: 'src/file.ts',
+              line: 3,
+              body: 'Finding',
+              comments: [
+                { author: 'maintainer', body: 'Finding', createdAt: '2026-08-01T10:00:00Z' },
+                {
+                  author: null,
+                  body: 'Reply from a deleted account',
+                  createdAt: '2026-08-01T12:00:00Z',
+                },
+              ],
+            },
+          ])
+          .build();
 
       const gateway = new GitHubThreadFetchGateway(stubExecutor);
       const threads = gateway.fetchThreads('owner/repo', 42);
@@ -123,15 +134,17 @@ describe('GitHubThreadFetchGateway', () => {
 
     it('should expose a single-comment thread as a one-entry conversation', () => {
       const stubExecutor = () =>
-        GitHubApiResponseFactory.createReviewThreadsResponse([
-          {
-            id: 'PRRT_single',
-            isResolved: false,
-            path: 'src/file.ts',
-            line: 7,
-            body: 'Only the finding',
-          },
-        ]);
+        new GitHubReviewThreadsResponseBuilder()
+          .withThreads([
+            {
+              id: 'PRRT_single',
+              isResolved: false,
+              path: 'src/file.ts',
+              line: 7,
+              body: 'Only the finding',
+            },
+          ])
+          .build();
 
       const gateway = new GitHubThreadFetchGateway(stubExecutor);
       const threads = gateway.fetchThreads('owner/repo', 42);
@@ -144,7 +157,7 @@ describe('GitHubThreadFetchGateway', () => {
       const calls: Array<{ command: string; args: string[] }> = [];
       const stubExecutor = (command: string, args: string[]) => {
         calls.push({ command, args });
-        return GitHubApiResponseFactory.createReviewThreadsResponse([]);
+        return new GitHubReviewThreadsResponseBuilder().withThreads([]).build();
       };
 
       const gateway = new GitHubThreadFetchGateway(stubExecutor);

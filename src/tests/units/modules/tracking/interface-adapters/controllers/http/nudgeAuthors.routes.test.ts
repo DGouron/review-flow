@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { nudgeAuthorsRoutes } from '@/modules/tracking/interface-adapters/controllers/http/nudgeAuthors.routes.js';
 import { NudgeAuthorsUseCase } from '@/modules/tracking/usecases/tracking/nudgeAuthors.usecase.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { StubNoteCommentPostGateway } from '@/tests/stubs/noteCommentPost.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
@@ -17,12 +17,12 @@ async function buildApp(): Promise<{
   const tracking = new InMemoryReviewRequestTrackingGateway();
   tracking.create(
     LOCAL_PATH,
-    TrackedMrFactory.create({
-      id: 'github-org/app-5',
-      mrNumber: 5,
-      project: 'org/app',
-      platform: 'github',
-    }),
+    new TrackedMrBuilder()
+      .withId('github-org/app-5')
+      .withMrNumber(5)
+      .withProject('org/app')
+      .withPlatform('github')
+      .build(),
   );
   const postGateway = new StubNoteCommentPostGateway();
   const app = Fastify();

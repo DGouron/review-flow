@@ -20,7 +20,7 @@ import {
   validateReviewSlaHours,
   validateReviewSlaWarningPercent,
 } from '@/modules/tracking/entities/tracking/reviewSla.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 
 const NOW = Date.parse('2026-11-30T12:00:00Z');
 const HOUR_MS = 60 * 60 * 1000;
@@ -107,12 +107,12 @@ describe('reviewSla domain entity', () => {
 
   describe('lastActivityTimestampOf', () => {
     it('picks the latest valid ISO timestamp among createdAt, lastPushAt, lastReviewAt, and approvedAt', () => {
-      const mr = TrackedMrFactory.create({
-        createdAt: hoursAgo(30),
-        lastPushAt: hoursAgo(12),
-        lastReviewAt: hoursAgo(6),
-        approvedAt: null,
-      });
+      const mr = new TrackedMrBuilder()
+        .withCreatedAt(hoursAgo(30))
+        .withLastPushAt(hoursAgo(12))
+        .withLastReviewAt(hoursAgo(6))
+        .withApprovedAt(null)
+        .build();
       expect(lastActivityTimestampOf(mr)).toBe(hoursAgo(6));
     });
 
@@ -226,55 +226,55 @@ describe('reviewSla domain entity', () => {
   describe('summarizeProjectSla', () => {
     it('counts active non-parked non-dormant MRs and excludes dormant, parked, merged, closed, and approved MRs', () => {
       const mrs = [
-        TrackedMrFactory.create({
-          id: 'active-breach',
-          state: 'pending-approval',
-          createdAt: hoursAgo(40),
-          lastReviewAt: hoursAgo(30),
-        }),
-        TrackedMrFactory.create({
-          id: 'active-ok',
-          state: 'pending-fix',
-          createdAt: hoursAgo(12),
-          lastReviewAt: hoursAgo(10),
-        }),
-        TrackedMrFactory.create({
-          id: 'active-review',
-          state: 'pending-review',
-          createdAt: hoursAgo(26),
-          lastReviewAt: null,
-        }),
-        TrackedMrFactory.create({
-          id: 'dormant-breach',
-          state: 'pending-approval',
-          createdAt: daysAgo(45),
-          lastReviewAt: daysAgo(45),
-        }),
-        TrackedMrFactory.create({
-          id: 'parked-breach',
-          state: 'pending-approval',
-          createdAt: hoursAgo(48),
-          lastReviewAt: hoursAgo(36),
-          parkedAt: hoursAgo(2),
-        }),
-        TrackedMrFactory.create({
-          id: 'merged-old',
-          state: 'merged',
-          createdAt: hoursAgo(50),
-          lastReviewAt: hoursAgo(40),
-        }),
-        TrackedMrFactory.create({
-          id: 'closed-old',
-          state: 'closed',
-          createdAt: hoursAgo(50),
-          lastReviewAt: hoursAgo(40),
-        }),
-        TrackedMrFactory.create({
-          id: 'approved-old',
-          state: 'approved',
-          createdAt: hoursAgo(50),
-          lastReviewAt: hoursAgo(40),
-        }),
+        new TrackedMrBuilder()
+          .withId('active-breach')
+          .withState('pending-approval')
+          .withCreatedAt(hoursAgo(40))
+          .withLastReviewAt(hoursAgo(30))
+          .build(),
+        new TrackedMrBuilder()
+          .withId('active-ok')
+          .withState('pending-fix')
+          .withCreatedAt(hoursAgo(12))
+          .withLastReviewAt(hoursAgo(10))
+          .build(),
+        new TrackedMrBuilder()
+          .withId('active-review')
+          .withState('pending-review')
+          .withCreatedAt(hoursAgo(26))
+          .withLastReviewAt(null)
+          .build(),
+        new TrackedMrBuilder()
+          .withId('dormant-breach')
+          .withState('pending-approval')
+          .withCreatedAt(daysAgo(45))
+          .withLastReviewAt(daysAgo(45))
+          .build(),
+        new TrackedMrBuilder()
+          .withId('parked-breach')
+          .withState('pending-approval')
+          .withCreatedAt(hoursAgo(48))
+          .withLastReviewAt(hoursAgo(36))
+          .withParkedAt(hoursAgo(2))
+          .build(),
+        new TrackedMrBuilder()
+          .withId('merged-old')
+          .withState('merged')
+          .withCreatedAt(hoursAgo(50))
+          .withLastReviewAt(hoursAgo(40))
+          .build(),
+        new TrackedMrBuilder()
+          .withId('closed-old')
+          .withState('closed')
+          .withCreatedAt(hoursAgo(50))
+          .withLastReviewAt(hoursAgo(40))
+          .build(),
+        new TrackedMrBuilder()
+          .withId('approved-old')
+          .withState('approved')
+          .withCreatedAt(hoursAgo(50))
+          .withLastReviewAt(hoursAgo(40))
+          .build(),
       ];
 
       const summary = summarizeProjectSla({
@@ -294,18 +294,18 @@ describe('reviewSla domain entity', () => {
 
     it('keeps MRs at exact dormant threshold active and excludes those strictly beyond it', () => {
       const mrs = [
-        TrackedMrFactory.create({
-          id: 'at-boundary',
-          state: 'pending-approval',
-          createdAt: daysAgo(30),
-          lastReviewAt: daysAgo(30),
-        }),
-        TrackedMrFactory.create({
-          id: 'past-boundary',
-          state: 'pending-approval',
-          createdAt: daysAgo(31),
-          lastReviewAt: daysAgo(31),
-        }),
+        new TrackedMrBuilder()
+          .withId('at-boundary')
+          .withState('pending-approval')
+          .withCreatedAt(daysAgo(30))
+          .withLastReviewAt(daysAgo(30))
+          .build(),
+        new TrackedMrBuilder()
+          .withId('past-boundary')
+          .withState('pending-approval')
+          .withCreatedAt(daysAgo(31))
+          .withLastReviewAt(daysAgo(31))
+          .build(),
       ];
 
       const summary = summarizeProjectSla({

@@ -35,7 +35,7 @@ import { projectConfigRoutes } from '@/modules/cli-configuration/interface-adapt
 import { RecomputeGlobalConcurrencyUseCase } from '@/modules/cli-configuration/usecases/projectConfig/recomputeGlobalConcurrency.usecase.js';
 import { UpdateProjectConfigUseCase } from '@/modules/cli-configuration/usecases/projectConfig/updateProjectConfig.usecase.js';
 import { OverviewPresenter } from '@/modules/statistics-insights/interface-adapters/presenters/overview.presenter.js';
-import { RepositoryConfigFactory } from '@/tests/factories/repositoryConfig.factory.js';
+import { RepositoryConfigBuilder } from '@/tests/builders/repositoryConfig.builder.js';
 import { StubProjectConfigGateway } from '@/tests/stubs/projectConfigGateway.stub.js';
 import { StubQueueCapacityPort } from '@/tests/stubs/queueCapacityPort.stub.js';
 import { StubRepositoriesListGateway } from '@/tests/stubs/repositoriesListGateway.stub.js';
@@ -383,7 +383,9 @@ describe('Acceptance — SPEC-186: Per-project concurrency cap', () => {
       const presenter = new OverviewPresenter();
 
       const viewModel = presenter.present({
-        repositories: [RepositoryConfigFactory.create({ name: 'A', localPath: '/repos/A' })],
+        repositories: [
+          new RepositoryConfigBuilder().withName('A').withLocalPath('/repos/A').build(),
+        ],
         activeJobs: [],
         projectStats: [],
         recentReviews: [],
@@ -398,7 +400,9 @@ describe('Acceptance — SPEC-186: Per-project concurrency cap', () => {
       const presenter = new OverviewPresenter();
 
       const viewModel = presenter.present({
-        repositories: [RepositoryConfigFactory.create({ name: 'A', localPath: '/repos/A' })],
+        repositories: [
+          new RepositoryConfigBuilder().withName('A').withLocalPath('/repos/A').build(),
+        ],
         activeJobs: [],
         projectStats: [],
         recentReviews: [],

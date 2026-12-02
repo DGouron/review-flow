@@ -1,22 +1,16 @@
 import { describe, it, expect } from 'vitest';
 
+import type { TokenUsage } from '@/modules/token-accounting/entities/tokenUsage/tokenUsage.schema.js';
 import { MergeRequestTokenUsagePresenter } from '@/modules/token-accounting/interface-adapters/presenters/mergeRequestTokenUsage.presenter.js';
-import {
-  TokenUsageFactory,
-  TokenUsageRecordFactory,
-} from '@/tests/factories/tokenUsage.factory.js';
+import { TokenUsageBuilder, TokenUsageRecordBuilder } from '@/tests/builders/tokenUsage.builder.js';
 
-const sessionOf = (
-  usage: Partial<ReturnType<typeof TokenUsageFactory.create>>,
-  durationMs?: number,
-  turns?: number,
-) =>
-  TokenUsageRecordFactory.create({
-    model: 'claude-opus-5-5',
-    durationMs,
-    turns,
-    usage: TokenUsageFactory.create(usage),
-  });
+const sessionOf = (usage: Partial<TokenUsage>, durationMs?: number, turns?: number) =>
+  new TokenUsageRecordBuilder()
+    .withModel('claude-opus-5-5')
+    .withDurationMs(durationMs)
+    .withTurns(turns)
+    .withUsage({ ...new TokenUsageBuilder().build(), ...usage })
+    .build();
 
 describe('MergeRequestTokenUsagePresenter', () => {
   const presenter = new MergeRequestTokenUsagePresenter();
@@ -24,8 +18,8 @@ describe('MergeRequestTokenUsagePresenter', () => {
   it('names the role of a role session in words and leaves it empty for a single review', () => {
     const viewModel = presenter.present({
       sessions: [
-        TokenUsageRecordFactory.create({ role: 'lot:tests' }),
-        TokenUsageRecordFactory.create(),
+        new TokenUsageRecordBuilder().withRole('lot:tests').build(),
+        new TokenUsageRecordBuilder().build(),
       ],
       projectMedianCostUsd: null,
     });
@@ -36,7 +30,7 @@ describe('MergeRequestTokenUsagePresenter', () => {
 
   it('hides the role column when no session had a role', () => {
     const viewModel = presenter.present({
-      sessions: [TokenUsageRecordFactory.create()],
+      sessions: [new TokenUsageRecordBuilder().build()],
       projectMedianCostUsd: null,
     });
 

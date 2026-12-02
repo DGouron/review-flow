@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 
 import { GuardDiffSizeUseCase } from '@/modules/platform-integration/usecases/guardDiffSize.usecase.js';
-import { ChangedFilesFactory } from '@/tests/factories/changedFiles.factory.js';
+import { ChangedFileBuilder } from '@/tests/builders/changedFile.builder.js';
 import { StubChangedFilesFetchGateway } from '@/tests/stubs/changedFilesFetch.stub.js';
 
 function buildUseCase(): {
@@ -15,10 +15,13 @@ function buildUseCase(): {
 describe('GuardDiffSizeUseCase', () => {
   it('blocks an oversized merge request with counted lines and budget in the message', () => {
     const { gateway, useCase } = buildUseCase();
-    gateway.setResponse(
-      42,
-      ChangedFilesFactory.list([{ path: 'src/big.ts', additions: 2000, deletions: 500 }]),
-    );
+    gateway.setResponse(42, [
+      new ChangedFileBuilder()
+        .withPath('src/big.ts')
+        .withAdditions(2000)
+        .withDeletions(500)
+        .build(),
+    ]);
 
     const verdict = useCase.execute({
       projectIdentifier: 'group/project',
@@ -37,10 +40,9 @@ describe('GuardDiffSizeUseCase', () => {
 
   it('allows a merge request under the budget without a message', () => {
     const { gateway, useCase } = buildUseCase();
-    gateway.setResponse(
-      42,
-      ChangedFilesFactory.list([{ path: 'src/a.ts', additions: 50, deletions: 10 }]),
-    );
+    gateway.setResponse(42, [
+      new ChangedFileBuilder().withPath('src/a.ts').withAdditions(50).withDeletions(10).build(),
+    ]);
 
     const verdict = useCase.execute({
       projectIdentifier: 'group/project',
@@ -53,10 +55,9 @@ describe('GuardDiffSizeUseCase', () => {
 
   it('posts a kind French split message mentioning actionable tips, not a harsh rejection', () => {
     const { gateway, useCase } = buildUseCase();
-    gateway.setResponse(
-      42,
-      ChangedFilesFactory.list([{ path: 'src/big.ts', additions: 2100, deletions: 0 }]),
-    );
+    gateway.setResponse(42, [
+      new ChangedFileBuilder().withPath('src/big.ts').withAdditions(2100).withDeletions(0).build(),
+    ]);
 
     const verdict = useCase.execute({
       projectIdentifier: 'group/project',
@@ -100,10 +101,9 @@ describe('GuardDiffSizeUseCase', () => {
 
   it('blocks against a per-repo override budget below the counted size', () => {
     const { gateway, useCase } = buildUseCase();
-    gateway.setResponse(
-      42,
-      ChangedFilesFactory.list([{ path: 'src/a.ts', additions: 800, deletions: 0 }]),
-    );
+    gateway.setResponse(42, [
+      new ChangedFileBuilder().withPath('src/a.ts').withAdditions(800).withDeletions(0).build(),
+    ]);
 
     const verdict = useCase.execute({
       projectIdentifier: 'group/project',
@@ -116,10 +116,9 @@ describe('GuardDiffSizeUseCase', () => {
 
   it('blocks against the default budget when counted size exceeds 2000', () => {
     const { gateway, useCase } = buildUseCase();
-    gateway.setResponse(
-      42,
-      ChangedFilesFactory.list([{ path: 'src/a.ts', additions: 2100, deletions: 0 }]),
-    );
+    gateway.setResponse(42, [
+      new ChangedFileBuilder().withPath('src/a.ts').withAdditions(2100).withDeletions(0).build(),
+    ]);
 
     const verdict = useCase.execute({
       projectIdentifier: 'group/project',

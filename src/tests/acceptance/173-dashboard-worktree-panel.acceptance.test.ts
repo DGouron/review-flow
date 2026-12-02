@@ -24,7 +24,7 @@ import type {
 } from '@/modules/worktree-management/entities/worktree/worktree.schema.js';
 import { worktreeOverviewRoutes } from '@/modules/worktree-management/interface-adapters/controllers/http/worktreeOverview.routes.js';
 import { WorktreePanelPresenter } from '@/modules/worktree-management/interface-adapters/presenters/worktreePanel.presenter.js';
-import { LastSweepSummaryFactory } from '@/tests/factories/lastSweepSummary.factory.js';
+import { LastSweepSummaryBuilder } from '@/tests/builders/lastSweepSummary.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { StubWorktreeSizeProbeGateway } from '@/tests/stubs/worktreeSizeProbe.stub.js';
 
@@ -99,12 +99,12 @@ async function buildAcceptanceApp(options: BuildAppOptions): Promise<FastifyInst
   let lastSweep = options.lastSweep ?? null;
   const nextSweepAt = options.nextSweepAt ?? NOW;
   const defaultRunSweep = async (): Promise<RunSweepNowResult> => {
-    const summary = LastSweepSummaryFactory.create({
-      ranAt: NOW,
-      removed: 4,
-      failures: 0,
-      scanned: 4,
-    });
+    const summary = new LastSweepSummaryBuilder()
+      .withRanAt(NOW)
+      .withRemoved(4)
+      .withFailures(0)
+      .withScanned(4)
+      .build();
     lastSweep = summary;
     return { status: 'ok', summary };
   };
@@ -195,7 +195,11 @@ describe('Acceptance — SPEC-173: Dashboard Worktree Panel', () => {
 
   describe('Scenario 5 — manual sweep success', () => {
     it('POST /api/worktrees/sweep returns 200 with the new summary', async () => {
-      const summary = LastSweepSummaryFactory.create({ removed: 4, failures: 0, scanned: 4 });
+      const summary = new LastSweepSummaryBuilder()
+        .withRemoved(4)
+        .withFailures(0)
+        .withScanned(4)
+        .build();
       const app = await buildAcceptanceApp({
         worktrees: [],
         runSweepNow: async () => ({ status: 'ok', summary }),

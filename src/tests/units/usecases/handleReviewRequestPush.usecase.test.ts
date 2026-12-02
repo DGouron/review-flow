@@ -4,8 +4,8 @@ import {
   handleReviewRequestPush,
   type HandleReviewRequestPushParams,
 } from '@/modules/review-execution/usecases/handleReviewRequestPush.usecase.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 
-import { TrackedMrFactory } from '../../factories/trackedMr.factory.js';
 import { createStubLogger } from '../../stubs/logger.stub.js';
 import { StubReviewQueuePort } from '../../stubs/reviewQueue.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '../../stubs/reviewRequestTracking.stub.js';
@@ -40,12 +40,12 @@ describe('handleReviewRequestPush usecase', () => {
   });
 
   it('should skip when no open threads', () => {
-    const trackedMr = TrackedMrFactory.create({
-      mrNumber: 42,
-      platform: 'gitlab',
-      state: 'pending-fix',
-      openThreads: 0,
-    });
+    const trackedMr = new TrackedMrBuilder()
+      .withMrNumber(42)
+      .withPlatform('gitlab')
+      .withState('pending-fix')
+      .withOpenThreads(0)
+      .build();
     trackingGateway.create('/home/user/projects/my-project', trackedMr);
 
     const result = handleReviewRequestPush(defaultParams, {
@@ -59,12 +59,12 @@ describe('handleReviewRequestPush usecase', () => {
   });
 
   it('should skip when state is not pending-fix', () => {
-    const trackedMr = TrackedMrFactory.create({
-      mrNumber: 42,
-      platform: 'gitlab',
-      state: 'pending-review',
-      openThreads: 3,
-    });
+    const trackedMr = new TrackedMrBuilder()
+      .withMrNumber(42)
+      .withPlatform('gitlab')
+      .withState('pending-review')
+      .withOpenThreads(3)
+      .build();
     trackingGateway.create('/home/user/projects/my-project', trackedMr);
 
     const result = handleReviewRequestPush(defaultParams, {
@@ -78,12 +78,12 @@ describe('handleReviewRequestPush usecase', () => {
   });
 
   it('should skip when review is already in progress', () => {
-    const trackedMr = TrackedMrFactory.create({
-      mrNumber: 42,
-      platform: 'gitlab',
-      state: 'pending-fix',
-      openThreads: 3,
-    });
+    const trackedMr = new TrackedMrBuilder()
+      .withMrNumber(42)
+      .withPlatform('gitlab')
+      .withState('pending-fix')
+      .withOpenThreads(3)
+      .build();
     trackingGateway.create('/home/user/projects/my-project', trackedMr);
 
     const jobId = queuePort.createJobId('gitlab-followup', 'my-org/my-project', 42);
@@ -100,15 +100,15 @@ describe('handleReviewRequestPush usecase', () => {
   });
 
   it('should trigger followup when conditions are met', () => {
-    const trackedMr = TrackedMrFactory.create({
-      mrNumber: 42,
-      platform: 'gitlab',
-      state: 'pending-fix',
-      openThreads: 3,
-      title: 'Fix the bug',
-      sourceBranch: 'fix/bug',
-      targetBranch: 'main',
-    });
+    const trackedMr = new TrackedMrBuilder()
+      .withMrNumber(42)
+      .withPlatform('gitlab')
+      .withState('pending-fix')
+      .withOpenThreads(3)
+      .withTitle('Fix the bug')
+      .withSourceBranch('fix/bug')
+      .withTargetBranch('main')
+      .build();
     trackingGateway.create('/home/user/projects/my-project', trackedMr);
 
     const result = handleReviewRequestPush(defaultParams, {
@@ -124,15 +124,15 @@ describe('handleReviewRequestPush usecase', () => {
   });
 
   it('should use review request metadata for followup job', () => {
-    const trackedMr = TrackedMrFactory.create({
-      mrNumber: 42,
-      platform: 'gitlab',
-      state: 'pending-fix',
-      openThreads: 2,
-      title: 'Original MR title',
-      sourceBranch: 'feature/x',
-      targetBranch: 'develop',
-    });
+    const trackedMr = new TrackedMrBuilder()
+      .withMrNumber(42)
+      .withPlatform('gitlab')
+      .withState('pending-fix')
+      .withOpenThreads(2)
+      .withTitle('Original MR title')
+      .withSourceBranch('feature/x')
+      .withTargetBranch('develop')
+      .build();
     trackingGateway.create('/home/user/projects/my-project', trackedMr);
 
     handleReviewRequestPush(defaultParams, {

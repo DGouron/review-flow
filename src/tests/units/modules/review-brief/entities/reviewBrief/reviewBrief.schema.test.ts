@@ -4,41 +4,52 @@ import {
   reviewBriefGuard,
   reviewBriefModelOutputGuard,
 } from '@/modules/review-brief/entities/reviewBrief/reviewBrief.guard.js';
-import { ReviewBriefFactory } from '@/tests/factories/reviewBrief.factory.js';
+import {
+  ReviewBriefBuilder,
+  ReviewBriefModelOutputBuilder,
+} from '@/tests/builders/reviewBrief.builder.js';
 
 describe('reviewBriefModelOutputGuard', () => {
   it('accepts a complete model output', () => {
-    expect(reviewBriefModelOutputGuard.isValid(ReviewBriefFactory.modelOutput())).toBe(true);
+    expect(reviewBriefModelOutputGuard.isValid(new ReviewBriefModelOutputBuilder().build())).toBe(
+      true,
+    );
   });
 
   it('rejects an empty what', () => {
-    expect(reviewBriefModelOutputGuard.isValid(ReviewBriefFactory.modelOutput({ what: '' }))).toBe(
-      false,
-    );
+    expect(
+      reviewBriefModelOutputGuard.isValid(new ReviewBriefModelOutputBuilder().withWhat('').build()),
+    ).toBe(false);
   });
 
   it('rejects a what made only of whitespace', () => {
     expect(
-      reviewBriefModelOutputGuard.isValid(ReviewBriefFactory.modelOutput({ what: '   ' })),
+      reviewBriefModelOutputGuard.isValid(
+        new ReviewBriefModelOutputBuilder().withWhat('   ').build(),
+      ),
     ).toBe(false);
   });
 
   it('rejects an empty problem', () => {
     expect(
-      reviewBriefModelOutputGuard.isValid(ReviewBriefFactory.modelOutput({ problem: '' })),
+      reviewBriefModelOutputGuard.isValid(
+        new ReviewBriefModelOutputBuilder().withProblem('').build(),
+      ),
     ).toBe(false);
   });
 
   it('rejects zero risks', () => {
-    expect(reviewBriefModelOutputGuard.isValid(ReviewBriefFactory.modelOutput({ risks: [] }))).toBe(
-      false,
-    );
+    expect(
+      reviewBriefModelOutputGuard.isValid(
+        new ReviewBriefModelOutputBuilder().withRisks([]).build(),
+      ),
+    ).toBe(false);
   });
 
   it('rejects four risks', () => {
     expect(
       reviewBriefModelOutputGuard.isValid(
-        ReviewBriefFactory.modelOutput({ risks: ['a', 'b', 'c', 'd'] }),
+        new ReviewBriefModelOutputBuilder().withRisks(['a', 'b', 'c', 'd']).build(),
       ),
     ).toBe(false);
   });
@@ -46,35 +57,39 @@ describe('reviewBriefModelOutputGuard', () => {
   it('accepts three risks', () => {
     expect(
       reviewBriefModelOutputGuard.isValid(
-        ReviewBriefFactory.modelOutput({ risks: ['a', 'b', 'c'] }),
+        new ReviewBriefModelOutputBuilder().withRisks(['a', 'b', 'c']).build(),
       ),
     ).toBe(true);
   });
 
   it('rejects zero items to check', () => {
     expect(
-      reviewBriefModelOutputGuard.isValid(ReviewBriefFactory.modelOutput({ toCheck: [] })),
+      reviewBriefModelOutputGuard.isValid(
+        new ReviewBriefModelOutputBuilder().withToCheck([]).build(),
+      ),
     ).toBe(false);
   });
 
   it('rejects three items to check', () => {
     expect(
       reviewBriefModelOutputGuard.isValid(
-        ReviewBriefFactory.modelOutput({ toCheck: ['a', 'b', 'c'] }),
+        new ReviewBriefModelOutputBuilder().withToCheck(['a', 'b', 'c']).build(),
       ),
     ).toBe(false);
   });
 
   it('accepts no areas', () => {
-    expect(reviewBriefModelOutputGuard.isValid(ReviewBriefFactory.modelOutput({ areas: [] }))).toBe(
-      true,
-    );
+    expect(
+      reviewBriefModelOutputGuard.isValid(
+        new ReviewBriefModelOutputBuilder().withAreas([]).build(),
+      ),
+    ).toBe(true);
   });
 
   it('rejects six areas', () => {
     expect(
       reviewBriefModelOutputGuard.isValid(
-        ReviewBriefFactory.modelOutput({ areas: ['a', 'b', 'c', 'd', 'e', 'f'] }),
+        new ReviewBriefModelOutputBuilder().withAreas(['a', 'b', 'c', 'd', 'e', 'f']).build(),
       ),
     ).toBe(false);
   });
@@ -82,14 +97,14 @@ describe('reviewBriefModelOutputGuard', () => {
   it('rejects an area longer than sixty characters', () => {
     expect(
       reviewBriefModelOutputGuard.isValid(
-        ReviewBriefFactory.modelOutput({ areas: ['x'.repeat(61)] }),
+        new ReviewBriefModelOutputBuilder().withAreas(['x'.repeat(61)]).build(),
       ),
     ).toBe(false);
   });
 
   it('trims the strings it accepts', () => {
     const parsed = reviewBriefModelOutputGuard.parse(
-      ReviewBriefFactory.modelOutput({ what: '  Adds taxes  ' }),
+      new ReviewBriefModelOutputBuilder().withWhat('  Adds taxes  ').build(),
     );
 
     expect(parsed.what).toBe('Adds taxes');
@@ -97,7 +112,7 @@ describe('reviewBriefModelOutputGuard', () => {
 
   it('drops keys the brief does not know', () => {
     const parsed = reviewBriefModelOutputGuard.parse({
-      ...ReviewBriefFactory.modelOutput(),
+      ...new ReviewBriefModelOutputBuilder().build(),
       size: { additions: 9999, deletions: 0, changedFiles: 1 },
     });
 
@@ -107,23 +122,23 @@ describe('reviewBriefModelOutputGuard', () => {
 
 describe('reviewBriefGuard', () => {
   it('accepts a complete brief', () => {
-    expect(reviewBriefGuard.isValid(ReviewBriefFactory.create())).toBe(true);
+    expect(reviewBriefGuard.isValid(new ReviewBriefBuilder().build())).toBe(true);
   });
 
   it('rejects an empty head sha', () => {
-    expect(reviewBriefGuard.isValid(ReviewBriefFactory.create({ headSha: '' }))).toBe(false);
+    expect(reviewBriefGuard.isValid(new ReviewBriefBuilder().withHeadSha('').build())).toBe(false);
   });
 
   it('rejects a generatedAt that is not an ISO date', () => {
-    expect(reviewBriefGuard.isValid(ReviewBriefFactory.create({ generatedAt: 'yesterday' }))).toBe(
-      false,
-    );
+    expect(
+      reviewBriefGuard.isValid(new ReviewBriefBuilder().withGeneratedAt('yesterday').build()),
+    ).toBe(false);
   });
 
   it('rejects a negative size', () => {
     expect(
       reviewBriefGuard.isValid(
-        ReviewBriefFactory.create({ size: { additions: -1, deletions: 0, changedFiles: 1 } }),
+        new ReviewBriefBuilder().withSize({ additions: -1, deletions: 0, changedFiles: 1 }).build(),
       ),
     ).toBe(false);
   });

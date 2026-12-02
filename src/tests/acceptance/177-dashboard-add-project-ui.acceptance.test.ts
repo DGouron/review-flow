@@ -18,7 +18,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { repositoriesRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/repositories.routes.js';
 import type { RepositoryConfig } from '@/modules/shared-kernel/entities/repositoryConfig/repositoryConfig.js';
-import { RepositoryConfigFactory } from '@/tests/factories/repositoryConfig.factory.js';
+import { RepositoryConfigBuilder } from '@/tests/builders/repositoryConfig.builder.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -89,7 +89,10 @@ describe('Acceptance — SPEC-177: Dashboard Project CRUD UI + Sidebar Animation
     it('nominal add: appends new repository and returns updated list', async () => {
       const { app, repositories } = await buildAcceptanceApp({
         repositories: [
-          RepositoryConfigFactory.create({ name: 'main-app', localPath: '/home/dev/main-app-v3' }),
+          new RepositoryConfigBuilder()
+            .withName('main-app')
+            .withLocalPath('/home/dev/main-app-v3')
+            .build(),
         ],
         diskExists: new Set(['/home/dev/main-app-v3', '/home/dev/projects/new-app']),
       });
@@ -159,7 +162,9 @@ describe('Acceptance — SPEC-177: Dashboard Project CRUD UI + Sidebar Animation
 
     it('duplicate path: rejects with 409 and "Projet déjà ajouté"', async () => {
       const { app, repositories } = await buildAcceptanceApp({
-        repositories: [RepositoryConfigFactory.create({ localPath: '/home/dev/main-app-v3' })],
+        repositories: [
+          new RepositoryConfigBuilder().withLocalPath('/home/dev/main-app-v3').build(),
+        ],
       });
 
       const response = await app.inject({
@@ -241,11 +246,11 @@ describe('Acceptance — SPEC-177: Dashboard Project CRUD UI + Sidebar Animation
     it('nominal delete: removes entry by localPath', async () => {
       const { app, repositories } = await buildAcceptanceApp({
         repositories: [
-          RepositoryConfigFactory.create({ name: 'keep', localPath: '/home/dev/keep' }),
-          RepositoryConfigFactory.create({
-            name: 'old-project',
-            localPath: '/home/dev/old-project',
-          }),
+          new RepositoryConfigBuilder().withName('keep').withLocalPath('/home/dev/keep').build(),
+          new RepositoryConfigBuilder()
+            .withName('old-project')
+            .withLocalPath('/home/dev/old-project')
+            .build(),
         ],
       });
 
@@ -279,7 +284,7 @@ describe('Acceptance — SPEC-177: Dashboard Project CRUD UI + Sidebar Animation
 
     it('delete active tab: server-side correctness — entry removed, client picks Overview fallback', async () => {
       const { app, repositories } = await buildAcceptanceApp({
-        repositories: [RepositoryConfigFactory.create({ localPath: '/home/dev/x' })],
+        repositories: [new RepositoryConfigBuilder().withLocalPath('/home/dev/x').build()],
       });
 
       const response = await app.inject({
@@ -297,7 +302,9 @@ describe('Acceptance — SPEC-177: Dashboard Project CRUD UI + Sidebar Animation
   describe('Toggle enabled (PATCH /api/repositories)', () => {
     it('nominal disable: flips enabled to false', async () => {
       const { app, repositories } = await buildAcceptanceApp({
-        repositories: [RepositoryConfigFactory.create({ localPath: '/home/dev/x', enabled: true })],
+        repositories: [
+          new RepositoryConfigBuilder().withLocalPath('/home/dev/x').withEnabled(true).build(),
+        ],
       });
 
       const response = await app.inject({
@@ -315,7 +322,7 @@ describe('Acceptance — SPEC-177: Dashboard Project CRUD UI + Sidebar Animation
     it('nominal enable: flips enabled to true', async () => {
       const { app, repositories } = await buildAcceptanceApp({
         repositories: [
-          RepositoryConfigFactory.create({ localPath: '/home/dev/x', enabled: false }),
+          new RepositoryConfigBuilder().withLocalPath('/home/dev/x').withEnabled(false).build(),
         ],
       });
 

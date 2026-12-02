@@ -5,7 +5,7 @@ import { budgetRoutes } from '@/modules/token-accounting/interface-adapters/cont
 import { BudgetStatusPresenter } from '@/modules/token-accounting/interface-adapters/presenters/budgetStatus.presenter.js';
 import { GetBudgetStatusUseCase } from '@/modules/token-accounting/usecases/getBudgetStatus/getBudgetStatus.usecase.js';
 import { UpdateBudgetUseCase } from '@/modules/token-accounting/usecases/updateBudget/updateBudget.usecase.js';
-import { TokenUsageRecordFactory } from '@/tests/factories/tokenUsage.factory.js';
+import { TokenUsageRecordBuilder } from '@/tests/builders/tokenUsage.builder.js';
 import { StubBudgetGateway } from '@/tests/stubs/budget.stub.js';
 import { StubTokenUsageGateway } from '@/tests/stubs/tokenUsage.stub.js';
 
@@ -130,17 +130,17 @@ describe('budgetRoutes', () => {
       const { app, budgetGateway, tokenUsageGateway } = await buildApp(now);
       await budgetGateway.save({ limitUsd: 200 });
       tokenUsageGateway.setRecords([
-        TokenUsageRecordFactory.create({
-          recordedAt: '2026-05-10T00:00:00Z',
-          localPath: '/project',
-          usage: {
+        new TokenUsageRecordBuilder()
+          .withRecordedAt('2026-05-10T00:00:00Z')
+          .withLocalPath('/project')
+          .withUsage({
             inputTokens: 0,
             outputTokens: 0,
             cacheCreationInputTokens: 0,
             cacheReadInputTokens: 0,
             costUsd: 48.5,
-          },
-        }),
+          })
+          .build(),
       ]);
 
       const response = await app.inject({ method: 'GET', url: '/api/budget/status' });

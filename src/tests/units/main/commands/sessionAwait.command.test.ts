@@ -7,7 +7,7 @@ import {
 import { parseSessionId } from '@/modules/claude-invocation/entities/claudeSession/claudeSession.schema.js';
 import type { BackgroundSession } from '@/modules/claude-invocation/entities/roleSession/roleSession.gateway.js';
 import { AwaitRoleSessionsUseCase } from '@/modules/claude-invocation/usecases/awaitRoleSessions.usecase.js';
-import { RoleSessionJobFactory } from '@/tests/factories/roleSessionJob.factory.js';
+import { RoleSessionJobBuilder } from '@/tests/builders/roleSessionJob.builder.js';
 import { StubClaudeSessionGateway } from '@/tests/stubs/claudeSession.stub.js';
 import { StubRoleSessionGateway } from '@/tests/stubs/roleSession.stub.js';
 import { InMemoryRoleSessionJobGateway } from '@/tests/stubs/roleSessionJob.stub.js';
@@ -34,14 +34,14 @@ describe('executeSessionAwait', () => {
     roleSessionGateway = new StubRoleSessionGateway();
     const roleSessionJobGateway = new InMemoryRoleSessionJobGateway();
     roleSessionJobGateway.save(
-      RoleSessionJobFactory.create({
-        jobId,
-        roleSessions: [
+      new RoleSessionJobBuilder()
+        .withJobId(jobId)
+        .withRoleSessions([
           { sessionId: parseSessionId('aaaa0001'), role: 'lot:bugs', launchedAt },
           { sessionId: parseSessionId('aaaa0002'), role: 'lot:tests', launchedAt },
           { sessionId: parseSessionId('aaaa0003'), role: 'lot:architecture', launchedAt },
-        ],
-      }),
+        ])
+        .build(),
     );
     clock = new Date('2026-11-27T09:20:00.000Z');
     dependencies = {

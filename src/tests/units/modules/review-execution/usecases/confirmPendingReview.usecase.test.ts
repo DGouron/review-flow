@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 
 import type { ReviewJob } from '@/modules/review-execution/entities/job/reviewJob.js';
 import { ConfirmPendingReviewUseCase } from '@/modules/review-execution/usecases/confirmPendingReview.usecase.js';
-import { PendingReviewRequestFactory } from '@/tests/factories/pendingReviewRequest.factory.js';
+import { PendingReviewRequestBuilder } from '@/tests/builders/pendingReviewRequest.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { StubPendingReviewRequestGateway } from '@/tests/stubs/pendingReviewRequest.stub.js';
 
@@ -50,7 +50,7 @@ describe('ConfirmPendingReviewUseCase', () => {
 
   describe('Rule: confirming a pending job enqueues it and invokes Claude', () => {
     it('returns confirmed and deletes the pending entry', async () => {
-      const pending = PendingReviewRequestFactory.create();
+      const pending = new PendingReviewRequestBuilder().build();
       gateway.prepopulate(pending);
 
       const result = await makeUseCase().execute({ pendingId: pending.pendingReviewRequestId });
@@ -73,7 +73,7 @@ describe('ConfirmPendingReviewUseCase', () => {
 
   describe('Rule: confirming an already-running review is rejected with a French message', () => {
     it('returns already-running and the exact French message from the spec', async () => {
-      const pending = PendingReviewRequestFactory.create();
+      const pending = new PendingReviewRequestBuilder().build();
       gateway.prepopulate(pending);
       activeJobs.add(pending.job.id);
 
@@ -89,7 +89,7 @@ describe('ConfirmPendingReviewUseCase', () => {
 
   describe('Rule: confirming a request that the queue refuses returns already-running', () => {
     it('reports already-running when enqueue refuses (race against running job)', async () => {
-      const pending = PendingReviewRequestFactory.create();
+      const pending = new PendingReviewRequestBuilder().build();
       gateway.prepopulate(pending);
       const useCase = new ConfirmPendingReviewUseCase({
         pendingReviewRequestGateway: gateway,
@@ -108,7 +108,7 @@ describe('ConfirmPendingReviewUseCase', () => {
 
   describe('Rule: confirming a request whose project is no longer configured is rejected', () => {
     it('returns project-not-configured with the exact French message and keeps the pending entry', async () => {
-      const pending = PendingReviewRequestFactory.create();
+      const pending = new PendingReviewRequestBuilder().build();
       gateway.prepopulate(pending);
       const useCase = new ConfirmPendingReviewUseCase({
         pendingReviewRequestGateway: gateway,

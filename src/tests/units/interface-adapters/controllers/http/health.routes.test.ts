@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { healthRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/health.routes.js';
 import { createSupervisorStatus } from '@/modules/supervisor-management/entities/supervisor/supervisorStatus.schema.js';
 import { InMemorySupervisorStatusStore } from '@/modules/supervisor-management/interface-adapters/gateways/supervisorStatusStore.memory.gateway.js';
-import { PackageVersionFactory } from '@/tests/factories/packageVersion.factory.js';
+import { VersionCheckResultBuilder } from '@/tests/builders/packageVersion.builder.js';
 import { StubVersionCache } from '@/tests/stubs/versionCache.stub.js';
 
 describe('health routes', () => {
@@ -31,11 +31,11 @@ describe('health routes', () => {
     });
 
     it('should include version check data when cache has a value', async () => {
-      const cached = PackageVersionFactory.createVersionCheckResult({
-        latestVersion: '4.0.0',
-        updateAvailable: true,
-        checkedAt: '2026-03-14T12:00:00Z',
-      });
+      const cached = new VersionCheckResultBuilder()
+        .withLatestVersion('4.0.0')
+        .withUpdateAvailable(true)
+        .withCheckedAt('2026-03-14T12:00:00Z')
+        .build();
       const versionCache = new StubVersionCache(cached, false);
 
       application = Fastify();

@@ -92,14 +92,14 @@ import {
 import type { HandleCloseResult } from '@/modules/review-execution/usecases/handleClose.usecase.js';
 import { ResolveAuditScopeUseCase } from '@/modules/review-execution/usecases/resolveAuditScope.usecase.js';
 import { TransitionStateUseCase } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
+import { GitHubPullRequestEventBuilder } from '@/tests/builders/gitHubEvent.builder.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { StubProjectPrinciplesGateway } from '@/tests/stubs/projectPrinciples.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
 
 import { findRepositoryByRemoteUrl } from '../../../../../config/loader.js';
 import { enqueueReview } from '../../../../../frameworks/queue/pQueueAdapter.js';
 import { verifyGitHubSignature, getGitHubEventType } from '../../../../../security/verifier.js';
-import { GitHubEventFactory } from '../../../../factories/gitHubEvent.factory.js';
-import { TrackedMrFactory } from '../../../../factories/trackedMr.factory.js';
 import { createStubLogger } from '../../../../stubs/logger.stub.js';
 
 function createMockDeps(): GitHubWebhookDependencies {
@@ -219,7 +219,9 @@ describe('handleGitHubWebhook', () => {
 
   describe('PR tracking on review request', () => {
     it('should track PR assignment when review is requested', async () => {
-      const event = GitHubEventFactory.createReviewRequestedPr('claude-bot');
+      const event = new GitHubPullRequestEventBuilder()
+        .withReviewRequestedFrom('claude-bot')
+        .build();
       const request = {
         body: event,
         headers: {},
@@ -247,7 +249,7 @@ describe('handleGitHubWebhook', () => {
     });
 
     it('should track PR assignment when labeled with needs-review', async () => {
-      const event = GitHubEventFactory.createLabeledPr('needs-review');
+      const event = new GitHubPullRequestEventBuilder().withLabel('needs-review').build();
       const request = {
         body: event,
         headers: {},
@@ -273,7 +275,9 @@ describe('handleGitHubWebhook', () => {
         return true;
       });
 
-      const event = GitHubEventFactory.createReviewRequestedPr('claude-bot');
+      const event = new GitHubPullRequestEventBuilder()
+        .withReviewRequestedFrom('claude-bot')
+        .build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitHubWebhook(request, mockReply, logger, mockDeps);
@@ -303,7 +307,9 @@ describe('handleGitHubWebhook', () => {
         return true;
       });
 
-      const event = GitHubEventFactory.createReviewRequestedPr('claude-bot');
+      const event = new GitHubPullRequestEventBuilder()
+        .withReviewRequestedFrom('claude-bot')
+        .build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitHubWebhook(request, mockReply, logger, mockDeps);
@@ -314,7 +320,9 @@ describe('handleGitHubWebhook', () => {
 
   describe('assignedBy attribution', () => {
     it('should use PR assignee as assignedBy when assignee is present', async () => {
-      const event = GitHubEventFactory.createReviewRequestedPr('claude-bot');
+      const event = new GitHubPullRequestEventBuilder()
+        .withReviewRequestedFrom('claude-bot')
+        .build();
       event.pull_request.assignees = [{ login: 'pr-owner' }];
       event.sender = { login: 'reviewer-who-requested' };
 
@@ -336,7 +344,9 @@ describe('handleGitHubWebhook', () => {
     });
 
     it('tracks the pull request author separately from whoever requested the review', async () => {
-      const event = GitHubEventFactory.createReviewRequestedPr('claude-bot');
+      const event = new GitHubPullRequestEventBuilder()
+        .withReviewRequestedFrom('claude-bot')
+        .build();
       event.pull_request.user = { login: 'pr-author' };
       event.sender = { login: 'reviewer-who-requested' };
 
@@ -355,7 +365,9 @@ describe('handleGitHubWebhook', () => {
     });
 
     it('should fallback to sender when no assignee is present', async () => {
-      const event = GitHubEventFactory.createReviewRequestedPr('claude-bot');
+      const event = new GitHubPullRequestEventBuilder()
+        .withReviewRequestedFrom('claude-bot')
+        .build();
       event.pull_request.assignees = [];
       event.sender = { login: 'webhook-sender' };
 
@@ -377,7 +389,9 @@ describe('handleGitHubWebhook', () => {
     });
 
     it('should use first assignee when multiple assignees exist', async () => {
-      const event = GitHubEventFactory.createReviewRequestedPr('claude-bot');
+      const event = new GitHubPullRequestEventBuilder()
+        .withReviewRequestedFrom('claude-bot')
+        .build();
       event.pull_request.assignees = [{ login: 'primary-owner' }, { login: 'secondary-owner' }];
       event.sender = { login: 'reviewer' };
 
@@ -399,7 +413,9 @@ describe('handleGitHubWebhook', () => {
     });
 
     it('should fallback to sender when assignees field is undefined', async () => {
-      const event = GitHubEventFactory.createReviewRequestedPr('claude-bot');
+      const event = new GitHubPullRequestEventBuilder()
+        .withReviewRequestedFrom('claude-bot')
+        .build();
       (event.pull_request as Record<string, unknown>).assignees = undefined;
       event.sender = { login: 'fallback-sender' };
 
@@ -439,7 +455,9 @@ describe('handleGitHubWebhook', () => {
         },
       }));
 
-      const event = GitHubEventFactory.createReviewRequestedPr('claude-bot');
+      const event = new GitHubPullRequestEventBuilder()
+        .withReviewRequestedFrom('claude-bot')
+        .build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitHubWebhook(request, mockReply, logger, exceededDeps);
@@ -462,7 +480,9 @@ describe('handleGitHubWebhook', () => {
     });
 
     it('enqueues a fresh review when enforceBudget returns accepted=true', async () => {
-      const event = GitHubEventFactory.createReviewRequestedPr('claude-bot');
+      const event = new GitHubPullRequestEventBuilder()
+        .withReviewRequestedFrom('claude-bot')
+        .build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitHubWebhook(request, mockReply, logger, mockDeps);
@@ -484,7 +504,9 @@ describe('handleGitHubWebhook', () => {
         budget: 2000,
         message: 'trop gros',
       });
-      const event = GitHubEventFactory.createReviewRequestedPr('claude-bot');
+      const event = new GitHubPullRequestEventBuilder()
+        .withReviewRequestedFrom('claude-bot')
+        .build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitHubWebhook(request, mockReply, logger, blockedDeps);
@@ -502,18 +524,18 @@ describe('handleGitHubWebhook', () => {
   describe('followup branch on synchronize event', () => {
     function buildFollowupDeps(): GitHubWebhookDependencies {
       const deps = createMockDeps();
-      const trackedMr = TrackedMrFactory.create({
-        id: 'github-test-owner/test-repo-123',
-        mrNumber: 123,
-        platform: 'github',
-        project: 'test-owner/test-repo',
-        state: 'pending-fix',
-        openThreads: 3,
-        totalThreads: 3,
-        lastPushAt: '2026-05-20T12:00:00Z',
-        lastReviewAt: '2026-05-20T10:00:00Z',
-        autoFollowup: true,
-      });
+      const trackedMr = new TrackedMrBuilder()
+        .withId('github-test-owner/test-repo-123')
+        .withMrNumber(123)
+        .withPlatform('github')
+        .withProject('test-owner/test-repo')
+        .withState('pending-fix')
+        .withOpenThreads(3)
+        .withTotalThreads(3)
+        .withLastPushAt('2026-05-20T12:00:00Z')
+        .withLastReviewAt('2026-05-20T10:00:00Z')
+        .withAutoFollowup(true)
+        .build();
       (deps.recordPush.execute as ReturnType<typeof vi.fn>).mockReturnValue(trackedMr);
       (deps.checkFollowupNeeded.execute as ReturnType<typeof vi.fn>).mockReturnValue(true);
       return deps;
@@ -521,7 +543,7 @@ describe('handleGitHubWebhook', () => {
 
     it('records push, checks followup, and enqueues followup job on synchronize', async () => {
       const deps = buildFollowupDeps();
-      const event = GitHubEventFactory.createSynchronizePr();
+      const event = new GitHubPullRequestEventBuilder().withSynchronizeAction().build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitHubWebhook(request, mockReply, logger, deps);
@@ -556,17 +578,17 @@ describe('handleGitHubWebhook', () => {
 
     it('does not enqueue when autoFollowup is disabled', async () => {
       const deps = buildFollowupDeps();
-      const trackedMr = TrackedMrFactory.create({
-        id: 'github-test-owner/test-repo-123',
-        mrNumber: 123,
-        platform: 'github',
-        project: 'test-owner/test-repo',
-        state: 'pending-fix',
-        autoFollowup: false,
-      });
+      const trackedMr = new TrackedMrBuilder()
+        .withId('github-test-owner/test-repo-123')
+        .withMrNumber(123)
+        .withPlatform('github')
+        .withProject('test-owner/test-repo')
+        .withState('pending-fix')
+        .withAutoFollowup(false)
+        .build();
       (deps.recordPush.execute as ReturnType<typeof vi.fn>).mockReturnValue(trackedMr);
 
-      const event = GitHubEventFactory.createSynchronizePr();
+      const event = new GitHubPullRequestEventBuilder().withSynchronizeAction().build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitHubWebhook(request, mockReply, logger, deps);
@@ -582,7 +604,7 @@ describe('handleGitHubWebhook', () => {
       const deps = buildFollowupDeps();
       (deps.checkFollowupNeeded.execute as ReturnType<typeof vi.fn>).mockReturnValue(false);
 
-      const event = GitHubEventFactory.createSynchronizePr();
+      const event = new GitHubPullRequestEventBuilder().withSynchronizeAction().build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitHubWebhook(request, mockReply, logger, deps);
@@ -595,7 +617,7 @@ describe('handleGitHubWebhook', () => {
       const deps = buildFollowupDeps();
       (deps.recordPush.execute as ReturnType<typeof vi.fn>).mockReturnValue(null);
 
-      const event = GitHubEventFactory.createSynchronizePr();
+      const event = new GitHubPullRequestEventBuilder().withSynchronizeAction().build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitHubWebhook(request, mockReply, logger, deps);
@@ -618,7 +640,7 @@ describe('handleGitHubWebhook', () => {
         },
       });
 
-      const event = GitHubEventFactory.createSynchronizePr();
+      const event = new GitHubPullRequestEventBuilder().withSynchronizeAction().build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitHubWebhook(request, mockReply, logger, deps);
@@ -639,10 +661,10 @@ describe('handleGitHubWebhook', () => {
 
     it('does not enqueue followup on draft PR synchronize', async () => {
       const deps = buildFollowupDeps();
-      const event = GitHubEventFactory.createPullRequestEvent({
-        action: 'synchronize',
-        pull_request: { state: 'open', draft: true },
-      });
+      const event = new GitHubPullRequestEventBuilder()
+        .withAction('synchronize')
+        .withPullRequest({ state: 'open', draft: true })
+        .build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitHubWebhook(request, mockReply, logger, deps);
@@ -655,7 +677,9 @@ describe('handleGitHubWebhook', () => {
 
   describe('cross-fork PR detection (FR-8)', () => {
     it('populates ReviewJob.sourceForkCloneUrl on a fresh review when head.repo differs from base.repo', async () => {
-      const event = GitHubEventFactory.createReviewRequestedPr('claude-bot');
+      const event = new GitHubPullRequestEventBuilder()
+        .withReviewRequestedFrom('claude-bot')
+        .build();
       (event.pull_request.head as Record<string, unknown>).repo = {
         full_name: 'contributor/test-repo',
         clone_url: 'https://github.com/contributor/test-repo.git',
@@ -678,7 +702,9 @@ describe('handleGitHubWebhook', () => {
     });
 
     it('leaves ReviewJob.sourceForkCloneUrl undefined for a same-repo review', async () => {
-      const event = GitHubEventFactory.createReviewRequestedPr('claude-bot');
+      const event = new GitHubPullRequestEventBuilder()
+        .withReviewRequestedFrom('claude-bot')
+        .build();
       (event.pull_request.head as Record<string, unknown>).repo = {
         full_name: 'test-owner/test-repo',
         clone_url: 'https://github.com/test-owner/test-repo.git',
@@ -698,22 +724,22 @@ describe('handleGitHubWebhook', () => {
 
     it('propagates sourceForkCloneUrl to the followup job on cross-fork synchronize', async () => {
       const deps = createMockDeps();
-      const trackedMr = TrackedMrFactory.create({
-        id: 'github-test-owner/test-repo-123',
-        mrNumber: 123,
-        platform: 'github',
-        project: 'test-owner/test-repo',
-        state: 'pending-fix',
-        openThreads: 3,
-        totalThreads: 3,
-        lastPushAt: '2026-05-20T12:00:00Z',
-        lastReviewAt: '2026-05-20T10:00:00Z',
-        autoFollowup: true,
-      });
+      const trackedMr = new TrackedMrBuilder()
+        .withId('github-test-owner/test-repo-123')
+        .withMrNumber(123)
+        .withPlatform('github')
+        .withProject('test-owner/test-repo')
+        .withState('pending-fix')
+        .withOpenThreads(3)
+        .withTotalThreads(3)
+        .withLastPushAt('2026-05-20T12:00:00Z')
+        .withLastReviewAt('2026-05-20T10:00:00Z')
+        .withAutoFollowup(true)
+        .build();
       (deps.recordPush.execute as ReturnType<typeof vi.fn>).mockReturnValue(trackedMr);
       (deps.checkFollowupNeeded.execute as ReturnType<typeof vi.fn>).mockReturnValue(true);
 
-      const event = GitHubEventFactory.createSynchronizePr();
+      const event = new GitHubPullRequestEventBuilder().withSynchronizeAction().build();
       (event.pull_request.head as Record<string, unknown>).repo = {
         full_name: 'contributor/test-repo',
         clone_url: 'https://github.com/contributor/test-repo.git',
@@ -739,7 +765,7 @@ describe('handleGitHubWebhook', () => {
   describe('cleanup on PR close', () => {
     it('delegates cleanup to handleClose with the github identity on PR close', async () => {
       const deps = createMockDeps();
-      const event = GitHubEventFactory.createClosedPr();
+      const event = new GitHubPullRequestEventBuilder().withClosedPullRequest().build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitHubWebhook(request, mockReply, logger, deps);
@@ -764,7 +790,7 @@ describe('handleGitHubWebhook', () => {
         trackingArchived: false,
         contextDeleted: false,
       });
-      const event = GitHubEventFactory.createClosedPr();
+      const event = new GitHubPullRequestEventBuilder().withClosedPullRequest().build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitHubWebhook(request, mockReply, logger, deps);
@@ -779,13 +805,13 @@ describe('handleGitHubWebhook', () => {
       const trackingGateway = new InMemoryReviewRequestTrackingGateway();
       trackingGateway.create(
         '/home/user/projects/test-repo',
-        TrackedMrFactory.create({
-          id: 'github-test-owner/test-repo-123',
-          mrNumber: 123,
-          platform: 'github',
-          project: 'test-owner/test-repo',
-          state: 'pending-approval',
-        }),
+        new TrackedMrBuilder()
+          .withId('github-test-owner/test-repo-123')
+          .withMrNumber(123)
+          .withPlatform('github')
+          .withProject('test-owner/test-repo')
+          .withState('pending-approval')
+          .build(),
       );
       const transitionState = new TransitionStateUseCase(trackingGateway);
       const deps = createMockDeps();
@@ -812,7 +838,7 @@ describe('handleGitHubWebhook', () => {
           logger: createStubLogger(),
         });
       const request = {
-        body: GitHubEventFactory.createMergedPr(),
+        body: new GitHubPullRequestEventBuilder().withMergedPullRequest().build(),
         headers: {},
       } as unknown as FastifyRequest;
 
@@ -839,7 +865,9 @@ describe('handleGitHubWebhook', () => {
         error: 'bad-signature',
       });
 
-      const event = GitHubEventFactory.createReviewRequestedPr('claude-bot');
+      const event = new GitHubPullRequestEventBuilder()
+        .withReviewRequestedFrom('claude-bot')
+        .build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitHubWebhook(request, mockReply, logger, mockDeps);
@@ -887,7 +915,9 @@ describe('handleGitHubWebhook', () => {
     it('ignores a review request when the repository is not configured', async () => {
       vi.mocked(findRepositoryByRemoteUrl).mockReturnValue(undefined);
 
-      const event = GitHubEventFactory.createReviewRequestedPr('claude-bot');
+      const event = new GitHubPullRequestEventBuilder()
+        .withReviewRequestedFrom('claude-bot')
+        .build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitHubWebhook(request, mockReply, logger, mockDeps);
@@ -902,7 +932,7 @@ describe('handleGitHubWebhook', () => {
     it('acknowledges a closed PR when the repository is not configured', async () => {
       vi.mocked(findRepositoryByRemoteUrl).mockReturnValue(undefined);
 
-      const event = GitHubEventFactory.createClosedPr();
+      const event = new GitHubPullRequestEventBuilder().withClosedPullRequest().build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitHubWebhook(request, mockReply, logger, mockDeps);
@@ -922,7 +952,9 @@ describe('handleGitHubWebhook', () => {
     it('responds 200 deduplicated when enqueueReview returns false', async () => {
       vi.mocked(enqueueReview).mockResolvedValue(false);
 
-      const event = GitHubEventFactory.createReviewRequestedPr('claude-bot');
+      const event = new GitHubPullRequestEventBuilder()
+        .withReviewRequestedFrom('claude-bot')
+        .build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitHubWebhook(request, mockReply, logger, mockDeps);
@@ -1217,7 +1249,9 @@ describe('handleGitHubWebhook', () => {
         },
       } as unknown as GitHubWebhookDependencies;
 
-      const event = GitHubEventFactory.createReviewRequestedPr('claude-bot');
+      const event = new GitHubPullRequestEventBuilder()
+        .withReviewRequestedFrom('claude-bot')
+        .build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitHubWebhook(request, mockReply, logger, deps);
@@ -1241,7 +1275,9 @@ describe('handleGitHubWebhook', () => {
         },
       } as unknown as GitHubWebhookDependencies;
 
-      const event = GitHubEventFactory.createReviewRequestedPr('claude-bot');
+      const event = new GitHubPullRequestEventBuilder()
+        .withReviewRequestedFrom('claude-bot')
+        .build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitHubWebhook(request, mockReply, logger, deps);
@@ -1260,7 +1296,9 @@ describe('handleGitHubWebhook', () => {
         },
       } as unknown as GitHubWebhookDependencies;
 
-      const event = GitHubEventFactory.createReviewRequestedPr('claude-bot');
+      const event = new GitHubPullRequestEventBuilder()
+        .withReviewRequestedFrom('claude-bot')
+        .build();
       const request = { body: event, headers: {} } as unknown as FastifyRequest;
 
       await handleGitHubWebhook(request, mockReply, logger, deps);

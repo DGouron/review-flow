@@ -21,7 +21,7 @@ import { RecordReviewCompletionUseCase } from '@/modules/tracking/usecases/track
 import { TrackAssignmentUseCase } from '@/modules/tracking/usecases/tracking/trackAssignment.usecase.js';
 import { UnparkMergeRequestsUseCase } from '@/modules/tracking/usecases/tracking/unparkMergeRequests.usecase.js';
 import type { RemoveResult } from '@/modules/worktree-management/entities/worktree/worktree.schema.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { StubNoteCommentPostGateway } from '@/tests/stubs/noteCommentPost.stub.js';
 import { StubProjectConfigGateway } from '@/tests/stubs/projectConfigGateway.stub.js';
@@ -108,15 +108,15 @@ describe('SPEC-238 — Dormant PR parking policy (acceptance)', () => {
       const trackingGateway = new InMemoryReviewRequestTrackingGateway();
       trackingGateway.create(
         PROJECT_PATH,
-        TrackedMrFactory.create({
-          id: 'github-acme/app-101',
-          mrNumber: 101,
-          project: 'acme/app',
-          platform: 'github',
-          state: 'pending-approval',
-          createdAt: daysAgo(25),
-          lastReviewAt: daysAgo(18),
-        }),
+        new TrackedMrBuilder()
+          .withId('github-acme/app-101')
+          .withMrNumber(101)
+          .withProject('acme/app')
+          .withPlatform('github')
+          .withState('pending-approval')
+          .withCreatedAt(daysAgo(25))
+          .withLastReviewAt(daysAgo(18))
+          .build(),
       );
 
       const app = await createTrackingApp(trackingGateway, 14);
@@ -147,16 +147,16 @@ describe('SPEC-238 — Dormant PR parking policy (acceptance)', () => {
     it('concentration banner: shown in Dormantes when @thomas has 12 dormant PRs', () => {
       setLanguage('fr');
       const dormantMrs: Array<Record<string, unknown>> = Array.from({ length: 12 }, (_, index) => ({
-        ...TrackedMrFactory.create({
-          id: `github-acme/app-${4800 + index}`,
-          mrNumber: 4800 + index,
-          project: 'acme/app',
-          platform: 'github',
-          author: { username: 'thomas', displayName: null },
-          state: 'pending-approval',
-          createdAt: daysAgo(60),
-          lastReviewAt: daysAgo(45),
-        }),
+        ...new TrackedMrBuilder()
+          .withId(`github-acme/app-${4800 + index}`)
+          .withMrNumber(4800 + index)
+          .withProject('acme/app')
+          .withPlatform('github')
+          .withAuthor({ username: 'thomas', displayName: null })
+          .withState('pending-approval')
+          .withCreatedAt(daysAgo(60))
+          .withLastReviewAt(daysAgo(45))
+          .build(),
       }));
 
       const model = buildReviewQueueModel({
@@ -190,16 +190,16 @@ describe('SPEC-238 — Dormant PR parking policy (acceptance)', () => {
     it('no banner below threshold: no concentration banner shown when @alice has 3 dormant PRs', () => {
       setLanguage('fr');
       const dormantMrs: Array<Record<string, unknown>> = Array.from({ length: 3 }, (_, index) => ({
-        ...TrackedMrFactory.create({
-          id: `github-acme/app-${4900 + index}`,
-          mrNumber: 4900 + index,
-          project: 'acme/app',
-          platform: 'github',
-          author: { username: 'alice', displayName: null },
-          state: 'pending-approval',
-          createdAt: daysAgo(60),
-          lastReviewAt: daysAgo(45),
-        }),
+        ...new TrackedMrBuilder()
+          .withId(`github-acme/app-${4900 + index}`)
+          .withMrNumber(4900 + index)
+          .withProject('acme/app')
+          .withPlatform('github')
+          .withAuthor({ username: 'alice', displayName: null })
+          .withState('pending-approval')
+          .withCreatedAt(daysAgo(60))
+          .withLastReviewAt(daysAgo(45))
+          .build(),
       }));
 
       const model = buildReviewQueueModel({
@@ -225,15 +225,15 @@ describe('SPEC-238 — Dormant PR parking policy (acceptance)', () => {
       const trackingGateway = new InMemoryReviewRequestTrackingGateway();
       trackingGateway.create(
         PROJECT_PATH,
-        TrackedMrFactory.create({
-          id: 'github-acme/app-4801',
-          mrNumber: 4801,
-          project: 'acme/app',
-          platform: 'github',
-          state: 'pending-approval',
-          createdAt: daysAgo(60),
-          lastReviewAt: daysAgo(45),
-        }),
+        new TrackedMrBuilder()
+          .withId('github-acme/app-4801')
+          .withMrNumber(4801)
+          .withProject('acme/app')
+          .withPlatform('github')
+          .withState('pending-approval')
+          .withCreatedAt(daysAgo(60))
+          .withLastReviewAt(daysAgo(45))
+          .build(),
       );
 
       const app = await createTrackingApp(trackingGateway);
@@ -280,15 +280,15 @@ describe('SPEC-238 — Dormant PR parking policy (acceptance)', () => {
       const trackingGateway = new InMemoryReviewRequestTrackingGateway();
       trackingGateway.create(
         PROJECT_PATH,
-        TrackedMrFactory.create({
-          id: 'github-acme/app-4801',
-          mrNumber: 4801,
-          project: 'acme/app',
-          platform: 'github',
-          state: 'pending-approval',
-          createdAt: daysAgo(60),
-          lastReviewAt: daysAgo(45),
-        }),
+        new TrackedMrBuilder()
+          .withId('github-acme/app-4801')
+          .withMrNumber(4801)
+          .withProject('acme/app')
+          .withPlatform('github')
+          .withState('pending-approval')
+          .withCreatedAt(daysAgo(60))
+          .withLastReviewAt(daysAgo(45))
+          .build(),
       );
 
       const app = await createTrackingApp(trackingGateway);
@@ -344,15 +344,15 @@ describe('SPEC-238 — Dormant PR parking policy (acceptance)', () => {
 
       trackingGateway.create(
         PROJECT_PATH,
-        TrackedMrFactory.create({
-          id: 'github-acme/app-4801',
-          mrNumber: 4801,
-          project: 'acme/app',
-          platform: 'github',
-          state: 'pending-fix',
-          createdAt: daysAgo(60),
-          lastReviewAt: daysAgo(45),
-        }),
+        new TrackedMrBuilder()
+          .withId('github-acme/app-4801')
+          .withMrNumber(4801)
+          .withProject('acme/app')
+          .withPlatform('github')
+          .withState('pending-fix')
+          .withCreatedAt(daysAgo(60))
+          .withLastReviewAt(daysAgo(45))
+          .build(),
       );
 
       parkUseCase.execute({ projectPath: PROJECT_PATH, mrIds: ['github-acme/app-4801'] });
@@ -409,16 +409,16 @@ describe('SPEC-238 — Dormant PR parking policy (acceptance)', () => {
         thomasIds.push(id);
         trackingGateway.create(
           PROJECT_PATH,
-          TrackedMrFactory.create({
-            id,
-            mrNumber: 5000 + index,
-            project: 'acme/app',
-            platform: 'github',
-            author: { username: 'thomas', displayName: null },
-            state: 'pending-approval',
-            createdAt: daysAgo(60),
-            lastReviewAt: daysAgo(45),
-          }),
+          new TrackedMrBuilder()
+            .withId(id)
+            .withMrNumber(5000 + index)
+            .withProject('acme/app')
+            .withPlatform('github')
+            .withAuthor({ username: 'thomas', displayName: null })
+            .withState('pending-approval')
+            .withCreatedAt(daysAgo(60))
+            .withLastReviewAt(daysAgo(45))
+            .build(),
         );
       }
 
@@ -532,29 +532,29 @@ describe('SPEC-238 — Dormant PR parking policy (acceptance)', () => {
       const trackingGateway = new InMemoryReviewRequestTrackingGateway();
       trackingGateway.create(
         PROJECT_PATH,
-        TrackedMrFactory.create({
-          id: 'github-acme/app-5101',
-          mrNumber: 5101,
-          project: 'acme/app',
-          platform: 'github',
-          author: { username: 'thomas', displayName: null },
-          state: 'pending-approval',
-          createdAt: daysAgo(60),
-          lastReviewAt: daysAgo(45),
-        }),
+        new TrackedMrBuilder()
+          .withId('github-acme/app-5101')
+          .withMrNumber(5101)
+          .withProject('acme/app')
+          .withPlatform('github')
+          .withAuthor({ username: 'thomas', displayName: null })
+          .withState('pending-approval')
+          .withCreatedAt(daysAgo(60))
+          .withLastReviewAt(daysAgo(45))
+          .build(),
       );
       trackingGateway.create(
         PROJECT_PATH,
-        TrackedMrFactory.create({
-          id: 'github-acme/app-5102',
-          mrNumber: 5102,
-          project: 'acme/app',
-          platform: 'github',
-          author: { username: 'thomas', displayName: null },
-          state: 'pending-fix',
-          createdAt: daysAgo(60),
-          lastReviewAt: daysAgo(45),
-        }),
+        new TrackedMrBuilder()
+          .withId('github-acme/app-5102')
+          .withMrNumber(5102)
+          .withProject('acme/app')
+          .withPlatform('github')
+          .withAuthor({ username: 'thomas', displayName: null })
+          .withState('pending-fix')
+          .withCreatedAt(daysAgo(60))
+          .withLastReviewAt(daysAgo(45))
+          .build(),
       );
 
       const commentGateway = new StubNoteCommentPostGateway();
@@ -599,27 +599,27 @@ describe('SPEC-238 — Dormant PR parking policy (acceptance)', () => {
       const trackingGateway = new InMemoryReviewRequestTrackingGateway();
       trackingGateway.create(
         PROJECT_PATH,
-        TrackedMrFactory.create({
-          id: 'github-acme/app-5201',
-          mrNumber: 5201,
-          project: 'acme/app',
-          platform: 'github',
-          state: 'pending-approval',
-          createdAt: daysAgo(60),
-          lastReviewAt: daysAgo(45),
-        }),
+        new TrackedMrBuilder()
+          .withId('github-acme/app-5201')
+          .withMrNumber(5201)
+          .withProject('acme/app')
+          .withPlatform('github')
+          .withState('pending-approval')
+          .withCreatedAt(daysAgo(60))
+          .withLastReviewAt(daysAgo(45))
+          .build(),
       );
       trackingGateway.create(
         PROJECT_PATH,
-        TrackedMrFactory.create({
-          id: 'github-acme/app-5202',
-          mrNumber: 5202,
-          project: 'acme/app',
-          platform: 'github',
-          state: 'pending-approval',
-          createdAt: daysAgo(60),
-          lastReviewAt: daysAgo(45),
-        }),
+        new TrackedMrBuilder()
+          .withId('github-acme/app-5202')
+          .withMrNumber(5202)
+          .withProject('acme/app')
+          .withPlatform('github')
+          .withState('pending-approval')
+          .withCreatedAt(daysAgo(60))
+          .withLastReviewAt(daysAgo(45))
+          .build(),
       );
 
       const commentGateway = new StubNoteCommentPostGateway();

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 
 import { SummarizeTokenUsageUseCase } from '@/modules/token-accounting/usecases/summarizeTokenUsage/summarizeTokenUsage.usecase.js';
-import { TokenUsageRecordFactory } from '@/tests/factories/tokenUsage.factory.js';
+import { TokenUsageRecordBuilder } from '@/tests/builders/tokenUsage.builder.js';
 import { StubTokenUsageGateway } from '@/tests/stubs/tokenUsage.stub.js';
 
 describe('SummarizeTokenUsageUseCase', () => {
@@ -27,26 +27,26 @@ describe('SummarizeTokenUsageUseCase', () => {
 
   it('should aggregate all records', async () => {
     gateway.setRecords([
-      TokenUsageRecordFactory.create({
-        model: 'claude-opus-4-7',
-        usage: {
+      new TokenUsageRecordBuilder()
+        .withModel('claude-opus-4-7')
+        .withUsage({
           inputTokens: 1000,
           outputTokens: 200,
           cacheCreationInputTokens: 100,
           cacheReadInputTokens: 500,
           costUsd: 0.01,
-        },
-      }),
-      TokenUsageRecordFactory.create({
-        model: 'claude-opus-4-7',
-        usage: {
+        })
+        .build(),
+      new TokenUsageRecordBuilder()
+        .withModel('claude-opus-4-7')
+        .withUsage({
           inputTokens: 2000,
           outputTokens: 300,
           cacheCreationInputTokens: 50,
           cacheReadInputTokens: 800,
           costUsd: 0.02,
-        },
-      }),
+        })
+        .build(),
     ]);
 
     const summary = await useCase.execute({ localPath: '/project' });
@@ -61,36 +61,36 @@ describe('SummarizeTokenUsageUseCase', () => {
 
   it('should group by model', async () => {
     gateway.setRecords([
-      TokenUsageRecordFactory.create({
-        model: 'claude-opus-4-7',
-        usage: {
+      new TokenUsageRecordBuilder()
+        .withModel('claude-opus-4-7')
+        .withUsage({
           inputTokens: 100,
           outputTokens: 10,
           cacheCreationInputTokens: 0,
           cacheReadInputTokens: 0,
           costUsd: 0.01,
-        },
-      }),
-      TokenUsageRecordFactory.create({
-        model: 'claude-sonnet-4-6',
-        usage: {
+        })
+        .build(),
+      new TokenUsageRecordBuilder()
+        .withModel('claude-sonnet-4-6')
+        .withUsage({
           inputTokens: 200,
           outputTokens: 20,
           cacheCreationInputTokens: 0,
           cacheReadInputTokens: 0,
           costUsd: 0.005,
-        },
-      }),
-      TokenUsageRecordFactory.create({
-        model: 'claude-opus-4-7',
-        usage: {
+        })
+        .build(),
+      new TokenUsageRecordBuilder()
+        .withModel('claude-opus-4-7')
+        .withUsage({
           inputTokens: 50,
           outputTokens: 5,
           cacheCreationInputTokens: 0,
           cacheReadInputTokens: 0,
           costUsd: 0.003,
-        },
-      }),
+        })
+        .build(),
     ]);
 
     const summary = await useCase.execute({ localPath: '/project' });
@@ -103,36 +103,36 @@ describe('SummarizeTokenUsageUseCase', () => {
 
   it('should filter records by since date', async () => {
     gateway.setRecords([
-      TokenUsageRecordFactory.create({
-        recordedAt: '2025-01-01T00:00:00Z',
-        usage: {
+      new TokenUsageRecordBuilder()
+        .withRecordedAt('2025-01-01T00:00:00Z')
+        .withUsage({
           inputTokens: 100,
           outputTokens: 10,
           cacheCreationInputTokens: 0,
           cacheReadInputTokens: 0,
           costUsd: 0.01,
-        },
-      }),
-      TokenUsageRecordFactory.create({
-        recordedAt: '2025-06-01T00:00:00Z',
-        usage: {
+        })
+        .build(),
+      new TokenUsageRecordBuilder()
+        .withRecordedAt('2025-06-01T00:00:00Z')
+        .withUsage({
           inputTokens: 200,
           outputTokens: 20,
           cacheCreationInputTokens: 0,
           cacheReadInputTokens: 0,
           costUsd: 0.02,
-        },
-      }),
-      TokenUsageRecordFactory.create({
-        recordedAt: '2025-12-01T00:00:00Z',
-        usage: {
+        })
+        .build(),
+      new TokenUsageRecordBuilder()
+        .withRecordedAt('2025-12-01T00:00:00Z')
+        .withUsage({
           inputTokens: 300,
           outputTokens: 30,
           cacheCreationInputTokens: 0,
           cacheReadInputTokens: 0,
           costUsd: 0.03,
-        },
-      }),
+        })
+        .build(),
     ]);
 
     const summary = await useCase.execute({ localPath: '/project', since: '2025-05-01T00:00:00Z' });
@@ -143,17 +143,17 @@ describe('SummarizeTokenUsageUseCase', () => {
 
   it('splits the cost between reviews and follow-ups, an older record counting as a review', async () => {
     gateway.setRecords([
-      TokenUsageRecordFactory.create({
-        jobType: 'review',
-        usage: { ...TokenUsageRecordFactory.create().usage, costUsd: 2 },
-      }),
-      TokenUsageRecordFactory.create({
-        jobType: 'followup',
-        usage: { ...TokenUsageRecordFactory.create().usage, costUsd: 0.5 },
-      }),
-      TokenUsageRecordFactory.create({
-        usage: { ...TokenUsageRecordFactory.create().usage, costUsd: 1 },
-      }),
+      new TokenUsageRecordBuilder()
+        .withJobType('review')
+        .withUsage({ ...new TokenUsageRecordBuilder().build().usage, costUsd: 2 })
+        .build(),
+      new TokenUsageRecordBuilder()
+        .withJobType('followup')
+        .withUsage({ ...new TokenUsageRecordBuilder().build().usage, costUsd: 0.5 })
+        .build(),
+      new TokenUsageRecordBuilder()
+        .withUsage({ ...new TokenUsageRecordBuilder().build().usage, costUsd: 1 })
+        .build(),
     ]);
 
     const summary = await useCase.execute({ localPath: '/project' });
@@ -166,11 +166,11 @@ describe('SummarizeTokenUsageUseCase', () => {
 
   it('gives the median cost of a pull request over the period', async () => {
     const costOf = (mrNumber: number, costUsd: number, recordedAt = '2026-11-10T10:00:00.000Z') =>
-      TokenUsageRecordFactory.create({
-        mrNumber,
-        recordedAt,
-        usage: { ...TokenUsageRecordFactory.create().usage, costUsd },
-      });
+      new TokenUsageRecordBuilder()
+        .withMrNumber(mrNumber)
+        .withRecordedAt(recordedAt)
+        .withUsage({ ...new TokenUsageRecordBuilder().build().usage, costUsd })
+        .build();
     gateway.setRecords([
       costOf(1, 1),
       costOf(2, 2),
@@ -195,9 +195,17 @@ describe('SummarizeTokenUsageUseCase', () => {
       costUsd: 1,
     };
     gateway.setRecords([
-      TokenUsageRecordFactory.create({ jobType: 'review', usage }),
-      TokenUsageRecordFactory.create({ jobType: 'review', role: 'greffe', usage }),
-      TokenUsageRecordFactory.create({ jobType: 'review', role: 'lot:bugs', usage }),
+      new TokenUsageRecordBuilder().withJobType('review').withUsage(usage).build(),
+      new TokenUsageRecordBuilder()
+        .withJobType('review')
+        .withRole('greffe')
+        .withUsage(usage)
+        .build(),
+      new TokenUsageRecordBuilder()
+        .withJobType('review')
+        .withRole('lot:bugs')
+        .withUsage(usage)
+        .build(),
     ]);
 
     const summary = await useCase.execute({ localPath: '/project' });

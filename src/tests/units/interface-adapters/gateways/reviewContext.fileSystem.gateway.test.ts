@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import { ReviewContextFileSystemGateway } from '@/modules/review-execution/interface-adapters/gateways/reviewContext.fileSystem.gateway.js';
-import { ReviewContextFactory } from '@/tests/factories/reviewContext.factory.js';
+import { ReviewContextBuilder } from '@/tests/builders/reviewContext.builder.js';
 
 describe('ReviewContextFileSystemGateway', () => {
   const testDir = '/tmp/test-review-context';
@@ -217,15 +217,15 @@ describe('ReviewContextFileSystemGateway', () => {
 
   describe('read', () => {
     it('preserves diffMetadata and progress.agents on round-trip', () => {
-      const context = ReviewContextFactory.create({
-        mergeRequestId: 'github-owner-repo-42',
-        diffMetadata: { baseSha: 'abc123', headSha: 'def456', startSha: 'abc123' },
-        progress: {
+      const context = new ReviewContextBuilder()
+        .withMergeRequestId('github-owner-repo-42')
+        .withDiffMetadata({ baseSha: 'abc123', headSha: 'def456', startSha: 'abc123' })
+        .withProgress({
           phase: 'agents-running',
           currentStep: 'clean-architecture',
           agents: [{ name: 'clean-architecture', displayName: 'Clean Architecture' }],
-        },
-      });
+        })
+        .build();
       const filePath = gateway.getFilePath(testDir, context.mergeRequestId);
       mkdirSync(join(testDir, '.claude', 'reviews', 'logs'), { recursive: true });
       writeFileSync(filePath, JSON.stringify(context, null, 2));

@@ -11,7 +11,7 @@ import { parseSessionId } from '@/modules/claude-invocation/entities/claudeSessi
 import { EndRoleSessionUseCase } from '@/modules/claude-invocation/usecases/endRoleSession.usecase.js';
 import { LaunchRoleSessionUseCase } from '@/modules/claude-invocation/usecases/launchRoleSession.usecase.js';
 import { SweepRoleSessionsUseCase } from '@/modules/claude-invocation/usecases/sweepRoleSessions.usecase.js';
-import { RoleSessionJobFactory } from '@/tests/factories/roleSessionJob.factory.js';
+import { RoleSessionJobBuilder } from '@/tests/builders/roleSessionJob.builder.js';
 import { StubClaudeSessionGateway } from '@/tests/stubs/claudeSession.stub.js';
 import { StubRoleSessionGateway } from '@/tests/stubs/roleSession.stub.js';
 import { InMemoryRoleSessionJobGateway } from '@/tests/stubs/roleSessionJob.stub.js';
@@ -31,7 +31,7 @@ describe('executeSessionLaunch', () => {
     briefs = new Map([['/tmp/brief.md', 'Audite.']]);
     roleSessionGateway = new StubRoleSessionGateway();
     const roleSessionJobGateway = new InMemoryRoleSessionJobGateway();
-    roleSessionJobGateway.save(RoleSessionJobFactory.create({ jobId }));
+    roleSessionJobGateway.save(new RoleSessionJobBuilder().withJobId(jobId).build());
     dependencies = {
       launchRoleSession: new LaunchRoleSessionUseCase({
         roleSessionGateway,
