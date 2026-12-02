@@ -176,6 +176,81 @@ else
 fi
 
 # ─────────────────────────────────────────────
+bold "=== mods-install-check.sh ==="
+
+FAKE_BIN=$(mktemp -d)
+cat > "$FAKE_BIN/claude" << 'FAKE'
+#!/usr/bin/env bash
+[[ "${FAKE_CLAUDE_FAILS:-}" == "1" ]] && exit 1
+case "$*" in
+  "plugin list --json") echo "$FAKE_INSTALLED" ;;
+  "plugin marketplace list --json") echo "$FAKE_MARKETPLACES" ;;
+  *) exit 1 ;;
+esac
+FAKE
+chmod +x "$FAKE_BIN/claude"
+KNOWN_MARKETPLACE="[{\"name\":\"reviewflow-mods\",\"source\":\"directory\",\"path\":\"$PROJECT_DIR/.claude/mods\"}]"
+ALL_INSTALLED=$(python3 -c "
+import json, sys
+mods = [plugin['name'] for plugin in json.load(open(sys.argv[1]))['plugins']]
+print(json.dumps([{'id': f'{mod}@reviewflow-mods', 'enabled': True} for mod in mods]))
+" "$PROJECT_DIR/.claude/mods/.claude-plugin/marketplace.json")
+
+run_mods_check() {
+  PATH="$FAKE_BIN:$PATH" CLAUDE_PROJECT_DIR="$PROJECT_DIR" "$HOOK_DIR/mods-install-check.sh"
+}
+
+OUTPUT=$(FAKE_INSTALLED='[]' FAKE_MARKETPLACES='[]' run_mods_check 2>/dev/null; echo "exit=$?")
+assert_exit "never blocks when mods are missing" 0 "${OUTPUT##*exit=}"
+TOTAL=$((TOTAL + 1))
+if echo "${OUTPUT%exit=*}" | python3 -c "
+import json, sys
+context = json.load(sys.stdin)['hookSpecificOutput']['additionalContext']
+assert 'tdd-pane' in context
+assert 'claude plugin marketplace add' in context
+assert 'claude plugin install \"\$mod@reviewflow-mods\" --scope user' in context
+" 2>/dev/null; then
+  green "  PASS: names tdd-pane and the install commands"
+  PASSED=$((PASSED + 1))
+else
+  red "  FAIL: names tdd-pane and the install commands (got: $OUTPUT)"
+  FAILED=$((FAILED + 1))
+fi
+
+OUTPUT=$(FAKE_INSTALLED="$ALL_INSTALLED" FAKE_MARKETPLACES="$KNOWN_MARKETPLACE" run_mods_check 2>/dev/null || true)
+TOTAL=$((TOTAL + 1))
+if [[ -z "$OUTPUT" ]]; then
+  green "  PASS: stays silent when every mod is installed"
+  PASSED=$((PASSED + 1))
+else
+  red "  FAIL: stays silent when every mod is installed (got: $OUTPUT)"
+  FAILED=$((FAILED + 1))
+fi
+
+OUTPUT=$(FAKE_INSTALLED='[{"id":"tdd-pane@reviewflow-mods","enabled":false}]' FAKE_MARKETPLACES="$KNOWN_MARKETPLACE" run_mods_check 2>/dev/null || true)
+TOTAL=$((TOTAL + 1))
+if echo "$OUTPUT" | grep -q "claude plugin enable tdd-pane@reviewflow-mods"; then
+  green "  PASS: offers to enable a disabled mod"
+  PASSED=$((PASSED + 1))
+else
+  red "  FAIL: offers to enable a disabled mod (got: $OUTPUT)"
+  FAILED=$((FAILED + 1))
+fi
+
+OUTPUT=$(FAKE_CLAUDE_FAILS=1 run_mods_check 2>/dev/null; echo "exit=$?")
+assert_exit "never blocks when the claude CLI fails" 0 "${OUTPUT##*exit=}"
+TOTAL=$((TOTAL + 1))
+if [[ "${OUTPUT%exit=*}" == "" ]]; then
+  green "  PASS: says nothing when the claude CLI fails"
+  PASSED=$((PASSED + 1))
+else
+  red "  FAIL: says nothing when the claude CLI fails (got: $OUTPUT)"
+  FAILED=$((FAILED + 1))
+fi
+
+rm -rf "$FAKE_BIN"
+
+# ─────────────────────────────────────────────
 echo ""
 bold "=== RESULTS ==="
 echo "Total: $TOTAL | Passed: $PASSED | Failed: $FAILED"

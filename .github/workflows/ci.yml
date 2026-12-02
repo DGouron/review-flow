@@ -10,6 +10,11 @@ jobs:
   test:
     name: Test & Lint
     runs-on: ubuntu-latest
+    env:
+      # The Claude Code build the mods in .claude/mods are written against: src/tests/harness/claudeMods.test.ts
+      # runs `claude plugin validate` and `claude plugin test` only when the claude on PATH is this version.
+      # Bump it with the mods, never alone (see .claude/rules/claude-mods.md).
+      CLAUDE_CODE_VERSION: "2.1.330"
 
     steps:
       - name: Checkout
