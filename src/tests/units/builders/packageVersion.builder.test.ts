@@ -9,8 +9,8 @@ import {
   VersionCheckResultBuilder,
 } from '@/tests/builders/packageVersion.builder.js';
 
-describe('PackageVersionFactory', () => {
-  describe('createVersionCheckResult', () => {
+describe('packageVersion builders', () => {
+  describe('VersionCheckResultBuilder', () => {
     it('should create a valid VersionCheckResult with defaults', () => {
       const result = new VersionCheckResultBuilder().build();
 
@@ -34,7 +34,7 @@ describe('PackageVersionFactory', () => {
     });
   });
 
-  describe('createNpmRegistryResponse', () => {
+  describe('NpmRegistryResponseBuilder', () => {
     it('should create a valid npm registry response with defaults', () => {
       const response = new NpmRegistryResponseBuilder().build();
 
