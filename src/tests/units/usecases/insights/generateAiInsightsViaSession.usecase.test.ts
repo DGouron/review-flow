@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 
 import type { AiInsightsResult } from '@/modules/statistics-insights/entities/insight/aiInsight.js';
 import { generateAiInsightsViaSession } from '@/modules/statistics-insights/usecases/insights/generateAiInsightsViaSession.usecase.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 import { StubAiInsightsSessionGateway } from '@/tests/stubs/aiInsightsSession.stub.js';
 import { StubEnvironmentGateway } from '@/tests/stubs/environment.stub.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
@@ -54,9 +54,17 @@ describe('generateAiInsightsViaSession', () => {
 
   function seedReviews(): void {
     const reviews = [
-      ReviewStatsFactory.create({ id: 'r1', assignedBy: 'alice', mrNumber: 1, score: 8 }),
+      new ReviewStatsBuilder()
+        .withId('r1')
+        .withAssignedBy('alice')
+        .withMrNumber(1)
+        .withScore(8)
+        .build(),
     ];
-    statsGateway.saveProjectStats('/test/project', ProjectStatsFactory.withReviews(reviews));
+    statsGateway.saveProjectStats(
+      '/test/project',
+      new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
+    );
   }
 
   beforeEach(() => {

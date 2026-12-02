@@ -11,8 +11,7 @@ import type {
   ReviewContextProgress,
 } from '@/modules/review-execution/entities/reviewContext/reviewContext.js';
 import type { ReviewContextResult } from '@/modules/review-execution/entities/reviewContext/reviewContextResult.schema.js';
-
-import { ReviewContextFactory } from '../factories/reviewContext.factory.js';
+import { ReviewContextBuilder } from '@/tests/builders/reviewContext.builder.js';
 
 export class StubReviewContextGateway implements ReviewContextGateway {
   private contexts = new Map<string, ReviewContext>();
@@ -29,13 +28,13 @@ export class StubReviewContextGateway implements ReviewContextGateway {
   }
 
   create(input: CreateReviewContextInput): CreateReviewContextResult {
-    const context = ReviewContextFactory.create({
-      mergeRequestId: input.mergeRequestId,
-      platform: input.platform,
-      projectPath: input.projectPath,
-      mergeRequestNumber: input.mergeRequestNumber,
-      threads: input.threads ?? [],
-    });
+    const context = new ReviewContextBuilder()
+      .withMergeRequestId(input.mergeRequestId)
+      .withPlatform(input.platform)
+      .withProjectPath(input.projectPath)
+      .withMergeRequestNumber(input.mergeRequestNumber)
+      .withThreads(input.threads ?? [])
+      .build();
     this.contexts.set(input.mergeRequestId, context);
     return {
       success: true,

@@ -5,8 +5,8 @@ import {
   computeKnowledgeSilos,
   computeReviewLoad,
 } from '@/modules/statistics-insights/entities/teamIntelligence/knowledgeSilos.js';
-import { ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 
 const NOW = new Date('2026-11-30T12:00:00Z');
 const DAY_MS = 86_400_000;
@@ -19,28 +19,28 @@ describe('knowledgeSilos & reviewLoad', () => {
   it('flags overloaded reviewer at 19 reviews when team median is 6', () => {
     const reviews = [
       ...Array.from({ length: 19 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `c-${index}`,
-          mrNumber: index + 1,
-          timestamp: daysAgoIso(2),
-          assignedBy: 'claire',
-        }),
+        new ReviewStatsBuilder()
+          .withId(`c-${index}`)
+          .withMrNumber(index + 1)
+          .withTimestamp(daysAgoIso(2))
+          .withAssignedBy('claire')
+          .build(),
       ),
       ...Array.from({ length: 6 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `h-${index}`,
-          mrNumber: 100 + index,
-          timestamp: daysAgoIso(2),
-          assignedBy: 'hugo',
-        }),
+        new ReviewStatsBuilder()
+          .withId(`h-${index}`)
+          .withMrNumber(100 + index)
+          .withTimestamp(daysAgoIso(2))
+          .withAssignedBy('hugo')
+          .build(),
       ),
       ...Array.from({ length: 6 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `l-${index}`,
-          mrNumber: 200 + index,
-          timestamp: daysAgoIso(2),
-          assignedBy: 'lea',
-        }),
+        new ReviewStatsBuilder()
+          .withId(`l-${index}`)
+          .withMrNumber(200 + index)
+          .withTimestamp(daysAgoIso(2))
+          .withAssignedBy('lea')
+          .build(),
       ),
     ];
 
@@ -56,21 +56,21 @@ describe('knowledgeSilos & reviewLoad', () => {
 
   it('detects bus-factor-1 silo with >= 5 reviews and reflects co-reviewer pairing', () => {
     const mrs = Array.from({ length: 10 }, (_, index) =>
-      TrackedMrFactory.create({
-        mrNumber: 10 + index,
-        title: `feat(checkout): item ${index}`,
-        author: { username: 'alice', displayName: null },
-        assignment: { username: index < 9 ? 'claire' : 'hugo', assignedAt: daysAgoIso(4) },
-        createdAt: daysAgoIso(4),
-      }),
+      new TrackedMrBuilder()
+        .withMrNumber(10 + index)
+        .withTitle(`feat(checkout): item ${index}`)
+        .withAuthor({ username: 'alice', displayName: null })
+        .withAssignment({ username: index < 9 ? 'claire' : 'hugo', assignedAt: daysAgoIso(4) })
+        .withCreatedAt(daysAgoIso(4))
+        .build(),
     );
     const reviews = mrs.map((mr, index) =>
-      ReviewStatsFactory.create({
-        id: `s-${index}`,
-        mrNumber: mr.mrNumber,
-        timestamp: daysAgoIso(3),
-        assignedBy: mr.assignment.username,
-      }),
+      new ReviewStatsBuilder()
+        .withId(`s-${index}`)
+        .withMrNumber(mr.mrNumber)
+        .withTimestamp(daysAgoIso(3))
+        .withAssignedBy(mr.assignment.username)
+        .build(),
     );
 
     const reviewLoad = computeReviewLoad({ reviews, mrs, now: NOW });

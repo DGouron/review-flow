@@ -36,7 +36,7 @@ import { EgressScannedNoteCommentPostGateway } from '@/modules/platform-integrat
 import type { ReviewJob } from '@/modules/review-execution/entities/job/reviewJob.js';
 import type { ReviewContext } from '@/modules/review-execution/entities/reviewContext/reviewContext.js';
 import { mrTrackingAdvancedRoutes } from '@/modules/tracking/interface-adapters/controllers/http/mrTrackingAdvanced.routes.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { StubEgressTraceGateway } from '@/tests/stubs/egressScan.stub.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { StubNoteCommentPostGateway } from '@/tests/stubs/noteCommentPost.stub.js';
@@ -119,13 +119,13 @@ async function runManualFollowup(): Promise<{
     reviewRequestTrackingGateway: {
       getById: vi.fn(() => null),
       getByNumber: vi.fn(() =>
-        TrackedMrFactory.create({
-          id: MR_ID,
-          mrNumber: 42,
-          project: 'test-org/test-project',
-          sourceBranch: 'feature/refresh',
-          targetBranch: 'main',
-        }),
+        new TrackedMrBuilder()
+          .withId(MR_ID)
+          .withMrNumber(42)
+          .withProject('test-org/test-project')
+          .withSourceBranch('feature/refresh')
+          .withTargetBranch('main')
+          .build(),
       ),
       create: vi.fn(),
       update: vi.fn(),

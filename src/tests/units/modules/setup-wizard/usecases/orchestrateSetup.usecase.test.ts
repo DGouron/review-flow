@@ -16,7 +16,7 @@ import type { StepOutcome } from '@/modules/setup-wizard/entities/stepOutcome/st
 import type { WizardContext } from '@/modules/setup-wizard/entities/wizardContext/wizardContext.js';
 import type { WizardEventEmitter } from '@/modules/setup-wizard/services/wizardEventEmitter.js';
 import { OrchestrateSetupUseCase } from '@/modules/setup-wizard/usecases/orchestrateSetup.usecase.js';
-import { SetupStateFactory } from '@/tests/factories/setupState.factory.js';
+import { SetupStateBuilder } from '@/tests/builders/setupState.builder.js';
 import { StubAiFallbackGateway } from '@/tests/stubs/setup-wizard/aiFallback.stub.js';
 import { StubClaudeAuthGateway } from '@/tests/stubs/setup-wizard/claudeAuth.stub.js';
 import { StubDaemonHealthProbeGateway } from '@/tests/stubs/setup-wizard/daemonHealthProbe.stub.js';
@@ -169,9 +169,9 @@ describe('OrchestrateSetupUseCase', () => {
 
   it('skips already-succeeded steps without executing them (idempotence)', async () => {
     const emitter = new RecordingEmitter();
-    const loaded = SetupStateFactory.create({
-      steps: { dependencies: succeeded(), 'claude-login': succeeded() },
-    });
+    const loaded = new SetupStateBuilder()
+      .withSteps({ dependencies: succeeded(), 'claude-login': succeeded() })
+      .build();
     const stateGateway = new RecordingStateGateway({ state: loaded, corrupted: false });
     const steps = [
       new FakeStep('dependencies', 'Deps', succeeded(), succeeded()),
@@ -190,7 +190,7 @@ describe('OrchestrateSetupUseCase', () => {
 
   it('resumes from the first incomplete step and emits a resume banner', async () => {
     const emitter = new RecordingEmitter();
-    const loaded = SetupStateFactory.create({ steps: { dependencies: succeeded() } });
+    const loaded = new SetupStateBuilder().withSteps({ dependencies: succeeded() }).build();
     const stateGateway = new RecordingStateGateway({ state: loaded, corrupted: false });
     const steps = [
       new FakeStep('dependencies', 'Deps', succeeded(), succeeded()),

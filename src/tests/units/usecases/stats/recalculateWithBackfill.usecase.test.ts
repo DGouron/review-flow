@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import type { BackfillProgress } from '@/modules/statistics-insights/entities/backfill/backfillProgress.js';
 import { recalculateWithBackfill } from '@/modules/statistics-insights/usecases/stats/recalculateWithBackfill.usecase.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 import { StubDiffStatsFetchGateway } from '@/tests/stubs/diffStatsFetch.stub.js';
 import { InMemoryStatsGateway } from '@/tests/stubs/stats.stub.js';
 
@@ -18,14 +18,12 @@ describe('recalculateWithBackfill', () => {
   it('should recalculate stats without backfill when shouldBackfill is false', async () => {
     const statsGateway = new InMemoryStatsGateway();
     const reviews = [
-      ReviewStatsFactory.create({ id: 'r1', mrNumber: 1, score: 6 }),
-      ReviewStatsFactory.create({ id: 'r2', mrNumber: 2, score: 8 }),
+      new ReviewStatsBuilder().withId('r1').withMrNumber(1).withScore(6).build(),
+      new ReviewStatsBuilder().withId('r2').withMrNumber(2).withScore(8).build(),
     ];
     statsGateway.saveProjectStats(
       '/test/project',
-      ProjectStatsFactory.create({
-        reviews,
-      }),
+      new ProjectStatsBuilder().withReviews(reviews).build(),
     );
 
     const progressUpdates: BackfillProgress[] = [];
@@ -54,8 +52,11 @@ describe('recalculateWithBackfill', () => {
   it('should run backfill before recalculation when shouldBackfill is true', async () => {
     const statsGateway = new InMemoryStatsGateway();
     const diffStatsFetchGateway = new StubDiffStatsFetchGateway();
-    const reviews = [ReviewStatsFactory.create({ id: 'r1', mrNumber: 10 })];
-    statsGateway.saveProjectStats('/test/project', ProjectStatsFactory.create({ reviews }));
+    const reviews = [new ReviewStatsBuilder().withId('r1').withMrNumber(10).build()];
+    statsGateway.saveProjectStats(
+      '/test/project',
+      new ProjectStatsBuilder().withReviews(reviews).build(),
+    );
     diffStatsFetchGateway.setResponse(10, { commitsCount: 3, additions: 100, deletions: 20 });
 
     const progressUpdates: BackfillProgress[] = [];
@@ -87,8 +88,11 @@ describe('recalculateWithBackfill', () => {
   it('should skip backfill when platform is null', async () => {
     const statsGateway = new InMemoryStatsGateway();
     const diffStatsFetchGateway = new StubDiffStatsFetchGateway();
-    const reviews = [ReviewStatsFactory.create({ id: 'r1', mrNumber: 10 })];
-    statsGateway.saveProjectStats('/test/project', ProjectStatsFactory.create({ reviews }));
+    const reviews = [new ReviewStatsBuilder().withId('r1').withMrNumber(10).build()];
+    statsGateway.saveProjectStats(
+      '/test/project',
+      new ProjectStatsBuilder().withReviews(reviews).build(),
+    );
 
     const progressUpdates: BackfillProgress[] = [];
 
@@ -118,8 +122,11 @@ describe('recalculateWithBackfill', () => {
     const statsGateway = new InMemoryStatsGateway();
     const gitlabGateway = new StubDiffStatsFetchGateway();
     const githubGateway = new StubDiffStatsFetchGateway();
-    const reviews = [ReviewStatsFactory.create({ id: 'r1', mrNumber: 10 })];
-    statsGateway.saveProjectStats('/test/project', ProjectStatsFactory.create({ reviews }));
+    const reviews = [new ReviewStatsBuilder().withId('r1').withMrNumber(10).build()];
+    statsGateway.saveProjectStats(
+      '/test/project',
+      new ProjectStatsBuilder().withReviews(reviews).build(),
+    );
     githubGateway.setResponse(10, { commitsCount: 5, additions: 200, deletions: 50 });
 
     const promise = recalculateWithBackfill(
@@ -152,8 +159,11 @@ describe('recalculateWithBackfill', () => {
 
     diffStatsFetchGateway.setFailure(10);
 
-    const reviews = [ReviewStatsFactory.create({ id: 'r1', mrNumber: 10 })];
-    statsGateway.saveProjectStats('/test/project', ProjectStatsFactory.create({ reviews }));
+    const reviews = [new ReviewStatsBuilder().withId('r1').withMrNumber(10).build()];
+    statsGateway.saveProjectStats(
+      '/test/project',
+      new ProjectStatsBuilder().withReviews(reviews).build(),
+    );
 
     const promise = recalculateWithBackfill(
       {
@@ -176,8 +186,11 @@ describe('recalculateWithBackfill', () => {
 
   it('should broadcast completion progress after recalculation', async () => {
     const statsGateway = new InMemoryStatsGateway();
-    const reviews = [ReviewStatsFactory.create({ id: 'r1', mrNumber: 1, score: 9 })];
-    statsGateway.saveProjectStats('/test/project', ProjectStatsFactory.create({ reviews }));
+    const reviews = [new ReviewStatsBuilder().withId('r1').withMrNumber(1).withScore(9).build()];
+    statsGateway.saveProjectStats(
+      '/test/project',
+      new ProjectStatsBuilder().withReviews(reviews).build(),
+    );
 
     const progressUpdates: BackfillProgress[] = [];
 

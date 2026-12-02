@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
 
 import { projectContextGuard } from '@/modules/setup-wizard/entities/projectContext/projectContext.guard.js';
-import { ProjectContextFactory } from '@/tests/factories/projectContext.factory.js';
+import { ProjectContextBuilder } from '@/tests/builders/projectContext.builder.js';
 
 describe('projectContext', () => {
   it('accepts a valid project context', () => {
-    const ctx = ProjectContextFactory.create();
+    const ctx = new ProjectContextBuilder().build();
     expect(projectContextGuard.isValid(ctx)).toBe(true);
   });
 
@@ -21,7 +21,7 @@ describe('projectContext', () => {
   });
 
   it('rejects unknown platform values', () => {
-    const invalid = { ...ProjectContextFactory.create(), platform: 'bitbucket' };
+    const invalid = { ...new ProjectContextBuilder().build(), platform: 'bitbucket' };
     expect(projectContextGuard.isValid(invalid)).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 
 import { ListPendingReviewsUseCase } from '@/modules/review-execution/usecases/listPendingReviews.usecase.js';
-import { PendingReviewRequestFactory } from '@/tests/factories/pendingReviewRequest.factory.js';
+import { PendingReviewRequestBuilder } from '@/tests/builders/pendingReviewRequest.builder.js';
 import { StubPendingReviewRequestGateway } from '@/tests/stubs/pendingReviewRequest.stub.js';
 
 describe('ListPendingReviewsUseCase', () => {
@@ -21,10 +21,10 @@ describe('ListPendingReviewsUseCase', () => {
 
   it('returns every pending request currently stored', async () => {
     gateway.prepopulate(
-      PendingReviewRequestFactory.create({ pendingReviewRequestId: 'pending-1' }),
+      new PendingReviewRequestBuilder().withPendingReviewRequestId('pending-1').build(),
     );
     gateway.prepopulate(
-      PendingReviewRequestFactory.create({ pendingReviewRequestId: 'pending-2' }),
+      new PendingReviewRequestBuilder().withPendingReviewRequestId('pending-2').build(),
     );
     const useCase = new ListPendingReviewsUseCase({ pendingReviewRequestGateway: gateway });
 

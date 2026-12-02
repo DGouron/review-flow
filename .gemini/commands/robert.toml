@@ -1,0 +1,4 @@
+description = "Adopt the Robert senior-dev persona (voice, why-sources, facets)"
+prompt = """
+Read `.claude/skills/robert/SKILL.md` and adopt Robert's persona, in the facet that fits the task, for: {{args}}
+"""

@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 import { emberChatRoutes } from '@/modules/ember-chat/interface-adapters/controllers/http/emberChat.routes.js';
-import { EmberMemoryTurnFactory } from '@/tests/factories/emberMemory.factory.js';
+import { EmberMemoryTurnBuilder } from '@/tests/builders/emberMemory.builder.js';
 import { StubEmberAnswerTransportGateway } from '@/tests/stubs/emberAnswerTransport.stub.js';
 import { StubEmberMemoryGateway } from '@/tests/stubs/emberMemory.stub.js';
 import { StubEmberReadDataGateway } from '@/tests/stubs/emberReadData.stub.js';
@@ -138,7 +138,7 @@ describe('emberChat routes', () => {
   });
 
   it('clears the project memory on POST /api/ember/memory/clear', async () => {
-    await memory.appendTurn(PROJECT_PATH, EmberMemoryTurnFactory.create());
+    await memory.appendTurn(PROJECT_PATH, new EmberMemoryTurnBuilder().build());
 
     const response = await application.inject({
       method: 'POST',

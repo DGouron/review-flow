@@ -2,8 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 import { executeStatus, type StatusDeps } from '@/main/commands/status.command.js';
 import type { QueryStatusDependencies } from '@/modules/cli-configuration/usecases/cli/queryStatus.usecase.js';
-
-import { createPidFileContent } from '../../factories/pidFileContent.factory.js';
+import { PidFileContentBuilder } from '@/tests/builders/pidFileContent.builder.js';
 
 function createFakeQueryDeps(
   overrides?: Partial<QueryStatusDependencies>,
@@ -27,7 +26,7 @@ function createFakeDeps(overrides?: Partial<StatusDeps>): StatusDeps {
 
 describe('executeStatus', () => {
   it('should log running status with details', () => {
-    const pidContent = createPidFileContent({ pid: 123, port: 4000 });
+    const pidContent = new PidFileContentBuilder().withPid(123).withPort(4000).build();
     const deps = createFakeDeps({
       queryStatusDeps: createFakeQueryDeps({
         readPidFile: vi.fn(() => pidContent),
@@ -51,7 +50,7 @@ describe('executeStatus', () => {
   });
 
   it('should output JSON when --json flag is used', () => {
-    const pidContent = createPidFileContent({ pid: 123, port: 4000 });
+    const pidContent = new PidFileContentBuilder().withPid(123).withPort(4000).build();
     const deps = createFakeDeps({
       queryStatusDeps: createFakeQueryDeps({
         readPidFile: vi.fn(() => pidContent),

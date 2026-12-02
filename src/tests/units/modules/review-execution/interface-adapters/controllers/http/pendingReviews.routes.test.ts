@@ -7,7 +7,7 @@ import { PendingReviewPresenter } from '@/modules/review-execution/interface-ada
 import { ConfirmPendingReviewUseCase } from '@/modules/review-execution/usecases/confirmPendingReview.usecase.js';
 import { DismissPendingReviewUseCase } from '@/modules/review-execution/usecases/dismissPendingReview.usecase.js';
 import { ListPendingReviewsUseCase } from '@/modules/review-execution/usecases/listPendingReviews.usecase.js';
-import { PendingReviewRequestFactory } from '@/tests/factories/pendingReviewRequest.factory.js';
+import { PendingReviewRequestBuilder } from '@/tests/builders/pendingReviewRequest.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { StubPendingReviewRequestGateway } from '@/tests/stubs/pendingReviewRequest.stub.js';
 
@@ -58,8 +58,8 @@ describe('pendingReviewsRoutes', () => {
   });
 
   it('GET /api/pending-reviews returns view models for every pending entry', async () => {
-    gateway.prepopulate(PendingReviewRequestFactory.create({ pendingReviewRequestId: 'p1' }));
-    gateway.prepopulate(PendingReviewRequestFactory.create({ pendingReviewRequestId: 'p2' }));
+    gateway.prepopulate(new PendingReviewRequestBuilder().withPendingReviewRequestId('p1').build());
+    gateway.prepopulate(new PendingReviewRequestBuilder().withPendingReviewRequestId('p2').build());
 
     const response = await app.inject({ method: 'GET', url: '/api/pending-reviews' });
 
@@ -70,7 +70,7 @@ describe('pendingReviewsRoutes', () => {
   });
 
   it('POST /api/pending-reviews/:id/confirm returns confirmed status', async () => {
-    const pending = PendingReviewRequestFactory.create();
+    const pending = new PendingReviewRequestBuilder().build();
     gateway.prepopulate(pending);
 
     const response = await app.inject({
@@ -96,7 +96,7 @@ describe('pendingReviewsRoutes', () => {
   });
 
   it('POST .../confirm returns 409 with French message when already running', async () => {
-    const pending = PendingReviewRequestFactory.create();
+    const pending = new PendingReviewRequestBuilder().build();
     gateway.prepopulate(pending);
     activeJobs.add(pending.job.id);
 
@@ -113,7 +113,7 @@ describe('pendingReviewsRoutes', () => {
   });
 
   it('POST .../confirm returns 422 with French message when the project is no longer configured', async () => {
-    const pending = PendingReviewRequestFactory.create();
+    const pending = new PendingReviewRequestBuilder().build();
     gateway.prepopulate(pending);
     await app.close();
     app = await buildApp(gateway, activeJobs, () => false);
@@ -131,7 +131,7 @@ describe('pendingReviewsRoutes', () => {
   });
 
   it('DELETE /api/pending-reviews/:id returns dismissed status', async () => {
-    const pending = PendingReviewRequestFactory.create();
+    const pending = new PendingReviewRequestBuilder().build();
     gateway.prepopulate(pending);
 
     const response = await app.inject({
@@ -144,7 +144,7 @@ describe('pendingReviewsRoutes', () => {
   });
 
   it('DELETE returns 409 with French message when already running', async () => {
-    const pending = PendingReviewRequestFactory.create();
+    const pending = new PendingReviewRequestBuilder().build();
     gateway.prepopulate(pending);
     activeJobs.add(pending.job.id);
 

@@ -110,7 +110,7 @@ src/
 ## Testing Guidelines
 
 - Tests are located in `src/tests/` mirroring the source structure
-- Use factories from `src/tests/factories/` for test data
+- Use builders from `src/tests/builders/` for test data
 - Use stubs from `src/tests/stubs/` for external dependencies
 - Write tests in English
 

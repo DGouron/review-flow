@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { describe, it, expect, beforeEach } from 'vitest';
 
 import { statsRoutes } from '@/modules/statistics-insights/interface-adapters/controllers/http/stats.routes.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 import { InMemoryStatsGateway } from '@/tests/stubs/stats.stub.js';
 
 interface RepositoryInfo {
@@ -71,8 +71,11 @@ describe('stats routes', () => {
     });
 
     it('should return stats and summary when project has stats', async () => {
-      const reviews = [ReviewStatsFactory.create({ id: 'r1', mrNumber: 1, score: 8 })];
-      statsGateway.saveProjectStats('/known/project', ProjectStatsFactory.withReviews(reviews));
+      const reviews = [new ReviewStatsBuilder().withId('r1').withMrNumber(1).withScore(8).build()];
+      statsGateway.saveProjectStats(
+        '/known/project',
+        new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
+      );
       await register();
 
       const response = await app.inject({
@@ -90,16 +93,16 @@ describe('stats routes', () => {
     it('should carry the sorted bugsByCategory view model in the single-project payload', async () => {
       statsGateway.saveProjectStats(
         '/known/project',
-        ProjectStatsFactory.create({
-          categoryBreakdown: {
+        new ProjectStatsBuilder()
+          .withCategoryBreakdown({
             security: 3,
             logic: 5,
             performance: 0,
             typeSafety: 0,
             style: 1,
             dependencies: 0,
-          },
-        }),
+          })
+          .build(),
       );
       await register();
 
@@ -119,12 +122,12 @@ describe('stats routes', () => {
     it('should carry the analyticsHeader view model in the single-project payload', async () => {
       statsGateway.saveProjectStats(
         '/known/project',
-        ProjectStatsFactory.create({
-          totalReviews: 43,
-          totalBlocking: 16,
-          totalWarnings: 41,
-          averageDuration: 252000,
-        }),
+        new ProjectStatsBuilder()
+          .withTotalReviews(43)
+          .withTotalBlocking(16)
+          .withTotalWarnings(41)
+          .withAverageDuration(252000)
+          .build(),
       );
       await register();
 
@@ -142,7 +145,7 @@ describe('stats routes', () => {
     });
 
     it('should flag the empty analyticsHeader state when the project has no reviews', async () => {
-      statsGateway.saveProjectStats('/empty/project', ProjectStatsFactory.create());
+      statsGateway.saveProjectStats('/empty/project', new ProjectStatsBuilder().build());
       await register();
 
       const response = await app.inject({
@@ -158,16 +161,16 @@ describe('stats routes', () => {
     it('should carry the keyInsights view model in the single-project payload', async () => {
       statsGateway.saveProjectStats(
         '/known/project',
-        ProjectStatsFactory.create({
-          categoryBreakdown: {
+        new ProjectStatsBuilder()
+          .withCategoryBreakdown({
             security: 0,
             logic: 4,
             performance: 0,
             typeSafety: 0,
             style: 0,
             dependencies: 0,
-          },
-        }),
+          })
+          .build(),
       );
       await register();
 
@@ -183,7 +186,7 @@ describe('stats routes', () => {
     });
 
     it('should flag the empty keyInsights state when no candidate qualifies', async () => {
-      statsGateway.saveProjectStats('/empty/project', ProjectStatsFactory.create());
+      statsGateway.saveProjectStats('/empty/project', new ProjectStatsBuilder().build());
       await register();
 
       const response = await app.inject({
@@ -197,7 +200,7 @@ describe('stats routes', () => {
     });
 
     it('should flag the empty bugsByCategory state when no category data exists', async () => {
-      statsGateway.saveProjectStats('/empty/project', ProjectStatsFactory.create());
+      statsGateway.saveProjectStats('/empty/project', new ProjectStatsBuilder().build());
       await register();
 
       const response = await app.inject({
@@ -226,7 +229,10 @@ describe('stats routes', () => {
   describe('GET /api/stats listing all repositories', () => {
     it('should skip disabled repositories', async () => {
       repositories = [{ localPath: '/disabled/project', name: 'Disabled', enabled: false }];
-      statsGateway.saveProjectStats('/disabled/project', ProjectStatsFactory.withReviews([]));
+      statsGateway.saveProjectStats(
+        '/disabled/project',
+        new ProjectStatsBuilder().withAggregatedReviews([]).build(),
+      );
       await register();
 
       const response = await app.inject({ method: 'GET', url: '/api/stats' });
@@ -247,10 +253,10 @@ describe('stats routes', () => {
 
     it('should include enabled repositories with stats', async () => {
       repositories = [{ localPath: '/enabled/with-stats', name: 'WithStats', enabled: true }];
-      const reviews = [ReviewStatsFactory.create({ id: 'r1', mrNumber: 1, score: 7 })];
+      const reviews = [new ReviewStatsBuilder().withId('r1').withMrNumber(1).withScore(7).build()];
       statsGateway.saveProjectStats(
         '/enabled/with-stats',
-        ProjectStatsFactory.withReviews(reviews),
+        new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
       );
       await register();
 
@@ -342,7 +348,10 @@ describe('stats routes', () => {
 
     it('should start recalculation for an enabled repository without optional dependencies', async () => {
       repositories = [{ localPath: '/enabled/project', name: 'Enabled', enabled: true }];
-      statsGateway.saveProjectStats('/enabled/project', ProjectStatsFactory.withReviews([]));
+      statsGateway.saveProjectStats(
+        '/enabled/project',
+        new ProjectStatsBuilder().withAggregatedReviews([]).build(),
+      );
       await register();
 
       const response = await app.inject({
@@ -359,7 +368,10 @@ describe('stats routes', () => {
       repositories = [
         { localPath: '/enabled/project', name: 'Enabled', enabled: true, platform: 'github' },
       ];
-      statsGateway.saveProjectStats('/enabled/project', ProjectStatsFactory.withReviews([]));
+      statsGateway.saveProjectStats(
+        '/enabled/project',
+        new ProjectStatsBuilder().withAggregatedReviews([]).build(),
+      );
 
       const progressEvents: unknown[] = [];
       const warnings: string[] = [];

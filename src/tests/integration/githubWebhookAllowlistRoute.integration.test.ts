@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { createDependencies } from '@/main/dependencies.js';
 import { buildServer } from '@/main/server.js';
-import { createTestConfig } from '@/tests/factories/config.factory.js';
+import { ConfigBuilder } from '@/tests/builders/config.builder.js';
 
 const TRUSTED_HOP = '127.0.0.1';
 const GITHUB_SENDER = '9.234.106.50';
@@ -16,7 +16,7 @@ describe('POST /webhooks/github allowlist wiring', () => {
 
   beforeAll(async () => {
     vi.stubEnv('WEBHOOK_TRUSTED_HOP', TRUSTED_HOP);
-    const dependencies = createDependencies(createTestConfig());
+    const dependencies = createDependencies(new ConfigBuilder().build());
     dependencies.githubWebhookAllowedCidrRanges = () => githubRanges;
     server = await buildServer(dependencies);
   });

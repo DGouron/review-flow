@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 
-import { GitHubEventFactory } from '../../../../factories/gitHubEvent.factory.js';
-import { GitLabEventFactory } from '../../../../factories/gitLabEvent.factory.js';
+import { GitHubPullRequestEventBuilder } from '@/tests/builders/gitHubEvent.builder.js';
+import { GitLabMergeRequestEventBuilder } from '@/tests/builders/gitLabEvent.builder.js';
 
 vi.mock('../../../../../config/loader.js', () => ({
   loadConfig: vi.fn(() => ({
@@ -33,7 +33,9 @@ import { loadConfig } from '../../../../../config/loader.js';
 describe('filterGitLabEvent', () => {
   describe('when MR is opened with reviewer assigned', () => {
     it('should process when claude-reviewer is newly added as reviewer', () => {
-      const event = GitLabEventFactory.createWithReviewerAdded('claude-reviewer');
+      const event = new GitLabMergeRequestEventBuilder()
+        .withReviewerAdded('claude-reviewer')
+        .build();
 
       const result = filterGitLabEvent(event);
 
@@ -48,7 +50,7 @@ describe('filterGitLabEvent', () => {
 
   describe('when MR is draft', () => {
     it('should not process draft MRs', () => {
-      const event = GitLabEventFactory.createDraftMr();
+      const event = new GitLabMergeRequestEventBuilder().withDraftMergeRequest().build();
       event.changes = {
         reviewers: {
           previous: [],
@@ -65,7 +67,9 @@ describe('filterGitLabEvent', () => {
 
   describe('when reviewer is not claude-reviewer', () => {
     it('should not process when different reviewer is added', () => {
-      const event = GitLabEventFactory.createWithReviewerAdded('other-reviewer');
+      const event = new GitLabMergeRequestEventBuilder()
+        .withReviewerAdded('other-reviewer')
+        .build();
 
       const result = filterGitLabEvent(event);
 
@@ -76,7 +80,7 @@ describe('filterGitLabEvent', () => {
 
   describe('when MR is not in opened state', () => {
     it('should not process closed MRs', () => {
-      const event = GitLabEventFactory.createClosedMr();
+      const event = new GitLabMergeRequestEventBuilder().withClosedMergeRequest().build();
 
       const result = filterGitLabEvent(event);
 
@@ -85,7 +89,7 @@ describe('filterGitLabEvent', () => {
     });
 
     it('should not process merged MRs', () => {
-      const event = GitLabEventFactory.createMergedMr();
+      const event = new GitLabMergeRequestEventBuilder().withMergedMergeRequest().build();
 
       const result = filterGitLabEvent(event);
 
@@ -96,9 +100,9 @@ describe('filterGitLabEvent', () => {
 
   describe('when object_kind is not merge_request', () => {
     it('should not process non-MR events', () => {
-      const event = GitLabEventFactory.createMergeRequestEvent({
-        object_kind: 'push' as 'merge_request',
-      });
+      const event = new GitLabMergeRequestEventBuilder()
+        .withObjectKind('push' as 'merge_request')
+        .build();
 
       const result = filterGitLabEvent(event);
 
@@ -109,9 +113,9 @@ describe('filterGitLabEvent', () => {
 
   describe('when reviewer was already assigned (no change)', () => {
     it('should not process when no reviewer change detected', () => {
-      const event = GitLabEventFactory.createMergeRequestEvent({
-        reviewers: [{ username: 'claude-reviewer', name: 'Claude' }],
-      });
+      const event = new GitLabMergeRequestEventBuilder()
+        .withReviewers([{ username: 'claude-reviewer', name: 'Claude' }])
+        .build();
 
       const result = filterGitLabEvent(event);
 
@@ -122,16 +126,16 @@ describe('filterGitLabEvent', () => {
 
   describe('when reviewer was in previous and current', () => {
     it('should not trigger when reviewer was already present', () => {
-      const event = GitLabEventFactory.createMergeRequestEvent({
-        object_attributes: { action: 'update' },
-        reviewers: [{ username: 'claude-reviewer', name: 'Claude' }],
-        changes: {
+      const event = new GitLabMergeRequestEventBuilder()
+        .withObjectAttributes({ action: 'update' })
+        .withReviewers([{ username: 'claude-reviewer', name: 'Claude' }])
+        .withChanges({
           reviewers: {
             previous: [{ username: 'claude-reviewer' }],
             current: [{ username: 'claude-reviewer' }],
           },
-        },
-      });
+        })
+        .build();
 
       const result = filterGitLabEvent(event);
 
@@ -143,7 +147,7 @@ describe('filterGitLabEvent', () => {
 describe('filterGitLabMrUpdate', () => {
   describe('when MR receives update action', () => {
     it('should process update events for followup', () => {
-      const event = GitLabEventFactory.createMrUpdate();
+      const event = new GitLabMergeRequestEventBuilder().withUpdateAction().build();
 
       const result = filterGitLabMrUpdate(event);
 
@@ -157,12 +161,12 @@ describe('filterGitLabMrUpdate', () => {
 
   describe('when MR is draft', () => {
     it('should not process draft MR updates', () => {
-      const event = GitLabEventFactory.createMergeRequestEvent({
-        object_attributes: {
+      const event = new GitLabMergeRequestEventBuilder()
+        .withObjectAttributes({
           action: 'update',
           draft: true,
-        },
-      });
+        })
+        .build();
 
       const result = filterGitLabMrUpdate(event);
 
@@ -173,9 +177,9 @@ describe('filterGitLabMrUpdate', () => {
 
   describe('when action is not update', () => {
     it('should not process open actions', () => {
-      const event = GitLabEventFactory.createMergeRequestEvent({
-        object_attributes: { action: 'open' },
-      });
+      const event = new GitLabMergeRequestEventBuilder()
+        .withObjectAttributes({ action: 'open' })
+        .build();
 
       const result = filterGitLabMrUpdate(event);
 
@@ -186,12 +190,12 @@ describe('filterGitLabMrUpdate', () => {
 
   describe('when MR state is not opened', () => {
     it('should not process closed MR updates', () => {
-      const event = GitLabEventFactory.createMergeRequestEvent({
-        object_attributes: {
+      const event = new GitLabMergeRequestEventBuilder()
+        .withObjectAttributes({
           state: 'closed',
           action: 'update',
-        },
-      });
+        })
+        .build();
 
       const result = filterGitLabMrUpdate(event);
 
@@ -204,7 +208,7 @@ describe('filterGitLabMrUpdate', () => {
 describe('filterGitLabMrClose', () => {
   describe('when MR is closed', () => {
     it('should detect closure for cleanup', () => {
-      const event = GitLabEventFactory.createClosedMr();
+      const event = new GitLabMergeRequestEventBuilder().withClosedMergeRequest().build();
 
       const result = filterGitLabMrClose(event);
 
@@ -218,9 +222,9 @@ describe('filterGitLabMrClose', () => {
 
   describe('when action is not close', () => {
     it('should not process non-close actions', () => {
-      const event = GitLabEventFactory.createMergeRequestEvent({
-        object_attributes: { action: 'update' },
-      });
+      const event = new GitLabMergeRequestEventBuilder()
+        .withObjectAttributes({ action: 'update' })
+        .build();
 
       const result = filterGitLabMrClose(event);
 
@@ -230,12 +234,12 @@ describe('filterGitLabMrClose', () => {
 
   describe('when state is not closed', () => {
     it('should not process if state mismatch', () => {
-      const event = GitLabEventFactory.createMergeRequestEvent({
-        object_attributes: {
+      const event = new GitLabMergeRequestEventBuilder()
+        .withObjectAttributes({
           action: 'close',
           state: 'opened',
-        },
-      });
+        })
+        .build();
 
       const result = filterGitLabMrClose(event);
 
@@ -247,7 +251,7 @@ describe('filterGitLabMrClose', () => {
 describe('filterGitLabMrMerge', () => {
   describe('when MR is merged', () => {
     it('should detect merge event', () => {
-      const event = GitLabEventFactory.createMergedMr();
+      const event = new GitLabMergeRequestEventBuilder().withMergedMergeRequest().build();
 
       const result = filterGitLabMrMerge(event);
 
@@ -262,9 +266,9 @@ describe('filterGitLabMrMerge', () => {
 
   describe('when action is not merge', () => {
     it('should not process non-merge actions', () => {
-      const event = GitLabEventFactory.createMergeRequestEvent({
-        object_attributes: { action: 'update' },
-      });
+      const event = new GitLabMergeRequestEventBuilder()
+        .withObjectAttributes({ action: 'update' })
+        .build();
 
       const result = filterGitLabMrMerge(event);
 
@@ -275,12 +279,12 @@ describe('filterGitLabMrMerge', () => {
 
   describe('when state is not merged', () => {
     it('should not process if state mismatch', () => {
-      const event = GitLabEventFactory.createMergeRequestEvent({
-        object_attributes: {
+      const event = new GitLabMergeRequestEventBuilder()
+        .withObjectAttributes({
           action: 'merge',
           state: 'opened',
-        },
-      });
+        })
+        .build();
 
       const result = filterGitLabMrMerge(event);
 
@@ -293,7 +297,7 @@ describe('filterGitLabMrMerge', () => {
 describe('filterGitLabMrApprove', () => {
   describe('when MR is approved', () => {
     it('should detect approval event', () => {
-      const event = GitLabEventFactory.createApprovedMr();
+      const event = new GitLabMergeRequestEventBuilder().withApprovedAction().build();
 
       const result = filterGitLabMrApprove(event);
 
@@ -308,9 +312,9 @@ describe('filterGitLabMrApprove', () => {
 
   describe('when action is not approved', () => {
     it('should not process non-approved actions', () => {
-      const event = GitLabEventFactory.createMergeRequestEvent({
-        object_attributes: { action: 'update' },
-      });
+      const event = new GitLabMergeRequestEventBuilder()
+        .withObjectAttributes({ action: 'update' })
+        .build();
 
       const result = filterGitLabMrApprove(event);
 
@@ -323,7 +327,9 @@ describe('filterGitLabMrApprove', () => {
 describe('filterGitHubEvent', () => {
   describe('when PR has review_requested action with correct reviewer', () => {
     it('should process when claude-reviewer is requested', () => {
-      const event = GitHubEventFactory.createReviewRequestedPr('claude-reviewer');
+      const event = new GitHubPullRequestEventBuilder()
+        .withReviewRequestedFrom('claude-reviewer')
+        .build();
 
       const result = filterGitHubEvent(event);
 
@@ -338,7 +344,7 @@ describe('filterGitHubEvent', () => {
 
   describe('when action is not review_requested', () => {
     it('should not process opened action', () => {
-      const event = GitHubEventFactory.createPullRequestEvent({ action: 'opened' });
+      const event = new GitHubPullRequestEventBuilder().withAction('opened').build();
 
       const result = filterGitHubEvent(event);
 
@@ -349,11 +355,11 @@ describe('filterGitHubEvent', () => {
 
   describe('when PR is draft', () => {
     it('should process draft PRs when review is requested', () => {
-      const event = GitHubEventFactory.createPullRequestEvent({
-        action: 'review_requested',
-        requested_reviewer: { login: 'claude-reviewer' },
-        pull_request: { draft: true },
-      });
+      const event = new GitHubPullRequestEventBuilder()
+        .withAction('review_requested')
+        .withRequestedReviewer({ login: 'claude-reviewer' })
+        .withPullRequest({ draft: true })
+        .build();
 
       const result = filterGitHubEvent(event);
 
@@ -363,7 +369,9 @@ describe('filterGitHubEvent', () => {
 
   describe('when requested reviewer is not claude-reviewer', () => {
     it('should not process when different reviewer requested', () => {
-      const event = GitHubEventFactory.createReviewRequestedPr('other-reviewer');
+      const event = new GitHubPullRequestEventBuilder()
+        .withReviewRequestedFrom('other-reviewer')
+        .build();
 
       const result = filterGitHubEvent(event);
 
@@ -374,11 +382,11 @@ describe('filterGitHubEvent', () => {
 
   describe('when PR state is not open', () => {
     it('should not process closed PRs', () => {
-      const event = GitHubEventFactory.createPullRequestEvent({
-        action: 'review_requested',
-        requested_reviewer: { login: 'claude-reviewer' },
-        pull_request: { state: 'closed' },
-      });
+      const event = new GitHubPullRequestEventBuilder()
+        .withAction('review_requested')
+        .withRequestedReviewer({ login: 'claude-reviewer' })
+        .withPullRequest({ state: 'closed' })
+        .build();
 
       const result = filterGitHubEvent(event);
 
@@ -391,7 +399,7 @@ describe('filterGitHubEvent', () => {
 describe('filterGitHubPrClose', () => {
   describe('when PR is closed', () => {
     it('should detect closure for cleanup', () => {
-      const event = GitHubEventFactory.createClosedPr();
+      const event = new GitHubPullRequestEventBuilder().withClosedPullRequest().build();
 
       const result = filterGitHubPrClose(event);
 
@@ -405,7 +413,7 @@ describe('filterGitHubPrClose', () => {
 
   describe('when action is not closed', () => {
     it('should not process non-closed actions', () => {
-      const event = GitHubEventFactory.createPullRequestEvent({ action: 'opened' });
+      const event = new GitHubPullRequestEventBuilder().withAction('opened').build();
 
       const result = filterGitHubPrClose(event);
 
@@ -415,10 +423,10 @@ describe('filterGitHubPrClose', () => {
 
   describe('when state is not closed', () => {
     it('should not process if state mismatch', () => {
-      const event = GitHubEventFactory.createPullRequestEvent({
-        action: 'closed',
-        pull_request: { state: 'open' },
-      });
+      const event = new GitHubPullRequestEventBuilder()
+        .withAction('closed')
+        .withPullRequest({ state: 'open' })
+        .build();
 
       const result = filterGitHubPrClose(event);
 
@@ -428,7 +436,7 @@ describe('filterGitHubPrClose', () => {
 
   describe('when PR was merged', () => {
     it('should leave a merged PR to the merge filter', () => {
-      const event = GitHubEventFactory.createMergedPr();
+      const event = new GitHubPullRequestEventBuilder().withMergedPullRequest().build();
 
       const result = filterGitHubPrClose(event);
 
@@ -439,7 +447,7 @@ describe('filterGitHubPrClose', () => {
 
 describe('filterGitHubPrMerge', () => {
   it('should detect a merged PR', () => {
-    const event = GitHubEventFactory.createMergedPr();
+    const event = new GitHubPullRequestEventBuilder().withMergedPullRequest().build();
 
     const result = filterGitHubPrMerge(event);
 
@@ -451,7 +459,7 @@ describe('filterGitHubPrMerge', () => {
   });
 
   it('should not process a PR closed without merge', () => {
-    const event = GitHubEventFactory.createClosedPr();
+    const event = new GitHubPullRequestEventBuilder().withClosedPullRequest().build();
 
     const result = filterGitHubPrMerge(event);
 
@@ -459,7 +467,7 @@ describe('filterGitHubPrMerge', () => {
   });
 
   it('should not process a non-closed action', () => {
-    const event = GitHubEventFactory.createPullRequestEvent({ action: 'opened' });
+    const event = new GitHubPullRequestEventBuilder().withAction('opened').build();
 
     const result = filterGitHubPrMerge(event);
 
@@ -470,7 +478,7 @@ describe('filterGitHubPrMerge', () => {
 describe('filterGitHubLabelEvent', () => {
   describe('when needs-review label is added', () => {
     it('should process when needs-review label is added', () => {
-      const event = GitHubEventFactory.createLabeledPr(REVIEW_TRIGGER_LABEL);
+      const event = new GitHubPullRequestEventBuilder().withLabel(REVIEW_TRIGGER_LABEL).build();
 
       const result = filterGitHubLabelEvent(event);
 
@@ -485,7 +493,7 @@ describe('filterGitHubLabelEvent', () => {
 
   describe('when different label is added', () => {
     it('should not process other labels', () => {
-      const event = GitHubEventFactory.createLabeledPr('bug');
+      const event = new GitHubPullRequestEventBuilder().withLabel('bug').build();
 
       const result = filterGitHubLabelEvent(event);
 
@@ -497,7 +505,7 @@ describe('filterGitHubLabelEvent', () => {
 
   describe('when action is not labeled', () => {
     it('should not process non-labeled actions', () => {
-      const event = GitHubEventFactory.createPullRequestEvent({ action: 'opened' });
+      const event = new GitHubPullRequestEventBuilder().withAction('opened').build();
 
       const result = filterGitHubLabelEvent(event);
 
@@ -508,7 +516,7 @@ describe('filterGitHubLabelEvent', () => {
 
   describe('when PR is draft', () => {
     it('should process draft PRs when the needs-review label is added', () => {
-      const event = GitHubEventFactory.createLabeledPr(REVIEW_TRIGGER_LABEL);
+      const event = new GitHubPullRequestEventBuilder().withLabel(REVIEW_TRIGGER_LABEL).build();
       event.pull_request.draft = true;
 
       const result = filterGitHubLabelEvent(event);
@@ -520,7 +528,7 @@ describe('filterGitHubLabelEvent', () => {
 
   describe('when PR is closed', () => {
     it('should not process closed PRs', () => {
-      const event = GitHubEventFactory.createLabeledPr(REVIEW_TRIGGER_LABEL);
+      const event = new GitHubPullRequestEventBuilder().withLabel(REVIEW_TRIGGER_LABEL).build();
       event.pull_request.state = 'closed';
 
       const result = filterGitHubLabelEvent(event);
@@ -534,10 +542,10 @@ describe('filterGitHubLabelEvent', () => {
 describe('filterGitHubPrUpdate', () => {
   describe('when PR receives synchronize action on open non-draft PR', () => {
     it('should process synchronize events as followup', () => {
-      const event = GitHubEventFactory.createPullRequestEvent({
-        action: 'synchronize',
-        pull_request: { state: 'open', draft: false },
-      });
+      const event = new GitHubPullRequestEventBuilder()
+        .withAction('synchronize')
+        .withPullRequest({ state: 'open', draft: false })
+        .build();
 
       const result = filterGitHubPrUpdate(event);
 
@@ -552,10 +560,10 @@ describe('filterGitHubPrUpdate', () => {
 
   describe('when PR state is closed', () => {
     it('should not process synchronize events on closed PRs', () => {
-      const event = GitHubEventFactory.createPullRequestEvent({
-        action: 'synchronize',
-        pull_request: { state: 'closed', draft: false },
-      });
+      const event = new GitHubPullRequestEventBuilder()
+        .withAction('synchronize')
+        .withPullRequest({ state: 'closed', draft: false })
+        .build();
 
       const result = filterGitHubPrUpdate(event);
 
@@ -566,10 +574,10 @@ describe('filterGitHubPrUpdate', () => {
 
   describe('when PR is a draft', () => {
     it('should not process synchronize events on draft PRs', () => {
-      const event = GitHubEventFactory.createPullRequestEvent({
-        action: 'synchronize',
-        pull_request: { state: 'open', draft: true },
-      });
+      const event = new GitHubPullRequestEventBuilder()
+        .withAction('synchronize')
+        .withPullRequest({ state: 'open', draft: true })
+        .build();
 
       const result = filterGitHubPrUpdate(event);
 
@@ -580,7 +588,7 @@ describe('filterGitHubPrUpdate', () => {
 
   describe('when action is not synchronize', () => {
     it('should not process opened action', () => {
-      const event = GitHubEventFactory.createPullRequestEvent({ action: 'opened' });
+      const event = new GitHubPullRequestEventBuilder().withAction('opened').build();
 
       const result = filterGitHubPrUpdate(event);
 
@@ -595,7 +603,7 @@ describe('filterGitLabEvent with empty gitlabUsername', () => {
     vi.mocked(loadConfig).mockReturnValueOnce({
       user: { gitlabUsername: '', githubUsername: 'claude-reviewer' },
     } as ReturnType<typeof loadConfig>);
-    const event = GitLabEventFactory.createWithReviewerAdded('claude-reviewer');
+    const event = new GitLabMergeRequestEventBuilder().withReviewerAdded('claude-reviewer').build();
 
     const result = filterGitLabEvent(event);
 
@@ -608,7 +616,9 @@ describe('filterGitHubEvent with empty githubUsername', () => {
     vi.mocked(loadConfig).mockReturnValueOnce({
       user: { gitlabUsername: 'claude-reviewer', githubUsername: '' },
     } as ReturnType<typeof loadConfig>);
-    const event = GitHubEventFactory.createReviewRequestedPr('claude-reviewer');
+    const event = new GitHubPullRequestEventBuilder()
+      .withReviewRequestedFrom('claude-reviewer')
+      .build();
 
     const result = filterGitHubEvent(event);
 
@@ -618,7 +628,9 @@ describe('filterGitHubEvent with empty githubUsername', () => {
 
 describe('FilterResult type narrowing', () => {
   it('should have all required fields when shouldProcess is true', () => {
-    const event = GitHubEventFactory.createReviewRequestedPr('claude-reviewer');
+    const event = new GitHubPullRequestEventBuilder()
+      .withReviewRequestedFrom('claude-reviewer')
+      .build();
 
     const result = filterGitHubEvent(event);
 

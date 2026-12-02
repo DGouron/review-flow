@@ -21,7 +21,7 @@ import { mrTrackingRoutes } from '@/modules/tracking/interface-adapters/controll
 import { mrTrackingAdvancedRoutes } from '@/modules/tracking/interface-adapters/controllers/http/mrTrackingAdvanced.routes.js';
 import { InMemorySyncSummaryGateway } from '@/modules/tracking/interface-adapters/gateways/syncSummary.memory.gateway.js';
 import { ReconcileWithPlatformUseCase } from '@/modules/tracking/usecases/tracking/reconcileWithPlatform.usecase.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { StubNoteCommentPostGateway } from '@/tests/stubs/noteCommentPost.stub.js';
 import { StubReviewContextGateway } from '@/tests/stubs/reviewContextGateway.stub.js';
@@ -82,13 +82,13 @@ async function buildHarness(): Promise<Harness> {
 function track(harness: Harness, mrNumber: number, state: TrackedMr['state']): void {
   harness.trackingGateway.create(
     localPath,
-    TrackedMrFactory.create({
-      id: `github-${project}-${mrNumber}`,
-      mrNumber,
-      platform: 'github',
-      project,
-      state,
-    }),
+    new TrackedMrBuilder()
+      .withId(`github-${project}-${mrNumber}`)
+      .withMrNumber(mrNumber)
+      .withPlatform('github')
+      .withProject(project)
+      .withState(state)
+      .build(),
   );
 }
 

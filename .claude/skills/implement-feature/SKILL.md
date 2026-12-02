@@ -80,7 +80,7 @@ WIRING:
 
 TESTS:
   - src/tests/units/...
-  - src/tests/factories/[domain].factory.ts
+  - src/tests/builders/[domain].builder.ts
   - src/tests/stubs/[domain].stub.ts
 
 Validate this plan?

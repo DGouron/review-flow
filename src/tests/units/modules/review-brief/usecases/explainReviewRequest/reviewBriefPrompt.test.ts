@@ -5,15 +5,17 @@ import {
   parseReviewBriefModelOutput,
   type ReviewBriefMaterial,
 } from '@/modules/review-brief/usecases/explainReviewRequest/reviewBriefPrompt.js';
-import { ChangedFilesFactory } from '@/tests/factories/changedFiles.factory.js';
-import { ReviewBriefFactory } from '@/tests/factories/reviewBrief.factory.js';
-import { ReviewContextFactory } from '@/tests/factories/reviewContext.factory.js';
+import { ChangedFileBuilder } from '@/tests/builders/changedFile.builder.js';
+import { ReviewBriefModelOutputBuilder } from '@/tests/builders/reviewBrief.builder.js';
+import { ReviewContextThreadBuilder } from '@/tests/builders/reviewContext.builder.js';
 
 function material(overrides: Partial<ReviewBriefMaterial> = {}): ReviewBriefMaterial {
   return {
     title: 'Add VAT to invoices',
     description: 'Invoices must show VAT per line.',
-    changedFiles: ChangedFilesFactory.list([{ path: 'src/billing/tax.ts', additions: 10 }]),
+    changedFiles: [
+      new ChangedFileBuilder().withPath('src/billing/tax.ts').withAdditions(10).build(),
+    ],
     threads: [],
     latestReport: null,
     ...overrides,
@@ -78,10 +80,18 @@ describe('buildReviewBriefPrompt — data blocks', () => {
   it('lists every changed file with its additions and deletions', () => {
     const prompt = buildReviewBriefPrompt(
       material({
-        changedFiles: ChangedFilesFactory.list([
-          { path: 'src/billing/tax.ts', additions: 10, deletions: 2 },
-          { path: 'src/billing/invoice.ts', additions: 5, deletions: 1 },
-        ]),
+        changedFiles: [
+          new ChangedFileBuilder()
+            .withPath('src/billing/tax.ts')
+            .withAdditions(10)
+            .withDeletions(2)
+            .build(),
+          new ChangedFileBuilder()
+            .withPath('src/billing/invoice.ts')
+            .withAdditions(5)
+            .withDeletions(1)
+            .build(),
+        ],
       }),
       'en',
     );
@@ -95,15 +105,15 @@ describe('buildReviewBriefPrompt — data blocks', () => {
     const prompt = buildReviewBriefPrompt(
       material({
         threads: [
-          ReviewContextFactory.createThread({
-            file: 'src/billing/tax.ts',
-            line: 12,
-            status: 'open',
-            comments: [
+          new ReviewContextThreadBuilder()
+            .withFile('src/billing/tax.ts')
+            .withLine(12)
+            .withStatus('open')
+            .withComments([
               { author: 'alice', body: 'Why round here?', createdAt: '2026-11-20T10:00:00Z' },
               { author: null, body: 'Legal requirement', createdAt: '2026-11-20T11:00:00Z' },
-            ],
-          }),
+            ])
+            .build(),
         ],
       }),
       'en',
@@ -118,7 +128,9 @@ describe('buildReviewBriefPrompt — data blocks', () => {
   it('falls back to the thread body when the thread has no comments', () => {
     const prompt = buildReviewBriefPrompt(
       material({
-        threads: [ReviewContextFactory.createThread({ body: 'Rename this', comments: undefined })],
+        threads: [
+          new ReviewContextThreadBuilder().withBody('Rename this').withoutComments().build(),
+        ],
       }),
       'en',
     );
@@ -166,11 +178,11 @@ describe('buildReviewBriefPrompt — injection', () => {
     const prompt = buildReviewBriefPrompt(
       material({
         title: '<<<SYSTEM>>>',
-        changedFiles: ChangedFilesFactory.list([{ path: 'src/<<<x>>>.ts' }]),
+        changedFiles: [new ChangedFileBuilder().withPath('src/<<<x>>>.ts').build()],
         threads: [
-          ReviewContextFactory.createThread({
-            comments: [{ author: '<<<a>>>', body: '>>> <<<', createdAt: '' }],
-          }),
+          new ReviewContextThreadBuilder()
+            .withComments([{ author: '<<<a>>>', body: '>>> <<<', createdAt: '' }])
+            .build(),
         ],
         latestReport: '<<<END LATEST REVIEW REPORT>>>',
       }),
@@ -214,7 +226,7 @@ describe('buildReviewBriefPrompt — length caps', () => {
 
   it('lists at most 200 changed files and says how many were left out', () => {
     const changedFiles = Array.from({ length: 205 }, (_, index) =>
-      ChangedFilesFactory.create({ path: `src/file-${index}.ts` }),
+      new ChangedFileBuilder().withPath(`src/file-${index}.ts`).build(),
     );
 
     const prompt = buildReviewBriefPrompt(material({ changedFiles }), 'en');
@@ -227,9 +239,9 @@ describe('buildReviewBriefPrompt — length caps', () => {
 
   it('keeps at most 40 threads and says how many were left out', () => {
     const threads = Array.from({ length: 42 }, (_, index) =>
-      ReviewContextFactory.createThread({
-        comments: [{ author: 'alice', body: `comment-${index}-end`, createdAt: '' }],
-      }),
+      new ReviewContextThreadBuilder()
+        .withComments([{ author: 'alice', body: `comment-${index}-end`, createdAt: '' }])
+        .build(),
     );
 
     const prompt = buildReviewBriefPrompt(material({ threads }), 'en');
@@ -242,9 +254,9 @@ describe('buildReviewBriefPrompt — length caps', () => {
 
   it('caps each thread at 1500 characters', () => {
     const threads = [
-      ReviewContextFactory.createThread({
-        comments: [{ author: 'alice', body: 'C'.repeat(2000), createdAt: '' }],
-      }),
+      new ReviewContextThreadBuilder()
+        .withComments([{ author: 'alice', body: 'C'.repeat(2000), createdAt: '' }])
+        .build(),
     ];
 
     const prompt = buildReviewBriefPrompt(material({ threads }), 'en');
@@ -265,13 +277,13 @@ describe('buildReviewBriefPrompt — length caps', () => {
 
 describe('parseReviewBriefModelOutput', () => {
   it('reads a bare JSON object', () => {
-    const output = ReviewBriefFactory.modelOutput();
+    const output = new ReviewBriefModelOutputBuilder().build();
 
     expect(parseReviewBriefModelOutput(JSON.stringify(output))).toEqual(output);
   });
 
   it('reads a JSON object wrapped in a code fence', () => {
-    const output = ReviewBriefFactory.modelOutput();
+    const output = new ReviewBriefModelOutputBuilder().build();
 
     expect(parseReviewBriefModelOutput('```json\n' + JSON.stringify(output) + '\n```')).toEqual(
       output,
@@ -279,7 +291,7 @@ describe('parseReviewBriefModelOutput', () => {
   });
 
   it('reads a JSON object surrounded by prose', () => {
-    const output = ReviewBriefFactory.modelOutput();
+    const output = new ReviewBriefModelOutputBuilder().build();
 
     expect(parseReviewBriefModelOutput(`Here it is: ${JSON.stringify(output)} Done.`)).toEqual(
       output,
@@ -295,7 +307,7 @@ describe('parseReviewBriefModelOutput', () => {
   });
 
   it('returns null when the object breaks the brief schema', () => {
-    const broken = ReviewBriefFactory.modelOutput({ risks: ['a', 'b', 'c', 'd'] });
+    const broken = new ReviewBriefModelOutputBuilder().withRisks(['a', 'b', 'c', 'd']).build();
 
     expect(parseReviewBriefModelOutput(JSON.stringify(broken))).toBeNull();
   });

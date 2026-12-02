@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReviewRequestStateValue } from '@/modules/review-execution/entities/reviewRequest/reviewRequestState.valueObject.js';
 import { mrTrackingRoutes } from '@/modules/tracking/interface-adapters/controllers/http/mrTracking.routes.js';
 import type { RemoveResult } from '@/modules/worktree-management/entities/worktree/worktree.schema.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createCapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 import { StubReviewContextGateway } from '@/tests/stubs/reviewContextGateway.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
@@ -40,7 +40,10 @@ async function buildHarness(): Promise<Harness> {
 }
 
 function seedMr(harness: Harness, state: ReviewRequestStateValue): void {
-  harness.trackingGateway.create(projectPath, TrackedMrFactory.create({ id: 'mr-42', state }));
+  harness.trackingGateway.create(
+    projectPath,
+    new TrackedMrBuilder().withId('mr-42').withState(state).build(),
+  );
 }
 
 describe('mrTrackingRoutes — POST /api/mr-tracking/mark-as-merged (SPEC-215)', () => {
@@ -143,7 +146,7 @@ describe('mrTrackingRoutes — GET /api/mr-tracking exposes the merged list (SPE
   it('returns closed reviews under a distinct "closed" field', async () => {
     harness.trackingGateway.create(
       projectPath,
-      TrackedMrFactory.create({ id: 'mr-99', state: 'closed' }),
+      new TrackedMrBuilder().withId('mr-99').withState('closed').build(),
     );
 
     const response = await harness.app.inject({

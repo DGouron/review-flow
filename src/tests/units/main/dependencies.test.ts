@@ -2,13 +2,13 @@ import { describe, it, expect } from 'vitest';
 
 import { ReviewContextProgressPresenter } from '@/modules/review-execution/interface-adapters/presenters/reviewContextProgress.presenter.js';
 import { ReviewContextWatcherService } from '@/modules/review-execution/services/reviewContextWatcher.service.js';
+import { ConfigBuilder } from '@/tests/builders/config.builder.js';
 
 import { createDependencies } from '../../../main/dependencies.js';
-import { createTestConfig } from '../../factories/config.factory.js';
 
 describe('createDependencies', () => {
   it('should create all gateways from config', () => {
-    const config = createTestConfig();
+    const config = new ConfigBuilder().build();
 
     const deps = createDependencies(config);
 
@@ -19,7 +19,7 @@ describe('createDependencies', () => {
   });
 
   it('should include config in dependencies', () => {
-    const config = createTestConfig({ server: { port: 4000 } });
+    const config = new ConfigBuilder().withServer({ port: 4000 }).build();
 
     const deps = createDependencies(config);
 
@@ -28,7 +28,7 @@ describe('createDependencies', () => {
   });
 
   it('should create reviewContextGateway', () => {
-    const config = createTestConfig();
+    const config = new ConfigBuilder().build();
 
     const deps = createDependencies(config);
 
@@ -38,7 +38,7 @@ describe('createDependencies', () => {
   });
 
   it('should create reviewContextWatcher with gateway injected', () => {
-    const config = createTestConfig();
+    const config = new ConfigBuilder().build();
 
     const deps = createDependencies(config);
 
@@ -48,7 +48,7 @@ describe('createDependencies', () => {
   });
 
   it('should create progressPresenter', () => {
-    const config = createTestConfig();
+    const config = new ConfigBuilder().build();
 
     const deps = createDependencies(config);
 

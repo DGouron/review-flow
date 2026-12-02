@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reviewflow — Setup Wizard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" vite-ignore>
+</head>
+<body class="setup-body">
+  <main class="setup-shell" data-boot="pending">
+    <span class="setup-corner setup-corner--tl" aria-hidden="true"></span>
+    <span class="setup-corner setup-corner--tr" aria-hidden="true"></span>
+    <span class="setup-corner setup-corner--bl" aria-hidden="true"></span>
+    <span class="setup-corner setup-corner--br" aria-hidden="true"></span>
+
+    <header class="setup-header">
+      <div class="setup-boot" aria-hidden="true">
+        <span class="setup-boot-bar"></span>
+        <span class="setup-boot-bar"></span>
+        <span class="setup-boot-bar"></span>
+      </div>
+      <div class="setup-title-block">
+        <p class="setup-eyebrow">// REVIEWFLOW SETUP</p>
+        <h1 id="setup-heading" class="setup-heading">// SÉQUENCE DE DÉMARRAGE</h1>
+      </div>
+    </header>
+
+    <div id="setup-banners" class="setup-banners"></div>
+
+    <div id="setup-disconnect" class="setup-disconnect" hidden role="alert">
+      <span class="setup-banner-title">// CONNEXION PERDUE</span>
+      <span class="setup-disconnect-detail">Lecture dégradée via interrogation périodique de l'état.</span>
+    </div>
+
+    <div id="setup-readonly" class="setup-readonly" hidden role="status"></div>
+
+    <button type="button" id="setup-relaunch" class="btn btn-secondary" data-action="relaunch-setup" hidden>Relancer le wizard</button>
+
+    <div id="setup-avatar" class="setup-avatar" hidden>
+      <span class="setup-corner setup-corner--tl" aria-hidden="true"></span>
+      <span class="setup-corner setup-corner--tr" aria-hidden="true"></span>
+      <span class="setup-corner setup-corner--bl" aria-hidden="true"></span>
+      <span class="setup-corner setup-corner--br" aria-hidden="true"></span>
+      <canvas id="setup-avatar-canvas" class="setup-avatar-canvas" width="220" height="220" aria-hidden="true"></canvas>
+      <div class="setup-avatar-side">
+        <div id="setup-avatar-status" class="setup-avatar-status">// ÉTAT — INITIALISATION</div>
+        <div id="setup-avatar-form" class="setup-avatar-form"></div>
+      </div>
+    </div>
+
+    <ol id="setup-steps" class="setup-steps" aria-label="Étapes de configuration"></ol>
+
+    <div id="setup-live" class="setup-visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
+  </main>
+  <script type="module" src="./main/setup.main.ts"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { PackageVersionFactory } from '@/tests/factories/packageVersion.factory.js';
+import { VersionCheckResultBuilder } from '@/tests/builders/packageVersion.builder.js';
 import { StubVersionCache } from '@/tests/stubs/versionCache.stub.js';
 
 describe('StubVersionCache', () => {
@@ -11,7 +11,7 @@ describe('StubVersionCache', () => {
   });
 
   it('should return the cached value when set', () => {
-    const cached = PackageVersionFactory.createVersionCheckResult();
+    const cached = new VersionCheckResultBuilder().build();
     const stub = new StubVersionCache(cached);
 
     expect(stub.get()).toEqual(cached);
@@ -19,7 +19,7 @@ describe('StubVersionCache', () => {
 
   it('should store a value via set', () => {
     const stub = new StubVersionCache();
-    const value = PackageVersionFactory.createVersionCheckResult({ currentVersion: '5.0.0' });
+    const value = new VersionCheckResultBuilder().withCurrentVersion('5.0.0').build();
 
     stub.set(value);
 
@@ -33,7 +33,7 @@ describe('StubVersionCache', () => {
   });
 
   it('should report not expired when configured as not expired', () => {
-    const cached = PackageVersionFactory.createVersionCheckResult();
+    const cached = new VersionCheckResultBuilder().build();
     const stub = new StubVersionCache(cached, false);
 
     expect(stub.isExpired()).toBe(false);

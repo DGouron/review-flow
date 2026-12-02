@@ -1,16 +1,18 @@
 import { describe, it, expect } from 'vitest';
 
 import { PlatformAdapter } from '@/modules/platform-integration/interface-adapters/adapters/platformAdapter.js';
-
-import { GitLabEventFactory, GitHubEventFactory } from '../../../factories/webhookEvent.factory.js';
+import {
+  WebhookMergeRequestEventBuilder,
+  WebhookPullRequestEventBuilder,
+} from '@/tests/builders/webhookEvent.builder.js';
 
 describe('PlatformAdapter', () => {
   const adapter = new PlatformAdapter();
 
   describe('translateGitLabEvent', () => {
     it('should translate MergeRequest to ReviewRequest', () => {
-      const event = GitLabEventFactory.createMergeRequestEvent({
-        object_attributes: {
+      const event = new WebhookMergeRequestEventBuilder()
+        .withObjectAttributes({
           iid: 42,
           title: 'feat: add feature',
           description: 'Description',
@@ -20,8 +22,8 @@ describe('PlatformAdapter', () => {
           target_branch: 'main',
           url: 'https://gitlab.com/org/project/-/merge_requests/42',
           draft: false,
-        },
-      });
+        })
+        .build();
 
       const result = adapter.translateGitLabEvent(event);
 
@@ -34,8 +36,8 @@ describe('PlatformAdapter', () => {
     });
 
     it('should map opened state to open', () => {
-      const event = GitLabEventFactory.createMergeRequestEvent({
-        object_attributes: {
+      const event = new WebhookMergeRequestEventBuilder()
+        .withObjectAttributes({
           iid: 1,
           title: 'Test',
           state: 'opened',
@@ -43,8 +45,8 @@ describe('PlatformAdapter', () => {
           source_branch: 'test',
           target_branch: 'main',
           url: 'https://gitlab.com/test',
-        },
-      });
+        })
+        .build();
 
       const result = adapter.translateGitLabEvent(event);
 
@@ -52,8 +54,8 @@ describe('PlatformAdapter', () => {
     });
 
     it('should map merged state to merged', () => {
-      const event = GitLabEventFactory.createMergeRequestEvent({
-        object_attributes: {
+      const event = new WebhookMergeRequestEventBuilder()
+        .withObjectAttributes({
           iid: 1,
           title: 'Test',
           state: 'merged',
@@ -61,8 +63,8 @@ describe('PlatformAdapter', () => {
           source_branch: 'test',
           target_branch: 'main',
           url: 'https://gitlab.com/test',
-        },
-      });
+        })
+        .build();
 
       const result = adapter.translateGitLabEvent(event);
 
@@ -70,8 +72,8 @@ describe('PlatformAdapter', () => {
     });
 
     it('should map closed state to closed', () => {
-      const event = GitLabEventFactory.createMergeRequestEvent({
-        object_attributes: {
+      const event = new WebhookMergeRequestEventBuilder()
+        .withObjectAttributes({
           iid: 1,
           title: 'Test',
           state: 'closed',
@@ -79,8 +81,8 @@ describe('PlatformAdapter', () => {
           source_branch: 'test',
           target_branch: 'main',
           url: 'https://gitlab.com/test',
-        },
-      });
+        })
+        .build();
 
       const result = adapter.translateGitLabEvent(event);
 
@@ -88,12 +90,12 @@ describe('PlatformAdapter', () => {
     });
 
     it('should extract first reviewer as assignedReviewer', () => {
-      const event = GitLabEventFactory.createMergeRequestEvent({
-        reviewers: [
+      const event = new WebhookMergeRequestEventBuilder()
+        .withReviewers([
           { username: 'reviewer1', name: 'Reviewer 1' },
           { username: 'reviewer2', name: 'Reviewer 2' },
-        ],
-      });
+        ])
+        .build();
 
       const result = adapter.translateGitLabEvent(event);
 
@@ -101,8 +103,8 @@ describe('PlatformAdapter', () => {
     });
 
     it('should handle draft MRs', () => {
-      const event = GitLabEventFactory.createMergeRequestEvent({
-        object_attributes: {
+      const event = new WebhookMergeRequestEventBuilder()
+        .withObjectAttributes({
           iid: 1,
           title: 'Draft: WIP',
           state: 'opened',
@@ -111,8 +113,8 @@ describe('PlatformAdapter', () => {
           target_branch: 'main',
           url: 'https://gitlab.com/test',
           draft: true,
-        },
-      });
+        })
+        .build();
 
       const result = adapter.translateGitLabEvent(event);
 
@@ -122,8 +124,8 @@ describe('PlatformAdapter', () => {
 
   describe('translateGitHubEvent', () => {
     it('should translate PullRequest to ReviewRequest', () => {
-      const event = GitHubEventFactory.createPullRequestEvent({
-        pull_request: {
+      const event = new WebhookPullRequestEventBuilder()
+        .withPullRequest({
           number: 123,
           title: 'fix: bug fix',
           body: 'Fixes bug',
@@ -133,8 +135,8 @@ describe('PlatformAdapter', () => {
           head: { ref: 'fix/bug' },
           base: { ref: 'main' },
           requested_reviewers: [],
-        },
-      });
+        })
+        .build();
 
       const result = adapter.translateGitHubEvent(event);
 
@@ -147,8 +149,8 @@ describe('PlatformAdapter', () => {
     });
 
     it('should map closed state to closed', () => {
-      const event = GitHubEventFactory.createPullRequestEvent({
-        pull_request: {
+      const event = new WebhookPullRequestEventBuilder()
+        .withPullRequest({
           number: 1,
           title: 'Test',
           state: 'closed',
@@ -157,8 +159,8 @@ describe('PlatformAdapter', () => {
           head: { ref: 'test' },
           base: { ref: 'main' },
           requested_reviewers: [],
-        },
-      });
+        })
+        .build();
 
       const result = adapter.translateGitHubEvent(event);
 
@@ -166,9 +168,9 @@ describe('PlatformAdapter', () => {
     });
 
     it('should extract requested_reviewer as assignedReviewer', () => {
-      const event = GitHubEventFactory.createPullRequestEvent({
-        requested_reviewer: { login: 'claude' },
-      });
+      const event = new WebhookPullRequestEventBuilder()
+        .withRequestedReviewer({ login: 'claude' })
+        .build();
 
       const result = adapter.translateGitHubEvent(event);
 
@@ -176,8 +178,8 @@ describe('PlatformAdapter', () => {
     });
 
     it('should fall back to first requested_reviewers', () => {
-      const event = GitHubEventFactory.createPullRequestEvent({
-        pull_request: {
+      const event = new WebhookPullRequestEventBuilder()
+        .withPullRequest({
           number: 1,
           title: 'Test',
           state: 'open',
@@ -186,8 +188,8 @@ describe('PlatformAdapter', () => {
           head: { ref: 'test' },
           base: { ref: 'main' },
           requested_reviewers: [{ login: 'fallback-reviewer' }],
-        },
-      });
+        })
+        .build();
 
       const result = adapter.translateGitHubEvent(event);
 
@@ -195,8 +197,8 @@ describe('PlatformAdapter', () => {
     });
 
     it('should handle draft PRs', () => {
-      const event = GitHubEventFactory.createPullRequestEvent({
-        pull_request: {
+      const event = new WebhookPullRequestEventBuilder()
+        .withPullRequest({
           number: 1,
           title: 'Draft PR',
           state: 'open',
@@ -205,8 +207,8 @@ describe('PlatformAdapter', () => {
           head: { ref: 'wip' },
           base: { ref: 'main' },
           requested_reviewers: [],
-        },
-      });
+        })
+        .build();
 
       const result = adapter.translateGitHubEvent(event);
 

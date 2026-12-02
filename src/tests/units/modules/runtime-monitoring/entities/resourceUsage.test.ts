@@ -4,40 +4,40 @@ import {
   cpuPercentBetween,
   measureProcessTree,
 } from '@/modules/runtime-monitoring/entities/resourceUsage/resourceUsage.js';
-import { MonitoringFactory } from '@/tests/factories/monitoring.factory.js';
+import { ProcessRecordBuilder } from '@/tests/builders/monitoring.builder.js';
 
 describe('measureProcessTree', () => {
   const processes = [
-    MonitoringFactory.processRecord({
-      pid: 1,
-      parentPid: 0,
-      cpuTimeMilliseconds: 99,
-      memoryBytes: 99,
-    }),
-    MonitoringFactory.processRecord({
-      pid: 10,
-      parentPid: 1,
-      cpuTimeMilliseconds: 100,
-      memoryBytes: 1000,
-    }),
-    MonitoringFactory.processRecord({
-      pid: 11,
-      parentPid: 10,
-      cpuTimeMilliseconds: 20,
-      memoryBytes: 200,
-    }),
-    MonitoringFactory.processRecord({
-      pid: 12,
-      parentPid: 11,
-      cpuTimeMilliseconds: 3,
-      memoryBytes: 30,
-    }),
-    MonitoringFactory.processRecord({
-      pid: 20,
-      parentPid: 1,
-      cpuTimeMilliseconds: 7,
-      memoryBytes: 70,
-    }),
+    new ProcessRecordBuilder()
+      .withPid(1)
+      .withParentPid(0)
+      .withCpuTimeMilliseconds(99)
+      .withMemoryBytes(99)
+      .build(),
+    new ProcessRecordBuilder()
+      .withPid(10)
+      .withParentPid(1)
+      .withCpuTimeMilliseconds(100)
+      .withMemoryBytes(1000)
+      .build(),
+    new ProcessRecordBuilder()
+      .withPid(11)
+      .withParentPid(10)
+      .withCpuTimeMilliseconds(20)
+      .withMemoryBytes(200)
+      .build(),
+    new ProcessRecordBuilder()
+      .withPid(12)
+      .withParentPid(11)
+      .withCpuTimeMilliseconds(3)
+      .withMemoryBytes(30)
+      .build(),
+    new ProcessRecordBuilder()
+      .withPid(20)
+      .withParentPid(1)
+      .withCpuTimeMilliseconds(7)
+      .withMemoryBytes(70)
+      .build(),
   ];
 
   it('sums the root process and all its descendants', () => {
@@ -61,7 +61,9 @@ describe('measureProcessTree', () => {
   });
 
   it('does not loop on a process that claims to be its own parent', () => {
-    const selfParent = [MonitoringFactory.processRecord({ pid: 5, parentPid: 5, memoryBytes: 10 })];
+    const selfParent = [
+      new ProcessRecordBuilder().withPid(5).withParentPid(5).withMemoryBytes(10).build(),
+    ];
 
     expect(measureProcessTree(5, selfParent)?.processCount).toBe(1);
   });

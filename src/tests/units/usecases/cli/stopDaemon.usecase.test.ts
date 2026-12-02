@@ -5,8 +5,7 @@ import {
   type StopDaemonDependencies,
   type StopDaemonInput,
 } from '@/modules/cli-configuration/usecases/cli/stopDaemon.usecase.js';
-
-import { createPidFileContent } from '../../../factories/pidFileContent.factory.js';
+import { PidFileContentBuilder } from '@/tests/builders/pidFileContent.builder.js';
 
 function createFakeInput(overrides?: Partial<StopDaemonInput>): StopDaemonInput {
   return {
@@ -35,7 +34,7 @@ describe('StopDaemonUseCase', () => {
   });
 
   it('should clean stale PID file when process is not running', () => {
-    const stale = createPidFileContent({ pid: 111 });
+    const stale = new PidFileContentBuilder().withPid(111).build();
     const deps = createFakeDeps({
       readPidFile: vi.fn(() => stale),
       isProcessRunning: vi.fn(() => false),
@@ -49,7 +48,7 @@ describe('StopDaemonUseCase', () => {
   });
 
   it('should send SIGTERM for graceful stop', () => {
-    const pidContent = createPidFileContent({ pid: 222 });
+    const pidContent = new PidFileContentBuilder().withPid(222).build();
     const deps = createFakeDeps({
       readPidFile: vi.fn(() => pidContent),
       isProcessRunning: vi.fn(() => true),
@@ -64,7 +63,7 @@ describe('StopDaemonUseCase', () => {
   });
 
   it('should send SIGKILL for force stop', () => {
-    const pidContent = createPidFileContent({ pid: 333 });
+    const pidContent = new PidFileContentBuilder().withPid(333).build();
     const deps = createFakeDeps({
       readPidFile: vi.fn(() => pidContent),
       isProcessRunning: vi.fn(() => true),
@@ -79,7 +78,7 @@ describe('StopDaemonUseCase', () => {
   });
 
   it('should return failed when kill throws', () => {
-    const pidContent = createPidFileContent({ pid: 444 });
+    const pidContent = new PidFileContentBuilder().withPid(444).build();
     const deps = createFakeDeps({
       readPidFile: vi.fn(() => pidContent),
       isProcessRunning: vi.fn(() => true),

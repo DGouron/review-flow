@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { buildEmberSystemPrompt } from '@/modules/ember-chat/services/emberSystemPrompt.js';
 import { askEmber } from '@/modules/ember-chat/usecases/askEmber/askEmber.usecase.js';
 import type { EmberStreamSubscriber } from '@/modules/ember-chat/usecases/askEmber/askEmber.usecase.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 import { StubEmberAnswerTransportGateway } from '@/tests/stubs/emberAnswerTransport.stub.js';
 import { StubEmberMemoryGateway } from '@/tests/stubs/emberMemory.stub.js';
 import { StubEmberReadDataGateway } from '@/tests/stubs/emberReadData.stub.js';
@@ -12,10 +12,22 @@ import { StubEnvironmentGateway } from '@/tests/stubs/environment.stub.js';
 const PROJECT_PATH = '/projects/alpha';
 
 function reviewData(): StubEmberReadDataGateway {
-  const project = ProjectStatsFactory.withReviews([
-    ReviewStatsFactory.create({ mrNumber: 42, score: 3, blocking: 4, warnings: 1 }),
-    ReviewStatsFactory.create({ mrNumber: 43, score: 4, blocking: 2, warnings: 0 }),
-  ]);
+  const project = new ProjectStatsBuilder()
+    .withAggregatedReviews([
+      new ReviewStatsBuilder()
+        .withMrNumber(42)
+        .withScore(3)
+        .withBlocking(4)
+        .withWarnings(1)
+        .build(),
+      new ReviewStatsBuilder()
+        .withMrNumber(43)
+        .withScore(4)
+        .withBlocking(2)
+        .withWarnings(0)
+        .build(),
+    ])
+    .build();
   const readData = new StubEmberReadDataGateway();
   readData.setReviewScores(PROJECT_PATH, project);
   return readData;
@@ -23,10 +35,17 @@ function reviewData(): StubEmberReadDataGateway {
 
 function largeReviewData(): StubEmberReadDataGateway {
   const reviews = Array.from({ length: 500 }, (_, index) =>
-    ReviewStatsFactory.create({ mrNumber: index, score: index % 10, blocking: index % 3 }),
+    new ReviewStatsBuilder()
+      .withMrNumber(index)
+      .withScore(index % 10)
+      .withBlocking(index % 3)
+      .build(),
   );
   const readData = new StubEmberReadDataGateway();
-  readData.setReviewScores(PROJECT_PATH, ProjectStatsFactory.withReviews(reviews));
+  readData.setReviewScores(
+    PROJECT_PATH,
+    new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
+  );
   return readData;
 }
 
@@ -199,11 +218,14 @@ describe('Answer Ember questions live via the Claude subscription (acceptance, S
   describe('grounding is bounded by buildEmberSystemPrompt as a pure function', () => {
     it('keeps aggregates and recent reviews while capping a huge history', () => {
       const reviews = Array.from({ length: 500 }, (_, index) =>
-        ReviewStatsFactory.create({ mrNumber: index, score: index % 10 }),
+        new ReviewStatsBuilder()
+          .withMrNumber(index)
+          .withScore(index % 10)
+          .build(),
       );
       const prompt = buildEmberSystemPrompt(
         {
-          reviewScores: ProjectStatsFactory.withReviews(reviews),
+          reviewScores: new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
           insights: null,
           jobHistory: null,
           worktrees: [],

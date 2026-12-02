@@ -5,12 +5,12 @@ import {
   safeParseTeamInsight,
   isValidTeamInsight,
 } from '@/modules/statistics-insights/entities/insight/teamInsight.guard.js';
-import { TeamInsightFactory } from '@/tests/factories/teamInsight.factory.js';
+import { TeamInsightBuilder } from '@/tests/builders/teamInsight.builder.js';
 
 describe('TeamInsight guard', () => {
   describe('parseTeamInsight', () => {
     it('should return the typed insight for a valid object', () => {
-      const valid = TeamInsightFactory.createValid();
+      const valid = new TeamInsightBuilder().build();
 
       const result = parseTeamInsight(valid);
 
@@ -26,7 +26,7 @@ describe('TeamInsight guard', () => {
 
   describe('safeParseTeamInsight', () => {
     it('should succeed for a valid object', () => {
-      const valid = TeamInsightFactory.createValid();
+      const valid = new TeamInsightBuilder().build();
 
       const result = safeParseTeamInsight(valid);
 
@@ -34,9 +34,9 @@ describe('TeamInsight guard', () => {
     });
 
     it('should fail when averageLevels is out of bounds', () => {
-      const invalid = TeamInsightFactory.create({
-        averageLevels: { quality: 11, responsiveness: 5, codeVolume: 7, iteration: 5 },
-      });
+      const invalid = new TeamInsightBuilder()
+        .withAverageLevels({ quality: 11, responsiveness: 5, codeVolume: 7, iteration: 5 })
+        .build();
 
       const result = safeParseTeamInsight(invalid);
 
@@ -46,13 +46,13 @@ describe('TeamInsight guard', () => {
 
   describe('isValidTeamInsight', () => {
     it('should return true for a valid object', () => {
-      const valid = TeamInsightFactory.createValid();
+      const valid = new TeamInsightBuilder().build();
 
       expect(isValidTeamInsight(valid)).toBe(true);
     });
 
     it('should return false for an unknown strength category', () => {
-      const invalid = TeamInsightFactory.create({ strengths: ['unknownCategory'] });
+      const invalid = { ...new TeamInsightBuilder().build(), strengths: ['unknownCategory'] };
 
       expect(isValidTeamInsight(invalid)).toBe(false);
     });

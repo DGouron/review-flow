@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ReviewJob } from '@/modules/review-execution/entities/job/reviewJob.js';
 import { createTrackedMrId } from '@/modules/tracking/entities/tracking/trackedMr.js';
 import { ForceLaunchBlockedReviewUseCase } from '@/modules/tracking/usecases/tracking/forceLaunchBlockedReview.usecase.js';
-import { MrTrackingDataFactory, TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { MrTrackingDataBuilder, TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
 
@@ -27,16 +27,20 @@ function buildJob(): ReviewJob {
 function seed(tracking: InMemoryReviewRequestTrackingGateway, blocked: boolean): void {
   tracking.saveTracking(
     '/repo/a',
-    MrTrackingDataFactory.withMrs([
-      TrackedMrFactory.create({
-        id: MR_ID,
-        mrNumber: 1,
-        project: 'group/a',
-        sizeBlock: blocked
-          ? { countedLines: 2500, budget: 2000, message: 'trop gros', blockedAt: 'now' }
-          : null,
-      }),
-    ]),
+    new MrTrackingDataBuilder()
+      .withMrs([
+        new TrackedMrBuilder()
+          .withId(MR_ID)
+          .withMrNumber(1)
+          .withProject('group/a')
+          .withSizeBlock(
+            blocked
+              ? { countedLines: 2500, budget: 2000, message: 'trop gros', blockedAt: 'now' }
+              : null,
+          )
+          .build(),
+      ])
+      .build(),
   );
 }
 

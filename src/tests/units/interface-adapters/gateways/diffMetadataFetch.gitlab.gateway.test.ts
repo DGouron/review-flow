@@ -1,27 +1,28 @@
 import { describe, it, expect } from 'vitest';
 
 import { GitLabDiffMetadataFetchGateway } from '@/modules/platform-integration/interface-adapters/gateways/diffMetadataFetch.gitlab.gateway.js';
-
-import { GitLabApiResponseFactory } from '../../../factories/gitlabApiResponse.factory.js';
+import { GitLabVersionsResponseBuilder } from '@/tests/builders/gitLabApiResponse.builder.js';
 
 describe('GitLabDiffMetadataFetchGateway', () => {
   describe('fetchDiffMetadata', () => {
     it('should parse the latest version SHAs from GitLab API', () => {
       const stubExecutor = () =>
-        GitLabApiResponseFactory.createVersionsResponse([
-          {
-            id: 1,
-            base_commit_sha: 'base111',
-            head_commit_sha: 'head111',
-            start_commit_sha: 'start111',
-          },
-          {
-            id: 2,
-            base_commit_sha: 'base222',
-            head_commit_sha: 'head222',
-            start_commit_sha: 'start222',
-          },
-        ]);
+        new GitLabVersionsResponseBuilder()
+          .withVersions([
+            {
+              id: 1,
+              base_commit_sha: 'base111',
+              head_commit_sha: 'head111',
+              start_commit_sha: 'start111',
+            },
+            {
+              id: 2,
+              base_commit_sha: 'base222',
+              head_commit_sha: 'head222',
+              start_commit_sha: 'start222',
+            },
+          ])
+          .build();
 
       const gateway = new GitLabDiffMetadataFetchGateway(stubExecutor);
       const result = gateway.fetchDiffMetadata('group/project', 99);
@@ -33,14 +34,16 @@ describe('GitLabDiffMetadataFetchGateway', () => {
 
     it('should handle single version response', () => {
       const stubExecutor = () =>
-        GitLabApiResponseFactory.createVersionsResponse([
-          {
-            id: 1,
-            base_commit_sha: 'abc123',
-            head_commit_sha: 'def456',
-            start_commit_sha: 'ghi789',
-          },
-        ]);
+        new GitLabVersionsResponseBuilder()
+          .withVersions([
+            {
+              id: 1,
+              base_commit_sha: 'abc123',
+              head_commit_sha: 'def456',
+              start_commit_sha: 'ghi789',
+            },
+          ])
+          .build();
 
       const gateway = new GitLabDiffMetadataFetchGateway(stubExecutor);
       const result = gateway.fetchDiffMetadata('my-group/my-project', 42);
@@ -54,9 +57,11 @@ describe('GitLabDiffMetadataFetchGateway', () => {
       let capturedCommand = '';
       const stubExecutor = (command: string) => {
         capturedCommand = command;
-        return GitLabApiResponseFactory.createVersionsResponse([
-          { id: 1, base_commit_sha: 'a', head_commit_sha: 'b', start_commit_sha: 'c' },
-        ]);
+        return new GitLabVersionsResponseBuilder()
+          .withVersions([
+            { id: 1, base_commit_sha: 'a', head_commit_sha: 'b', start_commit_sha: 'c' },
+          ])
+          .build();
       };
 
       const gateway = new GitLabDiffMetadataFetchGateway(stubExecutor);

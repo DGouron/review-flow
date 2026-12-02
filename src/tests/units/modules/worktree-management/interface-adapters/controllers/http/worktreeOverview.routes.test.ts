@@ -14,8 +14,8 @@ import type { WorktreeHealthReport } from '@/modules/worktree-management/entitie
 import { worktreeOverviewRoutes } from '@/modules/worktree-management/interface-adapters/controllers/http/worktreeOverview.routes.js';
 import { WorktreePanelPresenter } from '@/modules/worktree-management/interface-adapters/presenters/worktreePanel.presenter.js';
 import { InMemoryForceCleanupLockService } from '@/modules/worktree-management/services/forceCleanupLock.js';
-import { LastSweepSummaryFactory } from '@/tests/factories/lastSweepSummary.factory.js';
-import { WorktreeHealthFactory } from '@/tests/factories/worktreeHealth.factory.js';
+import { LastSweepSummaryBuilder } from '@/tests/builders/lastSweepSummary.builder.js';
+import { WorktreeHealthBuilder } from '@/tests/builders/worktreeHealth.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { StubWorktreeSizeProbeGateway } from '@/tests/stubs/worktreeSizeProbe.stub.js';
 
@@ -81,7 +81,7 @@ async function buildApp(options: BuildAppOptions = {}) {
   const nextSweepAt = options.nextSweepAt ?? NOW;
   const runSweepNow =
     options.runSweepNow ??
-    (async () => ({ status: 'ok' as const, summary: LastSweepSummaryFactory.create() }));
+    (async () => ({ status: 'ok' as const, summary: new LastSweepSummaryBuilder().build() }));
   const forceCleanupLock = options.forceCleanupLock ?? new InMemoryForceCleanupLockService();
   const removeForCleanup =
     options.removeForCleanup ?? (async () => ({ status: 'removed' as const }));
@@ -140,7 +140,11 @@ describe('worktreeOverviewRoutes', () => {
       const app = await buildApp({
         worktrees: [entry],
         sizeProbeMap: { [path]: 200 },
-        lastSweep: LastSweepSummaryFactory.create({ removed: 3, failures: 1, scanned: 5 }),
+        lastSweep: new LastSweepSummaryBuilder()
+          .withRemoved(3)
+          .withFailures(1)
+          .withScanned(5)
+          .build(),
         nextSweepAt: new Date('2026-05-24T03:00:00.000Z'),
       });
 
@@ -175,12 +179,12 @@ describe('worktreeOverviewRoutes', () => {
 
   describe('POST /api/worktrees/sweep', () => {
     it('returns 200 with the new sweep summary on success', async () => {
-      const summary = LastSweepSummaryFactory.create({
-        ranAt: new Date('2026-05-23T11:55:00.000Z'),
-        removed: 2,
-        failures: 0,
-        scanned: 4,
-      });
+      const summary = new LastSweepSummaryBuilder()
+        .withRanAt(new Date('2026-05-23T11:55:00.000Z'))
+        .withRemoved(2)
+        .withFailures(0)
+        .withScanned(4)
+        .build();
       const app = await buildApp({
         runSweepNow: async () => ({ status: 'ok', summary }),
       });
@@ -255,11 +259,10 @@ describe('worktreeOverviewRoutes', () => {
       const reports: WorktreeHealthReport[] = [
         {
           entry,
-          health: WorktreeHealthFactory.stale({
-            ageMs: 30 * 60 * 60 * 1000,
-            thresholdMs: 24 * 60 * 60 * 1000,
-            detectedAt: NOW,
-          }),
+          health: new WorktreeHealthBuilder()
+            .withStaleReason(30 * 60 * 60 * 1000, 24 * 60 * 60 * 1000)
+            .withDetectedAt(NOW)
+            .build(),
         },
       ];
 

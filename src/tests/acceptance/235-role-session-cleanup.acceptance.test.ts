@@ -22,7 +22,7 @@ import type { BackgroundSession } from '@/modules/claude-invocation/entities/rol
 import { RoleSessionJobFileSystemGateway } from '@/modules/claude-invocation/interface-adapters/gateways/roleSessionJob.fileSystem.gateway.js';
 import { EndRoleSessionUseCase } from '@/modules/claude-invocation/usecases/endRoleSession.usecase.js';
 import { SweepRoleSessionsUseCase } from '@/modules/claude-invocation/usecases/sweepRoleSessions.usecase.js';
-import { RoleSessionJobFileFactory } from '@/tests/factories/roleSessionJobFile.factory.js';
+import { RoleSessionJobFileBuilder } from '@/tests/builders/roleSessionJobFile.builder.js';
 import { StubClaudeSessionGateway } from '@/tests/stubs/claudeSession.stub.js';
 import { StubRoleSessionGateway } from '@/tests/stubs/roleSession.stub.js';
 
@@ -79,14 +79,16 @@ describe('SPEC-235 lot B — end and sweep role sessions', () => {
     writeFileSync(
       join(jobsDirectory, 'github-acme-app-2111.json'),
       JSON.stringify(
-        RoleSessionJobFileFactory.create({
-          worktreePath: worktree,
-          roleSessions: sessionIds.map((sessionId) => ({
-            sessionId,
-            role: 'lot:bugs',
-            launchedAt: minutesAgo(10).toISOString(),
-          })),
-        }),
+        new RoleSessionJobFileBuilder()
+          .withWorktreePath(worktree)
+          .withRoleSessions(
+            sessionIds.map((sessionId) => ({
+              sessionId,
+              role: 'lot:bugs',
+              launchedAt: minutesAgo(10).toISOString(),
+            })),
+          )
+          .build(),
       ),
     );
   }

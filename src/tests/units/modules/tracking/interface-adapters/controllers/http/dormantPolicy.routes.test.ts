@@ -5,7 +5,7 @@ import { dormantPolicyRoutes } from '@/modules/tracking/interface-adapters/contr
 import { CloseDormantMergeRequestsUseCase } from '@/modules/tracking/usecases/tracking/closeDormantMergeRequests.usecase.js';
 import { ParkMergeRequestsUseCase } from '@/modules/tracking/usecases/tracking/parkMergeRequests.usecase.js';
 import { UnparkMergeRequestsUseCase } from '@/modules/tracking/usecases/tracking/unparkMergeRequests.usecase.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { StubNoteCommentPostGateway } from '@/tests/stubs/noteCommentPost.stub.js';
 import { StubReviewRequestCloseGateway } from '@/tests/stubs/reviewRequestClose.stub.js';
@@ -41,7 +41,7 @@ describe('dormantPolicyRoutes', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
     gateway.create(
       PROJECT_PATH,
-      TrackedMrFactory.create({ id: 'github-acme/app-1', state: 'pending-approval' }),
+      new TrackedMrBuilder().withId('github-acme/app-1').withState('pending-approval').build(),
     );
     const app = await buildApp(gateway);
 
@@ -71,11 +71,11 @@ describe('dormantPolicyRoutes', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
     gateway.create(
       PROJECT_PATH,
-      TrackedMrFactory.create({
-        id: 'github-acme/app-1',
-        state: 'pending-approval',
-        parkedAt: '2026-11-30T10:00:00Z',
-      }),
+      new TrackedMrBuilder()
+        .withId('github-acme/app-1')
+        .withState('pending-approval')
+        .withParkedAt('2026-11-30T10:00:00Z')
+        .build(),
     );
     const app = await buildApp(gateway);
 
@@ -105,23 +105,23 @@ describe('dormantPolicyRoutes', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
     gateway.create(
       PROJECT_PATH,
-      TrackedMrFactory.create({
-        id: 'github-acme/app-1',
-        mrNumber: 1,
-        project: 'acme/app',
-        platform: 'github',
-        state: 'pending-approval',
-      }),
+      new TrackedMrBuilder()
+        .withId('github-acme/app-1')
+        .withMrNumber(1)
+        .withProject('acme/app')
+        .withPlatform('github')
+        .withState('pending-approval')
+        .build(),
     );
     gateway.create(
       PROJECT_PATH,
-      TrackedMrFactory.create({
-        id: 'github-acme/app-2',
-        mrNumber: 2,
-        project: 'acme/app',
-        platform: 'github',
-        state: 'pending-fix',
-      }),
+      new TrackedMrBuilder()
+        .withId('github-acme/app-2')
+        .withMrNumber(2)
+        .withProject('acme/app')
+        .withPlatform('github')
+        .withState('pending-fix')
+        .build(),
     );
     const closeGateway = new StubReviewRequestCloseGateway().failFor(2, new Error('rejected'));
     const app = await buildApp(gateway, { closeGateway });
