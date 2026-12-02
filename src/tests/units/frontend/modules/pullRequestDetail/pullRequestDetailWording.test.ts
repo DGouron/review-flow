@@ -27,7 +27,7 @@ function present(
   return presenter.present({
     detail: buildPullRequestDetail(row, tracked),
     brief: { status: 'idle' },
-    engineLabel: 'Anthropic / sonnet-4',
+    engine: { provider: 'anthropic', model: 'sonnet-4' },
   });
 }
 

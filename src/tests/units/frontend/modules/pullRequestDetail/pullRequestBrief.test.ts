@@ -22,7 +22,7 @@ async function explain(server: FakeHttpServer, language: Language = 'en') {
   });
   return new PullRequestBriefPresenter(translator).present({
     brief,
-    engineLabel: 'OpenAI / gpt-5',
+    engine: { provider: 'openai', model: 'gpt-5' },
   });
 }
 
@@ -104,8 +104,18 @@ describe('explaining a pull request', () => {
       new DictionaryTranslator('en', [pullRequestDetailTranslations]),
     );
 
-    const idle = briefView(presenter.present({ brief: { status: 'idle' }, engineLabel: '' }));
-    const loading = briefView(presenter.present({ brief: { status: 'loading' }, engineLabel: '' }));
+    const idle = briefView(
+      presenter.present({
+        brief: { status: 'idle' },
+        engine: { provider: 'anthropic', model: 'sonnet-4' },
+      }),
+    );
+    const loading = briefView(
+      presenter.present({
+        brief: { status: 'loading' },
+        engine: { provider: 'anthropic', model: 'sonnet-4' },
+      }),
+    );
 
     expect(idle.toString()).toContain('data-action="explain"');
     expect(idle.toString()).toContain('What it does, the problem it solves');

@@ -1,3 +1,4 @@
+import { activeEngineOf } from '@/frontend/modules/pullRequestDetail/entities/activeEngine.js';
 import type { EmberSubject } from '@/frontend/modules/pullRequestDetail/entities/emberConversation.js';
 import type { PanelSelection } from '@/frontend/modules/pullRequestDetail/entities/sidePanelState.js';
 import type {
@@ -12,14 +13,6 @@ import type { ProjectConfig, Repository } from '@/frontend/shared/shell/projectS
 
 const PULL_REQUEST_SUGGESTIONS = ['risks', 'threads'];
 const PROJECT_SUGGESTIONS = ['oldest', 'followups', 'week'];
-
-/** Legacy `activeEngineLabel`: Anthropic / sonnet-4 until a project config says otherwise. */
-export function engineLabelOf(config: ProjectConfig | null): string {
-  return formatActiveEngineLabel(
-    config?.provider ?? 'anthropic',
-    config?.model ?? config?.defaultModel ?? 'sonnet-4',
-  );
-}
 
 export type EmberContextScreen = {
   readonly selection: PanelSelection | null;
@@ -46,12 +39,13 @@ export class EmberContextPresenter implements Presenter<EmberContextScreen, Embe
 
   present(screen: EmberContextScreen): EmberContextViewModel {
     const row = screen.selection?.row ?? null;
+    const engine = activeEngineOf(screen.config);
     const subject = row
       ? `${row.prefix}${row.mrNumber}`
       : projectNameOf(screen.projectPath, screen.repositories);
     return {
       title: `${this.text('contextLabel')} — ${subject}`,
-      engine: engineLabelOf(screen.config),
+      engine: formatActiveEngineLabel(engine.provider, engine.model),
       summary: row
         ? { kind: 'pullRequest', subject: row.subject, scope: row.scope }
         : { kind: 'project', text: this.text('subtitle') },

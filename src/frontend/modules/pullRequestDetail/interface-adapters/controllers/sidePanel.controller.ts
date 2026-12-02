@@ -1,3 +1,4 @@
+import { activeEngineOf } from '@/frontend/modules/pullRequestDetail/entities/activeEngine.js';
 import { buildPullRequestDetail } from '@/frontend/modules/pullRequestDetail/entities/pullRequestDetail.js';
 import type { SidePanelState } from '@/frontend/modules/pullRequestDetail/entities/sidePanelState.js';
 import {
@@ -10,7 +11,6 @@ import {
   showTab,
   visibleSelection,
 } from '@/frontend/modules/pullRequestDetail/entities/sidePanelState.js';
-import { engineLabelOf } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/emberContext.presenter.js';
 import type { PullRequestBriefPresenter } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/pullRequestBrief.presenter.js';
 import type { PullRequestDetailPresenter } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/pullRequestDetail.presenter.js';
 import type { SidePanelPresenter } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/sidePanel.presenter.js';
@@ -253,7 +253,7 @@ export class SidePanelController {
             this.dependencies.detailPresenter.present({
               detail: buildPullRequestDetail(selection.row, selection.trackedMergeRequest),
               brief: briefOf(current, selection.row.id),
-              engineLabel: engineLabelOf(
+              engine: activeEngineOf(
                 loadedProjectConfig(this.dependencies.projectSelection.current()),
               ),
             }),

@@ -1,9 +1,11 @@
+import type { ActiveEngine } from '@/frontend/modules/pullRequestDetail/entities/activeEngine.js';
 import type {
   BriefSize,
   BriefState,
   PullRequestBrief,
 } from '@/frontend/modules/pullRequestDetail/entities/pullRequestBrief.js';
 import type { BriefViewModel } from '@/frontend/modules/pullRequestDetail/interface-adapters/viewModels/pullRequestDetail.viewModel.js';
+import { formatActiveEngineLabel } from '@/frontend/shared/aiProviderCatalog.js';
 import type { Presenter } from '@/frontend/shared/foundation/presenter.js';
 import type { TranslationParameters, Translator } from '@/frontend/shared/foundation/translator.js';
 
@@ -13,7 +15,7 @@ function bulletList(items: readonly string[]): string {
 
 export type BriefScreen = {
   readonly brief: BriefState;
-  readonly engineLabel: string;
+  readonly engine: ActiveEngine;
 };
 
 /** Legacy `renderBriefHtml`, `formatBriefSize`, `briefToText`, `digDeeperQuestion`. */
@@ -38,7 +40,7 @@ export class PullRequestBriefPresenter implements Presenter<BriefScreen, BriefVi
         retryLabel: this.text('retry'),
       };
     }
-    return this.ready(brief.brief, screen.engineLabel);
+    return this.ready(brief.brief, screen.engine);
   }
 
   /** The brief as plain text, for the clipboard. */
@@ -70,11 +72,11 @@ export class PullRequestBriefPresenter implements Presenter<BriefScreen, BriefVi
     });
   }
 
-  private ready(brief: PullRequestBrief, engineLabel: string): BriefViewModel {
+  private ready(brief: PullRequestBrief, engine: ActiveEngine): BriefViewModel {
     return {
       kind: 'ready',
       title: this.text('title'),
-      engine: engineLabel,
+      engine: formatActiveEngineLabel(engine.provider, engine.model),
       size: this.size(brief.size),
       whatLabel: this.text('section.what'),
       what: brief.what,

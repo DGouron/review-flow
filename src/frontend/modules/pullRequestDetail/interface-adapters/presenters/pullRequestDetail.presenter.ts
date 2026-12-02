@@ -1,3 +1,4 @@
+import type { ActiveEngine } from '@/frontend/modules/pullRequestDetail/entities/activeEngine.js';
 import type { BriefState } from '@/frontend/modules/pullRequestDetail/entities/pullRequestBrief.js';
 import type { PullRequestDetail } from '@/frontend/modules/pullRequestDetail/entities/pullRequestDetail.js';
 import type { PullRequestBriefPresenter } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/pullRequestBrief.presenter.js';
@@ -18,7 +19,7 @@ import { formatSlaDuration, formatSlaOverrun } from '@/frontend/shared/reviewSla
 export type DetailScreen = {
   readonly detail: PullRequestDetail;
   readonly brief: BriefState;
-  readonly engineLabel: string;
+  readonly engine: ActiveEngine;
 };
 
 const SLA_ICONS: Readonly<Record<string, string>> = {
@@ -98,7 +99,7 @@ export class PullRequestDetailPresenter implements Presenter<
         : null,
       nextLabel: this.text('panel.next'),
       nextText: this.text(`panel.next.${detail.nextStep}`),
-      brief: this.briefPresenter.present({ brief: screen.brief, engineLabel: screen.engineLabel }),
+      brief: this.briefPresenter.present({ brief: screen.brief, engine: screen.engine }),
     };
   }
 
