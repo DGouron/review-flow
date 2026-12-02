@@ -1,0 +1,208 @@
+import type { TranslationDictionary } from '@/frontend/shared/foundation/translator.js';
+
+/** Legacy `teamIntel.*`, `team.noData`, `team.loading`, `section.stats`, `brief.copied`, `queue.lane.dormant`. */
+export const teamIntelligenceTranslations: TranslationDictionary = {
+  en: {
+    'teamIntelligence.tabs.label': 'Team intelligence sections',
+    'teamIntelligence.tab.flow': 'Flow & Bottlenecks',
+    'teamIntelligence.tab.support': 'Support & Load',
+    'teamIntelligence.export': 'Export action plan',
+    'teamIntelligence.exportCopied': 'Action plan copied and downloaded',
+    'teamIntelligence.cycle.title': 'Cycle-time breakdown (30 days)',
+    'teamIntelligence.cycle.empty':
+      'Not enough completed pull requests in the last 30 days to analyze cycle time',
+    'teamIntelligence.cycle.average': 'Average {{hours}}h · SLA target {{target}}h',
+    'teamIntelligence.cycle.bottleneck': 'Bottleneck #1',
+    'teamIntelligence.cycle.jumpBreach': 'Handle the {{count}} PR(s) out of SLA →',
+    'teamIntelligence.cycle.heading':
+      'Where the team loses time (average cycle: {{hours}}h · SLA target: {{target}}h)',
+    'teamIntelligence.cycle.subtitle':
+      'Actual split of the time between PR opening and merge over the last 30 days.',
+    'teamIntelligence.phase.firstReviewWait.hint': 'From opening the PR to its first review pass.',
+    'teamIntelligence.phase.fixRounds.hint': 'Fix → re-review cycles before the green light.',
+    'teamIntelligence.phase.finalApprovalWait.hint':
+      'PR already green, waiting for the final click in To approve.',
+    'teamIntelligence.title': 'Team intelligence',
+    'teamIntelligence.subtitle':
+      'Collective data, no individual scoring: where the flow stalls, why, and what to fix this week.',
+    'teamIntelligence.phase.firstReviewWait': 'Waiting for first review',
+    'teamIntelligence.phase.fixRounds': 'Author fix rounds',
+    'teamIntelligence.phase.finalApprovalWait': 'Waiting for final approval',
+    'teamIntelligence.dormant.callout':
+      '{{count}} dormant pull request(s) wait for hygiene triage.',
+    'teamIntelligence.dormant.jump': 'Clean up dormant PRs →',
+    'teamIntelligence.dormant.count': '{{count}} dormant PR(s)',
+    'teamIntelligence.patterns.title': 'Recurring blocking defect patterns (30 days)',
+    'teamIntelligence.patterns.empty':
+      'No recurring blocking pattern detected over the last 30 days.',
+    'teamIntelligence.patterns.impact': '+{{rounds}} fix round(s) avg',
+    'teamIntelligence.patterns.applied': 'Applied',
+    'teamIntelligence.patterns.heading': 'Why our PRs get blocked — recurring patterns (30 d)',
+    'teamIntelligence.patterns.subtitle':
+      'Aggregated from the AI audits: turn every repeated defect into a lasting team rule.',
+    'teamIntelligence.patterns.analysed': '{{count}} blocking issues analysed',
+    'teamIntelligence.patterns.seePrs': 'See the PRs →',
+    'teamIntelligence.pattern.security': 'Security & input validation gaps',
+    'teamIntelligence.pattern.logic': 'Business logic & edge-case defects',
+    'teamIntelligence.pattern.typeSafety': 'Type safety & contract mismatches',
+    'teamIntelligence.pattern.style': 'Readability & style drift',
+    'teamIntelligence.pattern.performance': 'Performance & hot-path regressions',
+    'teamIntelligence.pattern.dependencies': 'Coupling & dependency boundary violations',
+    'teamIntelligence.pattern.oversized-pr': 'Oversized pull requests (> 600 lines)',
+    'teamIntelligence.trend.rising': 'Rising',
+    'teamIntelligence.trend.stable': 'Stable',
+    'teamIntelligence.trend.falling': 'Falling',
+    'teamIntelligence.action.checklist': 'Generate PR checklist + audit rule',
+    'teamIntelligence.action.lintRule': 'Generate lint + audit rule',
+    'teamIntelligence.action.workshop': 'Prepare 15-min team workshop',
+    'teamIntelligence.action.budget': 'Set project budget to {{lines}} lines',
+    'teamIntelligence.modal.title': 'Preventive action preview',
+    'teamIntelligence.modal.target': 'Target file: {{path}}',
+    'teamIntelligence.modal.copy': 'Copy',
+    'teamIntelligence.modal.apply': 'Apply to repository',
+    'teamIntelligence.modal.close': 'Close',
+    'teamIntelligence.silos.title': 'Knowledge silos (Bus factor)',
+    'teamIntelligence.silos.empty': 'No bus-factor-1 knowledge silo detected on active scopes.',
+    'teamIntelligence.silos.subtitle':
+      'Scopes where one person carries the reviews — immediate risk if they are away.',
+    'teamIntelligence.silos.busFactor': 'Bus factor {{count}}',
+    'teamIntelligence.silos.primary': '@{{reviewer}} covers {{share}}% of {{count}} reviews',
+    'teamIntelligence.silos.pairAction': 'Pair @{{reviewer}}',
+    'teamIntelligence.silos.unpairAction': 'Remove pairing',
+    'teamIntelligence.silos.pairedActive': 'Active co-reviewer: @{{reviewer}}',
+    'teamIntelligence.load.title': '7-day review load',
+    'teamIntelligence.load.median': 'Team median: {{median}} reviews',
+    'teamIntelligence.load.empty': 'No reviews completed in the last 7 days.',
+    'teamIntelligence.load.subtitle':
+      'Prevents burning out whoever reviews everything while the others wait.',
+    'teamIntelligence.load.overloaded': 'overloaded',
+    'teamIntelligence.load.count': '{{count}} reviews',
+    'teamIntelligence.member.domains': 'Active domains',
+    'teamIntelligence.member.noDomains': 'General repository',
+    'teamIntelligence.member.load7d': '{{count}} reviews (7d)',
+    'teamIntelligence.member.fix': '{{count}} to fix',
+    'teamIntelligence.member.approve': '{{count}} to approve',
+    'teamIntelligence.member.slaBreach': '{{count}} over SLA',
+    'teamIntelligence.member.dormant': '{{count}} dormant',
+    'teamIntelligence.member.supportLabel': 'Support tip',
+    'teamIntelligence.support.overload':
+      'Reassign 2–3 upcoming reviews this week to rebalance the 7-day load.',
+    'teamIntelligence.support.silo':
+      'Pair a co-reviewer on scope {{scope}} to lift bus factor above 1.',
+    'teamIntelligence.support.sla':
+      'Unblock {{count}} over-SLA pull request(s) first before picking new reviews.',
+    'teamIntelligence.support.dormant':
+      'Triage {{count}} dormant pull request(s) together (park or close with context).',
+    'teamIntelligence.support.pairOffer':
+      'Available to co-review scope {{scope}} and share domain context.',
+    'teamIntelligence.support.steady': 'Balanced review flow — no immediate bottleneck detected.',
+    'teamIntelligence.noData':
+      'No review data yet. Reviews will appear here once the first review is completed.',
+    'teamIntelligence.loading': 'Loading team insights...',
+    'teamIntelligence.openStats': 'Project statistics',
+    'teamIntelligence.snippetCopied': 'Brief copied to the clipboard',
+    'teamIntelligence.actionPlan.dormantHeading': 'Dormant',
+  },
+  fr: {
+    'teamIntelligence.tabs.label': "Sections d'intelligence équipe",
+    'teamIntelligence.tab.flow': 'Flux & Blocages',
+    'teamIntelligence.tab.support': 'Entraide & Charge',
+    'teamIntelligence.export': "Exporter le plan d'action",
+    'teamIntelligence.exportCopied': "Plan d'action copié et téléchargé",
+    'teamIntelligence.cycle.title': 'Décomposition du temps de cycle (30 jours)',
+    'teamIntelligence.cycle.empty':
+      'Pas assez de pull requests terminées sur les 30 derniers jours pour analyser le cycle',
+    'teamIntelligence.cycle.average': 'Moyenne {{hours}}h · cible SLA {{target}}h',
+    'teamIntelligence.cycle.bottleneck': 'Goulot n°1',
+    'teamIntelligence.cycle.jumpBreach': 'Traiter les {{count}} PR hors SLA →',
+    'teamIntelligence.cycle.heading':
+      "Où l'équipe perd du temps (cycle moyen : {{hours}}h · cible SLA : {{target}}h)",
+    'teamIntelligence.cycle.subtitle':
+      'Décomposition réelle du temps entre ouverture de PR et merge sur les 30 derniers jours.',
+    'teamIntelligence.phase.firstReviewWait.hint':
+      "De l'ouverture de la PR jusqu'au premier passage de review.",
+    'teamIntelligence.phase.fixRounds.hint':
+      'Cycles correction → nouvelle review avant le feu vert.',
+    'teamIntelligence.phase.finalApprovalWait.hint':
+      'PR déjà au vert, en attente du clic final dans À approuver.',
+    'teamIntelligence.title': "Intelligence d'équipe",
+    'teamIntelligence.subtitle':
+      'Données collectives, sans notation individuelle : où le flux bloque, pourquoi, et quoi corriger cette semaine.',
+    'teamIntelligence.phase.firstReviewWait': 'Attente 1re review',
+    'teamIntelligence.phase.fixRounds': 'Allers-retours corrections',
+    'teamIntelligence.phase.finalApprovalWait': 'Attente approbation finale',
+    'teamIntelligence.dormant.callout': '{{count}} pull request(s) dormante(s) en attente de tri.',
+    'teamIntelligence.dormant.jump': 'Nettoyer les dormantes →',
+    'teamIntelligence.dormant.count': '{{count}} PR dormante(s)',
+    'teamIntelligence.patterns.title': 'Patterns de défauts bloquants récurrents (30 jours)',
+    'teamIntelligence.patterns.empty':
+      'Aucun pattern bloquant récurrent sur les 30 derniers jours.',
+    'teamIntelligence.patterns.impact': '+{{rounds}} aller(s)-retour(s) moy.',
+    'teamIntelligence.patterns.applied': 'Appliqué',
+    'teamIntelligence.patterns.heading': 'Pourquoi nos PR bloquent — patterns récurrents (30 j)',
+    'teamIntelligence.patterns.subtitle':
+      "Agrégés depuis les audits IA : transforme chaque défaut répétitif en règle durable d'équipe.",
+    'teamIntelligence.patterns.analysed': '{{count}} blocages analysés',
+    'teamIntelligence.patterns.seePrs': 'Voir les PR →',
+    'teamIntelligence.pattern.security': 'Sécurité et validation des entrées',
+    'teamIntelligence.pattern.logic': 'Logique métier et cas limites',
+    'teamIntelligence.pattern.typeSafety': 'Sûreté des types et contrats',
+    'teamIntelligence.pattern.style': 'Lisibilité et conventions de style',
+    'teamIntelligence.pattern.performance': 'Performance et régressions',
+    'teamIntelligence.pattern.dependencies': 'Couplage et frontières de dépendances',
+    'teamIntelligence.pattern.oversized-pr': 'Pull requests surdimensionnées (> 600 lignes)',
+    'teamIntelligence.trend.rising': 'En hausse',
+    'teamIntelligence.trend.stable': 'Stable',
+    'teamIntelligence.trend.falling': 'En baisse',
+    'teamIntelligence.action.checklist': 'Générer checklist PR + règle d’audit',
+    'teamIntelligence.action.lintRule': 'Générer règle lint + contrôle',
+    'teamIntelligence.action.workshop': 'Préparer atelier équipe (15 min)',
+    'teamIntelligence.action.budget': 'Fixer le seuil projet à {{lines}} lignes',
+    'teamIntelligence.modal.title': "Aperçu de l'action préventive",
+    'teamIntelligence.modal.target': 'Fichier cible : {{path}}',
+    'teamIntelligence.modal.copy': 'Copier',
+    'teamIntelligence.modal.apply': 'Appliquer au dépôt',
+    'teamIntelligence.modal.close': 'Fermer',
+    'teamIntelligence.silos.title': 'Silos de connaissance (Bus factor)',
+    'teamIntelligence.silos.empty': 'Aucun silo bus factor 1 détecté sur les scopes actifs.',
+    'teamIntelligence.silos.subtitle':
+      "Scopes où une seule personne concentre les reviews — risque immédiat en cas d'absence.",
+    'teamIntelligence.silos.busFactor': 'Bus factor {{count}}',
+    'teamIntelligence.silos.primary': '@{{reviewer}} couvre {{share}}% des {{count}} reviews',
+    'teamIntelligence.silos.pairAction': 'Associer @{{reviewer}}',
+    'teamIntelligence.silos.unpairAction': 'Retirer le binôme',
+    'teamIntelligence.silos.pairedActive': 'Co-reviewer actif : @{{reviewer}}',
+    'teamIntelligence.load.title': 'Charge de review (7 jours)',
+    'teamIntelligence.load.median': 'Médiane équipe : {{median}} reviews',
+    'teamIntelligence.load.empty': 'Aucune review terminée sur les 7 derniers jours.',
+    'teamIntelligence.load.subtitle':
+      "Évite l'épuisement de ceux qui reviewent tout pendant que les autres attendent.",
+    'teamIntelligence.load.overloaded': 'surchargé',
+    'teamIntelligence.load.count': '{{count}} reviews',
+    'teamIntelligence.member.domains': 'Domaines actifs',
+    'teamIntelligence.member.noDomains': 'Dépôt général',
+    'teamIntelligence.member.load7d': '{{count}} reviews (7j)',
+    'teamIntelligence.member.fix': '{{count}} corrections',
+    'teamIntelligence.member.approve': '{{count}} prêtes',
+    'teamIntelligence.member.slaBreach': '{{count}} hors SLA',
+    'teamIntelligence.member.dormant': '{{count}} dormantes',
+    'teamIntelligence.member.supportLabel': "Piste d'entraide",
+    'teamIntelligence.support.overload':
+      'Répartir 2 à 3 prochaines reviews cette semaine pour alléger la charge 7 jours.',
+    'teamIntelligence.support.silo':
+      'Associer un co-reviewer sur le scope {{scope}} pour dépasser le bus factor 1.',
+    'teamIntelligence.support.sla':
+      'Débloquer en priorité {{count}} PR hors SLA avant de prendre de nouvelles reviews.',
+    'teamIntelligence.support.dormant':
+      'Trier ensemble {{count}} PR dormante(s) (parquer ou fermer avec contexte).',
+    'teamIntelligence.support.pairOffer':
+      'Disponible en co-review sur le scope {{scope}} pour partager le contexte.',
+    'teamIntelligence.support.steady': 'Flux de review équilibré — aucun blocage immédiat.',
+    'teamIntelligence.noData':
+      'Pas encore de données de review. Les reviews apparaîtront ici une fois la première review terminée.',
+    'teamIntelligence.loading': 'Chargement des insights équipe...',
+    'teamIntelligence.openStats': 'Statistiques du projet',
+    'teamIntelligence.snippetCopied': 'Brief copié dans le presse-papiers',
+    'teamIntelligence.actionPlan.dormantHeading': 'Dormantes',
+  },
+};
