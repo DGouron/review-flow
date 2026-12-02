@@ -45,6 +45,7 @@ import { LanguageSwitch } from '@/frontend/shared/shell/languageSwitch.js';
 import { IntentChannel } from '@/frontend/shared/shell/observableValue.js';
 import type { ShellElement } from '@/frontend/shared/shell/shellElement.js';
 import { ShellPopovers } from '@/frontend/shared/shell/shellPopovers.js';
+import { SlaImpactPreview } from '@/frontend/shared/shell/slaImpactPreview.js';
 import type { ShellPorts } from '@/frontend/shared/shell/viewSlot.js';
 
 /** Every dictionary of the shell; `app.main.ts` adds the slot dictionaries. */
@@ -198,6 +199,7 @@ export function mountAppShell(
       icons,
       clipboard: dependencies.clipboard,
       intents: { openTribunal: new IntentChannel(), focusReviewQueue: new IntentChannel() },
+      slaImpactPreview: new SlaImpactPreview(),
     },
     start() {
       stops.push(notifications.reviewNotifications.start(), serverActivity.controller.start());

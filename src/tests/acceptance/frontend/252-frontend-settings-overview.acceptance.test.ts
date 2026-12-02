@@ -1,16 +1,40 @@
 import { BudgetStatusPayloadBuilder } from '@/tests/builders/frontend/budgetStatusPayload.builder.js';
 import { OverviewPayloadBuilder } from '@/tests/builders/frontend/overviewPayload.builder.js';
+import { ProjectConfigPayloadBuilder } from '@/tests/builders/frontend/projectConfigPayload.builder.js';
 import { RepositoryPayloadBuilder } from '@/tests/builders/frontend/repositoryPayload.builder.js';
 import { flushPendingWork } from '@/tests/helpers/frontend/flushPendingWork.js';
 import {
+  API_PROJECT_CONFIG,
   API_TOKEN_USAGE,
   settingsOverviewServer,
   startedSettingsOverviewPage,
 } from '@/tests/helpers/frontend/settingsOverviewPage.js';
-import { eventInsideAction } from '@/tests/stubs/frontend/fakeRegionLookups.stub.js';
+import { eventInsideAction, fieldEvent } from '@/tests/stubs/frontend/fakeRegionLookups.stub.js';
 import { FakeKeyboardEvent } from '@/tests/stubs/frontend/fakeShellElement.stub.js';
 
 const API_REPOSITORY = '/api/repositories?localPath=%2Frepos%2Fapi';
+const OPEN_PROJECT = { 'review-flow-active-tab': '/repos/api' };
+
+const VALID_FORM: Record<string, string> = {
+  language: 'en',
+  defaultModel: 'sonnet',
+  provider: 'anthropic',
+  model: 'sonnet-4',
+  reviewSkill: 'review-front',
+  reviewFollowupSkill: 'review-followup',
+  externalLink: '',
+  qualityThreshold: '',
+  maxConcurrentReviews: '2',
+  maxDiffLines: '',
+  reviewMode: 'orchestrated',
+  dormantThresholdDays: '30',
+  reviewSlaHours: '48',
+  reviewSlaWarningPercent: '75',
+};
+
+function typeInto(fields: Record<string, { value: string }>, values: Record<string, string>): void {
+  for (const [field, value] of Object.entries(values)) fields[field].value = value;
+}
 
 function repositoriesAnswer(...names: string[]) {
   return { repositories: names.map((name) => new RepositoryPayloadBuilder().named(name).build()) };
@@ -309,6 +333,188 @@ describe('SPEC-252 frontend settings, project management, economics and overview
 
       expect(economics.headerBudgetLabel.textContent).toBe('$12/$200');
       expect(economics.sliderValue.textContent).toBe('$200');
+    });
+  });
+
+  describe('settings modal', () => {
+    it('settings overview notice: explains a project is needed and offers the global settings', async () => {
+      const { settings } = await startedSettingsOverviewPage();
+
+      settings.openButton.dispatch('click', null);
+      await flushPendingWork();
+
+      expect(settings.dialog.open).toBe(true);
+      expect(settings.dialog.innerHTML).toContain(
+        '<p class="settings-modal__notice">Open a project to edit its settings.</p>',
+      );
+      expect(settings.dialog.innerHTML).toContain('id="model-select"');
+    });
+
+    it('settings open project: titles the dialog with the project and selects its SLA preset', async () => {
+      const server = settingsOverviewServer().answerJson('GET', API_PROJECT_CONFIG, {
+        success: true,
+        config: new ProjectConfigPayloadBuilder().onGitlab().withReviewSlaHours(48).build(),
+      });
+      const { settings, shellPage } = await startedSettingsOverviewPage({
+        server,
+        stored: OPEN_PROJECT,
+      });
+
+      shellPage.page.clickAction('open-settings');
+      await flushPendingWork();
+
+      expect(settings.dialog.innerHTML).toContain(
+        'Settings — <span class="settings-modal__project mono">api</span>',
+      );
+      expect(settings.dialog.innerHTML).toContain(
+        'class="settings-modal__preset is-active" data-action="choose-sla-preset" data-sla-preset="48"',
+      );
+      expect(settings.dialog.innerHTML).not.toContain('data-sla-impact');
+    });
+
+    it('settings immediate impact: shows the breaches the review queue counts', async () => {
+      const { settings, ports } = await startedSettingsOverviewPage({ stored: OPEN_PROJECT });
+      ports.slaImpactPreview.provide((draft) => (draft.targetHours === 24 ? 3 : 0));
+
+      settings.openButton.dispatch('click', null);
+      await flushPendingWork();
+
+      expect(settings.dialog.innerHTML).toContain(
+        '<span class="settings-modal__impact-value mono is-breach" data-sla-impact>3 PRs past SLA</span>',
+      );
+    });
+
+    it('settings refused: shows the server error as an error notice', async () => {
+      const { settings, server } = await startedSettingsOverviewPage({ stored: OPEN_PROJECT });
+      server.answerJson('GET', API_PROJECT_CONFIG, { success: false, error: 'Projet introuvable' });
+
+      settings.openButton.dispatch('click', null);
+      await flushPendingWork();
+
+      expect(settings.dialog.innerHTML).toContain(
+        '<p class="settings-modal__notice is-error">Projet introuvable</p>',
+      );
+    });
+
+    it('settings preset: moves the SLA slider and the warning preview', async () => {
+      const { settings } = await startedSettingsOverviewPage({ stored: OPEN_PROJECT });
+      settings.openButton.dispatch('click', null);
+      await flushPendingWork();
+      typeInto(settings.formFields, VALID_FORM);
+
+      settings.dialog.clickAction('choose-sla-preset', { slaPreset: '72' });
+
+      expect(settings.formFields.reviewSlaHours.value).toBe('72');
+      expect(settings.warningOutput.textContent).toBe('75% (54h)');
+      expect(settings.presets.map((preset) => preset.className)).toContain(
+        'settings-modal__preset is-active',
+      );
+    });
+
+    it('settings save invalid: refuses an http link without asking the server', async () => {
+      const { settings, server } = await startedSettingsOverviewPage({ stored: OPEN_PROJECT });
+      settings.openButton.dispatch('click', null);
+      await flushPendingWork();
+      typeInto(settings.formFields, { ...VALID_FORM, externalLink: 'http://x' });
+
+      settings.dialog.dispatchEvent(eventInsideAction('submit', { action: 'save-settings' }));
+      await flushPendingWork();
+
+      expect(settings.error.textContent).toBe('Le lien doit être en HTTPS');
+      expect(server.countOf('PATCH', API_PROJECT_CONFIG)).toBe(0);
+    });
+
+    it('settings save: patches the config, hands it to the shell, closes and reloads the repositories', async () => {
+      const savedConfig = new ProjectConfigPayloadBuilder()
+        .onGitlab()
+        .withReviewSlaHours(48)
+        .build();
+      const server = settingsOverviewServer().answerJson('PATCH', API_PROJECT_CONFIG, {
+        success: true,
+        config: savedConfig,
+      });
+      const { settings, ports, shellPage } = await startedSettingsOverviewPage({
+        server,
+        stored: OPEN_PROJECT,
+      });
+      settings.openButton.dispatch('click', null);
+      await flushPendingWork();
+      typeInto(settings.formFields, VALID_FORM);
+      const repositoryReads = server.countOf('GET', '/api/repositories');
+
+      settings.dialog.dispatchEvent(eventInsideAction('submit', { action: 'save-settings' }));
+      await flushPendingWork();
+
+      expect(server.requests.find((request) => request.method === 'PATCH')?.body).toEqual({
+        language: 'en',
+        defaultModel: 'sonnet',
+        provider: 'anthropic',
+        model: 'sonnet-4',
+        reviewSkill: 'review-front',
+        reviewFollowupSkill: 'review-followup',
+        externalLink: '',
+        qualityThreshold: null,
+        maxConcurrentReviews: 2,
+        maxDiffLines: null,
+        dormantThresholdDays: 30,
+        reviewSlaHours: 48,
+        reviewSlaWarningPercent: 75,
+        review: { mode: 'orchestrated' },
+      });
+      expect(ports.projectSelection.current()).toMatchObject({ status: 'loaded', origin: 'saved' });
+      expect(shellPage.regions.projectSwitcher.slaLabel.textContent).toBe('48h');
+      expect(settings.dialog.open).toBe(false);
+      expect(server.countOf('GET', '/api/repositories')).toBe(repositoryReads + 1);
+    });
+
+    it('settings save refused: shows the server error', async () => {
+      const server = settingsOverviewServer().answerJson(
+        'PATCH',
+        API_PROJECT_CONFIG,
+        { error: 'Invalid' },
+        400,
+      );
+      const { settings } = await startedSettingsOverviewPage({ server, stored: OPEN_PROJECT });
+      settings.openButton.dispatch('click', null);
+      await flushPendingWork();
+      typeInto(settings.formFields, VALID_FORM);
+
+      settings.dialog.dispatchEvent(eventInsideAction('submit', { action: 'save-settings' }));
+      await flushPendingWork();
+
+      expect(settings.error.textContent).toBe('Invalid');
+      expect(settings.dialog.open).toBe(true);
+    });
+
+    it('settings global change: posts the trigger mode', async () => {
+      const server = settingsOverviewServer().answerJson('POST', '/api/settings/triggerMode', {
+        success: true,
+        triggerMode: 'semi-auto',
+      });
+      const { settings } = await startedSettingsOverviewPage({ server });
+
+      settings.dialog.dispatchEvent(fieldEvent('change', 'change-trigger-mode', 'semi-auto'));
+      await flushPendingWork();
+
+      expect(server.requests.at(-1)).toEqual({
+        method: 'POST',
+        url: '/api/settings/triggerMode',
+        body: { triggerMode: 'semi-auto' },
+      });
+    });
+
+    it('settings interface language: switches the page to French and keeps it on the server', async () => {
+      const { settings, server, ports } = await startedSettingsOverviewPage();
+
+      settings.dialog.dispatchEvent(fieldEvent('change', 'change-interface-language', 'fr'));
+      await flushPendingWork();
+
+      expect(ports.language.current()).toBe('fr');
+      expect(server.requests.at(-1)).toEqual({
+        method: 'POST',
+        url: '/api/settings/language',
+        body: { language: 'fr' },
+      });
     });
   });
 });

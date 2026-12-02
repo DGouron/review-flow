@@ -47,3 +47,13 @@ export function eventInsideAction(
   };
   return event;
 }
+
+/** A `change` / `input` event raised by a field carrying `data-action="<action>"` and holding `value`. */
+export function fieldEvent(
+  type: string,
+  action: string,
+  value: string,
+): DelegatedEvent & { defaultPrevented: boolean } {
+  const field = { value, dataset: { action }, closest: () => field };
+  return eventInsideAction(type, { action }, { target: field });
+}

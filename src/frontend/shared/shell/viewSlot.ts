@@ -2,7 +2,7 @@ import type { BrowserStorage } from '@/frontend/shared/foundation/browserStorage
 import type { HttpClient } from '@/frontend/shared/foundation/httpClient.js';
 import type { RealtimeClient } from '@/frontend/shared/foundation/realtimeClient.js';
 import type { Scheduler } from '@/frontend/shared/foundation/scheduler.js';
-import type { Language, Translator } from '@/frontend/shared/foundation/translator.js';
+import type { Translator } from '@/frontend/shared/foundation/translator.js';
 import type { TranslationDictionary } from '@/frontend/shared/foundation/translator.js';
 import type {
   LoadingTracker,
@@ -11,12 +11,14 @@ import type {
   SessionActivity,
 } from '@/frontend/shared/shell/activityPorts.js';
 import type { ClipboardWriter, IconRenderer } from '@/frontend/shared/shell/browserPorts.js';
+import type { LanguagePort } from '@/frontend/shared/shell/languageSwitch.js';
 import type { NavigationBadgesPort, NavigationPort } from '@/frontend/shared/shell/navigation.js';
-import type { IntentChannel, ReadableValue } from '@/frontend/shared/shell/observableValue.js';
+import type { IntentChannel } from '@/frontend/shared/shell/observableValue.js';
 import type {
   ProjectSelectionPort,
   RepositoriesPort,
 } from '@/frontend/shared/shell/projectSelection.js';
+import type { SlaImpactPreview } from '@/frontend/shared/shell/slaImpactPreview.js';
 
 /** Queue → tribunal (legacy `openTribunalForPr`): the tribunal lot shows its view on that hearing. */
 export type OpenTribunalRequest = {
@@ -44,7 +46,7 @@ export type ShellPorts = {
   readonly scheduler: Scheduler;
   readonly translator: Translator;
   readonly storage: BrowserStorage;
-  readonly language: ReadableValue<Language>;
+  readonly language: LanguagePort;
   readonly projectSelection: ProjectSelectionPort;
   readonly repositories: RepositoriesPort;
   readonly navigation: NavigationPort;
@@ -56,6 +58,8 @@ export type ShellPorts = {
   readonly icons: IconRenderer;
   readonly clipboard: ClipboardWriter;
   readonly intents: ShellIntents;
+  /** Review queue (248) provides the SLA breach preview, the settings dialog (252) reads it. */
+  readonly slaImpactPreview: SlaImpactPreview;
 };
 
 /**

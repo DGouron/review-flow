@@ -5,6 +5,9 @@ import { composeOverview } from '@/frontend/modules/overview/overview.compositio
 import { overviewTranslations } from '@/frontend/modules/overview/overview.translations.js';
 import { composeProjectManagement } from '@/frontend/modules/projectManagement/projectManagement.composition.js';
 import { projectManagementTranslations } from '@/frontend/modules/projectManagement/projectManagement.translations.js';
+import { EDITABLE_FIELDS } from '@/frontend/modules/settings/entities/settingsForm.js';
+import { composeSettings } from '@/frontend/modules/settings/settings.composition.js';
+import { settingsTranslations } from '@/frontend/modules/settings/settings.translations.js';
 import type { Language } from '@/frontend/shared/foundation/translator.js';
 import { DictionaryTranslator } from '@/frontend/shared/foundation/translator.js';
 import type { ShellPorts } from '@/frontend/shared/shell/viewSlot.js';
@@ -79,6 +82,7 @@ export async function startedSettingsOverviewPage(options: SettingsOverviewPageO
     overviewTranslations,
     projectManagementTranslations,
     economicsTranslations,
+    settingsTranslations,
   ]);
   const shellPage = fakeAppShellPage();
   const shell = mountAppShell(
@@ -103,9 +107,12 @@ export async function startedSettingsOverviewPage(options: SettingsOverviewPageO
   composeProjectManagement({ ...ports }).mount(management.regions);
   const economics = fakeEconomicsSheet(shellPage.page, shellPage.body);
   composeEconomics({ ...ports }).mount(economics.regions);
+  const settings = fakeSettingsDialog(shellPage.page);
+  composeSettings({ ...ports }).mount(settings.regions);
   shell.start();
   await flushPendingWork();
   return {
+    settings,
     server,
     realtimeClient,
     scheduler,
@@ -175,4 +182,75 @@ function fakeEconomicsSheet(page: FakeShellElement, body: FakeShellElement) {
     capLabel: new FakeShellElement(),
   };
   return { regions, ...regions };
+}
+
+export class FakeSettingsDialog extends FakeShellElement {
+  open = false;
+
+  showModal(): void {
+    this.open = true;
+  }
+
+  close(): void {
+    this.open = false;
+  }
+}
+
+function elementWith(className: string, dataset: Record<string, string>): FakeShellElement {
+  const element = new FakeShellElement(className);
+  Object.assign(element.dataset, dataset);
+  return element;
+}
+
+/**
+ * `#settings-modal` and the parts of a rendered project dialog, as the browser would parse them:
+ * the tests type into `formFields` like a reader would.
+ */
+function fakeSettingsDialog(page: FakeShellElement) {
+  const openButton = new FakeShellElement('btn');
+  const dialog = new FakeSettingsDialog('settings-modal');
+  const formFields = Object.fromEntries(
+    EDITABLE_FIELDS.map((field) => [field, new FakeFormField()]),
+  );
+  const presets = ['12', '24', '48', '72', '120'].map((hours) =>
+    elementWith('settings-modal__preset', { slaPreset: hours }),
+  );
+  const tabs = ['sla', 'project'].map((tab) =>
+    elementWith('settings-modal__tab', { settingsTab: tab }),
+  );
+  const panels = ['sla', 'project'].map((panel) => elementWith('', { settingsPanel: panel }));
+  const parts = {
+    warningOutput: new FakeShellElement('settings-modal__value mono'),
+    impact: new FakeShellElement('settings-modal__impact-value mono is-ok'),
+    error: new FakeShellElement('settings-modal__error'),
+    modelSelect: new FakeShellElement('settings-modal__select'),
+    defaultModelSelect: new FakeShellElement('settings-modal__select'),
+    timeoutField: new FakeFormField('30'),
+  };
+  const lookups = new FakeRegionLookups()
+    .placeElements('[data-sla-preset]', ...presets)
+    .placeElements('[data-sla-warning-output]', parts.warningOutput)
+    .placeElements('[data-sla-impact]', parts.impact)
+    .placeElements('.settings-modal__error', parts.error)
+    .placeElements('[data-settings-tab]', ...tabs)
+    .placeElements('[data-settings-panel]', ...panels)
+    .placeElements('select[name="model"]', parts.modelSelect)
+    .placeElements('select[name="defaultModel"]', parts.defaultModelSelect)
+    .placeFields('#review-timeout-input', parts.timeoutField)
+    .placeFields('input[name="reviewSlaHours"]', formFields.reviewSlaHours)
+    .placeFields('input[name="reviewSlaWarningPercent"]', formFields.reviewSlaWarningPercent)
+    .placeFields('select[name="dormantThresholdDays"]', formFields.dormantThresholdDays);
+  for (const [field, input] of Object.entries(formFields)) {
+    lookups.placeFields(`form.settings-modal__form [name="${field}"]`, input);
+  }
+  return {
+    regions: { page, openButton, dialog, elements: lookups.elements, fields: lookups.fields },
+    openButton,
+    dialog,
+    formFields,
+    presets,
+    tabs,
+    panels,
+    ...parts,
+  };
 }
