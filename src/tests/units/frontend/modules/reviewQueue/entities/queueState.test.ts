@@ -75,16 +75,42 @@ describe('queue session', () => {
     expect(session.selectedId()).toBeNull();
   });
 
-  it('applies a focus request on top of the current filters', () => {
+  it('applies a focus request on top of the current filters, back to page 1', () => {
     const session = new QueueSession('compact');
     session.showLane('dormant');
+    session.search('billing');
+    session.settle(3, ['x']);
     session.select('a');
 
-    session.focus({ author: null, lane: null, slaBreachOnly: true });
-    expect(session.filters()).toMatchObject({ activeLane: 'dormant', slaBreachOnly: true });
+    session.focus({ author: 'carol', lane: null, slaBreachOnly: true, search: null });
+
+    expect(session.filters()).toMatchObject({
+      activeLane: 'dormant',
+      authorFilter: 'carol',
+      slaBreachOnly: true,
+      searchQuery: 'billing',
+      page: 1,
+    });
     expect(session.selectedId()).toBe('a');
-    session.focus({ author: 'bob', lane: 'fix', slaBreachOnly: false });
-    expect(session.filters()).toMatchObject({ activeLane: 'fix', authorFilter: 'bob' });
+  });
+
+  it('fills the search from a scope focus', () => {
+    const session = new QueueSession('compact');
+    session.settle(2, ['x']);
+
+    session.focus({ author: null, lane: null, slaBreachOnly: false, search: 'checkout' });
+
+    expect(session.filters()).toMatchObject({ searchQuery: 'checkout', page: 1 });
+  });
+
+  it('shows a member queue: author and lane, selection cleared, page kept', () => {
+    const session = new QueueSession('compact');
+    session.settle(2, ['x']);
+    session.select('a');
+
+    session.focus({ author: 'bob', lane: 'fix', slaBreachOnly: false, search: null });
+
+    expect(session.filters()).toMatchObject({ activeLane: 'fix', authorFilter: 'bob', page: 2 });
     expect(session.selectedId()).toBeNull();
   });
 

@@ -210,6 +210,7 @@ export function mountAppShell(
       intents: {
         openTribunal: new IntentChannel(),
         focusReviewQueue: new IntentChannel(),
+        reviewFilesChanged: new IntentChannel(),
         openPullRequestDetail: new IntentChannel(),
         openMergeRequestDetail: new IntentChannel(),
         reviewQueueCommand: new IntentChannel(),

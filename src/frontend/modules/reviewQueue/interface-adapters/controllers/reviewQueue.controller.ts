@@ -7,6 +7,7 @@ import { projectAliasesOf } from '@/frontend/modules/reviewQueue/entities/projec
 import type { QueueActionOutcome } from '@/frontend/modules/reviewQueue/entities/queueActionOutcome.js';
 import { adjacentRowId } from '@/frontend/modules/reviewQueue/entities/queueKeyboard.js';
 import { collectQueueRows } from '@/frontend/modules/reviewQueue/entities/queueRows.js';
+import { queueRowSummariesOf } from '@/frontend/modules/reviewQueue/entities/queueRowSummaries.js';
 import type { QueueSession } from '@/frontend/modules/reviewQueue/entities/queueSession.js';
 import type {
   MergeRequestTracking,
@@ -24,6 +25,11 @@ import {
   buildReviewQueueModel,
   parseQueueSortOrder,
 } from '@/frontend/modules/reviewQueue/entities/reviewQueueModel.js';
+import {
+  savedSlaPolicyOf,
+  slaPolicyOf,
+  withSlaPolicy,
+} from '@/frontend/modules/reviewQueue/entities/slaPolicy.js';
 import { TrackedProject } from '@/frontend/modules/reviewQueue/entities/trackedProject.js';
 import type {
   QueueFocus,
@@ -88,7 +94,10 @@ import type { IconRenderer } from '@/frontend/shared/shell/browserPorts.js';
 import type { NavigationBadgesPort, NavigationPort } from '@/frontend/shared/shell/navigation.js';
 import type { ObservableValue, ReadableValue } from '@/frontend/shared/shell/observableValue.js';
 import type { ProjectSelectionPort, Repository } from '@/frontend/shared/shell/projectSelection.js';
+import { loadedProjectConfig } from '@/frontend/shared/shell/projectSelection.js';
 import type { ReviewQueueCommand } from '@/frontend/shared/shell/reviewQueueCommand.js';
+import type { ReviewQueueRowsPort } from '@/frontend/shared/shell/reviewQueueRows.js';
+import type { SlaImpactPreview, SlaPolicyDraft } from '@/frontend/shared/shell/slaImpactPreview.js';
 import type { ShellIntents } from '@/frontend/shared/shell/viewSlot.js';
 
 export type ReviewQueueRegions = {
@@ -151,6 +160,10 @@ export type ReviewQueueControllerDependencies = {
   readonly prompts: QueuePrompts;
   /** Pull requests whose brief the PR detail panel is loading (busy Explain button). */
   readonly explainingPullRequests: ReadableValue<readonly string[]>;
+  /** The team view counts the published rows. */
+  readonly reviewQueueRows: Pick<ReviewQueueRowsPort, 'publish'>;
+  /** The settings dialog asks the breach count of a drafted SLA policy. */
+  readonly slaImpactPreview: Pick<SlaImpactPreview, 'provide'>;
 };
 
 /** The drawer commands the queue runs itself; `markMerged` goes to the modals. */
@@ -174,6 +187,7 @@ export class ReviewQueueController {
   private model: ReviewQueueModel | null = null;
   private cancelNudgeTimer: Cancel | null = null;
   private lastDetailKey: string | null = null;
+  private lastRowsKey: string | null = null;
 
   constructor(private readonly dependencies: ReviewQueueControllerDependencies) {}
 
@@ -212,6 +226,7 @@ export class ReviewQueueController {
         void this.refreshPendingReviews();
       }),
       scheduler.every(SIZE_BLOCK_POLL_MILLISECONDS, () => void this.refreshSizeBlocks()),
+      this.dependencies.slaImpactPreview.provide((draft) => this.previewSlaBreachCount(draft)),
     ];
     this.followProject();
     void this.refreshPendingReviews();
@@ -298,8 +313,33 @@ export class ReviewQueueController {
     } else if (change === 'opened') {
       void this.refreshTracking();
       void this.loadRemote();
+    } else if (change === 'saved') {
+      this.applySavedSlaPolicy();
     }
     this.render();
+  }
+
+  /** Legacy settings save: the saved dormant threshold and SLA apply at once, without a reload. */
+  private applySavedSlaPolicy(): void {
+    const config = loadedProjectConfig(this.dependencies.projectSelection.current());
+    if (config === null) return;
+    const { tracking } = this.dependencies;
+    tracking.set(withSlaPolicy(tracking.current(), savedSlaPolicyOf(config.rawConfig)));
+  }
+
+  /** Legacy `previewSlaBreachCount`: the breaches of the loaded queue under a drafted policy. */
+  private previewSlaBreachCount(draft: SlaPolicyDraft): number | null {
+    if (this.project.isOverview()) return null;
+    const tracking = withSlaPolicy(this.dependencies.tracking.current(), slaPolicyOf(draft));
+    return this.buildModel(tracking).totalSlaBreachCount;
+  }
+
+  private publishRows(rows: readonly PullRequestRow[]): void {
+    const summaries = queueRowSummariesOf(rows);
+    const key = JSON.stringify(summaries);
+    if (key === this.lastRowsKey) return;
+    this.lastRowsKey = key;
+    this.dependencies.reviewQueueRows.publish(summaries);
   }
 
   private async loadRemote(): Promise<void> {
@@ -346,8 +386,7 @@ export class ReviewQueueController {
     });
   }
 
-  private buildModel(): ReviewQueueModel {
-    const tracking = this.dependencies.tracking.current();
+  private buildModel(tracking = this.dependencies.tracking.current()): ReviewQueueModel {
     const nowMilliseconds = this.dependencies.scheduler.now();
     const rows = collectQueueRows({
       tracking,
@@ -376,6 +415,7 @@ export class ReviewQueueController {
     if (isOverview) {
       this.model = null;
       navigationBadges.publish({ queue: 0 });
+      this.publishRows([]);
       if (publishDetail) this.publishDetail();
       return;
     }
@@ -417,6 +457,7 @@ export class ReviewQueueController {
     patch('bulk', queueBulkBarView(viewModel.bulkBar));
     if (changed) this.dependencies.icons.refresh();
     navigationBadges.publish({ queue: model.visibleCount });
+    this.publishRows(model.allRows);
     if (publishDetail) this.publishDetail();
   }
 

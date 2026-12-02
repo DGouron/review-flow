@@ -73,6 +73,8 @@ import type { NavigationBadgesPort, NavigationPort } from '@/frontend/shared/she
 import type { ReadableValue } from '@/frontend/shared/shell/observableValue.js';
 import { ObservableValue } from '@/frontend/shared/shell/observableValue.js';
 import type { ProjectSelectionPort, Repository } from '@/frontend/shared/shell/projectSelection.js';
+import type { ReviewQueueRowsPort } from '@/frontend/shared/shell/reviewQueueRows.js';
+import type { SlaImpactPreview } from '@/frontend/shared/shell/slaImpactPreview.js';
 import type { ShellIntents } from '@/frontend/shared/shell/viewSlot.js';
 
 export type ReviewQueueModuleDependencies = {
@@ -97,6 +99,8 @@ export type ReviewQueueModuleDependencies = {
   readonly sparks: SparkEffects;
   /** Published by the PR detail panel (lot 249): rows whose brief is loading. */
   readonly explainingPullRequests: ReadableValue<readonly string[]>;
+  readonly reviewQueueRows: Pick<ReviewQueueRowsPort, 'publish'>;
+  readonly slaImpactPreview: Pick<SlaImpactPreview, 'provide'>;
 };
 
 export type ReviewQueuePageRegions = {
@@ -178,6 +182,8 @@ export function composeReviewQueue(dependencies: ReviewQueueModuleDependencies):
     sparks: dependencies.sparks,
     prompts: modals,
     explainingPullRequests: dependencies.explainingPullRequests,
+    reviewQueueRows: dependencies.reviewQueueRows,
+    slaImpactPreview: dependencies.slaImpactPreview,
   });
   const queue = queueController;
   const liveReviews = new LiveReviewsController({
@@ -202,6 +208,7 @@ export function composeReviewQueue(dependencies: ReviewQueueModuleDependencies):
     loading: dependencies.loading,
     scheduler,
     icons: dependencies.icons,
+    reviewFilesChanged: dependencies.intents.reviewFilesChanged,
   });
   return {
     mount(regions) {

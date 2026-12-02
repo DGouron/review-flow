@@ -38,6 +38,11 @@ export class ProjectConfigBuilder extends EntityBuilder<Mutable<ProjectConfig>, 
     return this;
   }
 
+  withRawConfig(rawConfig: Record<string, unknown>): this {
+    this.props.rawConfig = { ...rawConfig };
+    return this;
+  }
+
   build(): ProjectConfig {
     return structuredClone(this.props);
   }

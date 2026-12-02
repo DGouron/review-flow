@@ -8,10 +8,13 @@ import { IntentChannel, ObservableValue } from '@/frontend/shared/shell/observab
 import type { Repository } from '@/frontend/shared/shell/projectSelection.js';
 import type { PullRequestDetailRequest } from '@/frontend/shared/shell/pullRequestDetail.js';
 import type { ReviewQueueCommand } from '@/frontend/shared/shell/reviewQueueCommand.js';
+import { ReviewQueueRowsChannel } from '@/frontend/shared/shell/reviewQueueRows.js';
+import { SlaImpactPreview } from '@/frontend/shared/shell/slaImpactPreview.js';
 import type {
   FocusReviewQueueRequest,
   OpenMergeRequestDetailRequest,
   OpenTribunalRequest,
+  ReviewFilesChange,
   ShellIntents,
 } from '@/frontend/shared/shell/viewSlot.js';
 import { ProjectConfigBuilder } from '@/tests/builders/frontend/projectConfig.builder.js';
@@ -71,6 +74,42 @@ export function emptyQueueServer(): FakeHttpServer {
     });
 }
 
+/** The page regions of the review queue (`#review-queue`, live banners, completed reviews, modals) as Node fakes. */
+export function fakeReviewQueueRegions() {
+  const queue = new FakeQueueRoot('card review-queue');
+  const page = new FakeShellElement();
+  const liveRoot = new FakeViewRoot();
+  const elapsedSlots: ElapsedSlotFake[] = [];
+  const completed = {
+    section: new FakeShellElement('card completed-reviews'),
+    title: new FakeShellElement(),
+    showLabel: new FakeShellElement('when-closed'),
+    hideLabel: new FakeShellElement('when-open'),
+    count: new FakeShellElement('mono'),
+    merged: new FakeViewRoot(),
+    files: new FakeShellElement(),
+  };
+  const modals = {
+    cancel: confirmModalFakes(),
+    markMerged: confirmModalFakes(),
+    dormantClose: new FakeDormantDialog(),
+  };
+  return {
+    queue,
+    page,
+    liveRoot,
+    elapsedSlots,
+    completed,
+    modals,
+    regions: {
+      queue: { queue, page },
+      liveReviews: { root: liveRoot, elapsedSlots: () => elapsedSlots },
+      completedReviews: completed,
+      modals,
+    },
+  };
+}
+
 export type ReviewQueuePageOptions = {
   readonly server?: FakeHttpServer;
   readonly language?: Language;
@@ -98,6 +137,7 @@ export function reviewQueuePage(options: ReviewQueuePageOptions = {}) {
   const intents: ShellIntents = {
     openTribunal: new IntentChannel<OpenTribunalRequest>(),
     focusReviewQueue: new IntentChannel<FocusReviewQueueRequest>(),
+    reviewFilesChanged: new IntentChannel<ReviewFilesChange>(),
     openPullRequestDetail: new IntentChannel<PullRequestDetailRequest>(),
     openMergeRequestDetail: new IntentChannel<OpenMergeRequestDetailRequest>(),
     reviewQueueCommand: new IntentChannel<ReviewQueueCommand>(),
@@ -111,24 +151,10 @@ export function reviewQueuePage(options: ReviewQueuePageOptions = {}) {
   const dialogs = new RecordingDialogs();
   const sparks = new RecordingSparks();
   const icons = new CountingIconRenderer();
-  const queue = new FakeQueueRoot('card review-queue');
-  const page = new FakeShellElement();
-  const liveRoot = new FakeViewRoot();
-  const elapsedSlots: ElapsedSlotFake[] = [];
-  const completed = {
-    section: new FakeShellElement('card completed-reviews'),
-    title: new FakeShellElement(),
-    showLabel: new FakeShellElement('when-closed'),
-    hideLabel: new FakeShellElement('when-open'),
-    count: new FakeShellElement('mono'),
-    merged: new FakeViewRoot(),
-    files: new FakeShellElement(),
-  };
-  const modals = {
-    cancel: confirmModalFakes(),
-    markMerged: confirmModalFakes(),
-    dormantClose: new FakeDormantDialog(),
-  };
+  const reviewQueueRows = new ReviewQueueRowsChannel();
+  const slaImpactPreview = new SlaImpactPreview();
+  const { queue, page, liveRoot, elapsedSlots, completed, modals, regions } =
+    fakeReviewQueueRegions();
   const module = composeReviewQueue({
     httpClient: server.httpClient(),
     realtimeClient,
@@ -144,6 +170,8 @@ export function reviewQueuePage(options: ReviewQueuePageOptions = {}) {
     sessionActivity,
     loading,
     reviewJobs,
+    reviewQueueRows,
+    slaImpactPreview,
     icons,
     intents,
     focus,
@@ -151,12 +179,7 @@ export function reviewQueuePage(options: ReviewQueuePageOptions = {}) {
     sparks,
     explainingPullRequests,
   });
-  const unmount = module.mount({
-    queue: { queue, page },
-    liveReviews: { root: liveRoot, elapsedSlots: () => elapsedSlots },
-    completedReviews: completed,
-    modals,
-  });
+  const unmount = module.mount(regions);
   return {
     server,
     realtimeClient,
@@ -171,6 +194,8 @@ export function reviewQueuePage(options: ReviewQueuePageOptions = {}) {
     loading,
     reviewJobs,
     repositories,
+    reviewQueueRows,
+    slaImpactPreview,
     intents,
     explainingPullRequests,
     tribunalRequests,

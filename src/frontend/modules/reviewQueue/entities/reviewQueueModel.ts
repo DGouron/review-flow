@@ -62,6 +62,8 @@ export type ReviewQueueModel = {
   readonly dormantThresholdDays: number;
   readonly reviewSla: ReviewSlaConfig;
   readonly laneSlaBreachCount: number;
+  /** Breached rows of every active lane, whatever the filters (the settings SLA impact). */
+  readonly totalSlaBreachCount: number;
   readonly pageSize: number;
   readonly totalRows: number;
   readonly totalPages: number;
@@ -194,6 +196,7 @@ export function buildReviewQueueModel(input: ReviewQueueModelInput): ReviewQueue
     dormantThresholdDays: input.dormantThresholdDays,
     reviewSla: input.reviewSla,
     laneSlaBreachCount: laneRows.filter(isBreach).length,
+    totalSlaBreachCount: input.rows.filter(isBreach).length,
     pageSize,
     totalRows,
     totalPages,

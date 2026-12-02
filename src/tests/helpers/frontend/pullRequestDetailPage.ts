@@ -12,6 +12,7 @@ import type {
   FocusReviewQueueRequest,
   OpenMergeRequestDetailRequest,
   OpenTribunalRequest,
+  ReviewFilesChange,
   ShellIntents,
 } from '@/frontend/shared/shell/viewSlot.js';
 import { ProjectConfigBuilder } from '@/tests/builders/frontend/projectConfig.builder.js';
@@ -67,6 +68,7 @@ export function pullRequestDetailPage(options: PullRequestDetailPageOptions = {}
   const intents: ShellIntents = {
     openTribunal: new IntentChannel<OpenTribunalRequest>(),
     focusReviewQueue: new IntentChannel<FocusReviewQueueRequest>(),
+    reviewFilesChanged: new IntentChannel<ReviewFilesChange>(),
     openPullRequestDetail: new IntentChannel<PullRequestDetailRequest>(),
     openMergeRequestDetail: new IntentChannel<OpenMergeRequestDetailRequest>(),
     reviewQueueCommand: new IntentChannel<ReviewQueueCommand>(),

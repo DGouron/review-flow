@@ -206,7 +206,7 @@ function elementWith(className: string, dataset: Record<string, string>): FakeSh
  * `#settings-modal` and the parts of a rendered project dialog, as the browser would parse them:
  * the tests type into `formFields` like a reader would.
  */
-function fakeSettingsDialog(page: FakeShellElement) {
+export function fakeSettingsDialog(page: FakeShellElement) {
   const openButton = new FakeShellElement('btn');
   const dialog = new FakeSettingsDialog('settings-modal');
   const formFields = Object.fromEntries(

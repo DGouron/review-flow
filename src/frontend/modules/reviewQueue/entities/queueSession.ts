@@ -12,6 +12,7 @@ export type QueueFocusRequest = {
   readonly author: string | null;
   readonly lane: QueueLane | null;
   readonly slaBreachOnly: boolean;
+  readonly search: string | null;
 };
 
 /**
@@ -111,18 +112,25 @@ export class QueueSession {
     this.update({ page: Math.min(totalPages, this.filterState.page + 1) }, true);
   }
 
-  /** Team and developer sheet shortcuts (legacy `showMemberQueue`, `filter-member-sla`, `jump-*`). */
+  /**
+   * Team shortcuts: `null` / `false` leave a filter as it is. Author and lane together show a
+   * member queue (legacy `showMemberQueue`: selection cleared, page kept); the other jumps
+   * (`filter-member-sla`, `jump-sla-breach`, `jump-dormant-lane`, `jump-scope`) go back to page 1.
+   */
   focus(request: QueueFocusRequest): void {
+    const isMemberQueue = request.author !== null && request.lane !== null;
+    const current = this.filterState;
     this.update(
       {
-        authorFilter: request.author ?? this.filterState.authorFilter,
-        activeLane: request.lane ?? this.filterState.activeLane,
-        slaBreachOnly: request.slaBreachOnly || this.filterState.slaBreachOnly,
-        page: 1,
+        authorFilter: request.author ?? current.authorFilter,
+        activeLane: request.lane ?? current.activeLane,
+        slaBreachOnly: request.slaBreachOnly || current.slaBreachOnly,
+        searchQuery: request.search ?? current.searchQuery,
+        page: isMemberQueue ? current.page : 1,
       },
       false,
     );
-    if (request.author !== null) this.selected = null;
+    if (isMemberQueue) this.selected = null;
   }
 
   /** Keeps the page the model clamped and a cursor on the visible page (first row by default). */
