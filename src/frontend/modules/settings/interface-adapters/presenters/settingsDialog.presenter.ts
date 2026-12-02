@@ -1,13 +1,7 @@
 import type { GlobalReviewSettings } from '@/frontend/modules/settings/entities/globalReviewSettings.js';
 import type { ProjectSettings } from '@/frontend/modules/settings/entities/projectSettings.js';
 import type { SettingsFormProblem } from '@/frontend/modules/settings/entities/settingsForm.js';
-import {
-  DORMANT_THRESHOLD_OPTIONS,
-  MAX_REVIEW_SLA_HOURS,
-  MAX_REVIEW_SLA_WARNING_PERCENT,
-  MIN_REVIEW_SLA_HOURS,
-  MIN_REVIEW_SLA_WARNING_PERCENT,
-} from '@/frontend/modules/settings/entities/slaPolicy.js';
+import { DORMANT_THRESHOLD_OPTIONS } from '@/frontend/modules/settings/entities/slaPolicy.js';
 import type { SlaPreviewPresenter } from '@/frontend/modules/settings/interface-adapters/presenters/slaPreview.presenter.js';
 import type {
   GlobalSettingsViewModel,
@@ -29,6 +23,12 @@ import {
 } from '@/frontend/shared/aiProviderCatalog.js';
 import type { Presenter } from '@/frontend/shared/foundation/presenter.js';
 import type { Translator } from '@/frontend/shared/foundation/translator.js';
+import {
+  MAX_REVIEW_SLA_HOURS,
+  MAX_REVIEW_SLA_WARNING_PERCENT,
+  MIN_REVIEW_SLA_HOURS,
+  MIN_REVIEW_SLA_WARNING_PERCENT,
+} from '@/frontend/shared/reviewSla/reviewSla.js';
 
 export type SettingsDialogInput =
   | {

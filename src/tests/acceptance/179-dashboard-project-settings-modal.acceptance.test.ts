@@ -2,35 +2,19 @@
  * SPEC-179 — Configure Project Settings via a Modal
  *
  * Outer-loop acceptance test (SDD): exercises GET / PATCH /api/project-config
- * through the Fastify plugin wired with the in-memory stub gateway, plus
- * filesystem-grep assertions on src/dashboard/index.html and styles.css for
- * the sidebar button, the <dialog> markup and the reduced-motion contract.
+ * through the Fastify plugin wired with the in-memory stub gateway. The dialog
+ * itself is covered by the frontend acceptance test of SPEC-252.
  *
  * Source of truth: docs/specs/179-dashboard-project-settings-modal.md (15 scenarios).
  */
 
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
 import Fastify, { type FastifyInstance } from 'fastify';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import type { ProjectConfig } from '@/config/projectConfig.js';
-import {
-  validateExternalLink,
-  buildSettingsViewModel,
-  renderSettingsModalHtml,
-} from '@/dashboard/modules/settingsModal.js';
 import { projectConfigRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/projectConfig.routes.js';
 import { UpdateProjectConfigUseCase } from '@/modules/cli-configuration/usecases/projectConfig/updateProjectConfig.usecase.js';
 import { StubProjectConfigGateway } from '@/tests/stubs/projectConfigGateway.stub.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-const PROJECT_ROOT = join(__dirname, '..', '..', '..');
-const INDEX_HTML_PATH = join(PROJECT_ROOT, 'src', 'dashboard', 'index.html');
-const STYLES_CSS_PATH = join(PROJECT_ROOT, 'src', 'dashboard', 'styles.css');
 
 function baseProjectConfig(overrides: Partial<ProjectConfig> = {}): ProjectConfig {
   return {
@@ -308,88 +292,6 @@ describe('Acceptance — SPEC-179: Configure Project Settings via a Modal', () =
       }
 
       await app.close();
-    });
-  });
-
-  describe('Frontend humble module — validateExternalLink', () => {
-    it('accepts an empty string', () => {
-      expect(validateExternalLink('')).toEqual({ ok: true });
-    });
-
-    it('accepts an https url', () => {
-      expect(validateExternalLink('https://notion.so/x')).toEqual({ ok: true });
-    });
-
-    it('rejects http with the French HTTPS message (S7)', () => {
-      expect(validateExternalLink('http://insecure.example')).toEqual({
-        ok: false,
-        message: 'Le lien doit être en HTTPS',
-      });
-    });
-
-    it('rejects javascript: with "URL invalide" (S8)', () => {
-      expect(validateExternalLink('javascript:alert(1)')).toEqual({
-        ok: false,
-        message: 'URL invalide',
-      });
-    });
-
-    it('rejects free text with "URL invalide" (S9)', () => {
-      expect(validateExternalLink('not a url')).toEqual({ ok: false, message: 'URL invalide' });
-    });
-  });
-
-  describe('Frontend humble module — render', () => {
-    it('renders the modal with the 5 editable fields pre-filled from the config (S1)', () => {
-      const html = renderSettingsModalHtml(
-        buildSettingsViewModel({
-          config: baseProjectConfig({
-            language: 'en',
-            defaultModel: 'opus',
-            reviewSkill: 'review-back',
-            reviewFollowupSkill: 'review-followup',
-            externalLink: 'https://notion.so/x',
-          }),
-          projectName: 'A',
-        }),
-      );
-
-      expect(html).toContain('A');
-      expect(html).toContain('name="language"');
-      expect(html).toContain('name="defaultModel"');
-      expect(html).toContain('name="reviewSkill"');
-      expect(html).toContain('name="reviewFollowupSkill"');
-      expect(html).toContain('name="externalLink"');
-      expect(html).toContain('https://notion.so/x');
-    });
-  });
-
-  describe('Dashboard markup contracts (cross-checks for S1, S2, S16)', () => {
-    let indexHtml: string;
-    let stylesCss: string;
-
-    beforeEach(() => {
-      indexHtml = readFileSync(INDEX_HTML_PATH, 'utf-8');
-      stylesCss = readFileSync(STYLES_CSS_PATH, 'utf-8');
-    });
-
-    it('sidebar Settings button is present with id="open-settings-modal-btn"', () => {
-      expect(indexHtml).toMatch(/id="open-settings-modal-btn"/);
-    });
-
-    it('<dialog id="settings-modal"> is present in index.html', () => {
-      expect(indexHtml).toMatch(/<dialog[^>]*id="settings-modal"/);
-    });
-
-    it('styles.css declares a .settings-modal selector', () => {
-      expect(stylesCss).toMatch(/\.settings-modal\b/);
-    });
-
-    it('styles.css honors prefers-reduced-motion with a rule touching .settings-modal', () => {
-      const reducedMotionBlocks =
-        stylesCss.match(/@media[^{]*prefers-reduced-motion:\s*reduce[^{]*\{[\s\S]*?\n\}/g) ?? [];
-      const concatenated = reducedMotionBlocks.join('\n');
-      expect(concatenated).toMatch(/\.settings-modal/);
     });
   });
 });

@@ -7,9 +7,9 @@ describe('dashboardStaticRoots', () => {
     ]);
   });
 
-  it('serves the legacy sources first, then the frontend build, when running from the sources', () => {
+  it('serves the frontend public files first, then the frontend build, when running from the sources', () => {
     expect(dashboardStaticRoots('/home/dev/reviewflow/src/main')).toEqual([
-      '/home/dev/reviewflow/src/dashboard',
+      '/home/dev/reviewflow/src/frontend/public',
       '/home/dev/reviewflow/dist/dashboard',
     ]);
   });

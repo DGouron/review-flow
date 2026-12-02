@@ -6,7 +6,7 @@ function element(className = ''): FakeShellElement {
   return new FakeShellElement(className);
 }
 
-/** Every stable element of `app.html` the shell drives, as Node fakes, plus the regions built on them. */
+/** Every stable element of `index.html` the shell drives, as Node fakes, plus the regions built on them. */
 export function fakeAppShellPage() {
   const page = element();
   const body = element('shell');

@@ -67,7 +67,7 @@ ReviewFlow organise le code par **couches** (pas par modules). Les Bounded Conte
 | `interface-adapters/controllers/mcp/` | MCP tool commands |
 | `interface-adapters/gateways/` | External system integrations |
 | `interface-adapters/presenters/` | Read models / projections |
-| `interface-adapters/views/dashboard/` | UI (Humble Objects) |
+| `src/frontend/modules/*/interface-adapters/views/` | UI (Humble Objects) |
 | `frameworks/` | Infrastructure (queue, logging, Claude invocation) |
 
 2. **Scanner les patterns revelateurs** :

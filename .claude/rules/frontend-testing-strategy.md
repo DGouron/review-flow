@@ -31,7 +31,7 @@ Test the **observable result** (state), not the interactions.
 | Stub gateways | `src/tests/stubs/frontend/<subject>.stub.ts` |
 | Builders | `src/tests/builders/<subject>.builder.ts` |
 
-The legacy tests of `src/tests/units/dashboard/` stay untouched until their lot deletes the legacy code (lot 254).
+The legacy tests of `src/tests/units/dashboard/` were deleted with the legacy code (lot 254); the git history keeps them.
 
 ## Coverage matrix by layer
 
@@ -91,7 +91,7 @@ A recording stub (it stores what it received, the test reads it as state) is all
 Migration lots promise zero functional change. Pin it where it is cheap:
 
 - the acceptance test of a lot has one `describe` per spec Rule and one `it` per Scenario — the parity behaviors;
-- when the legacy module already has a test in `src/tests/units/dashboard/`, read it first: its cases are the parity checklist, ported in spirit to the new layer that owns the behavior;
+- when the legacy module had a test in `src/tests/units/dashboard/` (deleted by lot 254, read it with `git show`), read it first: its cases are the parity checklist, ported in spirit to the new layer that owns the behavior;
 - same texts en/fr: assert the translated strings through the real translation table of the module (or the translator stub when the key is the subject).
 
 ## Clock and timers
@@ -107,5 +107,4 @@ The clock is an I/O boundary. Polling and relative times go through the foundati
 - A new factory for test data (see `test-data-builders.md`).
 - A use case test plus a presenter test where one slice test would read the behavior.
 - A whole-HTML snapshot, or an assertion on an attribute nothing reads.
-- A new frontend test importing `src/dashboard/` legacy code.
 - A DOM environment for a test that does not touch the DOM.

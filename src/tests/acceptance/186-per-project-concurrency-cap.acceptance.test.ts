@@ -17,12 +17,6 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { describe, expect, it } from 'vitest';
 
 import type { ProjectConfig } from '@/config/projectConfig.js';
-import { buildHeaderCapacityViewModel } from '@/dashboard/modules/headerCapacityBadge.js';
-import {
-  validateMaxConcurrentReviews,
-  buildSettingsViewModel,
-  renderSettingsModalHtml,
-} from '@/dashboard/modules/settingsModal.js';
 import { ProjectSemaphore } from '@/frameworks/queue/projectSemaphore.js';
 import {
   effectiveProjectConcurrencyCap,
@@ -411,81 +405,6 @@ describe('Acceptance — SPEC-186: Per-project concurrency cap', () => {
 
       expect(viewModel.headerCapacity.label).toBe('5 / 5');
       expect(viewModel.headerCapacity.isSaturated).toBe(true);
-    });
-  });
-
-  describe('Frontend humble module — validateMaxConcurrentReviews (mirrors server)', () => {
-    it('accepts integer values 1 through 10', () => {
-      for (const value of ['1', '2', '5', '7', '10']) {
-        expect(validateMaxConcurrentReviews(value)).toEqual({ ok: true });
-      }
-    });
-
-    it('rejects empty with the French required message', () => {
-      expect(validateMaxConcurrentReviews('')).toEqual({
-        ok: false,
-        message: PROJECT_CAP_REQUIRED_MESSAGE,
-      });
-    });
-
-    it('rejects 0 with the range message', () => {
-      expect(validateMaxConcurrentReviews('0')).toEqual({
-        ok: false,
-        message: PROJECT_CAP_OUT_OF_RANGE_MESSAGE,
-      });
-    });
-
-    it('rejects 11 with the range message', () => {
-      expect(validateMaxConcurrentReviews('11')).toEqual({
-        ok: false,
-        message: PROJECT_CAP_OUT_OF_RANGE_MESSAGE,
-      });
-    });
-
-    it('rejects 2.5 with the integer message', () => {
-      expect(validateMaxConcurrentReviews('2.5')).toEqual({
-        ok: false,
-        message: PROJECT_CAP_NOT_INTEGER_MESSAGE,
-      });
-    });
-
-    it('rejects "abc" with the integer message', () => {
-      expect(validateMaxConcurrentReviews('abc')).toEqual({
-        ok: false,
-        message: PROJECT_CAP_NOT_INTEGER_MESSAGE,
-      });
-    });
-  });
-
-  describe('Frontend humble module — settings modal exposes maxConcurrentReviews input', () => {
-    it('settings modal HTML contains an input for maxConcurrentReviews bounded to 1-10', () => {
-      const html = renderSettingsModalHtml(
-        buildSettingsViewModel({
-          config: baseProjectConfig({ maxConcurrentReviews: 4 }),
-          projectName: 'frontend',
-        }),
-      );
-
-      expect(html).toMatch(/<input[^>]+name="maxConcurrentReviews"[^>]+type="number"/);
-      expect(html).toMatch(/<input[^>]+name="maxConcurrentReviews"[^>]+min="1"/);
-      expect(html).toMatch(/<input[^>]+name="maxConcurrentReviews"[^>]+max="10"/);
-      expect(html).toMatch(/<input[^>]+name="maxConcurrentReviews"[^>]+value="4"/);
-    });
-  });
-
-  describe('Frontend humble module — header capacity badge', () => {
-    it('builds a viewmodel with "N / M" label and isSaturated false when under load', () => {
-      const viewModel = buildHeaderCapacityViewModel({ running: 3, max: 5 });
-
-      expect(viewModel.label).toBe('3 / 5');
-      expect(viewModel.isSaturated).toBe(false);
-    });
-
-    it('marks the viewmodel saturated when running equals max', () => {
-      const viewModel = buildHeaderCapacityViewModel({ running: 5, max: 5 });
-
-      expect(viewModel.label).toBe('5 / 5');
-      expect(viewModel.isSaturated).toBe(true);
     });
   });
 });

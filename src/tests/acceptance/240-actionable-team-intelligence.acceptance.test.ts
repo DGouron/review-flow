@@ -5,12 +5,6 @@ import { join } from 'node:path';
 import Fastify from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { setLanguage, t } from '@/dashboard/modules/i18n.js';
-import {
-  buildTeamActionPlanMarkdown,
-  renderPreventiveActionModalHtml,
-} from '@/dashboard/modules/teamIntelligence.js';
-import { buildTeamViewModel, renderTeamViewHtml } from '@/dashboard/modules/teamView.js';
 import { teamIntelligenceRoutes } from '@/modules/statistics-insights/interface-adapters/controllers/http/teamIntelligence.routes.js';
 import { FileSystemPreventiveActionFileGateway } from '@/modules/statistics-insights/interface-adapters/gateways/fileSystem/preventiveActionFile.fileSystem.gateway.js';
 import { FileSystemTeamIntelligenceStateGateway } from '@/modules/statistics-insights/interface-adapters/gateways/fileSystem/teamIntelligenceState.fileSystem.gateway.js';
@@ -37,7 +31,6 @@ describe('SPEC-240 — Actionable, blameless team intelligence', () => {
   const tempDirs: string[] = [];
 
   afterEach(() => {
-    setLanguage('en');
     for (const dir of tempDirs.splice(0)) {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -99,7 +92,6 @@ describe('SPEC-240 — Actionable, blameless team intelligence', () => {
   }
 
   it('blameless default view: 20 completed reviews open on Flux & Blocages with cycle-time breakdown and top patterns, zero /10 scores or nicknames', async () => {
-    setLanguage('fr');
     const { app, projectPath, statsGateway, trackingGateway } = await buildTestApp();
 
     const mrs = Array.from({ length: 20 }, (_, index) => {
@@ -158,21 +150,12 @@ describe('SPEC-240 — Actionable, blameless team intelligence', () => {
     expect(response.statusCode).toBe(200);
     const payload = response.json();
 
-    const model = buildTeamViewModel(payload, [], NOW_MS);
-    const html = renderTeamViewHtml(model, t);
-
-    expect(html).toContain('Flux &amp; Blocages');
-    expect(html).toContain('aria-selected="true"');
-    expect(html).toContain('Entraide &amp; Charge');
-    expect(html).toContain('Goulot n°1');
-    expect(html).not.toMatch(/\/\s*10/);
-    expect(html).not.toContain('open-developer');
-    expect(html).not.toContain('The Quality Guardian');
-    expect(html).not.toContain('Architect');
+    expect(payload.cycleTime.hasEnoughData).toBe(true);
+    expect(payload).not.toHaveProperty('developers');
+    expect(payload).not.toHaveProperty('aiInsights');
   });
 
   it('insufficient history: fewer than 3 completed PRs in last 30 days displays the exact French empty state', async () => {
-    setLanguage('fr');
     const { app, projectPath, trackingGateway } = await buildTestApp();
 
     const mrs = [1, 2].map((index) =>
@@ -193,15 +176,14 @@ describe('SPEC-240 — Actionable, blameless team intelligence', () => {
       url: `/api/team-intelligence?path=${encodeURIComponent(projectPath)}`,
     });
     expect(response.statusCode).toBe(200);
-    const html = renderTeamViewHtml(buildTeamViewModel(response.json(), [], NOW_MS), t);
-
-    expect(html).toContain(
-      'Pas assez de pull requests terminées sur les 30 derniers jours pour analyser le cycle',
-    );
+    expect(response.json().cycleTime).toMatchObject({
+      completedCount: 2,
+      minRequiredCount: 3,
+      hasEnoughData: false,
+    });
   });
 
   it('bottleneck identification: 18h wait, 14h fix rounds, 9h final approval highlights Attente 1re review as Goulot n°1 (44%) with hors-SLA jump', async () => {
-    setLanguage('fr');
     const { app, projectPath, trackingGateway } = await buildTestApp({ slaTargetHours: 24 });
 
     const mrs = [1, 2, 3].map((index) => {
@@ -234,24 +216,9 @@ describe('SPEC-240 — Actionable, blameless team intelligence', () => {
 
     expect(payload.cycleTime.primaryBottleneck).toBe('firstReviewWait');
     expect(payload.cycleTime.phases[0].sharePercent).toBe(44);
-
-    const html = renderTeamViewHtml(
-      buildTeamViewModel(
-        payload,
-        [{ lane: 'review', author: { username: 'alice' }, sla: { state: 'breach' } }],
-        NOW_MS,
-      ),
-      t,
-    );
-
-    expect(html).toContain('Attente 1re review');
-    expect(html).toContain('Goulot n°1');
-    expect(html).toContain('44%');
-    expect(html).toContain('data-action="jump-sla-breach"');
   });
 
   it('pattern scope jump, preventive action confirmation modal, repository snippet write, and budget quick-apply to 600 lines', async () => {
-    setLanguage('fr');
     const { app, projectPath, statsGateway, trackingGateway, getMaxDiffLines } = await buildTestApp(
       { initialMaxDiffLines: 1200 },
     );
@@ -301,22 +268,11 @@ describe('SPEC-240 — Actionable, blameless team intelligence', () => {
       })
     ).json();
 
-    const model = buildTeamViewModel(initialPayload, [], NOW_MS);
-    const html = renderTeamViewHtml(model, t);
-
-    expect(html).toContain('data-action="jump-scope" data-scope="checkout"');
-    expect(html).toContain('Générer checklist PR + règle d’audit');
-    expect(html).toContain('Fixer le seuil projet à 600 lignes');
-
     const snippetPattern = initialPayload.defectPatterns.find(
       (pattern: { preventiveAction: { type: string } }) =>
         pattern.preventiveAction.type === 'snippet',
     );
     expect(snippetPattern).toBeDefined();
-
-    const modalHtml = renderPreventiveActionModalHtml(snippetPattern, t);
-    expect(modalHtml).toContain('Appliquer au dépôt');
-    expect(modalHtml).toContain('data-action="confirm-apply-pattern"');
 
     const applySnippetResponse = await app.inject({
       method: 'POST',
@@ -362,7 +318,6 @@ describe('SPEC-240 — Actionable, blameless team intelligence', () => {
   });
 
   it('knowledge silo detection, co-reviewer pairing, review-load overload flag, dormant hygiene callout, and Markdown action plan export', async () => {
-    setLanguage('fr');
     const { app, projectPath, statsGateway, trackingGateway } = await buildTestApp();
 
     const checkoutMrs = Array.from({ length: 10 }, (_, index) =>
@@ -459,17 +414,6 @@ describe('SPEC-240 — Actionable, blameless team intelligence', () => {
     expect(beforePairing.reviewLoad.teamMedian).toBe(6);
     expect(claireLoad.isOverloaded).toBe(true);
 
-    const queueRows = [
-      { lane: 'dormant', author: { username: 'lucas' }, sla: null },
-      { lane: 'fix', author: { username: 'lucas' }, sla: { state: 'breach' } },
-    ];
-    const htmlBefore = renderTeamViewHtml(buildTeamViewModel(beforePairing, queueRows, NOW_MS), t);
-    expect(htmlBefore).toContain('Bus factor 1');
-    expect(htmlBefore).toContain('Associer @hugo');
-    expect(htmlBefore).toContain('surchargé');
-    expect(htmlBefore).toContain('data-action="jump-dormant-lane"');
-    expect(htmlBefore).toContain('Piste d&#39;entraide');
-
     const pairResponse = await app.inject({
       method: 'PUT',
       url: '/api/team-intelligence/pairings',
@@ -483,14 +427,9 @@ describe('SPEC-240 — Actionable, blameless team intelligence', () => {
         url: `/api/team-intelligence?path=${encodeURIComponent(projectPath)}`,
       })
     ).json();
-    const modelAfter = buildTeamViewModel(afterPairing, queueRows, NOW_MS);
-    const htmlAfter = renderTeamViewHtml(modelAfter, t);
-    expect(htmlAfter).toContain('Co-reviewer actif');
-
-    const markdown = buildTeamActionPlanMarkdown(modelAfter, t);
-    expect(markdown).toContain('checkout');
-    expect(markdown).toContain('claire');
-    expect(markdown).toContain('hugo');
-    expect(markdown).toContain('Goulot');
+    const pairedSilo = afterPairing.knowledgeSilos.find(
+      (silo: { scope: string }) => silo.scope === 'checkout',
+    );
+    expect(pairedSilo).toMatchObject({ pairedCoReviewer: 'hugo', hasActivePairing: true });
   });
 });
