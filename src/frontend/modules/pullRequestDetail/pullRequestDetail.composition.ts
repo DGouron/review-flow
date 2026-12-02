@@ -13,6 +13,7 @@ import { MergeRequestTrackingHttpGateway } from '@/frontend/modules/pullRequestD
 import { PullRequestBriefHttpGateway } from '@/frontend/modules/pullRequestDetail/interface-adapters/gateways/pullRequestBrief.http.gateway.js';
 import { PullRequestSelectionRealtimeGateway } from '@/frontend/modules/pullRequestDetail/interface-adapters/gateways/pullRequestSelection.realtime.gateway.js';
 import { EmberContextPresenter } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/emberContext.presenter.js';
+import { EmberConversationPresenter } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/emberConversation.presenter.js';
 import { EmberFlamePresenter } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/emberFlame.presenter.js';
 import { MergeRequestChartsPresenter } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/mergeRequestCharts.presenter.js';
 import { MergeRequestSheetPresenter } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/mergeRequestSheet.presenter.js';
@@ -89,6 +90,7 @@ export function composePullRequestDetail(dependencies: PullRequestDetailModuleDe
   const emberChat = new EmberChatController({
     askEmber: new AskEmberUseCase(new EmberAnswerHttpGateway(dependencies.textStreamClient)),
     presenter: new EmberContextPresenter(translator),
+    conversationPresenter: new EmberConversationPresenter(translator),
     avatar: new EmberAvatarController({
       presenter: new EmberFlamePresenter(),
       animationFrames: dependencies.animationFrames,

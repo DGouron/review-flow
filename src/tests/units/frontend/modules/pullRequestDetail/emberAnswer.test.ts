@@ -37,7 +37,7 @@ describe('asking Ember', () => {
       { kind: 'answer', text: 'Hi' },
       { kind: 'answer', text: 'Hi!' },
     ]);
-    expect(progress.at(-1)).toEqual({ kind: 'announce', text: 'Hi!' });
+    expect(progress.at(-1)).toEqual({ kind: 'announce', text: 'Hi!', errored: false });
     expect(outcome).toEqual({ errored: false });
   });
 
@@ -46,7 +46,7 @@ describe('asking Ember', () => {
 
     expect(progress).toEqual([
       { kind: 'avatar', state: 'error' },
-      { kind: 'announce', text: null },
+      { kind: 'announce', text: null, errored: true },
       { kind: 'retry', visible: true },
     ]);
     expect(outcome).toEqual({ errored: true });
@@ -62,7 +62,7 @@ describe('asking Ember', () => {
 
     expect(progress).toEqual([
       { kind: 'avatar', state: 'error' },
-      { kind: 'announce', text: null },
+      { kind: 'announce', text: null, errored: true },
       { kind: 'retry', visible: true },
       { kind: 'avatar', state: 'idle' },
       { kind: 'retry', visible: true },
@@ -118,9 +118,5 @@ describe('Ember context card', () => {
     );
     expect(emberSummaryView(withoutScope.summary).toString()).toBe('add login.');
     expect(withScope.suggestions).toEqual(['Prod risks?', 'Summarize threads']);
-  });
-
-  it('keeps the question untouched without a selected pull request', () => {
-    expect(presenter.contextualQuestion('Why?', null)).toBe('Why?');
   });
 });

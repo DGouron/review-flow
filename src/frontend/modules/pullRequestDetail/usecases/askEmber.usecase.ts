@@ -17,7 +17,7 @@ import type { UseCase } from '@/frontend/shared/foundation/useCase.js';
 export type EmberProgress =
   | { readonly kind: 'avatar'; readonly state: EmberAvatarState }
   | { readonly kind: 'answer'; readonly text: string }
-  | { readonly kind: 'announce'; readonly text: string | null }
+  | { readonly kind: 'announce'; readonly text: string | null; readonly errored: boolean }
   | { readonly kind: 'retry'; readonly visible: boolean };
 
 export type AskEmberRequest = {
@@ -43,18 +43,18 @@ export class AskEmberUseCase implements UseCase<AskEmberRequest, Promise<EmberAn
       if (event.kind === 'chunk') onProgress({ kind: 'answer', text: answer });
       if (event.kind === 'error') {
         errored = true;
-        onProgress({ kind: 'announce', text: event.message });
+        onProgress({ kind: 'announce', text: event.message, errored });
       }
       onProgress({ kind: 'retry', visible: errored });
     };
     const streamed = await this.emberGateway.ask(request.question, consume);
     if (!streamed) {
       onProgress({ kind: 'avatar', state: 'error' });
-      onProgress({ kind: 'announce', text: null });
+      onProgress({ kind: 'announce', text: null, errored: true });
       onProgress({ kind: 'retry', visible: true });
       return { errored: true };
     }
-    if (answer.length > 0) onProgress({ kind: 'announce', text: answer });
+    if (answer.length > 0) onProgress({ kind: 'announce', text: answer, errored });
     return { errored };
   }
 }

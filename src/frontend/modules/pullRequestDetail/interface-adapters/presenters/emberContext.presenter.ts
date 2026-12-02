@@ -1,10 +1,8 @@
 import { activeEngineOf } from '@/frontend/modules/pullRequestDetail/entities/activeEngine.js';
-import type { EmberSubject } from '@/frontend/modules/pullRequestDetail/entities/emberConversation.js';
 import type { PanelSelection } from '@/frontend/modules/pullRequestDetail/entities/sidePanelState.js';
 import type {
   EmberContextViewModel,
   EmberFormLabelsViewModel,
-  EmberMessageViewModel,
 } from '@/frontend/modules/pullRequestDetail/interface-adapters/viewModels/emberChat.viewModel.js';
 import { formatActiveEngineLabel } from '@/frontend/shared/aiProviderCatalog.js';
 import type { Presenter } from '@/frontend/shared/foundation/presenter.js';
@@ -29,7 +27,7 @@ function projectNameOf(projectPath: string | null, repositories: readonly Reposi
   return projectPath.split('/').filter(Boolean).pop() ?? projectPath;
 }
 
-/** Legacy `buildEmberContext`, the Ember form labels, bubbles and the question context. */
+/** Legacy `buildEmberContext` and the Ember form labels. */
 export class EmberContextPresenter implements Presenter<EmberContextScreen, EmberContextViewModel> {
   constructor(private readonly translator: Translator) {}
 
@@ -62,25 +60,5 @@ export class EmberContextPresenter implements Presenter<EmberContextScreen, Embe
       retry: this.text('retry'),
       placeholder: this.text('placeholder'),
     };
-  }
-
-  message(role: 'user' | 'ember', text: string): EmberMessageViewModel {
-    return { role, author: role === 'ember' ? `✦ ${this.text('title')}` : this.text('you'), text };
-  }
-
-  /** Legacy `ember.unavailable`, announced when the answer failed without a message. */
-  unavailable(): string {
-    return this.text('unavailable');
-  }
-
-  /** Legacy `contextualQuestion`: the selected pull request is put in front of the question. */
-  contextualQuestion(question: string, subject: EmberSubject | null): string {
-    if (subject === null) return question;
-    const context = this.translator.translate('pullRequestDetail.ember.contextPrompt', {
-      prefix: subject.prefix,
-      number: subject.mrNumber,
-      title: subject.subject,
-    });
-    return `${context}\n${question}`;
   }
 }
