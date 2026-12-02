@@ -1,0 +1,74 @@
+import type { BrowserStorage } from '@/frontend/shared/foundation/browserStorage.js';
+import type { HttpClient } from '@/frontend/shared/foundation/httpClient.js';
+import type { RealtimeClient } from '@/frontend/shared/foundation/realtimeClient.js';
+import type { Scheduler } from '@/frontend/shared/foundation/scheduler.js';
+import type { Language, Translator } from '@/frontend/shared/foundation/translator.js';
+import type { TranslationDictionary } from '@/frontend/shared/foundation/translator.js';
+import type {
+  LoadingTracker,
+  Notifier,
+  ReviewJobsFeed,
+  SessionActivity,
+} from '@/frontend/shared/shell/activityPorts.js';
+import type { ClipboardWriter, IconRenderer } from '@/frontend/shared/shell/browserPorts.js';
+import type { NavigationBadgesPort, NavigationPort } from '@/frontend/shared/shell/navigation.js';
+import type { IntentChannel, ReadableValue } from '@/frontend/shared/shell/observableValue.js';
+import type {
+  ProjectSelectionPort,
+  RepositoriesPort,
+} from '@/frontend/shared/shell/projectSelection.js';
+
+/** Queue → tribunal (legacy `openTribunalForPr`): the tribunal lot shows its view on that hearing. */
+export type OpenTribunalRequest = {
+  readonly jobId: string | null;
+  readonly mrNumber: number | null;
+};
+
+/** Team / developer sheet → queue (legacy `showMemberQueue`, `filter-member-sla`, `jump-*`). */
+export type FocusReviewQueueRequest = {
+  readonly author: string | null;
+  readonly lane: string | null;
+  readonly slaBreachOnly: boolean;
+};
+
+/** Requests between views that never import each other; the receiving lot subscribes, the sender requests. */
+export type ShellIntents = {
+  readonly openTribunal: IntentChannel<OpenTribunalRequest>;
+  readonly focusReviewQueue: IntentChannel<FocusReviewQueueRequest>;
+};
+
+/** Everything the shell hands to a view slot. Instantiated once by `app.main.ts`. */
+export type ShellPorts = {
+  readonly httpClient: HttpClient;
+  readonly realtimeClient: RealtimeClient;
+  readonly scheduler: Scheduler;
+  readonly translator: Translator;
+  readonly storage: BrowserStorage;
+  readonly language: ReadableValue<Language>;
+  readonly projectSelection: ProjectSelectionPort;
+  readonly repositories: RepositoriesPort;
+  readonly navigation: NavigationPort;
+  readonly navigationBadges: NavigationBadgesPort;
+  readonly notifier: Notifier;
+  readonly sessionActivity: SessionActivity;
+  readonly loading: LoadingTracker;
+  readonly reviewJobs: ReviewJobsFeed;
+  readonly icons: IconRenderer;
+  readonly clipboard: ClipboardWriter;
+  readonly intents: ShellIntents;
+};
+
+/**
+ * The extension point of a wave-3 lot: `src/frontend/main/slots/<slot>.slot.main.ts` exports one.
+ * `mount` finds its containers by their legacy ids, composes its module(s) with the ports it needs
+ * and returns the unmount function. `translations` are merged into the page translator.
+ */
+export type ViewSlot = {
+  readonly translations: readonly TranslationDictionary[];
+  mount(ports: ShellPorts): () => void;
+};
+
+/** Registered for every view until its lot replaces it: the legacy containers stay empty. */
+export function placeholderViewSlot(): ViewSlot {
+  return { translations: [], mount: () => () => {} };
+}
