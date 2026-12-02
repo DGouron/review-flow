@@ -19,7 +19,7 @@ export type Announcement = {
 
 export type CycleChange = { cycle: TddCycle; event: RobertEvent | null };
 
-export const PHASES: readonly TddPhase[] = ['RED', 'GREEN', 'REFACTOR', 'IDLE'];
+export const PHASES: readonly TddPhase[] = ['RED', 'SUPER GREEN', 'REFINING', 'DISCOVERY', 'IDLE'];
 export const TEST_LIST_STATES: readonly TestListState[] = ['done', 'armed', 'candidate', 'struck'];
 
 export const INITIAL_CYCLE: TddCycle = {
@@ -36,8 +36,9 @@ export const INITIAL_CYCLE: TddCycle = {
 
 const ENTERING: Record<TddPhase, RobertEvent> = {
   RED: 'phase-red',
-  GREEN: 'phase-green',
-  REFACTOR: 'phase-refactor',
+  'SUPER GREEN': 'phase-super-green',
+  REFINING: 'phase-refining',
+  DISCOVERY: 'cycle-completed',
   IDLE: 'idle',
 };
 
@@ -65,7 +66,7 @@ export function announce(cycle: TddCycle, announcement: Announcement, now: numbe
 
 function mismatchOf(phase: TddPhase | null, run: TestRun): Mismatch | null {
   if (phase === 'RED' && run.verdict === 'green') return { kind: 'red-passes', phase };
-  if ((phase === 'GREEN' || phase === 'REFACTOR') && run.verdict === 'red') {
+  if ((phase === 'SUPER GREEN' || phase === 'REFINING') && run.verdict === 'red') {
     return { kind: 'green-fails', phase };
   }
   return null;

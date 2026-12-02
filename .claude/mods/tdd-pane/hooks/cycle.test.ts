@@ -46,9 +46,15 @@ describe('announce', () => {
     expect(again.event).toBeNull();
   });
 
-  test('REFACTOR is entered with its own event', () => {
-    const green = announce(INITIAL_CYCLE, { phase: 'GREEN', test: 'a' }, 1_000).cycle;
-    expect(announce(green, { phase: 'REFACTOR' }, 2_000).event).toBe('phase-refactor');
+  test('REFINING is entered with its own event', () => {
+    const superGreen = announce(INITIAL_CYCLE, { phase: 'SUPER GREEN', test: 'a' }, 1_000).cycle;
+    expect(announce(superGreen, { phase: 'REFINING' }, 2_000).event).toBe('phase-refining');
+  });
+
+  test('DISCOVERY closes a cycle', () => {
+    const refining = announce(INITIAL_CYCLE, { phase: 'REFINING', test: 'a' }, 1_000).cycle;
+    const { event } = announce(refining, { phase: 'DISCOVERY' }, 2_000);
+    expect(event).toBe('cycle-completed');
   });
 
   test('IDLE puts the armed test and the list down: nothing is being worked on', () => {
@@ -64,7 +70,7 @@ describe('announce', () => {
   test('a new phase forgets the mismatch the previous one raised', () => {
     const red = announce(INITIAL_CYCLE, { phase: 'RED', test: 'a' }, 1_000).cycle;
     const contradicted = recordRun(red, GREEN_RUN).cycle;
-    const { cycle } = announce(contradicted, { phase: 'GREEN' }, 6_000);
+    const { cycle } = announce(contradicted, { phase: 'SUPER GREEN' }, 6_000);
     expect(cycle.mismatch).toBeNull();
     expect(cycle.test).toBe('a');
   });
@@ -72,8 +78,9 @@ describe('announce', () => {
 
 describe('recordRun', () => {
   const red = announce(INITIAL_CYCLE, { phase: 'RED', test: 'a' }, 1_000).cycle;
-  const green = announce(red, { phase: 'GREEN' }, 2_000).cycle;
-  const refactor = announce(green, { phase: 'REFACTOR' }, 3_000).cycle;
+  const superGreen = announce(red, { phase: 'SUPER GREEN' }, 2_000).cycle;
+  const refining = announce(superGreen, { phase: 'REFINING' }, 3_000).cycle;
+  const discovery = announce(refining, { phase: 'DISCOVERY' }, 4_000).cycle;
 
   test('a red run under RED confirms the phase', () => {
     const { cycle, event } = recordRun(red, RED_RUN);
@@ -87,18 +94,24 @@ describe('recordRun', () => {
     expect(event).toBe('mismatch-red-passes');
   });
 
-  test('a red run under GREEN contradicts the phase', () => {
-    const { cycle, event } = recordRun(green, RED_RUN);
-    expect(cycle.mismatch).toEqual({ kind: 'green-fails', phase: 'GREEN' });
+  test('a red run under SUPER GREEN contradicts the phase', () => {
+    const { cycle, event } = recordRun(superGreen, RED_RUN);
+    expect(cycle.mismatch).toEqual({ kind: 'green-fails', phase: 'SUPER GREEN' });
     expect(event).toBe('mismatch-green-fails');
   });
 
-  test('a red run under REFACTOR contradicts the phase', () => {
-    expect(recordRun(refactor, RED_RUN).cycle.mismatch).toEqual({ kind: 'green-fails', phase: 'REFACTOR' });
+  test('a red run under REFINING contradicts the phase', () => {
+    expect(recordRun(refining, RED_RUN).cycle.mismatch).toEqual({ kind: 'green-fails', phase: 'REFINING' });
   });
 
-  test('a green run after a contradicted GREEN clears the mismatch', () => {
-    const contradicted = recordRun(green, RED_RUN).cycle;
+  test('a run during DISCOVERY is kept without a verdict on the phase', () => {
+    const { cycle, event } = recordRun(discovery, RED_RUN);
+    expect(cycle.mismatch).toBeNull();
+    expect(event).toBe('run-red');
+  });
+
+  test('a green run after a contradicted SUPER GREEN clears the mismatch', () => {
+    const contradicted = recordRun(superGreen, RED_RUN).cycle;
     const { cycle, event } = recordRun(contradicted, GREEN_RUN);
     expect(cycle.mismatch).toBeNull();
     expect(event).toBe('run-green');
@@ -118,15 +131,15 @@ describe('recordRun', () => {
 
 describe('readAnnouncement', () => {
   test('accepts the phase names of the tdd skill', () => {
-    expect(readAnnouncement({ phase: 'GREEN', cycle: 2, test: 'x' })).toEqual({
-      phase: 'GREEN',
+    expect(readAnnouncement({ phase: 'SUPER GREEN', cycle: 2, test: 'x' })).toEqual({
+      phase: 'SUPER GREEN',
       cycle: 2,
       test: 'x',
     });
   });
 
   test('refuses a phase the skill does not name', () => {
-    expect(readAnnouncement({ phase: 'SUPER GREEN' })).toMatch(/phase/);
+    expect(readAnnouncement({ phase: 'GREEN' })).toMatch(/phase/);
   });
 
   test('refuses a test list entry with an unknown state', () => {

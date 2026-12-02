@@ -1,7 +1,7 @@
 {
   "name": "tdd-pane",
   "version": "0.1.0",
-  "description": "Makes the TDD cycle visible: the model announces RED, GREEN and REFACTOR through a tool, real vitest and yarn test runs confirm or contradict it, a status line gives phase, cycle and test, and Robert reacts in a live pane.",
+  "description": "Makes the TDD cycle visible: the model announces RED, SUPER GREEN, REFINING and DISCOVERY through a tool, real vitest and yarn test runs confirm or contradict it, a status line gives phase, cycle and test, and Robert reacts in a live pane.",
   "author": {
     "name": "ReviewFlow"
   },

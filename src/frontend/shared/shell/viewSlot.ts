@@ -17,6 +17,7 @@ import type {
   ProjectSelectionPort,
   RepositoriesPort,
 } from '@/frontend/shared/shell/projectSelection.js';
+import type { PullRequestDetailRequest } from '@/frontend/shared/shell/pullRequestDetail.js';
 
 /** Queue → tribunal (legacy `openTribunalForPr`): the tribunal lot shows its view on that hearing. */
 export type OpenTribunalRequest = {
@@ -40,6 +41,8 @@ export type OpenMergeRequestDetailRequest = {
 export type ShellIntents = {
   readonly openTribunal: IntentChannel<OpenTribunalRequest>;
   readonly focusReviewQueue: IntentChannel<FocusReviewQueueRequest>;
+  /** 248 `request`s it when a queue row is selected or explained; 249 subscribes. */
+  readonly openPullRequestDetail: IntentChannel<PullRequestDetailRequest>;
   readonly openMergeRequestDetail: IntentChannel<OpenMergeRequestDetailRequest>;
 };
 

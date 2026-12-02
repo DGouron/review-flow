@@ -1,4 +1,4 @@
-description = "Apply ReviewFlow inside-out TDD workflow (Red-Green-Refactor)"
+description = "Apply ReviewFlow inside-out TDD workflow (RED → SUPER GREEN → REFINING, closed by DISCOVERY)"
 prompt = """
-Read `.claude/skills/tdd/SKILL.md` and `.claude/rules/coding-standards.md`, then apply the TDD workflow strictly to: {{args}}
+Read `.claude/skills/tdd/SKILL.md`, `.claude/rules/coding-standards.md` and `.claude/rules/test-data-builders.md` (in `src/frontend/`, also `.claude/rules/frontend-testing-strategy.md`), then apply the TDD workflow strictly to: {{args}}
 """

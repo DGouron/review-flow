@@ -1,0 +1,4 @@
+description = "Blind audit of file and symbol names (screaming architecture, clean code, ubiquitous language)"
+prompt = """
+Read `.claude/skills/naming-audit/SKILL.md` and `docs/reference/ubiquitous-language.md`, then run the audit, without reading the audited files, on: {{args}}
+"""

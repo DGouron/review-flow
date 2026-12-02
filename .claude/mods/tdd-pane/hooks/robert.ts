@@ -10,8 +10,9 @@ export const QUIET_ROBERT: RobertSpeech = {
 
 const MOOD_BY_PHASE: Record<TddPhase, RobertMood> = {
   RED: 'focused',
-  GREEN: 'relieved',
-  REFACTOR: 'thoughtful',
+  'SUPER GREEN': 'relieved',
+  REFINING: 'thoughtful',
+  DISCOVERY: 'proud',
   IDLE: 'dozing',
 };
 
@@ -19,8 +20,9 @@ const MINUTE = 60_000;
 
 const LONG_PHASE_MILLISECONDS: Record<TddPhase, number> = {
   RED: 5 * MINUTE,
-  GREEN: 10 * MINUTE,
-  REFACTOR: 10 * MINUTE,
+  'SUPER GREEN': 10 * MINUTE,
+  REFINING: 10 * MINUTE,
+  DISCOVERY: 5 * MINUTE,
   IDLE: Number.POSITIVE_INFINITY,
 };
 
@@ -48,6 +50,7 @@ const EXPRESSIONS: Record<RobertMood, Expression> = {
   focused: { brows: ' ▁▁ ▁▁ ', eyes: ['●', '●'], mouth: ' ─── ' },
   relieved: { brows: '       ', eyes: ['^', '^'], mouth: ' ╰─╯ ' },
   thoughtful: { brows: ' ▁▁    ', eyes: ['•', '◦'], mouth: '  ~  ' },
+  proud: { brows: '       ', eyes: ['◠', '◠'], mouth: ' ╰▽╯ ' },
   frowning: { brows: ' ╲   ╱ ', eyes: ['●', '●'], mouth: ' ╭─╮ ' },
   dozing: { brows: '       ', eyes: ['─', '─'], mouth: '  o  ' },
   reading: { brows: '(○)─(○)', eyes: ['•', '•'], mouth: ' ─── ' },

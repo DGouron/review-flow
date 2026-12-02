@@ -1,0 +1,4 @@
+description = "Run scoped Stryker mutation testing (yarn test:mutation) and triage the surviving mutants"
+prompt = """
+Read `.claude/skills/mutation-testing/SKILL.md` and `stryker.config.json`, then run and triage mutation testing on: {{args}}
+"""

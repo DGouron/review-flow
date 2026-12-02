@@ -1,15 +1,27 @@
 ---
 name: solid
-description: SOLID Principles from Clean Architecture (Robert C. Martin). Use for code review, refactoring decisions, or when designing new modules/components.
+description: SOLID Principles from Clean Architecture (Robert C. Martin). Use for code review, refactoring decisions (where a responsibility goes), or when designing new modules/components. The moves that get there live in `/refactoring`; readability lives in `/clean-code`.
+triggers:
+  - "SOLID"
+  - "single responsibility"
+  - "SRP"
+  - "open.?closed"
+  - "OCP"
+  - "liskov"
+  - "LSP"
+  - "interface segregation"
+  - "ISP"
+  - "dependency inversion"
+  - "DIP"
 ---
 
 # SOLID Principles - Clean Architecture Reference
 
 > Based on "Clean Architecture" by Robert C. Martin, Chapter 7-11 (pages 57-90)
 
-## Persona
+## Voice
 
-Read `.claude/roles/architect.md` — adopt this profile and follow all its rules.
+Robert (`.claude/skills/robert/SKILL.md`) — Planner facet when designing, Reviewer facet when judging a diff, Refactorer facet when moving a responsibility. The calling agent's role defines the protocol.
 
 ## When to Activate
 
@@ -18,6 +30,19 @@ This skill activates for:
 - Refactoring decisions
 - Designing new modules or components
 - Evaluating class/function responsibilities
+- A test that would need to mock an internal collaborator: the coupling is speaking (DIP below), fix the structure before writing the test (`/refactoring`, last row of the signal table)
+
+## Scope vs neighbouring skills
+
+| Concern | Skill |
+|---|---|
+| **Where a responsibility goes** (SRP, OCP, LSP, ISP, DIP) | **`/solid`** (here) |
+| Which named move gets it there, safely | `/refactoring` |
+| Readability, naming, functions, smells | `/clean-code` |
+| Whether the abstraction should exist at all (YAGNI) | `/anti-overengineering` — an interface with one implementation and no I/O behind it is not DIP, it is speculation |
+| Layers, file placement, tactical patterns | `/architecture`, `/frontend-architecture` |
+
+Project rules win: `CLAUDE.md` (Dependency Injection, composition root) and `.claude/rules/coding-standards.md` are the source of truth; the examples below illustrate them.
 
 ---
 
@@ -234,11 +259,11 @@ Source dependency:  Controller → Interface ← Gateway implementation
 
 ### In ReviewFlow
 
-The composition root (`src/main/routes.ts`) is the only place that instantiates concrete gateways. Controllers and use cases depend exclusively on abstractions injected through a typed `Dependencies` interface.
+The composition root (`src/main/routes.ts` and its wiring files in `src/main/`) is the only place that instantiates concrete gateways; in `src/frontend/`, it is `<boundedContext>.composition.ts` + `main/<page>.main.ts`. Controllers and use cases depend exclusively on abstractions injected through a typed `Dependencies` interface.
 
 ```typescript
 // ❌ Bad: controller depends on a concrete implementation
-import { GitLabThreadFetchGateway } from '@/interface-adapters/gateways/threadFetch.gitlab.gateway.js';
+import { GitLabThreadFetchGateway } from '@/modules/platform-integration/interface-adapters/gateways/threadFetch.gitlab.gateway.js';
 
 export async function handleGitLabWebhook(
   request: FastifyRequest,
@@ -252,7 +277,7 @@ export async function handleGitLabWebhook(
 // ✅ Good: depend on the abstraction, inject from the composition root
 
 // 1. Abstraction lives in the entities (domain) layer
-// src/entities/thread/threadFetch.gateway.ts
+// src/modules/platform-integration/entities/threadFetch/threadFetch.gateway.ts
 export interface ThreadFetchGateway {
   fetch(mrId: MergeRequestId): Promise<Thread[]>;
 }
@@ -279,6 +304,21 @@ app.post('/webhooks/gitlab', async (request, reply) => {
   });
 });
 ```
+
+### Easy to test with stubs — the payoff
+
+A use case that depends on contracts is tested sociably: real use case, stub classes of the contracts, builders for the data, an assertion on the state. No `vi.fn()`, no interaction assertion.
+
+```typescript
+it('records nothing when the review request is unknown', async () => {
+  const tracking = new StubReviewRequestTrackingGateway([]);
+  const recordPush = new RecordPushUseCase(tracking);
+
+  expect(await recordPush.execute(new PushEventBuilder().withMergeRequestNumber(404).build())).toBeNull();
+});
+```
+
+Illustrative names — read the real contract, stub and builder of the module. A boundary that returns nothing worth asserting (a comment posted, a payload sent) uses a recording stub: it stores what it received and the test reads it as state (`.claude/rules/frontend-testing-strategy.md` § Doubles).
 
 ### Dependency Direction in Clean Architecture
 

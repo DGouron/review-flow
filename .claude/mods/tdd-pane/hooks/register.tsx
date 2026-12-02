@@ -29,12 +29,13 @@ const isDismissed = atom({ plugin: 'tdd-pane', key: 'isDismissed' } as const, fa
 
 const TOOL_DESCRIPTION = [
   'Announces a transition of the TDD cycle (the tdd skill) so the person sees it live in the TDD pane.',
-  'Call it at every transition: RED (a failing test armed), GREEN (minimal code makes it pass),',
-  'REFACTOR (cleaning up while green), IDLE when the TDD work stops. Name the armed test, and the',
-  'TPP transformation and what the test contradicts while they are known. Send testList at',
-  'milestones only (first cycle, and when the list changes): done = ✅, armed = ▶, candidate = ○,',
-  'struck = ✗. Test runs seen through Bash (vitest, yarn test, yarn test:ci, yarn verify) confirm',
-  'or contradict the announced phase.',
+  'Call it at every transition: RED (a test armed), SUPER GREEN (minimal behavior, finished writing),',
+  'REFINING (what the cycle revealed, or nothing), DISCOVERY (the cycle closes on what it taught the',
+  'test list), IDLE when the TDD work stops. Name the armed test, and the TPP transformation and what',
+  'the test contradicts while they are known. Send testList at milestones only (first cycle, and when',
+  'discovery adds, strikes or moves up a candidate): done = ✅, armed = ▶, candidate = ○, struck = ✗.',
+  'Test runs seen through Bash (vitest, yarn test, yarn test:ci, yarn verify) confirm or contradict',
+  'the announced phase.',
 ].join(' ');
 
 const INPUT_SCHEMA = {
@@ -43,7 +44,7 @@ const INPUT_SCHEMA = {
     phase: { type: 'string', enum: PHASES, description: 'The phase being entered.' },
     cycle: { type: 'integer', minimum: 1, description: 'The cycle number, counted in cycles, never n/total.' },
     test: { type: 'string', description: 'The armed test (▶), as named in the test list.' },
-    tpp: { type: 'string', description: 'The TPP transformation, e.g. "constant → variable".' },
+    tpp: { type: 'string', description: 'The TPP transformation, e.g. "scalar → collection (5)".' },
     contradiction: { type: 'string', description: 'What the armed test contradicts in the present code.' },
     testList: {
       type: 'array',
