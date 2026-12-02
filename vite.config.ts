@@ -11,6 +11,7 @@ const frontendAssetsDirectory = 'assets';
 const pages = {
   app: resolve(frontendRoot, 'app.html'),
   setup: resolve(frontendRoot, 'setup.html'),
+  stats: resolve(frontendRoot, 'stats.html'),
 };
 
 export default defineConfig({

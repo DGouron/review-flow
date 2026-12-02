@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
-
-import { formatPeriodDay, formatStatNumber, localeOf } from '@/dashboard/modules/statsFormat.js';
+import {
+  formatPeriodDay,
+  formatStatNumber,
+  localeOf,
+} from '@/frontend/shared/format/statNumber.js';
 
 describe('formatStatNumber', () => {
   it('groups thousands with a narrow no-break space', () => {
@@ -11,13 +13,18 @@ describe('formatStatNumber', () => {
     expect(formatStatNumber(42)).toBe('42');
   });
 
-  it('renders missing values as a dash', () => {
+  it('rounds and writes negatives with a minus sign', () => {
+    expect(formatStatNumber(-6300.4)).toBe('−6 300');
+  });
+
+  it('renders a missing value as a dash', () => {
     expect(formatStatNumber(null)).toBe('—');
+    expect(formatStatNumber(Number.NaN)).toBe('—');
   });
 });
 
 describe('localeOf', () => {
-  it('maps the dashboard language to a display locale', () => {
+  it('maps the reader language to a display locale', () => {
     expect(localeOf('fr')).toBe('fr-FR');
     expect(localeOf('en')).toBe('en-GB');
   });
