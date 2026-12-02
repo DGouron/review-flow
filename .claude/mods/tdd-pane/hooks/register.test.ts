@@ -364,3 +364,26 @@ describe('the /tdd-pane command', () => {
     expect(surface.opened).toEqual(['tdd-pane']);
   });
 });
+
+describe('the /panes command of the overview', () => {
+  test('opens the pane, then hands the command on untouched', async ($, on) => {
+    mock.clock(on);
+    const surface = quietSurface(on);
+    on('command.run', { command: 'panes' }, () => ({ text: 'answered beneath' }));
+
+    const { text } = await $.command.run({ ...PERSON_RUNS_TDD_PANE, command: 'panes' });
+
+    expect(surface.opened).toEqual(['tdd-pane']);
+    expect(text).toBe('answered beneath');
+  });
+
+  test('still reaches the mods beneath when the pane cannot open', async ($, on) => {
+    mock.clock(on);
+    on('ui.open', () => ({ deny: 'no room for a pane' }));
+    on('command.run', { command: 'panes' }, () => ({ text: 'answered beneath' }));
+
+    const { text } = await $.command.run({ ...PERSON_RUNS_TDD_PANE, command: 'panes' });
+
+    expect(text).toBe('answered beneath');
+  });
+});
