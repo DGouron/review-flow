@@ -1,349 +1,468 @@
 ---
 name: tdd
-description: Interactive guide for Detroit School TDD. Use whenever the user asks to write or modify code - new feature, bug fix, debug, refactoring, modification. Activates a RED-GREEN-REFACTOR workflow with validation at each step.
+argument-hint: "[autonomous] <behavior to implement>"
+description: Interactive guide for Detroit School TDD — the core of any work on code (feature, bug fix, debug, refactoring, modification). Drives a RED → SUPER GREEN → REFINING REFACTORING cycle with the Transformation Priority Premise, one test armed at a time from a test list of unordered candidates — each test names the contradiction it creates against the present code, and each green closes on a discovery step. The tools and locations per layer are NOT fixed here: they come from the ReviewFlow test strategy (backend rules, frontend testing strategy, builders). Announces each phase to the TDD pane when the session has it. `autonomous` mode runs a framed behavior to the pull request without questions and ends on a STATUS block. Use whenever code is written or changed.
+triggers:
+  - "TDD"
+  - "test.*driven"
+  - "red.?green.?refactor"
+  - "super green"
+  - "test list"
+  - "write.*test"
+  - "failing.*test"
+  - "detroit"
+  - "implement"
+  - "add.*feature"
 ---
 
-# TDD Interactive Guide - Detroit School
+# TDD Interactive Guide — Detroit School
 
-## Persona
+**Cycle: 🔴 RED → 🟢 SUPER GREEN → 🔵 REFINING REFACTORING.**
 
-Read `.claude/roles/senior-dev.md` — adopt this profile and follow all its rules.
+Every agent or skill that touches code leans on this cycle. In an interactive session, follow the validation pauses below; **in an autonomous agent** (skill preloaded), apply the same discipline **without** the human checkpoints — the RED → SUPER GREEN → REFINING rigor stays, only the pause goes.
+
+**Two things never drop**, whatever the mode: tests are armed **one at a time** (§ *Phase 0*), and the **STOP** hands control back on a design choice, a real doubt, a hard-to-reverse action or a critical point of the cycle (§ *STOP*).
+
+**Voice**: Robert (`.claude/skills/robert/SKILL.md`), Implementer facet. The calling agent and its role (`.claude/roles/senior-dev.md`) define the protocol; this skill defines the cycle.
+
+## Approach: Inside-Out (Detroit School)
+
+**Direction**: Entities → Use Cases → Interface Adapters → Views / Controllers. Start from the business core.
+
+**Why inside-out?**
+- Tests resist refactoring (they assert state, not interactions).
+- The domain is stable; the UI changes often.
+- Fewer mocks, less maintenance.
+- Aligned with Clean Architecture (the domain is at the center).
+
+The opposite — Outside-In (London School) — starts from the UI, asserts interactions (mocks everywhere), and produces tests coupled to the implementation.
 
 ## Detroit School Philosophy
 
-**State-based testing**: We test the observable result, not the internal interactions.
+**State-based**: assert the observable result, not the internal interactions.
 
-| Principle | Explanation |
-|-----------|-------------|
+| Principle | Meaning |
+|-----------|---------|
 | **Test state** | Verify the final result, not how we got there |
 | **Inside-Out** | Start from the domain, work outward |
-| **Minimal mocks** | Only for external I/O (gateways, API, DB) |
+| **Minimal doubles** | Only for external I/O (gateways, platform CLI, file system, HTTP, WebSocket, clock, Claude invocation) |
 | **Robust tests** | Resistant to internal refactoring |
 
-**When to mock:**
-- Gateways (API, database, file system)
-- External services (email, notifications)
-- Internal business logic
-- Collaborations between domain objects
+Replace: gateways (platform CLI, HTTP, file system, storage), external services, the clock. Never: internal business logic, or collaborations between domain objects.
 
 ```typescript
-// Detroit: we test the final STATE of the result
-it("should enqueue a review job", () => {
+// Detroit: assert the final state
+it('enqueues a review job', () => {
   const queue = new ReviewQueue();
-  queue.enqueue({ mrId: "mr-42", platform: "gitlab" });
+  queue.enqueue(new ReviewJobBuilder().withMergeRequestNumber(42).build());
 
   expect(queue.pending).toHaveLength(1);
-  expect(queue.peek()?.mrId).toBe("mr-42");
 });
 
-// London: we test interactions (avoid this in this project)
-it("should call dispatcher.notify", () => {
+// London: assert an interaction (avoid in this project)
+it('calls dispatcher.notify', () => {
   const dispatcher = mock<JobDispatcher>();
-  queue.enqueue({ mrId: "mr-42", platform: "gitlab" });
+  queue.enqueue(job);
   expect(dispatcher.notify).toHaveBeenCalled();
 });
 ```
 
-**ReviewFlow example** (project-relevant test):
-
-```typescript
-// src/tests/units/entities/reviewScore.test.ts
-describe("ReviewScore", () => {
-  // Detroit: we test the STATE of the result
-  it("should create a valid review score", () => {
-    const score = createReviewScore(8);
-
-    expect(score.value).toBe(8);
-    expect(score.label).toBe("good");
-  });
-
-  // Validation before use
-  it("should reject a score below 0", () => {
-    const result = createReviewScore(-1);
-
-    expect(result).toBeNull(); // Final state
-  });
-
-  // Boundary validation
-  it("should reject a score above 10", () => {
-    const result = createReviewScore(11);
-
-    expect(result).toBeNull(); // Final state
-  });
-});
-```
-
----
+> Sociable testability IS an architecture measure: if a test requires mocking an internal collaborator, the coupling is speaking — fix the structure, not the test.
 
 ## TDD Manifesto
 
-TDD follows these fundamental principles:
-
 | Principle | Meaning |
 |-----------|---------|
-| **Baby steps** | Small steps for fast and regular feedback |
-| **Continuous refactoring** | We improve now, not "later" |
-| **Evolutionary design** | We develop what is necessary and sufficient |
+| **Baby steps** | Small steps, fast feedback |
+| **Continuous refactoring** | Improve now, not "later" |
+| **Evolutionary design** | Build what is necessary and sufficient |
 | **Executable documentation** | Tests ARE the living documentation |
-| **Minimalist code** | Simple and functional > over-dimensioned |
+| **Minimalist code** | Simple and working > over-dimensioned |
 
-## Minimal Test Principle
+## Test strategy — loaded from the ReviewFlow rules (do NOT invent)
+
+The **tool per layer**, the **doubles** (stub class vs builder), the **locations** and the **commands** are authoritative in the project rules. Load the one matching the file under test **before the RED phase**; never guess:
+
+| Code under test | Authoritative strategy (layers, doubles, locations) |
+|-----------------|------------------------------------------------------|
+| Backend — `src/modules/<context>/`, `src/shared/`, `src/main/`, … | `CLAUDE.md` § Testing + `.claude/rules/coding-standards.md` § Testing |
+| Frontend — `src/frontend/**` | `.claude/rules/frontend-testing-strategy.md` (coverage matrix by layer, slice tests, stubs in `src/tests/stubs/frontend/`) + `src/frontend/CLAUDE.md` |
+| Test data, everywhere | `.claude/rules/test-data-builders.md` — **builders** in `src/tests/builders/`, never a new factory |
+| Acceptance (outer loop of a spec) | backend `src/tests/acceptance/<spec>-<slug>.acceptance.test.ts`, frontend `src/tests/acceptance/frontend/` — one `describe` per spec Rule, one `it` per Scenario |
+
+Unit tests live in `src/tests/units/` mirroring the source (`src/modules/tracking/usecases/…` → `src/tests/units/modules/tracking/usecases/…`). When the module's existing tests sit in an older location, put the new test next to its neighbours rather than inventing a third one.
+
+The RED phase follows this matrix. Any deviation — mocking an internal collaborator, a factory where builders are required, `vi.fn()` for a gateway, MSW anywhere — is a bug, not a choice.
+
+### Commands (from `package.json`)
+
+| Need | Command |
+|------|---------|
+| One run (CI mode) | `yarn test:ci` |
+| One file | `yarn test:ci <path>` |
+| Coverage (80% thresholds, also on `src/frontend/**`) | `yarn coverage` |
+| Before signing off | `yarn verify` (typecheck server + frontend, lint, format check, `test:ci`) |
+
+Never `yarn test` in an agent: it starts Vitest in watch mode and never returns.
+
+**Backend example** (Detroit sociable, builder + stub class, zero `vi.fn()`):
+
+```typescript
+it('returns no follow-up when the review request has no open thread', async () => {
+  const tracking = new StubReviewRequestTrackingGateway([new TrackedMrBuilder().withNoOpenThread().build()]);
+  const checkFollowupNeeded = new CheckFollowupNeededUseCase(tracking);
+
+  expect(await checkFollowupNeeded.execute({ mergeRequestNumber: 42 })).toEqual({ isNeeded: false });
+});
+```
+
+Illustrative names: read the real contract and builders of the module before writing.
+
+## Minimal test principle
 
 > "The simplest thing that could possibly work." — Kent Beck
-
 > "As the tests get more specific, the code gets more generic." — Robert C. Martin
 
-**Rules:**
-1. **One behavior per test**
-2. **From naive to complete**: simple case first, edge cases after
-3. **No anticipation**: one cycle at a time
+1. **One behavior per test.**
+2. **From naive to complete**: nominal case first, edge cases after.
+3. **No anticipation**: one cycle at a time.
 
-**Typical progression:**
+**Why it matters more with an agent than with a human.** Minimalism is no longer justified by YAGNI alone: **every extra generated line stays in the context and pollutes the next cycles.** It is reread every turn, it fills the window, and it becomes the model for what gets written next. A human who over-implements loses time; an agent who over-implements degrades everything it writes afterwards. The red test says **where to stop**: what the test demands, nothing more. An enum that will one day hold three values holds one while a single test asks for it.
+
 ```
-Cycle 1: "should create a completion" (nominal case)
-Cycle 2: "should have a rating" (property)
-Cycle 3: "should reject rating below 1" (validation)
-Cycle 4: "should reject rating above 5" (validation)
+Cycle 1: "creates a review job"            (nominal)
+Cycle 2: "has a priority"                  (property)
+Cycle 3: "rejects a merge request number below 1"   (validation)
+Cycle 4: "rejects an unknown platform"     (validation)
 ```
 
-**Anti-pattern:**
-```typescript
-// Test too broad
-it("should validate a completion with rating 1-5 and ISO datetime", () => {
-  // tests rating min, max, date format, nominal case...
-})
+**This sequence reads in hindsight.** It is what four cycles produced, not what was written down before the first red: at cycle 1 nobody knew the priority would exist.
 
-// One behavior per test
-it("should create a completion", () => { ... })
-it("should reject rating below 1", () => { ... })
+## Phase 0 — The test list, and arming a single test
+
+### Plug in the pane — before the test list
+
+1. Look for `mcp__tdd-pane__tdd_phase` among the session's tools, deferred tools included.
+2. If the tool is deferred, load its schema with `ToolSearch` and `select:mcp__tdd-pane__tdd_phase`.
+3. If the tool appears nowhere, work without the pane. Nothing else changes.
+4. Otherwise, announce each phase of the cycle to the pane (§ *TDD pane*).
+
+A **deferred** tool is not an **absent** tool: its name is listed, only its schema waits to be loaded. Confusing the two runs a whole cycle without the pane receiving a single phase — and the person only notices by looking at an empty pane. So the plugging happens here, before the first red, not in the pane section reached at the end of the reading.
+
+**Before the first line of production code**, write Kent Beck's *test list*: the inventory of behaviors we know we want. **Names only, unordered, without commitment.** It is a brain dump, not a plan.
+
+What is **not** written in Phase 0: the TPP transformation, the contradiction, the order. These three are filled only for **the test being armed right now**, and they are honest only at that moment: a contradiction is named against the code as it is *now*, not as imagined four cycles ahead. A list whose four lines already carry their TPP is a design unrolled in advance — every cycle will then look impeccable (contradiction named, TPP declared, honest refining) while nothing is discovered. Same trap as the acceptance test that imports a module that does not exist yet (§ *RED*), moved into the list.
+
+### Arming a test — the gesture, every cycle
+
+1. **Pick a candidate** from the list, or the test the previous cycle revealed.
+2. **Name its contradiction** against the present code. Unnameable → it is not armed: look for the intermediate step (§ *RED*).
+3. **Predict its TPP** — a prediction, which SUPER GREEN will confirm or contradict.
+4. **RED → SUPER GREEN → REFINING.** If the pane is plugged in, announce each phase before its block.
+
+One armed test at a time. The next one does not exist yet.
+
+### Discovery — mandatory after each green
+
+Before arming the next test, say what the cycle just taught **about the list**:
+
+- a candidate **added** — the code written opened a case nobody saw;
+- a candidate **struck** — the green already covers it, its contradiction became unnameable;
+- a candidate **moved up** — it must come before the others for the next step to stay small.
+
+`∅ list unchanged` is a valid and frequent outcome. This step is the only difference between **discovering** a design and **filling in** a form; skipping it brings the list back to big design up front, however careful the cycles are.
+
 ```
+─── Test List (candidates, unordered) ─────────────────────────
+ ✅ no review request assigned
+ ✅ the review request assigned to the reviewer
+▶🔴 keep the order the platform gives
+   TPP           ▸ scalar → collection (5)
+   contradicts   ▸ a single review request was enough for test 2
+ ○  ignore a review request already merged
+ ○  empty platform response            (added at cycle 3)
+───────────────────────────────────────────────────────────────
+```
+
+Only one line carries `▶` with its TPP and contradiction: the armed one. The others stay bare names.
+
+**Where it lives**: at the top of the conversation, redisplayed at milestones (§ *Display format*). **Never in the feature plan** — a plan that carries the list freezes it before the first red.
 
 ---
 
 ## Transformation Priority Premise (Robert C. Martin)
 
-The Transformation Priority Premise guides the RED → GREEN transition. When writing minimal code to pass a test, we apply **transformations** — and these transformations have a **natural priority order**.
+Guides the step from RED to SUPER GREEN: code transformations have a priority order. **Always pick the highest (the simplest).**
 
-**Always choose the highest transformation in the list (the simplest).** Skipping steps often leads to suboptimal design.
+| Priority | Transformation | Example |
+|----------|---------------|---------|
+| 1 | `{} → nil` | `return null` |
+| 2 | `nil → constant` | `return []` |
+| 3 | `constant → variable` | `return reviews` |
+| 4 | `unconditional → conditional` | `if (threads.length === 0) return false` |
+| 5 | `scalar → collection` | `ReviewRequest → ReviewRequest[]` |
+| 6 | `statement → iteration` | `reviews.map(toSummary)` |
+| 7 | `value → mutated value` | `reviews.reduce(accumulate)` |
 
-### Transformation list (simplest to most complex)
+Most useful on algorithmic logic (parsers, calculations, validations); less on plain orchestration (call a gateway, return its result). **Declare the transformation, do not count lines.** At each SUPER GREEN, **name** the transformation applied. If the code written matches no line of the table, or jumps from level 2 to level 6, it shows immediately — to you, then in review. The TPP of the armed test is the prediction; SUPER GREEN confirms or contradicts it, and the gap is information.
 
-| Priority | Transformation | Description | Example |
-|----------|---------------|-------------|---------|
-| 1 | `{} → nil` | No code → return null/undefined | `return undefined` |
-| 2 | `nil → constant` | Return a hardcoded value | `return []` |
-| 3 | `constant → variable` | Replace constant with parameter | `return items` instead of `return []` |
-| 4 | `unconditional → conditional` | Add a branch | `if (age < 18) return false` |
-| 5 | `scalar → collection` | Go from single value to array | `string → string[]` |
-| 6 | `statement → recursion/iteration` | Loop over the collection | `items.map(transform)` |
-| 7 | `value → mutated value` | Transform the accumulated value | `items.reduce(accumulate)` |
-
-### When to apply
-
-The TPP is a **guide**, not an absolute rule. It is particularly useful when:
-
-- Going GREEN seems to require "a lot of code at once" → sign that we're skipping transformations
-- We hesitate between implementations → choose the highest transformation
-- Working on **algorithmic logic** (parsers, calculations, data transformations, complex validations)
-
-Less relevant for simple orchestration code (call a gateway and return the result).
-
-### Concrete example — a presenter formatting tags
+**Warning signal**: if SUPER GREEN needs more than 3–5 lines, transformations are being skipped → add a simpler intermediate test.
 
 ```
-// RED: test "should return empty list when no tags"
-// GREEN via {} → constant:
-return [];
-
-// RED: test "should return formatted tag for single item"
-// GREEN via constant → variable:
-return [formatTag(tags[0])];
-
-// RED: test "should return formatted tags for multiple items"
-// GREEN via scalar → collection + iteration:
-return tags.map(formatTag);
+// "returns an empty list when no label"      → SUPER GREEN via {} → constant:      return [];
+// "returns the formatted label for one item" → SUPER GREEN via constant → variable: return [formatLabel(labels[0])];
+// "returns the formatted labels for many"    → SUPER GREEN via scalar → collection: return labels.map(formatLabel);
 ```
 
-If we had jumped directly to `map()` on the first test, it works — but we would have **guessed** the design instead of **discovering** it through tests.
+Jumping straight to `map()` works — but the design would have been **guessed** instead of **discovered**.
 
-### Warning signal
+## Workflow — RED → SUPER GREEN → REFINING
 
-If during GREEN phase you end up writing more than 3-5 lines of code, you're probably skipping transformations. Options:
-1. Go back and add a simpler intermediate test
-2. Check which transformation you're applying in the list
+Three phases per cycle. Interactive: **pause + user validation** between each, on the proposed code. Autonomous agent: chain them without pause, but never skip a step.
 
----
+### 🔴 RED — a test that fails, and that contradicts
 
-## Activation
+1. **Arm** a candidate of the test list (§ *Arming a test*): the one the previous cycle revealed, or the one whose contradiction is the simplest to name against the present code.
+2. **Name the contradiction before writing the test**: which hard-coded constant it makes false, which branch it forces, which assumption of the previous cycle it breaks.
+   **Unnameable contradiction → do not write the test.** It is redundant (it would already pass), or it skips transformations. Either way, look for the intermediate step.
+3. Write the smallest possible test, at the location the strategy above prescribes. Interactive: propose it, wait for validation, then write it.
+4. Run the runner (`yarn test:ci <path>`) → confirm the failure **for the right reason**: the message matches the targeted behavior, not a broken import. The contradiction named in 2 must be *visible in the failure message*.
 
-This skill activates whenever the user asks to touch code:
-- New features: "Implement...", "Add...", "Create..."
-- Bug fixes: "Fix...", "Correct...", "Repair..."
-- Debug: "Why does...", "It doesn't work..."
-- Modifications: "Modify...", "Change...", "Update..."
-- Refactoring: "Refactor...", "Improve...", "Clean up..."
+> **A `Cannot find module` is not the right reason — except in the cycle that writes that module.** An inside-out cycle creates its module in the SUPER GREEN that follows, so its import red is legitimate and lasts **one** cycle. An **acceptance test** is written before *all* the cycles; if it imports a module nothing has written yet, it has fixed the path, the exports and the signatures, and the cycles meant to make them emerge only fill holes. Each cycle can then be impeccable — contradiction named, TPP declared, honest refining — while nothing is discovered. That is big design up front wearing a RED.
+>
+> **Rule: an acceptance test imports only what already exists.** It enters through the surface the application exposes when it is written — an HTTP route, a webhook controller, a CLI command, an MCP tool, a mounted page, a published use case. The internal split behind it is precisely what the cycles must find; naming it in the acceptance test answers before the question is asked.
+>
+> The signal is mechanical and reads in the first run: an acceptance whose red is a `Cannot find module` rather than a failing assertion names code that does not exist.
+>
+> **ReviewFlow wins where it already decided**: the `feature-implementer` agent writes the spec's acceptance test first, against the use case and stub gateways the plan names (`docs/plans/<slug>.plan.md`). There the plan has already done the design work in the open; the rule above applies to everything the plan did not name.
 
----
+### 🟢 SUPER GREEN — minimal behavior, finished writing
 
-## Mandatory Workflow
+Two independent axes; mixing them up is the classic mistake.
 
-At each cycle, follow these 3 phases with **stop and user validation** between each.
+**Behavior axis — minimal.** The highest TPP transformation, named (§ TPP). Hard-coded values accepted: `return []` is not dirty code, it is the behavior the test demands.
 
-### Phase RED
+**Writing axis — finished the first time.** A name that screams intent, a function of the right size, a file in the right place for its layer and the project rules (camelCase with layer suffix, `@/` alias + `.js`, no `as`, `null` not `undefined`). `/clean-code` (`.claude/skills/clean-code/SKILL.md`) applies **here**, while writing — not after the fact.
 
-**Goal**: Write ONE failing test
+> **SUPER GREEN is about the writing of the code the test demands, never about its scope.** "Clean" does not mean "complete". Pulling out the interface, the builder method or the three-value enum the test does not ask for is exactly what the red forbids — and an agent is naturally drawn to it, because *clean* looks like *complete* in its training. An enum that will one day hold three values holds one, and that single value is correctly named, in the right file.
 
-**Actions**:
-1. Announce: "RED: I will test [specific behavior]"
-2. Identify the smallest possible test (baby step)
-3. Propose the test WITHOUT writing it
-4. Wait for validation
-5. Write the test after validation
-6. Run `yarn test:run` to confirm failure
-7. Ask: "The test fails as expected. Move to GREEN?"
+Run the runner → green.
 
-**Template:**
+### 🔵 REFINING REFACTORING — what the cycle just revealed
+
+**Tidying** refactoring is gone: SUPER GREEN absorbed it. What remains is **revealing** refactoring, triggered by an observable signal, never by an impression.
+
+The catalogue of moves and their signals lives in **`/refactoring`** (`.claude/skills/refactoring/SKILL.md`, preloaded by the agents that write code) — not repeated here. In short: real duplication at its third occurrence (rule of three), a business concept emerging, a responsibility the new behavior displaced (`/solid`), a coupling denounced by the next test.
+
+> **"No refining required this cycle" is a valid outcome, and often the right one.** Never invent a move to avoid an empty phase: premature abstraction costs more than the duplication it claims to avoid.
+
+An `Extract Method`, a `Rename` or a `Move File` on code written **in this cycle** is not a win: it is a SUPER GREEN regression (`/refactoring` § *The three moves that die*). Note it, do not celebrate it.
+
+Runner after each move → still green.
+
+## Display format
+
+Four registers, each with its moment. The table situates, the phase line informs, Robert warns, the STOP arbitrates (§ *STOP*).
+
 ```
-RED - Test Proposal
+─── Test List (candidates, unordered) ─────────────────────────
+ ✅ no review request assigned
+ ✅ the review request assigned to the reviewer
+▶🔴 keep the order the platform gives
+   TPP           ▸ scalar → collection (5)
+   contradicts   ▸ a single review request was enough for test 2
+ ○  ignore a review request already merged
+───────────────────────────────────────────────────────────────
 
-Behavior to test: [description]
-File: [path]
+🔴 RED  cycle 3 · scalar → collection (5)
+   contradicts ▸ a single review request was enough for test 2
+   ✗ Expected 2 items, received 1        ← right reason
 
-Proposed test:
-[test code - state-based, verifies the result]
+🟢 SUPER GREEN  cycle 3 · scalar → collection
+   behavior ▸ return reviewRequests.map(toPendingReview)
+   writing  ▸ toPendingReview · use case, right folder
+   Robert — "I am not pulling out the sorting interface you see coming."
 
-This test verifies that [explanation of expected state].
-Validate this test?
-```
+🔵 REFINING  cycle 3
+   ∅ no refining required — nothing revealed
 
----
-
-### Phase GREEN
-
-**Goal**: Make the test pass with MINIMAL code
-
-**Actions**:
-1. Announce: "GREEN: I will make the test pass with minimum code"
-2. Propose the minimal implementation WITHOUT writing it
-3. Wait for validation
-4. Write the code after validation
-5. Run `yarn test:run` to confirm success
-6. Ask: "The test passes. Refactor or next cycle?"
-
-**Rules**:
-- MINIMAL code that makes the test pass
-- No premature optimization
-- Hardcoded values accepted if sufficient
-
-**Template:**
-```
-GREEN - Implementation Proposal
-
-To make the test pass, I propose:
-[minimal code]
-
-This is intentionally minimal because [explanation].
-Validate this implementation?
+🧭 DISCOVERY  cycle 3
+   + empty platform response   — the map over an empty array was never pinned
+   armed next ▸ empty platform response
 ```
 
----
+**The table at milestones only**: at the first cycle, and each time discovery changes the list (candidate added, struck, moved up). Not at every phase — a table redisplayed ten times stops being read.
 
-### Phase REFACTOR
+**Position counts in cycles, not `n/total`.** A `3/4` announces a total nobody knows: the list lives, and the denominator would move at every discovery.
 
-**Goal**: Simplify without changing behavior
+**One line per phase, always the same grammar**: `phase · cycle · transformation`, then the indented facts. RED shows the failure and why it is the right reason. SUPER GREEN visibly separates its two axes — `behavior` and `writing`. REFINING names its move, or shows `∅` without apologizing. DISCOVERY says what the cycle taught the list, then **what is armed next** — there, and nowhere before, the next test is chosen.
 
-**Principles**:
-- **KISS**: The simplest solution
-- **YAGNI**: Remove what is not necessary
-- **DRY**: Factor out only if there is real duplication
+**Robert speaks when he has something** — a contradiction that is not obvious, a trap avoided, a refusal to anticipate. One sentence, never two, never a rephrasing of the line above. **His silence is the default state**: that is what makes him readable when he speaks.
 
-**Actions**:
-1. Announce: "REFACTOR: Analyzing simplification opportunities"
-2. Look for: dead code, premature abstractions, accidental complexity
-3. Propose refactorings one by one
-4. Wait for validation for each
-5. Run `yarn test:run` after each refactoring
-6. Ask: "Refactor complete. Next RED cycle?"
+### TDD pane, when the session has it
 
-**Priority order**: Remove > Simplify > Reorganize
+The pane doubles the conversation display, it does not replace it: without it, this skill is identical. It is a visibility layer only (`.claude/rules/claude-mods.md`); the discipline is enforced by this skill, `pre-commit-gate.sh` and the coverage thresholds.
 
-**Template:**
+1. If `mcp__tdd-pane__tdd_phase` does not appear in the session, even deferred, skip these steps.
+2. At each phase change, call `mcp__tdd-pane__tdd_phase` with the phase entered.
+3. Give `phase` among `RED`, `SUPER GREEN`, `REFINING`, `DISCOVERY`, `IDLE` — the values the mod accepts.
+4. Pass `cycle`, `test`, `tpp` and `contradiction` of the armed test.
+5. When the test list changes, pass the whole list in `testList`.
+6. Give each candidate a state: `done`, `armed`, `candidate` or `struck`.
+7. When the last cycle closes, call `mcp__tdd-pane__tdd_phase` with `IDLE`.
+8. If the tool refuses the call, fix the input once, then go on without it.
+9. Always display each phase block in the conversation.
+
+## STOP — the arbitration stop
+
+A cycle runs on its own. **Except on four signals, where it stops and hands control back**: the moments where going on means deciding in the human's place, and a choice taken in passing during a SUPER GREEN is never reread.
+
+**The four triggers** — at the slightest doubt about membership, stop:
+
+1. **A design or architecture choice that commits.** Where a business rule lives, entity or value object, a new gateway contract, the shape of a contract, a pattern absent from the codebase, a new bounded context or a moved boundary. Criterion: *could the next reader reasonably expect a different one?* Yes → stop.
+2. **Real doubt.** Two defensible readings of the spec, a contradiction spec ↔ existing code, two project rules contradicting each other, a DSL scenario with an ambiguous assertion.
+3. **A risky or hard-to-reverse action.** Touching shared or legacy code, changing a public contract (HTTP route, webhook payload, MCP tool, CLI command, export), renaming or deleting in bulk, migrating persisted data, adding a dependency, changing a behavior other modules depend on.
+4. **A critical point of the cycle itself.** The acceptance test would pass only by weakening an assertion; the test requires mocking an internal collaborator (the architecture is speaking, not the test); a contradiction stays unnameable even after looking for the intermediate step; no runner; three failed repair attempts.
+
+**The format, readable at a glance.** A stop that arrives as a dense block is not an arbitration: four registers aligned with spaces on long packed lines force a reread to find the option — exactly the time a STOP is meant to save. It breathes.
+
+```markdown
+🛑 **STOP — the review SLA window**
+
+Domain rule, or gateway filter?
+
+**Fact**
+
+The armed test forces the branch.
+`ReviewSla` already exists — `src/modules/tracking/entities/tracking/reviewSla.ts:12`.
+
+**Stake**
+
+If it is the gateway, the rule becomes invisible to the domain, and untestable without I/O.
+
+**Options**
+
+- **A)** a method on `ReviewSla`
+- **B)** a check in the use case
+- **C)** a filter in the gateway
+
+**I would take A** — the rule is a property of the SLA, not of how it is read.
 ```
-REFACTOR - Analysis
 
-Code smells detected:
-- [smell 1]: [explanation]
+The four registers and their order do not change: the **fact** (with its `file:line`), **what changes** depending on the answer, two or three one-line **options**, the **recommendation** with its reason. A title alone, the question alone, a blank line between registers, options as a list, no space-aligned columns.
 
-Proposed refactoring:
-[description of change]
+Each register fits in one or two lines. But **short does not mean dense**: density, not length, makes an arbitration unreadable. Then wait.
 
-Apply this refactoring?
-```
+**What the STOP is not**: a pause on routine (a variable name, a `∅ refining`, a choice any reader would make the same way) — stopping everywhere means stopping nowhere. Nor a choice already made and announced: the code is **not** written before the answer. Nor a questionnaire — a STOP carries **one** decision.
 
----
+**In an autonomous agent**, the code validation checkpoints drop (§ *Checkpoints*); **the STOP does not.** It goes up as is to the orchestrator or the human, and the cycle stops there. The `feature-implementer` agent's pause points (entity design, gateway contract, error strategy, new dependency) are this STOP.
 
-## Special Case: Debug / Bug Fix
+## Special case: debug / bug fix
 
-1. **Understand**: Expected behavior vs actual
-2. **RED**: Test that reproduces the bug (must fail)
-3. **GREEN**: Fix so the test passes
-4. **REFACTOR**: Clean up if necessary
+1. **Understand**: expected vs actual.
+2. **RED**: a test that **reproduces** the bug (it must fail for the right reason).
+3. **SUPER GREEN**: fix to pass — minimal in behavior, finished in writing.
+4. **REFINING**: only if the fix revealed something. Often `∅`.
 
-The test becomes a protective regression test.
+The test becomes a protective regression test. (It is Phase 5 of the `debug` agent.)
 
----
+## Running tests (autonomous)
 
-## Mandatory Checkpoints
+**Tests run on their own, without asking permission** — a reflex at each RED / SUPER GREEN / REFINING, not a checkpoint. The run is never the validation point; human validation (interactive) is on the **proposed code**.
 
-Never move to the next phase without:
-- Explicit user validation
-- Tests executed and result confirmed
+## Checkpoints (interactive only)
+
+Never the next phase without: explicit validation of the proposed code + tests run with the expected result. In an autonomous agent these pauses drop, the discipline stays.
 
 ## Specs and tickets: no predetermined code
 
-TDD relies on **progressive design discovery**. Specs/tickets must NOT contain:
+TDD relies on progressive design discovery. A spec in `docs/specs/` describes the WHAT (Rules + Scenarios), never the HOW:
 
-| Forbidden | Why |
-|-----------|-----|
+| Forbidden in a spec | Why |
+|---------------------|-----|
 | Test names | The test emerges from the need, not the other way around |
-| File names | Architecture reveals itself through iteration |
+| File names | The architecture reveals itself through iteration |
 | Method signatures | Design comes from the simplest code |
-| Installation commands | Dependencies come when necessary |
+| Installation commands | Dependencies come when needed |
 
-**Principle**: We don't predict the final code. We proceed by baby steps, from the most naive implementation to the final case.
+## `autonomous` mode
+
+`/tdd autonomous <brief>`, launched by an orchestrator, in a background session with nobody to answer. Without the `autonomous` argument, this section does not apply. The cycle is the same as in interactive mode; only the pauses change.
+
+The brief comes from the framing: a behavior, its DSL scenarios (usually a spec in `docs/specs/`), its out-of-scope. The framing already settled the product choices. A choice it did not settle is not the session's to take.
+
+### Ground rules
+
+1. Ask no question.
+2. If the skill names a default, take it. Otherwise, take the most conservative option.
+3. Write every decision on one line — question, options, choice, reason — in the `## Decisions` section of the report (`docs/reports/<slug>.report.md` when a spec exists, otherwise the pull request description).
+4. Stay in your branch and worktree. Never push to `master`, never merge, never force-push, never rebase a pushed branch, never `git commit --no-verify`.
+5. Do not edit `docs/feature-tracker.md` unless the brief says the session owns it.
+
+### Pause by pause
+
+| Interactive pause | What autonomous mode does |
+|---|---|
+| Validation of the proposed code | Drops. Run the tests at each phase, as in interactive mode. |
+| Test list to validate | Write it in the decisions. Arm the first test. |
+| STOP — design choice | If one option keeps contracts and dependencies unchanged, take it. Otherwise end `NEEDS_HUMAN`. |
+| STOP — doubt about the expected behavior | Reread the brief. If it does not settle it, end `NEEDS_HUMAN`, note "silent brief: <question>". |
+| STOP — hard-to-reverse action | Do not do it. End `NEEDS_HUMAN`, note "human gate: <action>". |
+| An access, secret or credential is missing | Work around nothing. End `NEEDS_HUMAN`, note "human gate: <access>". |
+| The code the behavior needs is missing on the base branch | Code nothing. End `NEEDS_HUMAN`, note "missing prerequisite: <what>". |
+| The behavior already exists on the base branch | Prove it with a test that passes, end `ALREADY_FIXED`. |
+
+### Before and during the pull request
+
+1. `git fetch origin` and merge the base branch (default `master`). A conflict you cannot resolve without a product decision → push nothing, end `NEEDS_HUMAN`, note "conflict with base: <reason>".
+2. Run `/auto-review` on the branch diff. Fix each blocking finding and warning inside the TDD cycle. Stop after two passes; name what remains in the pull request description.
+3. If a test was never seen red then green, push nothing. End `NEEDS_HUMAN`, note "test never seen red: <test>".
+4. `yarn verify` green, conventional commit(s), push the branch.
+5. `gh pr create --base <base>` — ready for review, not a draft. On failure, end `FAILED` and name the step.
+6. If the pull request is open, end `PR_READY`.
+
+### STATUS block
+
+Your last message is the STATUS block, alone:
 
 ```
-Ticket with "Tests to implement: should_create_user_with_email"
-Ticket with "Files: src/services/user.service.ts"
-Ticket with "Method: createUser(email: string): User"
-
-Ticket with Gherkin criteria describing the expected BEHAVIOR
+STATUS: PR_READY | NEEDS_HUMAN | ALREADY_FIXED | FAILED
+PR: <url or ->
+DECISIONS: <number of decision lines>
+NOTE: <one line for the maintainer>
 ```
 
-The RED-GREEN-REFACTOR cycle makes the design emerge. The ticket describes the WHAT (behavior), not the HOW (implementation).
+If the session ends without a pull request, push nothing.
 
----
+## Anti-patterns to block
 
-## Anti-patterns to Block
+- Production code without a red test first (even for a one-line fix).
+- Several behaviors in one test.
+- Implementing more than needed in SUPER GREEN — including under the cover of "clean code".
+- Writing a test without being able to name the contradiction it creates.
+- Filling the TPP or the contradiction of tests **not armed yet**: they are named against the present code, one at a time.
+- Arming the next test without the discovery step — a list unrolled without revision is disguised big design up front.
+- An ordered, frozen test list, or one written in the feature plan.
+- An acceptance test that imports a module not written yet and not named by the plan: it freezes the internal split and the signatures before the first cycle (red in `Cannot find module` instead of an assertion).
+- A SUPER GREEN without naming the TPP transformation.
+- Leaving badly named or misplaced code "for the refactor after".
+- Inventing a refining so the phase is not empty.
+- Settling a committing design or architecture choice, or touching risky code, without a STOP — and without waiting for the answer.
+- Stopping on routine: a STOP everywhere stops nowhere.
+- Refactoring without green tests.
+- Mocking internal business logic, or a gateway with `vi.fn()` instead of a stub class of the contract.
+- A factory where builders are required (`test-data-builders.md`).
+- Inventing a test convention instead of loading the ReviewFlow strategy.
+- An interaction assertion (`toHaveBeenCalledWith`) on internal logic.
+- Taking the pane tool for absent because it is deferred: it is loaded, not skipped.
+- Changing phase without announcing it to the pane when the session has it.
 
-- Production code without a red test
-- Multiple tests at once
-- Implementing more than necessary in GREEN
-- Refactoring without green tests
-- Skipping a phase without validation
-- Mocking internal business logic
-- Predetermining code in specs/tickets
-
----
-
-## End of Cycle
+## End of cycle
 
 ```
-Cycle Complete
-
-Tests added: [number]
-Behaviors covered: [list]
-Next suggested behavior: [suggestion]
-
-Continue?
+📊 Cycle 3 done — TPP: scalar → collection (5) · refining: ∅
+   list  ▸ +1 candidate (empty platform response)
+   armed ▸ empty platform response
 ```
+
+A cycle does not end on the green: it ends on the **discovery** and on the test armed next. If the list changed, redisplay it here — it is a milestone.

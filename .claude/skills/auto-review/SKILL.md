@@ -321,7 +321,7 @@ For each point raised, include a lesson with source:
 | New module to create | `/clean-architecture` |
 | Abstraction to challenge | `/anti-overengineering` |
 | SOLID violation | `/solid` |
-| Massive refactoring | `/refactoring` |
+| Massive refactoring | `/refactoring-campaign` |
 | Anemic model | `/ddd` |
 | Potential secrets | `/security` |
 

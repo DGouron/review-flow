@@ -93,7 +93,7 @@ describe('the phase announcement', () => {
     const clock = mock.clock(on, { now: 1_000 });
     quietSurface(on);
 
-    await $.tool.call({ tool: TOOL, phase: 'GREEN', test: 'a' });
+    await $.tool.call({ tool: TOOL, phase: 'SUPER GREEN', test: 'a' });
     await clock.advance(134_000);
 
     expect(await shownText($, 'terminal')).toMatch(/2m 14s/);
@@ -133,18 +133,30 @@ describe('the phase announcement', () => {
     mock.clock(on);
     quietSurface(on);
 
-    const answer = await $.tool.call({ tool: TOOL, phase: 'SUPER GREEN' });
+    const answer = await $.tool.call({ tool: TOOL, phase: 'GREEN' });
 
-    expect(answer.deny).toMatch(/RED, GREEN, REFACTOR/);
+    expect(answer.deny).toMatch(/RED, SUPER GREEN, REFINING, DISCOVERY, IDLE/);
   });
 
   test("gives Robert a line from the phase's row", async ($, on) => {
     mock.clock(on);
     quietSurface(on);
 
-    await $.tool.call({ tool: TOOL, phase: 'GREEN', test: 'a' });
+    await $.tool.call({ tool: TOOL, phase: 'SUPER GREEN', test: 'a' });
 
-    expect(saysOneOf(await shownText($, 'terminal'), ROBERT_LINES['phase-green'])).toBe(true);
+    expect(saysOneOf(await shownText($, 'terminal'), ROBERT_LINES['phase-super-green'])).toBe(true);
+  });
+
+  test('closes the cycle on DISCOVERY: a compass in the pane and a line on the list', async ($, on) => {
+    mock.clock(on);
+    quietSurface(on);
+
+    await $.tool.call({ tool: TOOL, phase: 'REFINING', test: 'a' });
+    await $.tool.call({ tool: TOOL, phase: 'DISCOVERY', test: 'a' });
+
+    const shown = await shownText($, 'terminal');
+    expect(shown).toMatch(/╭─N─╮/);
+    expect(saysOneOf(shown, ROBERT_LINES['cycle-completed'])).toBe(true);
   });
 
   test('opens the pane on its own the first time a phase is announced', async ($, on) => {
@@ -152,7 +164,7 @@ describe('the phase announcement', () => {
     const surface = quietSurface(on);
 
     await $.tool.call({ tool: TOOL, phase: 'RED', test: 'a' });
-    await $.tool.call({ tool: TOOL, phase: 'GREEN', test: 'a' });
+    await $.tool.call({ tool: TOOL, phase: 'SUPER GREEN', test: 'a' });
 
     expect(surface.opened).toEqual(['tdd-pane']);
   });
@@ -189,23 +201,23 @@ describe('a test run seen through Bash', () => {
     expect(saysOneOf(shown, ROBERT_LINES['mismatch-red-passes'])).toBe(true);
   });
 
-  test('a red run under GREEN is flagged', async ($, on) => {
+  test('a red run under SUPER GREEN is flagged', async ($, on) => {
     mock.clock(on);
     quietSurface(on);
     bashAnswers(on, VITEST_RED);
 
-    await $.tool.call({ tool: TOOL, phase: 'GREEN', test: 'a' });
+    await $.tool.call({ tool: TOOL, phase: 'SUPER GREEN', test: 'a' });
     await $.tool.call({ tool: 'Bash', command: 'npx vitest run src/tests/units' });
 
-    expect(await shownText($, 'terminal')).toMatch(/GREEN announced, run red/);
+    expect(await shownText($, 'terminal')).toMatch(/SUPER GREEN announced, run red/);
   });
 
-  test('a red yarn verify under REFACTOR is flagged on the status line', async ($, on) => {
+  test('a red yarn verify under REFINING is flagged on the status line', async ($, on) => {
     mock.clock(on);
     const surface = quietSurface(on);
     bashAnswers(on, VITEST_RED);
 
-    await $.tool.call({ tool: TOOL, phase: 'REFACTOR', test: 'a' });
+    await $.tool.call({ tool: TOOL, phase: 'REFINING', test: 'a' });
     await $.tool.call({ tool: 'Bash', command: 'yarn verify' });
 
     expect(surface.statuses.at(-1)).toMatch(/⚠ the run disagrees$/);
@@ -243,7 +255,7 @@ describe('a test run seen through Bash', () => {
       text: 'Output too large. Preview (first 2KB): ✓ src/tests/units/a.test.ts',
     }));
 
-    await $.tool.call({ tool: TOOL, phase: 'GREEN', test: 'a' });
+    await $.tool.call({ tool: TOOL, phase: 'SUPER GREEN', test: 'a' });
     await $.tool.call({ tool: 'Bash', command: 'yarn test:ci' });
 
     expect(await shownText($, 'terminal')).toMatch(/1 failing/);

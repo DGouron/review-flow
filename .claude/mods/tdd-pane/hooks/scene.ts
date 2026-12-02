@@ -25,6 +25,13 @@ const HAMMER_STROKES: readonly string[][] = [
   ['        ', ' ✦▄▄▄✦  ', ' ▀▀┃▀▀▀ '],
 ];
 
+const NEEDLE_POINTS = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'] as const;
+
+function turnedCompass(frame: number): string[] {
+  const needle = NEEDLE_POINTS[frame % NEEDLE_POINTS.length];
+  return [' ╭─N─╮ ', `W│ ${needle} │E`, ' ╰─S─╯ '];
+}
+
 const looped =
   (frames: readonly string[][]) =>
   (frame: number): string[] =>
@@ -32,8 +39,9 @@ const looped =
 
 const SCENES: Record<TddPhase, (frame: number) => string[]> = {
   RED: aimedArrow,
-  GREEN: looped(SPROUT_STAGES),
-  REFACTOR: looped(HAMMER_STROKES),
+  'SUPER GREEN': looped(SPROUT_STAGES),
+  REFINING: looped(HAMMER_STROKES),
+  DISCOVERY: turnedCompass,
   IDLE: () => [],
 };
 
