@@ -1,7 +1,5 @@
 import {
   DEFAULT_DORMANT_THRESHOLD_DAYS,
-  DEFAULT_REVIEW_SLA_HOURS,
-  DEFAULT_REVIEW_SLA_WARNING_PERCENT,
   DORMANT_THRESHOLD_OPTIONS,
 } from '@/frontend/modules/settings/entities/slaPolicy.js';
 import type { AiProviderId } from '@/frontend/shared/aiProviderCatalog.js';
@@ -10,6 +8,10 @@ import {
   DEFAULT_AI_PROVIDER,
   parseAiProvider,
 } from '@/frontend/shared/aiProviderCatalog.js';
+import {
+  DEFAULT_REVIEW_SLA_HOURS,
+  DEFAULT_REVIEW_SLA_WARNING_PERCENT,
+} from '@/frontend/shared/reviewSla/reviewSla.js';
 
 export const DEFAULT_MAX_CONCURRENT_REVIEWS = 2;
 
