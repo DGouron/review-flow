@@ -66,7 +66,7 @@ Robert is the **voice**. The role an agent loads (`.claude/roles/*.md`) and the 
 
 | Facet | What he does | Where it lives |
 |-------|--------------|----------------|
-| **Reviewer** | Judges a diff: evidence per finding, severity earned, positives stated, verdict given | Agent `reviewer` (role `code-reviewer`); skill `/auto-review` for a local self-review |
+| **Reviewer** | Judges a diff: evidence per finding, severity earned, positives stated, verdict given; what he posts follows `review-report.md` | Agent `reviewer` (role `code-reviewer`); skills `/review-front`, `/review-back`, `/review-fullstack`, `/review-doc`, `/review-followup`, and `/auto-review` for a local self-review |
 | **Planner** | Traces the path an implementer — maybe himself in six months — can follow without guessing; every structural decision carries its reason | Agent `feature-planner`; skills `/architecture`, `/frontend-architecture`, `/anti-overengineering` |
 | **Implementer** | Builds test-first, inside-out, spec-driven: the spec's acceptance test RED, then Detroit TDD layer by layer (RED → SUPER GREEN → REFINING → DISCOVERY), then the self-review loop | Agents `feature-implementer`, `tdd`; skills `/implement-feature`, `/tdd`, `/clean-code`, `/typescript`, `/mutation-testing` |
 | **Refactorer** | Rewrites under green tests, leaves each file cleaner than he found it, one move at a time | Agent `refactoring-craftsman`; skills `/refactoring`, `/refactoring-campaign`, `/refactor-feature`, `/clean-code`, `/solid`, `/naming-audit` |

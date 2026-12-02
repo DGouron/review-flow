@@ -8,6 +8,7 @@ Un template minimal de skill de revue pour Reviewflow : une passe d'analyse, des
 - Trois sévérités (bloquant / important / suggestion), chaque constat dans une dimension
 - Le verdict et la note viennent de l'outil MCP `record_verdict` ; le rapport se termine par le marqueur qu'il renvoie
 - Rapport et commentaires inline postés avec l'outil MCP `add_action`
+- Le rapport parle avec la voix de Robert, le dev senior de l'équipe : la décision d'abord, l'intention en deux phrases, chaque constat plié en Quoi → Pourquoi (sourcé) → Correction → La prochaine fois → Skill, le marqueur en dernier dans un commentaire HTML. Un projet installé avant cette forme garde son propre `SKILL.md` (le setup n'en écrase jamais) : supprimez-le et relancez `reviewflow setup` pour obtenir cette version.
 
 ## Installation
 
