@@ -33,7 +33,7 @@ claude plugin marketplace add ./.claude/mods
 `overview` first so that it docks under the tabs of the others (see [`overview`](#overview)):
 
 ```bash
-for mod in overview robert-pane tdd-pane gate-lights dev-servers; do
+for mod in overview robert-pane tdd-pane gate-lights dev-servers orchestration-pane; do
   claude plugin install "$mod@reviewflow-mods" --scope user
 done
 ```
@@ -161,6 +161,27 @@ A stopped server has a `start` button: the mod runs `yarn dev` in the background
 the session, its output in `.logs/reviewflow.log` (ignored by git). A server that does not answer
 three minutes after its start points at that log. Nothing starts unless the button is pressed. The
 band shows only in this repository.
+
+### `orchestration-pane`
+
+An "Orchestration" tab for the sessions that run a migration as lots — one session per lot, stacked
+pull requests. It reads the lots table of a plan in `docs/plans/` (columns `Spec`, `Lot`,
+`Base branch`, `Wave`, in any order, among others; today
+`docs/plans/244-frontend-clean-architecture-migration.plan.md`) and pairs each lot with its pull
+request, found by its branch `<kind>/<spec>-<slug>` in `gh pr list`: wave, branch, number and
+where it stands (mergeable, conflicts, draft, merged, closed). **To merge** lists the open, ready,
+mergeable pull requests in stack order: those based on `master` or on no open lot's branch first,
+then the ones stacked on them, each saying `after #n`.
+
+It opens on `/orchestration <plan>` — a spec number (`244`) or a path — or by itself when the
+session starts on the branch of a listed lot; on any other branch it never opens unasked.
+`/orchestration` alone closes it, or opens it again on the plan followed or the branch's plan.
+`gh` is read when the tab opens, then every two minutes while it stays open, never twice within
+fifteen seconds; the plan file is read again with it. A plan missing from the checkout, a plan
+without a lots table, a `gh` missing or not logged in: the tab says so and shows what it can.
+
+Its controls never merge, push or comment: a pull request number is a link the surface opens, and
+`ask` drafts in the prompt a check of that pull request before you merge it.
 
 ## Checks
 

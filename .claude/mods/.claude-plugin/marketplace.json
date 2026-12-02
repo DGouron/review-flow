@@ -31,6 +31,11 @@
       "name": "dev-servers",
       "source": "./dev-servers",
       "description": "A band above the prompt saying whether the ReviewFlow server answers on its configured port and serves the dashboard. A stopped server has a start button that runs yarn dev in the background, its output in .logs/reviewflow.log; an open link reaches the dashboard once it answers. Shown only in this repository."
+    },
+    {
+      "name": "orchestration-pane",
+      "source": "./orchestration-pane",
+      "description": "An Orchestration tab for sessions that run several lots as stacked pull requests: it reads the lots table of a plan in docs/plans/, shows each lot with its wave, branch and pull request read from gh, and lists the pull requests to merge in stack order. Opens on /orchestration <plan> or on a lot's branch; its controls only draft a prompt or open a link."
     }
   ]
 }
