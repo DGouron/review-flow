@@ -41,6 +41,7 @@ Every rule a mod shows is enforced elsewhere and stays enforced with all mods un
 |-----|-------|-------------|
 | `tdd-pane` | the announced phase against real runs | the `tdd` skill, `pre-commit-gate.sh`, coverage thresholds |
 | `robert-pane` | explanations, decisions waiting | nothing to enforce: it only displays |
+| `orchestration-pane` | the lots of a plan, their pull requests, what waits for a merge | nothing to enforce: it only displays; its controls draft a prompt or open a link, and merging stays the maintainer's, on GitHub |
 
 ## Where they live
 

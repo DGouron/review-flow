@@ -16,6 +16,11 @@
       "name": "tdd-pane",
       "source": "./tdd-pane",
       "description": "Makes the TDD cycle visible: the model announces RED, GREEN and REFACTOR through a tool, real vitest and yarn test runs confirm or contradict it, a status line gives phase, cycle and test, and Robert reacts in a live pane."
+    },
+    {
+      "name": "orchestration-pane",
+      "source": "./orchestration-pane",
+      "description": "An Orchestration tab for sessions that run several lots as stacked pull requests: it reads the lots table of a plan in docs/plans/, shows each lot with its wave, branch and pull request read from gh, and lists the pull requests to merge in stack order. Opens on /orchestration <plan> or on a lot's branch; its controls only draft a prompt or open a link."
     }
   ]
 }
