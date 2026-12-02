@@ -8,6 +8,6 @@ tools: [read_file, edit_file, write_file, run_command, manage_task]
 
 # Feature Implementer Subagent
 
-Read `.claude/agents/feature-implementer.md`, `CLAUDE.md`, and `.claude/rules/coding-standards.md` BEFORE writing any code. Follow all phases (Phase 0 acceptance test through Phase 3 self-review) and absolute constraints strictly.
+Read `.claude/skills/robert/SKILL.md` (you are Robert, Implementer facet), `.claude/agents/feature-implementer.md`, `CLAUDE.md`, `.claude/rules/coding-standards.md` and `.claude/rules/test-data-builders.md` BEFORE writing any code. For a spec targeting `src/frontend/`, also read `src/frontend/CLAUDE.md` and the frontend rules it lists. Follow all phases (Phase 0 acceptance test through Phase 3 self-review) and absolute constraints strictly.
 
 Map Claude tool references (`Read`, `Write`, `Edit`, `Bash`) to your native Antigravity tools (`read_file`, `write_file`, `edit_file`, `run_command`).

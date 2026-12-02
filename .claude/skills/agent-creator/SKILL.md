@@ -190,7 +190,7 @@ Agents created for this project must respect:
 - **Conventions**: full words, camelCase .ts, aliases @/ + .js extension
 - **Language**: code/tests in English, user-facing text in French
 - **Patterns**: Gateway contracts in entities/, impl in interface-adapters/gateways/
-- **Testing**: Factories (`static create()`), stub gateways, `yarn test:ci`
+- **Testing**: Builders (`src/tests/builders/`, `EntityBuilder`), stub gateways, `yarn test:ci`
 - **Coding standards**: point to `.claude/rules/coding-standards.md`
 
 ## Agent Patterns
