@@ -17,6 +17,7 @@ import type {
   ProjectSelectionPort,
   RepositoriesPort,
 } from '@/frontend/shared/shell/projectSelection.js';
+import type { ReviewQueueRowsPort } from '@/frontend/shared/shell/reviewQueueRows.js';
 
 /** Queue → tribunal (legacy `openTribunalForPr`): the tribunal lot shows its view on that hearing. */
 export type OpenTribunalRequest = {
@@ -29,6 +30,8 @@ export type FocusReviewQueueRequest = {
   readonly author: string | null;
   readonly lane: string | null;
   readonly slaBreachOnly: boolean;
+  /** Queue search text (legacy `jump-scope`); `null` leaves the search as it is. */
+  readonly search: string | null;
 };
 
 /** Requests between views that never import each other; the receiving lot subscribes, the sender requests. */
@@ -53,6 +56,7 @@ export type ShellPorts = {
   readonly sessionActivity: SessionActivity;
   readonly loading: LoadingTracker;
   readonly reviewJobs: ReviewJobsFeed;
+  readonly reviewQueueRows: ReviewQueueRowsPort;
   readonly icons: IconRenderer;
   readonly clipboard: ClipboardWriter;
   readonly intents: ShellIntents;
