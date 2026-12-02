@@ -1,0 +1,9 @@
+{
+  "name": "robert-pane",
+  "version": "0.1.0",
+  "description": "A Robert tab where the model posts explanations through a tool: a title, a markdown body and its source. The latest shown in full, a short history kept for the session. A native notification when a turn ends waiting on a decision.",
+  "author": {
+    "name": "ReviewFlow"
+  },
+  "types": "./types/index.d.ts"
+}
