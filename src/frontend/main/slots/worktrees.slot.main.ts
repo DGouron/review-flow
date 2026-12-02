@@ -29,6 +29,7 @@ export const worktreesSlot: ViewSlot = {
       notifier: ports.notifier,
       reviewJobs: ports.reviewJobs,
       motion: new AnimeWorktreePoolMotion(section, prefersReducedMotion, loadVendoredAnime),
+      intents: ports.intents,
     }).mount(section);
   },
 };

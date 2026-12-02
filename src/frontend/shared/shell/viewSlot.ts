@@ -38,6 +38,11 @@ export type FocusReviewQueueRequest = {
   readonly search: string | null;
 };
 
+/** Worktrees → review queue (legacy `purgeOldReports` → `fetchReviewFiles`): the queue reloads its review files. */
+export type ReviewFilesChange = {
+  readonly cause: 'reportsPurged';
+};
+
 /** Tribunal → PR detail (legacy `open-history` → `openMrSheet`): lot 249 opens `#mr-sheet` on that id. */
 export type OpenMergeRequestDetailRequest = {
   readonly mergeRequestId: string;
@@ -47,6 +52,8 @@ export type OpenMergeRequestDetailRequest = {
 export type ShellIntents = {
   readonly openTribunal: IntentChannel<OpenTribunalRequest>;
   readonly focusReviewQueue: IntentChannel<FocusReviewQueueRequest>;
+  /** 251 `request`s it after a successful reports purge; 248 reloads the review files. */
+  readonly reviewFilesChanged: IntentChannel<ReviewFilesChange>;
   /** 248 `request`s it when a queue row is selected or explained; 249 subscribes. */
   readonly openPullRequestDetail: IntentChannel<PullRequestDetailRequest>;
   readonly openMergeRequestDetail: IntentChannel<OpenMergeRequestDetailRequest>;

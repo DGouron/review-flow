@@ -24,6 +24,20 @@ function filesServer(count: number) {
 }
 
 describe('completed reviews controller', () => {
+  it('reloads the review files at once when the reports were purged, not after unmount', async () => {
+    const page = reviewQueuePage({ server: filesServer(1) });
+    await page.openProject();
+    const before = page.server.countOf('GET', REVIEW_FILES_URL);
+
+    page.intents.reviewFilesChanged.request({ cause: 'reportsPurged' });
+    await flushPendingWork();
+    page.unmount();
+    page.intents.reviewFilesChanged.request({ cause: 'reportsPurged' });
+    await flushPendingWork();
+
+    expect(page.server.countOf('GET', REVIEW_FILES_URL)).toBe(before + 1);
+  });
+
   it('collapses the files after five and expands them on demand', async () => {
     const page = reviewQueuePage({ server: filesServer(7) });
     await page.openProject();

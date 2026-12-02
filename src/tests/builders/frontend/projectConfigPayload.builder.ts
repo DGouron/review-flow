@@ -10,6 +10,7 @@ type ProjectConfigPayload = {
   reviewFollowupSkill: string;
   reviewSlaHours?: number;
   qualityThreshold?: string;
+  dormantThresholdDays?: number;
 };
 
 /** The `config` of a successful `/api/project-config` answer (`projectConfig.routes.ts`, normalized). */
@@ -43,6 +44,11 @@ export class ProjectConfigPayloadBuilder extends EntityBuilder<
 
   withReviewSlaHours(hours: number): this {
     this.props.reviewSlaHours = hours;
+    return this;
+  }
+
+  withDormantThresholdDays(days: number): this {
+    this.props.dormantThresholdDays = days;
     return this;
   }
 

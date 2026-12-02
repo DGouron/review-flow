@@ -413,4 +413,88 @@ describe('review queue controller', () => {
       expect(page.modals.cancel.title.textContent).toBe('Cancel the review of PR !3 (review)?');
     });
   });
+
+  describe('shell seams', () => {
+    const late = (mrNumber: number) =>
+      approval(mrNumber).byAuthor('bob').createdAt('2026-12-01T04:00:00.000Z');
+    const draft = { targetHours: 24, warningPercent: 75, dormantThresholdDays: 30 };
+
+    it('publishes the row summaries when they change, none on the overview', async () => {
+      const page = await openedPage(
+        new TrackingAnswerPayloadBuilder().withPendingApproval(late(1).build()),
+      );
+      const published: unknown[] = [];
+      page.reviewQueueRows.subscribe((rows) => published.push(rows));
+
+      page.setActiveJobs([]);
+      page.projectSelection.selectOverview();
+      await flushPendingWork();
+
+      expect(published).toEqual([[]]);
+      page.projectSelection.open(PROJECT_PATH, new ProjectConfigBuilder().onGitlab().build());
+      await flushPendingWork();
+      expect(page.reviewQueueRows.current()).toEqual([
+        { lane: 'approve', authorUsername: 'bob', slaState: 'breach' },
+      ]);
+    });
+
+    it('counts the breaches a drafted SLA policy would make, none on the overview or once unmounted', async () => {
+      const page = await openedPage(
+        new TrackingAnswerPayloadBuilder().withPendingApproval(
+          late(1).build(),
+          approval(2).build(),
+        ),
+      );
+
+      const counts = [
+        page.slaImpactPreview.breachCount(draft),
+        page.slaImpactPreview.breachCount({ ...draft, targetHours: 48 }),
+        page.slaImpactPreview.breachCount({ ...draft, dormantThresholdDays: 0.5 }),
+      ];
+      page.projectSelection.selectOverview();
+      const overviewCount = page.slaImpactPreview.breachCount(draft);
+      page.unmount();
+
+      expect(counts).toEqual([1, 0, 0]);
+      expect(overviewCount).toBeNull();
+      expect(page.slaImpactPreview.breachCount(draft)).toBeNull();
+    });
+
+    it('applies the SLA policy of a saved config without reloading the tracking', async () => {
+      const page = await openedPage(
+        new TrackingAnswerPayloadBuilder().withPendingApproval(late(1).build()),
+      );
+
+      page.projectSelection.save(
+        PROJECT_PATH,
+        new ProjectConfigBuilder()
+          .onGitlab()
+          .withRawConfig({ reviewSlaHours: 48, dormantThresholdDays: 30 })
+          .build(),
+      );
+      await flushPendingWork();
+
+      expect(page.reviewQueueRows.current()).toEqual([
+        { lane: 'approve', authorUsername: 'bob', slaState: 'ok' },
+      ]);
+      expect(page.server.countOf('GET', TRACKING_URL)).toBe(1);
+    });
+
+    it('fills the search from a scope focus and shows the queue', async () => {
+      const page = await openedPage(
+        new TrackingAnswerPayloadBuilder().withPendingApproval(approval(1).build()),
+      );
+      page.navigation.show('team');
+
+      page.intents.focusReviewQueue.request({
+        author: null,
+        lane: null,
+        slaBreachOnly: false,
+        search: 'change 1',
+      });
+
+      expect(page.navigation.current()).toBe('queue');
+      expect(page.queue.slot('toolbar')).toContain('value="change 1"');
+    });
+  });
 });

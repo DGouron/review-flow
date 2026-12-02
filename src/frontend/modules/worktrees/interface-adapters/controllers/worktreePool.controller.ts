@@ -28,7 +28,8 @@ import type { Cancel, Scheduler } from '@/frontend/shared/foundation/scheduler.j
 import type { Language } from '@/frontend/shared/foundation/translator.js';
 import type { Notifier } from '@/frontend/shared/shell/activityPorts.js';
 import type { NavigationBadgesPort, ShellViewName } from '@/frontend/shared/shell/navigation.js';
-import type { ReadableValue } from '@/frontend/shared/shell/observableValue.js';
+import type { IntentChannel, ReadableValue } from '@/frontend/shared/shell/observableValue.js';
+import type { ReviewFilesChange } from '@/frontend/shared/shell/viewSlot.js';
 import type { WorktreeHealthPort } from '@/frontend/shared/shell/worktreeHealth.js';
 
 export const WORKTREE_POLL_MILLISECONDS = 5000;
@@ -49,6 +50,8 @@ export type WorktreePoolControllerDependencies = {
   notifier: Notifier;
   language: ReadableValue<Language>;
   motion: WorktreePoolMotion;
+  /** The review queue reloads its review files after a purge (legacy `fetchReviewFiles`). */
+  reviewFilesChanged: Pick<IntentChannel<ReviewFilesChange>, 'request'>;
 };
 
 type Refresh = { readonly reveal: boolean };
@@ -189,6 +192,9 @@ export class WorktreePoolController {
     const outcome: PurgeOutcome = await this.dependencies.purgeReports.execute();
     const toast = this.dependencies.presenter.presentPurgeOutcome(outcome);
     this.dependencies.notifier.notify(toast.message, toast.tone);
+    if (outcome.kind === 'purged') {
+      this.dependencies.reviewFilesChanged.request({ cause: 'reportsPurged' });
+    }
     await this.refresh({ reveal: false });
   }
 
