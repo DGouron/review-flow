@@ -8,7 +8,7 @@
   "trailingComma": "all",
   "endOfLine": "lf",
   "sortImports": true,
-  "ignorePatterns": ["dist", "coverage", "node_modules", "src/dashboard/vendor", "**/*.html", "**/*.css"],
+  "ignorePatterns": ["dist", "coverage", "node_modules", "src/frontend/public/vendor", "**/*.html", "**/*.css"],
   "overrides": [
     {
       "files": ["src/frontend/**", "src/tests/**/frontend/**"],

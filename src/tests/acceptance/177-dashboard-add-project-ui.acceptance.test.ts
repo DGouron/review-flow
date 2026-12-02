@@ -2,29 +2,18 @@
  * SPEC-177 — Dashboard Project CRUD UI + Sidebar Animations
  *
  * Outer-loop acceptance test (SDD): exercises POST/DELETE/PATCH /api/repositories
- * via stub adapters backed by an in-memory RepositoryConfig array, plus
- * filesystem assertions on src/dashboard/index.html and src/dashboard/styles.css
- * to verify legacy DOM cleanup and CSS visual contracts.
+ * via stub adapters backed by an in-memory RepositoryConfig array. The dashboard
+ * side is covered by the frontend acceptance test of SPEC-252.
  *
  * Source of truth: docs/specs/177-dashboard-add-project-ui.md (20 scenarios).
  */
 
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
 import Fastify, { type FastifyInstance } from 'fastify';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { repositoriesRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/repositories.routes.js';
 import type { RepositoryConfig } from '@/modules/shared-kernel/entities/repositoryConfig/repositoryConfig.js';
 import { RepositoryConfigBuilder } from '@/tests/builders/repositoryConfig.builder.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-const PROJECT_ROOT = join(__dirname, '..', '..', '..');
-const INDEX_HTML_PATH = join(PROJECT_ROOT, 'src', 'dashboard', 'index.html');
-const STYLES_CSS_PATH = join(PROJECT_ROOT, 'src', 'dashboard', 'styles.css');
 
 interface BuildAppOptions {
   repositories: RepositoryConfig[];
@@ -350,49 +339,6 @@ describe('Acceptance — SPEC-177: Dashboard Project CRUD UI + Sidebar Animation
       expect(response.statusCode).toBe(404);
 
       await app.close();
-    });
-  });
-
-  describe('Dashboard visual + cleanup contracts', () => {
-    let indexHtml: string;
-    let stylesCss: string;
-
-    beforeEach(() => {
-      indexHtml = readFileSync(INDEX_HTML_PATH, 'utf-8');
-      stylesCss = readFileSync(STYLES_CSS_PATH, 'utf-8');
-    });
-
-    it('legacy DOM cleanup: 0 references to legacy DOM ids in index.html', () => {
-      expect(indexHtml).not.toMatch(/project-select/);
-      expect(indexHtml).not.toMatch(/project-path-input/);
-    });
-
-    it('legacy DOM cleanup: 0 references to dead legacy helpers in index.html', () => {
-      expect(indexHtml).not.toMatch(/\baddProjectToHistory\b/);
-      expect(indexHtml).not.toMatch(/\bupdateProjectSelect\b/);
-      expect(indexHtml).not.toMatch(/\bremoveProjectFromHistory\b/);
-      expect(indexHtml).not.toMatch(/\bonProjectSelect\b/);
-      expect(indexHtml).not.toMatch(/\bloadProjectConfig\(/);
-    });
-
-    it('manage panel markup is present in index.html', () => {
-      expect(indexHtml).toMatch(/id="manage-panel"/);
-      expect(indexHtml).toMatch(/id="manage-projects-toggle"/);
-    });
-
-    it('styles.css declares selectors for manage panel and project tab animations', () => {
-      expect(stylesCss).toMatch(/#manage-panel/);
-      expect(stylesCss).toMatch(/\.manage-row/);
-      expect(stylesCss).toMatch(/\.dashboard-tab\.is-entering/);
-    });
-
-    it('reduced motion respected: @media (prefers-reduced-motion: reduce) block exists with a rule for tabs or manage rows', () => {
-      const reducedMotionBlocks = stylesCss.match(
-        /@media[^{]*prefers-reduced-motion:\s*reduce[^{]*\{[\s\S]*?\n\}/g,
-      );
-      expect(reducedMotionBlocks).not.toBeNull();
-      const concatenated = (reducedMotionBlocks ?? []).join('\n');
-      expect(concatenated).toMatch(/\.dashboard-tab|\.manage-row/);
     });
   });
 });

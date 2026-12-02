@@ -1,12 +1,15 @@
 import { join } from 'node:path';
 
 /**
- * Folders served under `/dashboard/`, first match wins. From the build, `dist/dashboard` holds both the
- * legacy copy and the Vite output. From the sources (`yarn dev`), legacy files stay live from
- * `src/dashboard` and the Vite pages (`app.html`, `assets/`) come from `dist/dashboard`.
+ * Folders served under `/dashboard/`, first match wins. From the build, `dist/dashboard` holds the whole
+ * Vite output (pages, bundles and the copied `src/frontend/public` files). From the sources (`yarn dev`),
+ * `src/frontend/public` comes first so stylesheet and vendor edits are live without a rebuild, then the
+ * pages and bundles built into `dist/dashboard` by `yarn predev` / `yarn dev:frontend`.
  */
 export function dashboardStaticRoots(mainDirectory: string): string[] {
-  const servedDashboard = join(mainDirectory, '..', 'dashboard');
   const builtDashboard = join(mainDirectory, '..', '..', 'dist', 'dashboard');
-  return servedDashboard === builtDashboard ? [builtDashboard] : [servedDashboard, builtDashboard];
+  const runsFromBuild = join(mainDirectory, '..', 'dashboard') === builtDashboard;
+  if (runsFromBuild) return [builtDashboard];
+  const frontendPublicFiles = join(mainDirectory, '..', 'frontend', 'public');
+  return [frontendPublicFiles, builtDashboard];
 }

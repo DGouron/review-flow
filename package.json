@@ -41,7 +41,7 @@
     "predev": "vite build --logLevel warn",
     "dev": "tsx watch src/main/cli.ts start --skip-dependency-check",
     "dev:frontend": "vite build --watch",
-    "build": "tsc && tsc-alias && node scripts/copyAssets.mjs && vite build",
+    "build": "tsc && tsc-alias && vite build",
     "start": "node dist/main/cli.js start",
     "typecheck": "tsc --noEmit && tsc -p src/frontend/tsconfig.json && tsc -p src/frontend/tsconfig.tests.json",
     "test": "vitest",
