@@ -1,4 +1,3 @@
-import { needsBriefRequest } from '@/frontend/modules/pullRequestDetail/entities/pullRequestBrief.js';
 import { buildPullRequestDetail } from '@/frontend/modules/pullRequestDetail/entities/pullRequestDetail.js';
 import type { SidePanelState } from '@/frontend/modules/pullRequestDetail/entities/sidePanelState.js';
 import {
@@ -10,7 +9,6 @@ import {
   openPanel,
   showTab,
   visibleSelection,
-  withBrief,
 } from '@/frontend/modules/pullRequestDetail/entities/sidePanelState.js';
 import { engineLabelOf } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/emberContext.presenter.js';
 import type { PullRequestBriefPresenter } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/pullRequestBrief.presenter.js';
@@ -32,7 +30,7 @@ import type {
 } from '@/frontend/shared/foundation/domSeam.js';
 import { trustedHtml } from '@/frontend/shared/foundation/html.js';
 import type { Language } from '@/frontend/shared/foundation/translator.js';
-import type { Notifier, SessionActivity } from '@/frontend/shared/shell/activityPorts.js';
+import type { Notifier } from '@/frontend/shared/shell/activityPorts.js';
 import type { ClipboardWriter, IconRenderer } from '@/frontend/shared/shell/browserPorts.js';
 import type { NavigationPort } from '@/frontend/shared/shell/navigation.js';
 import type { ObservableValue, ReadableValue } from '@/frontend/shared/shell/observableValue.js';
@@ -80,7 +78,6 @@ export type SidePanelControllerDependencies = {
   readonly projectSelection: ReadableValue<ProjectSelection>;
   readonly intents: ShellIntents;
   readonly explainingPullRequests: { publish(mrIds: readonly string[]): void };
-  readonly sessionActivity: SessionActivity;
   readonly notifier: Notifier;
   readonly clipboard: ClipboardWriter;
   readonly dialogs: BrowserDialogs;
@@ -132,6 +129,10 @@ export class SidePanelController {
     ];
     this.render(regions);
     return () => stops.forEach((stop) => stop());
+  }
+
+  private async explain(refresh: boolean): Promise<void> {
+    await this.dependencies.explainPullRequest.execute({ refresh });
   }
 
   private change(transition: (current: SidePanelState) => SidePanelState): void {
@@ -191,25 +192,6 @@ export class SidePanelController {
         });
       },
     };
-  }
-
-  /** Legacy `explainMergeRequest`: only a selected pull request of a loaded project. */
-  private async explain(refresh: boolean): Promise<void> {
-    const selection = this.dependencies.state.current().selection;
-    const projectPath = selection?.projectPath ?? null;
-    if (selection === null || projectPath === null) return;
-    const mrId = selection.row.id;
-    this.change((current) => openPanel(current, 'pr'));
-    if (!needsBriefRequest(briefOf(this.dependencies.state.current(), mrId), refresh)) return;
-    this.dependencies.sessionActivity.trackAction('other');
-    this.change((current) => withBrief(current, mrId, { status: 'loading' }));
-    const outcome = await this.dependencies.explainPullRequest.execute({
-      projectPath,
-      mrNumber: selection.row.mrNumber,
-      refresh,
-    });
-    if (selectedProjectPath(this.dependencies.projectSelection.current()) !== projectPath) return;
-    this.change((current) => withBrief(current, mrId, outcome));
   }
 
   private readyBrief() {

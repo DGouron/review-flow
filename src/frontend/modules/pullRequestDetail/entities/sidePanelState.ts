@@ -91,3 +91,9 @@ export function visibleSelection(
 export function shownTab(selection: PanelSelection | null, tab: PanelTab): PanelTab {
   return tab === 'pr' && selection !== null ? 'pr' : 'ember';
 }
+
+/** Where the drawer state lives (an `ObservableValue` owned by the composition). */
+export interface SidePanelStore {
+  current(): SidePanelState;
+  set(state: SidePanelState): void;
+}

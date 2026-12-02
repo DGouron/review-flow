@@ -119,6 +119,9 @@ export function composePullRequestDetail(dependencies: PullRequestDetailModuleDe
     state,
     explainPullRequest: new ExplainPullRequestUseCase(
       new PullRequestBriefHttpGateway(httpClient, scheduler),
+      state,
+      activeProject,
+      dependencies.sessionActivity,
     ),
     toggleAutoFollowup: new ToggleAutoFollowupUseCase(trackingGateway),
     sidePanelPresenter: new SidePanelPresenter(translator),
@@ -130,7 +133,6 @@ export function composePullRequestDetail(dependencies: PullRequestDetailModuleDe
     projectSelection: dependencies.projectSelection,
     intents: dependencies.intents,
     explainingPullRequests: dependencies.explainingPullRequests,
-    sessionActivity: dependencies.sessionActivity,
     notifier: dependencies.notifier,
     clipboard: dependencies.clipboard,
     dialogs: dependencies.dialogs,
