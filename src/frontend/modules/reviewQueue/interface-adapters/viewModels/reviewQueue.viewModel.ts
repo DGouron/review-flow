@@ -123,7 +123,12 @@ export type QueueRowViewModel = {
   readonly threads: { readonly text: string; readonly tone: string } | null;
   readonly wait: WaitCellViewModel;
   readonly action: RowActionViewModel;
-  readonly explain: { readonly label: string; readonly ariaLabel: string } | null;
+  readonly explain: {
+    readonly label: string;
+    readonly ariaLabel: string;
+    /** The brief is loading in the PR detail panel: spinner and `aria-busy`. */
+    readonly isBusy: boolean;
+  } | null;
   readonly openLabel: string;
   readonly url: string;
 };

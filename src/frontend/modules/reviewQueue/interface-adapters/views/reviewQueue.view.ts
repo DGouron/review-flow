@@ -133,7 +133,7 @@ function rowView(row: QueueRowViewModel): SafeHtml {
     ? html`<span class="queue-threads mono tone-${row.threads.tone}">${row.threads.text}</span>`
     : '';
   const explain = row.explain
-    ? html`<button type="button" class="btn btn-ask" data-action="explain" data-mr-id="${row.id}" aria-label="${row.explain.ariaLabel}">${iconView('circle-help')}${row.explain.label}</button>`
+    ? html`<button type="button" class="btn btn-ask" data-action="explain" data-mr-id="${row.id}" aria-label="${row.explain.ariaLabel}"${row.explain.isBusy ? html` aria-busy="true"` : ''}>${row.explain.isBusy ? iconView('loader-circle', 'spinning') : iconView('circle-help')}${row.explain.label}</button>`
     : '';
   return html`<tr class="${row.className}" data-mr-id="${row.id}">
     <td class="queue-col-select">${checkbox}</td>

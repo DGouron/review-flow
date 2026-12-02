@@ -129,6 +129,21 @@ export class RecordingCanvasContext implements CanvasDrawingContext {
   scale(x: number, y: number): void {
     this.calls.push(['scale', x, y]);
   }
+  save(): void {
+    this.calls.push(['save']);
+  }
+  restore(): void {
+    this.calls.push(['restore']);
+  }
+  clip(): void {
+    this.calls.push(['clip']);
+  }
+  roundRect(x: number, y: number, width: number, height: number, radius: number): void {
+    this.calls.push(['roundRect', x, y, width, height, radius]);
+  }
+  fillRect(x: number, y: number, width: number, height: number): void {
+    this.calls.push(['fillRect', x, y, width, height]);
+  }
   createLinearGradient(x0: number, y0: number, x1: number, y1: number): CanvasGradient {
     return new RecordedGradient([x0, y0, x1, y1]);
   }

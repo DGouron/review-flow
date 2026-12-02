@@ -1,0 +1,64 @@
+import { activeEngineOf } from '@/frontend/modules/pullRequestDetail/entities/activeEngine.js';
+import type { PanelSelection } from '@/frontend/modules/pullRequestDetail/entities/sidePanelState.js';
+import type {
+  EmberContextViewModel,
+  EmberFormLabelsViewModel,
+} from '@/frontend/modules/pullRequestDetail/interface-adapters/viewModels/emberChat.viewModel.js';
+import { formatActiveEngineLabel } from '@/frontend/shared/aiProviderCatalog.js';
+import type { Presenter } from '@/frontend/shared/foundation/presenter.js';
+import type { Translator } from '@/frontend/shared/foundation/translator.js';
+import type { ProjectConfig, Repository } from '@/frontend/shared/shell/projectSelection.js';
+
+const PULL_REQUEST_SUGGESTIONS = ['risks', 'threads'];
+const PROJECT_SUGGESTIONS = ['oldest', 'followups', 'week'];
+
+export type EmberContextScreen = {
+  readonly selection: PanelSelection | null;
+  readonly projectPath: string | null;
+  readonly repositories: readonly Repository[];
+  readonly config: ProjectConfig | null;
+};
+
+/** Legacy `resolveActiveProjectName`. */
+function projectNameOf(projectPath: string | null, repositories: readonly Repository[]): string {
+  if (projectPath === null) return '—';
+  const name = repositories.find((repository) => repository.localPath === projectPath)?.name;
+  if (name) return name;
+  return projectPath.split('/').filter(Boolean).pop() ?? projectPath;
+}
+
+/** Legacy `buildEmberContext` and the Ember form labels. */
+export class EmberContextPresenter implements Presenter<EmberContextScreen, EmberContextViewModel> {
+  constructor(private readonly translator: Translator) {}
+
+  private text(key: string): string {
+    return this.translator.translate(`pullRequestDetail.ember.${key}`);
+  }
+
+  present(screen: EmberContextScreen): EmberContextViewModel {
+    const row = screen.selection?.row ?? null;
+    const engine = activeEngineOf(screen.config);
+    const subject = row
+      ? `${row.prefix}${row.mrNumber}`
+      : projectNameOf(screen.projectPath, screen.repositories);
+    return {
+      title: `${this.text('contextLabel')} — ${subject}`,
+      engine: formatActiveEngineLabel(engine.provider, engine.model),
+      summary: row
+        ? { kind: 'pullRequest', subject: row.subject, scope: row.scope }
+        : { kind: 'project', text: this.text('subtitle') },
+      suggestions: (row ? PULL_REQUEST_SUGGESTIONS : PROJECT_SUGGESTIONS).map((key) =>
+        this.text(`suggestion.${key}`),
+      ),
+    };
+  }
+
+  formLabels(): EmberFormLabelsViewModel {
+    return {
+      inputLabel: this.text('inputLabel'),
+      send: this.text('send'),
+      retry: this.text('retry'),
+      placeholder: this.text('placeholder'),
+    };
+  }
+}

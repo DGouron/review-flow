@@ -28,6 +28,11 @@ export type CanvasDrawingContext = Pick<
   | 'fillText'
   | 'createLinearGradient'
   | 'scale'
+  | 'save'
+  | 'restore'
+  | 'clip'
+  | 'roundRect'
+  | 'fillRect'
 >;
 
 /** The part of an `HTMLCanvasElement` a chart needs: its card width, its pixel size and its 2D context. */
@@ -137,6 +142,16 @@ function applyShapeOrDrawing(context: CanvasDrawingContext, command: CanvasComma
       return context.stroke();
     case 'fillText':
       return context.fillText(command.text, command.x, command.y);
+    case 'save':
+      return context.save();
+    case 'restore':
+      return context.restore();
+    case 'clip':
+      return context.clip();
+    case 'roundRect':
+      return context.roundRect(command.x, command.y, command.width, command.height, command.radius);
+    case 'fillRect':
+      return context.fillRect(command.x, command.y, command.width, command.height);
   }
 }
 

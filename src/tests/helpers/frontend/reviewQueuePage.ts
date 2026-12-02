@@ -3,9 +3,11 @@ import { reviewQueueTranslations } from '@/frontend/modules/reviewQueue/reviewQu
 import type { Language } from '@/frontend/shared/foundation/translator.js';
 import { DictionaryTranslator } from '@/frontend/shared/foundation/translator.js';
 import type { ReviewJobsSnapshot } from '@/frontend/shared/shell/activityPorts.js';
+import { ExplainingPullRequestsChannel } from '@/frontend/shared/shell/explainingPullRequests.js';
 import { IntentChannel, ObservableValue } from '@/frontend/shared/shell/observableValue.js';
 import type { Repository } from '@/frontend/shared/shell/projectSelection.js';
 import type { PullRequestDetailRequest } from '@/frontend/shared/shell/pullRequestDetail.js';
+import type { ReviewQueueCommand } from '@/frontend/shared/shell/reviewQueueCommand.js';
 import { ReviewQueueRowsChannel } from '@/frontend/shared/shell/reviewQueueRows.js';
 import { SlaImpactPreview } from '@/frontend/shared/shell/slaImpactPreview.js';
 import type {
@@ -138,7 +140,9 @@ export function reviewQueuePage(options: ReviewQueuePageOptions = {}) {
     reviewFilesChanged: new IntentChannel<ReviewFilesChange>(),
     openPullRequestDetail: new IntentChannel<PullRequestDetailRequest>(),
     openMergeRequestDetail: new IntentChannel<OpenMergeRequestDetailRequest>(),
+    reviewQueueCommand: new IntentChannel<ReviewQueueCommand>(),
   };
+  const explainingPullRequests = new ExplainingPullRequestsChannel();
   const tribunalRequests: OpenTribunalRequest[] = [];
   const detailRequests: PullRequestDetailRequest[] = [];
   intents.openTribunal.subscribe((request) => tribunalRequests.push(request));
@@ -173,6 +177,7 @@ export function reviewQueuePage(options: ReviewQueuePageOptions = {}) {
     focus,
     dialogs,
     sparks,
+    explainingPullRequests,
   });
   const unmount = module.mount(regions);
   return {
@@ -192,6 +197,7 @@ export function reviewQueuePage(options: ReviewQueuePageOptions = {}) {
     reviewQueueRows,
     slaImpactPreview,
     intents,
+    explainingPullRequests,
     tribunalRequests,
     detailRequests,
     focus,

@@ -43,6 +43,11 @@ export class ProjectConfigBuilder extends EntityBuilder<Mutable<ProjectConfig>, 
     return this;
   }
 
+  withQualityThreshold(qualityThreshold: string | null): this {
+    this.props.qualityThreshold = qualityThreshold;
+    return this;
+  }
+
   build(): ProjectConfig {
     return structuredClone(this.props);
   }

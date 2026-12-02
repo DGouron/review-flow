@@ -58,6 +58,24 @@ export type CanvasCommand =
     }
   | { readonly kind: 'fill' }
   | { readonly kind: 'stroke' }
+  | { readonly kind: 'save' }
+  | { readonly kind: 'restore' }
+  | { readonly kind: 'clip' }
+  | {
+      readonly kind: 'roundRect';
+      readonly x: number;
+      readonly y: number;
+      readonly width: number;
+      readonly height: number;
+      readonly radius: number;
+    }
+  | {
+      readonly kind: 'fillRect';
+      readonly x: number;
+      readonly y: number;
+      readonly width: number;
+      readonly height: number;
+    }
   | { readonly kind: 'fillText'; readonly text: string; readonly x: number; readonly y: number };
 
 /** A chart drawn at a given CSS size. */

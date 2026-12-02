@@ -5,6 +5,7 @@ import {
 } from '@/frontend/modules/reviewQueue/entities/dormantClose.js';
 import { projectAliasesOf } from '@/frontend/modules/reviewQueue/entities/projectAliases.js';
 import type { QueueActionOutcome } from '@/frontend/modules/reviewQueue/entities/queueActionOutcome.js';
+import { adjacentRowId } from '@/frontend/modules/reviewQueue/entities/queueKeyboard.js';
 import { collectQueueRows } from '@/frontend/modules/reviewQueue/entities/queueRows.js';
 import { queueRowSummariesOf } from '@/frontend/modules/reviewQueue/entities/queueRowSummaries.js';
 import type { QueueSession } from '@/frontend/modules/reviewQueue/entities/queueSession.js';
@@ -94,6 +95,7 @@ import type { NavigationBadgesPort, NavigationPort } from '@/frontend/shared/she
 import type { ObservableValue, ReadableValue } from '@/frontend/shared/shell/observableValue.js';
 import type { ProjectSelectionPort, Repository } from '@/frontend/shared/shell/projectSelection.js';
 import { loadedProjectConfig } from '@/frontend/shared/shell/projectSelection.js';
+import type { ReviewQueueCommand } from '@/frontend/shared/shell/reviewQueueCommand.js';
 import type { ReviewQueueRowsPort } from '@/frontend/shared/shell/reviewQueueRows.js';
 import type { SlaImpactPreview, SlaPolicyDraft } from '@/frontend/shared/shell/slaImpactPreview.js';
 import type { ShellIntents } from '@/frontend/shared/shell/viewSlot.js';
@@ -156,11 +158,16 @@ export type ReviewQueueControllerDependencies = {
   readonly dialogs: BrowserDialogs;
   readonly sparks: SparkEffects;
   readonly prompts: QueuePrompts;
+  /** Pull requests whose brief the PR detail panel is loading (busy Explain button). */
+  readonly explainingPullRequests: ReadableValue<readonly string[]>;
   /** The team view counts the published rows. */
   readonly reviewQueueRows: Pick<ReviewQueueRowsPort, 'publish'>;
   /** The settings dialog asks the breach count of a drafted SLA policy. */
   readonly slaImpactPreview: Pick<SlaImpactPreview, 'provide'>;
 };
+
+/** The drawer commands the queue runs itself; `markMerged` goes to the modals. */
+export type QueueDetailCommand = Exclude<ReviewQueueCommand, { kind: 'markMerged' }>;
 
 const TRACKING_POLL_MILLISECONDS = 30_000;
 const SIZE_BLOCK_POLL_MILLISECONDS = 5_000;
@@ -201,6 +208,7 @@ export class ReviewQueueController {
       events.onServerState(() => void this.refreshTracking()),
       events.onPendingReviewsChanged(() => void this.refreshPendingReviews()),
       this.dependencies.language.subscribe(() => this.render()),
+      this.dependencies.explainingPullRequests.subscribe(() => this.render()),
       this.dependencies.intents.focusReviewQueue.subscribe((request) => {
         this.dependencies.session.focus({ ...request, lane: parseQueueLane(request.lane) });
         this.dependencies.navigation.show('queue');
@@ -243,6 +251,41 @@ export class ReviewQueueController {
     if (loaded !== null) tracking.set(loaded);
     this.trackPriorityItems();
     this.render();
+  }
+
+  /** PR detail drawer → queue (lot 249): the actions its buttons share with the queue. */
+  runCommand(command: QueueDetailCommand): void {
+    const { session } = this.dependencies;
+    switch (command.kind) {
+      case 'followup':
+        void this.followup(command.mrId);
+        return;
+      case 'park':
+        if (command.mrId) void this.park([command.mrId]);
+        return;
+      case 'unpark':
+        if (command.mrId) void this.unpark([command.mrId]);
+        return;
+      case 'stepSelection': {
+        const pageRowIds = (this.model?.pageRows ?? []).map((row) => row.id);
+        const nextId = adjacentRowId(
+          pageRowIds,
+          session.selectedId() ?? session.cursorId(),
+          command.step,
+        );
+        if (nextId !== null) this.changeAndRender(() => session.select(nextId));
+        return;
+      }
+      case 'selectCursorRow': {
+        const cursorId = session.cursorId();
+        if (session.selectedId() === null && cursorId !== null) {
+          this.changeAndRender(() => session.select(cursorId));
+        }
+        return;
+      }
+      case 'reloadTracking':
+        void this.refreshTracking();
+    }
   }
 
   /** After the mark-as-merged modal confirmed (legacy `confirmMarkAsMerged`). */
@@ -393,6 +436,7 @@ export class ReviewQueueController {
       checkedIds: session.checkedIds(),
       armedNudge: session.armedNudge(),
       isLoading: this.isLoadingTracking,
+      explainingIds: this.dependencies.explainingPullRequests.current(),
     });
     let changed = false;
     if (!regions.queue.querySelector('#queue-table-slot')) {
