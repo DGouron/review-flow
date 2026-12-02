@@ -1,6 +1,6 @@
 # Frontend dev harness: frontend config, builders and the Robert persona
 
-## Status: drafted
+## Status: implemented
 
 ## Context
 

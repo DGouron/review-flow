@@ -41,6 +41,8 @@ All hook scripts live in `scripts/hooks/` — Antigravity reuses them via `scrip
 |------------|-------------|-------------|------------|
 | Instructions | `CLAUDE.md` | `GEMINI.md` (inlines `CLAUDE.md`) | `GEMINI.md` + `CLAUDE.md` via `.gemini/settings.json` |
 | Universal rules | `.claude/rules/*.md` | `.agents/rules/project-rules.md` (inlines `.claude/rules/`) | Referenced from `GEMINI.md` |
+| Path-scoped rules (frontend, test data) | `.claude/rules/*.md` with `paths:` + `src/frontend/CLAUDE.md` | `.agents/rules/{frontend-rules,test-data-rules}.md` (`trigger: glob`) | Listed in `GEMINI.md`, read manually |
+| Persona Robert | `.claude/skills/robert/` (loaded by 6 agents) | Same skill via `.agents/skills.json` + agent mirrors | `.gemini/commands/robert.toml` |
 | Skills | `.claude/skills/*/SKILL.md` | `.agents/skills.json` → `.claude/skills` | `.gemini/commands/*.toml` + `/skill <name>` |
 | Commands (`/status`, `/test`) | `.claude/commands/*.md` | `.agents/skills/{status,test}/SKILL.md` | `.gemini/commands/{status,test}.toml` |
 | Subagents | `.claude/agents/*.md` | `.agents/plugins/reviewflow/agents/*.md` | Execute protocols directly |

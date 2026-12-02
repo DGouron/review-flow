@@ -174,17 +174,19 @@ All tests in `/src/tests/` mirroring source code:
 /src/tests/
 ├── acceptance/               # Acceptance tests (outer loop SDD — spec → test)
 ├── units/                    # Unit tests (mirror of /src/)
-├── factories/                # Factories to create test data
+├── builders/                 # Builders to create test data (EntityBuilder)
+├── factories/                # Legacy factories — converted to builders by lot 256, never extended
 ├── helpers/                  # Shared test helpers
 ├── stubs/                    # Stub gateways for external dependencies
 └── mocks/                    # Mock data
 ```
 
-### Factories
+### Builders (test data)
 
-- **Location**: `/src/tests/factories/`
-- **Convention**: `<entity>.factory.ts`
-- **Usage**: Always use factories in tests, never hardcoded data
+- **Location**: `/src/tests/builders/`
+- **Convention**: `<subject>.builder.ts`, class `<Subject>Builder` extending `EntityBuilder` (`src/tests/builders/entityBuilder.ts`)
+- **Usage**: Always build test data with builders, never hardcoded data. Rule: `.claude/rules/test-data-builders.md`
+- **Existing factories**: `/src/tests/factories/` stays until **lot 256** converts it to builders. Never add a new factory; do not convert one outside lot 256
 
 ## Technology Stack
 
@@ -357,6 +359,7 @@ Bug found → gh issue create --label bug,P{1,2,3},scope
 
 | Skill | When to use |
 |-------|-------------|
+| `/frontend-architecture` | Creating or migrating a component of the TypeScript dashboard in `src/frontend/` |
 | `/refactoring` | Migration, library replacement, module splitting |
 | `/ddd` | Split domain, define ubiquitous language |
 | `/security` | Scan for secrets before commit, detect tokens and API keys |
@@ -375,6 +378,13 @@ These rules ALWAYS apply:
 - [Scope-discipline](rules/scope-discipline.md) -- one change = one scope = one commit
 - [Coding-standards](rules/coding-standards.md) -- naming, imports, architecture layers, testing
 
+Path-scoped rules (`paths:` frontmatter — Claude Code loads them when a matching file is read or edited):
+- [Test-data-builders](.claude/rules/test-data-builders.md) -- `src/tests/**`: builders, never new factories
+- [Frontend-coding-standards](.claude/rules/frontend-coding-standards.md) -- `src/frontend/**` and frontend tests
+- [Frontend-testing-strategy](.claude/rules/frontend-testing-strategy.md) -- `src/frontend/**` and frontend tests
+
+Frontend entry point: `src/frontend/CLAUDE.md` (nested, loads when working in `src/frontend/`). Backend rules are unchanged by it.
+
 ## Roles (.claude/roles/)
 
 | Role | File | When |
@@ -386,21 +396,25 @@ These rules ALWAYS apply:
 | Documentalist | `documentalist.md` | Documentation tasks |
 | Specifier | `specifier.md` | Specifications & discovery |
 
+## Persona Robert (.claude/skills/robert/)
+
+Robert is the shared senior-dev voice (named after Robert C. Martin): how he thinks, speaks, refuses, and where he finds the why (git, PRs, `docs/specs`, `docs/plans`, `docs/reports`, `docs/architecture`, bug issues). The reviewer, feature-planner, feature-implementer, debug, pair-programming and tdd agents load him; their role file still defines the protocol.
+
 ## Agents (.claude/agents/)
 
 | Agent | Role loaded | When |
 |-------|-------------|------|
-| feature-planner | architect | Plan feature implementation (read-only, produces structured plan) |
-| feature-implementer | senior-dev | Implement features via TDD with self-review loop |
+| feature-planner | architect + Robert | Plan feature implementation (read-only, produces structured plan) |
+| feature-implementer | senior-dev + Robert | Implement features via TDD with self-review loop |
 | architect | architect | Design & implement features |
-| reviewer | code-reviewer | Pre-PR code review |
+| reviewer | code-reviewer + Robert | Pre-PR code review |
 | product-manager | specifier | Specs & discovery |
 | documentalist | documentalist | Documentation management |
 | open-source | -- | OSS health (README, CHANGELOG) |
-| pair-programming | senior-dev | Implement together |
-| debug | senior-dev | Diagnose a bug |
+| pair-programming | senior-dev + Robert | Implement together |
+| debug | senior-dev + Robert | Diagnose a bug |
 | mentor | mentor | Explain a concept |
-| tdd | senior-dev | Double Loop ATDD/TDD |
+| tdd | senior-dev + Robert | Double Loop ATDD/TDD |
 
 ## Hooks (.claude/settings.json)
 

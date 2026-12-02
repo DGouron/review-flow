@@ -20,6 +20,8 @@ The dashboard (`src/dashboard`) is ~15k lines of untyped browser JS plus a 4,358
 | Dependencies | `vite` is the only approved new dependency. Anything else must be justified in the PR description and flagged in the report. |
 | PR flow | Stacked PRs: each wave branches from the branch of the wave it depends on. |
 | Reference | `practivizio-app/platform` and `practivizio-app/editor-tooling` (Clean Architecture frontends) — adapted to vanilla TS and to this repo's naming rules. |
+| Test data | **Builders** extending `EntityBuilder` (`src/tests/builders/entityBuilder.ts`), in `src/tests/builders/<subject>.builder.ts` — repo-wide, never a new factory. Lot 256 converts the existing factories. |
+| Dev harness | Frontend config: nested `src/frontend/CLAUDE.md` + path-scoped rules `.claude/rules/frontend-coding-standards.md`, `frontend-testing-strategy.md`, `test-data-builders.md`, skill `frontend-architecture`; persona **Robert** (`.claude/skills/robert/`) loaded by the reviewer, planner, implementer, debug, pair-programming and tdd agents (lot 255). |
 
 ## Target layout
 
@@ -55,14 +57,14 @@ Rules:
 
 ## Testing
 
-- Tests in `src/tests/units/frontend/` mirroring `src/frontend/` (project rule), acceptance tests in `src/tests/acceptance/`.
+- Tests in `src/tests/units/frontend/` mirroring `src/frontend/` (project rule), acceptance tests in `src/tests/acceptance/frontend/`. Full strategy: `.claude/rules/frontend-testing-strategy.md`.
 - Vitest, `environment: 'node'` by default. Detroit school.
 - **Slice tests**: use case + presenter driven with stub gateways (classes implementing the contract, never `vi.fn()` for gateways), asserting the view model.
 - **Views**: pure functions, asserted on the produced HTML.
 - **HTTP gateways**: tested with an injected fake `fetch` (no MSW).
 - **Controllers**: kept thin; tested through the foundation's DOM seam (lot 244 decides how — a DOM library such as happy-dom is allowed only if lot 244 justifies it).
 - Coverage thresholds (80%) apply to `src/frontend/**`.
-- Factories in `src/tests/factories/`, stubs in `src/tests/stubs/` (project rule).
+- Test data: **builders** in `src/tests/builders/<subject>.builder.ts` extending `EntityBuilder` — never factories (`.claude/rules/test-data-builders.md`). Stubs in `src/tests/stubs/frontend/` (project rule).
 
 ## Build & serving (lot 244 owns the details)
 
@@ -76,6 +78,7 @@ Rules:
 | Spec | Lot | Scope (legacy files) | Base branch | Wave |
 |------|-----|----------------------|-------------|------|
 | 244 | Foundation | toolchain, `src/frontend/shared/foundation`, guardrails, test setup, i18n port, empty preview page | `master` | 1 |
+| 255 | Frontend dev harness | `.claude/` frontend rules + skill, persona Robert, builders rule, Antigravity/Gemini mirrors — no source code | 244 | 1b |
 | 245 | Setup wizard | `setup.html` + `setupWizard*.js` (5 files) | 244 | 2 |
 | 246 | Stats page | `stats.html` + `stats*.js`, `quality.js` usage; vendored Lucide instead of unpkg `@latest` | 244 | 2 |
 | 247 | App shell | `index.html` shell: header, tabs, view navigation, shell preferences, health pill, capacity badge, version update, notifications, desktop notifications, logs, session metrics, loading, realtime WebSocket, project selection | 244 | 2 |
@@ -85,6 +88,7 @@ Rules:
 | 251 | Worktrees & monitoring | `worktreePanel`, `worktreeView`, `monitoringPolling`, `monitoringView` | 247 | 3 |
 | 252 | Settings, projects & overview | `settingsModal`, `budgetSettings`, `aiProviderCatalog`, `managePanel`, `tokenUsage`, `overview`, `keyInsights`, `collapsibleList` | 247 | 3 |
 | 253 | Tribunal 3D | `tribunal*` (6 files) | 247 | 3 |
+| 256 | Factories → builders | convert `src/tests/factories/*` to builders in `src/tests/builders/`, update their tests, delete the factories, sweep the remaining factory mentions in `.claude/skills/clean-architecture/examples.md` | 244 | 2 |
 | 254 | Cutover | preview page becomes `index.html`; delete `src/dashboard` legacy, its tests and dead modules (`queueLanes`, `cardCounters`, `assignee`, `cleanup`, `teamTab`); `allowJs` off; docs | all | 5 |
 
 Cross-lot seams known in advance: `formatBytes` (worktreePanel → monitoring, worktree view), `formatIdleAge` + SLA (queue → PR panel, settings), density preference (shell → queue), `formatTokenCount` (token usage → PR panel), `drawGradeTrendChart` (stats → index). Shared pure helpers move to `src/frontend/shared/` in the lot that first needs them; later lots reuse them.

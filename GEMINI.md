@@ -11,6 +11,10 @@ This file enables **Antigravity** and **Gemini CLI** to work on ReviewFlow in pa
   - `.claude/rules/prompt-structure.md`
   - `.claude/rules/scope-discipline.md`
   - `.claude/rules/coding-standards.md`
+- **Path-scoped rules** (Claude Code loads them by `paths:` frontmatter; Antigravity by `trigger: glob` in `.agents/rules/`; in Gemini CLI read them yourself before touching a matching file):
+  - `src/tests/**` → `.claude/rules/test-data-builders.md` (builders, never new factories)
+  - `src/frontend/**` and frontend tests → `src/frontend/CLAUDE.md`, `.claude/rules/frontend-coding-standards.md`, `.claude/rules/frontend-testing-strategy.md`
+- **Persona**: `.claude/skills/robert/SKILL.md` — the senior-dev voice loaded by the reviewer, feature-planner, feature-implementer, debug, pair-programming and tdd agents (Gemini CLI: `/robert`)
 - **Skills**: `.claude/skills/*/SKILL.md` (loaded automatically in Antigravity via `.agents/skills.json`, and exposed in Gemini CLI via `.gemini/commands/*.toml`)
 - **Commands**: `.claude/commands/status.md` and `.claude/commands/test.md` (exposed as Antigravity skills in `.agents/skills/` and Gemini CLI commands in `.gemini/commands/`)
 - **Roles**: `.claude/roles/*.md`
