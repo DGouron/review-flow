@@ -14,7 +14,10 @@ const PRESET_AGENTS: Record<Preset, AgentDefinition[]> = {
   backend: DEFAULT_BACK_AGENTS,
   frontend: DEFAULT_FRONT_AGENTS,
   fullstack: DEFAULT_FULLSTACK_AGENTS,
-  basic: [],
+  basic: [
+    { name: 'analysis', displayName: 'Analyse' },
+    { name: 'report', displayName: 'Rapport' },
+  ],
   custom: [],
 };
 

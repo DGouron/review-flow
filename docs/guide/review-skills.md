@@ -84,7 +84,7 @@ Full schema: [Project Configuration](./project-config.md).
 
 ## Progress agents
 
-Declare agents in `config.json`, then emit matching markers from the skill; the dashboard tracks each one.
+Declare agents in `config.json`, then call the matching MCP tools from the skill with the same `name`; the dashboard tracks each one. The agents, without `threads` and `report`, are also the audit scope ReviewFlow writes into the review's system prompt.
 
 ```json
 {
@@ -97,9 +97,9 @@ Declare agents in `config.json`, then emit matching markers from the skill; the 
 ```
 
 ```
-[PROGRESS:architecture:started]
+start_agent({ jobId, agentName: "architecture" })
 ... analysis ...
-[PROGRESS:architecture:completed]
+complete_agent({ jobId, agentName: "architecture", status: "success" })
 ```
 
 ## Orchestrated reviews (the tribunal)

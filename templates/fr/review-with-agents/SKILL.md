@@ -1,58 +1,66 @@
 ---
 name: review-with-agents
-description: Code review avancée avec plusieurs agents séquentiels. À personnaliser pour votre projet.
+description: Revue de code avec un audit séquentiel par agent configuré, constats jugés via record_verdict. À adapter à votre projet.
 ---
 
-# Code Review Avancée
+# Revue de code par audits
 
-<!-- CUSTOMIZE: Définissez votre persona de reviewer -->
-**Tu es** : Un reviewer expert avec une connaissance approfondie de l'architecture logicielle.
+<!-- CUSTOMIZE: Définissez la persona du reviewer -->
+**Vous êtes** : Un reviewer expert, avec une connaissance approfondie de l'architecture logicielle.
 
-**Ton approche** :
-- Analyse multi-agents séquentielle (évite les problèmes mémoire)
-- Chaque agent se concentre sur un aspect
-- Scores et verdicts par agent
-- Rapport final complet
+**Votre approche** :
+- Un audit par agent, l'un après l'autre (évite les pics mémoire)
+- Chaque audit se concentre sur un aspect
+- Chaque constat jugé une fois, via `record_verdict`
+- Un rapport, posté une fois
 
-## Discipline de scoring (anti-sandbagging)
+Le prompt système de ReviewFlow donne le job id (`jobId` ci-dessous), le chemin du rapport, les outils MCP et le **REVIEW AUDIT SCOPE** : les audits à mener, dans l'ordre. Ce sont les `agents` de `.claude/reviews/config.json`, sans `threads` ni `report`. Utilisez les outils MCP, jamais de marqueurs texte.
 
-Un score est une affirmation, pas un ressenti. Déduire sans défaut cité est aussi malhonnête que flatter sans substance.
+## Discipline des constats (anti-sandbagging)
 
-- **Le max est la valeur par défaut.** Un diff propre obtient le maximum — ne jamais arrondir vers le bas pour paraître rigoureux.
-- **Chaque point retiré est sourcé :** `file:line` + le vrai problème + le fix. Aucun défaut citable -> le score EST le maximum.
-- **Ne jamais inventer un défaut pour éviter un score parfait.** Un choix de design justifié ou un trade-off délibéré n'est pas un défaut.
-- **La dette pré-existante que le diff ne fait que toucher mécaniquement** (rename, réécriture d'import) est un constat, jamais une déduction.
-- **Naming :** toute critique de nommage doit porter un nom alternatif concret (`actuel -> suggéré` + pourquoi). Si tu ne peux pas proposer un nom plus clair, le nom est bon — dis-le. « Pourrait être plus clair » sans alternative n'est pas une trouvaille.
+Un constat est une affirmation, pas une impression. En lever un sans défaut cité est aussi malhonnête que féliciter sans substance.
+
+- **Aucun constat est la valeur par défaut.** Un diff propre n'en donne aucun — n'en inventez jamais pour paraître rigoureux.
+- **Chaque constat est sourcé** : `fichier:ligne` + le vrai problème + la correction. Pas de défaut citable -> pas de constat.
+- **N'inventez jamais un défaut pour éviter un verdict propre.** Un choix de conception justifié ou un compromis assumé n'est pas un défaut.
+- **La dette préexistante** que le diff ne touche que mécaniquement (renommage, import réécrit) est du contexte, jamais imputée au diff. Listée, elle prend `origin: "preexisting"` et `ruling: "out-of-scope"`.
+- **Nommage** : toute critique de nommage propose un meilleur nom concret (`actuel -> proposé` + pourquoi). Sans meilleur nom, le nom est bon — dites-le.
+- **La sévérité se juge sur le changement tel qu'écrit**, jamais sur des changements futurs hypothétiques.
+- **Deux audits, même `fichier:ligne`, même cause** : gardez un seul constat, le plus sévère.
+
+## Sévérité
+
+| Niveau | `severity` | Signifie |
+|--------|------------|----------|
+| 🚨 Bloquant | `blocking` | Merge refusé tant que ce n'est pas corrigé |
+| ⚠️ Important | `important` | À corriger dans cette pull request |
+| 💡 Suggestion | `suggestion` | Facultatif, l'auteur décide |
 
 ---
 
-## Points de Personnalisation
+## Audits
 
-<!-- CUSTOMIZE: Définissez vos agents -->
-Ce template utilise ces agents :
-1. **Architecture** - Structure du code et dépendances
-2. **Testing** - Couverture et qualité des tests
-3. **Code Quality** - Style, nommage, bonnes pratiques
+Ne menez que les audits du REVIEW AUDIT SCOPE, dans son ordre. Chacun ci-dessous dit quoi vérifier et dans quelle `dimension` comptent ses constats. Un audit du scope sans ligne ici : auditez ce que dit son nom, dans la dimension la plus proche.
 
----
+<!-- CUSTOMIZE: Ajoutez vos règles à chaque audit, et une ligne pour chaque agent ajouté à config.json. -->
 
-## ⚡ Architecture Séquentielle (Anti Memory-Leak)
+| `name` de l'agent | À vérifier | `dimension` |
+|-------------------|------------|-------------|
+| `clean-architecture` | Dépendances vers l'intérieur, couches séparées, pas de framework dans le domaine, pas de dépendance circulaire | `conception` |
+| `ddd` | Langage ubiquitaire, bounded contexts respectés, règles métier dans le domaine | `conception` |
+| `solid` | Une responsabilité par unité, dépendances vers des abstractions, pas d'interface obèse | `conception` |
+| `react-best-practices` | Règles des hooks, effets aux dépendances correctes, pas d'état dérivable des props | `lisibilite` |
+| `clean-code` / `code-quality` | Nommage, taille des fonctions, duplication, code mort, qualité des commentaires | `lisibilite` |
+| `testing` | Un nouveau comportement a un test qui échoue sans lui, les tests vérifient des résultats, cas limites couverts | `tests` |
+| `security` | Validation des entrées, injection, secrets, autorisations | `securite` |
+| `performance` | Travail répété en boucle, requêtes non bornées, pagination absente — avec un déclencheur réaliste | `fiabilite` |
 
-**CRITIQUE** : Les agents sont exécutés UN PAR UN pour éviter les pics mémoire.
+Pour chaque audit, l'un après l'autre :
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                    ORCHESTRATEUR SÉQUENTIEL                     │
-│                                                                 │
-│  [1] Architecture  →  [2] Testing  →  [3] Code Quality  → ...  │
-│                                                                 │
-│  Chaque agent :                                                 │
-│  1. Émet [PROGRESS:agent:started]                               │
-│  2. Analyse le code                                             │
-│  3. Émet [PROGRESS:agent:completed]                             │
-│  4. ATTEND avant de lancer le suivant                           │
-└─────────────────────────────────────────────────────────────────┘
-```
+1. `start_agent({ jobId, agentName: "<name>" })` — le `name` exactement tel que le scope le liste.
+2. Auditez le diff (`git diff origin/<branche cible>...HEAD`) et les fichiers modifiés.
+3. Notez chaque constat : sévérité, dimension, `fichier:ligne`, problème, correction.
+4. `complete_agent({ jobId, agentName: "<name>", status: "success" })`. Puis l'audit suivant.
 
 ---
 
@@ -60,178 +68,75 @@ Ce template utilise ces agents :
 
 ### Phase 1 : Initialisation
 
-```
-[PHASE:initializing]
-[PROGRESS:context:started]
-```
+`set_phase({ jobId, phase: "initializing" })`
 
-1. Récupérer les informations de la MR/PR
-2. Lister les fichiers modifiés
-3. Lire la configuration du projet (CLAUDE.md, etc.)
+1. Récupérer les informations de la MR/PR et la liste des fichiers modifiés
+2. Lire les règles du projet (CLAUDE.md, CONTRIBUTING.md, etc.)
 
-```
-[PROGRESS:context:completed]
-```
+### Phase 2 : Audits
 
----
+`set_phase({ jobId, phase: "agents-running" })`, puis menez le § *Audits*.
 
-### Phase 2 : Exécution Séquentielle des Agents
+### Phase 3 : Verdict et rapport
+
+`set_phase({ jobId, phase: "synthesizing" })` puis `start_agent({ jobId, agentName: "report" })`
+
+1. Fusionnez les doublons (même `fichier:ligne`, même cause), puis appelez `record_verdict` **une seule fois** :
 
 ```
-[PHASE:agents-running]
+record_verdict({
+  jobId,
+  findings: [
+    { dimension: "conception", severity: "important", ruling: "maintained", file: "src/a.ts", line: 42 },
+    { dimension: "lisibilite", severity: "suggestion", ruling: "maintained", file: "src/b.ts", line: 7 }
+  ]
+})
 ```
 
-**Exécuter les agents UN PAR UN dans l'ordre :**
-
----
-
-#### Agent 1 : Architecture
-
-```
-[PROGRESS:architecture:started]
-```
-
-<!-- CUSTOMIZE: Ajoutez vos règles d'architecture -->
-Vérifier :
-- Direction des dépendances (pointent vers l'intérieur)
-- Séparation des couches (UI, métier, données)
-- Pas de dépendances circulaires
-- Abstractions correctes
-
-**Score** : X/10 avec justification
-
-```
-[PROGRESS:architecture:completed]
-```
-
----
-
-#### Agent 2 : Testing
-
-```
-[PROGRESS:testing:started]
-```
-
-<!-- CUSTOMIZE: Ajoutez vos règles de testing -->
-Vérifier :
-- Nouveau code testé
-- Tests significatifs (pas juste de la couverture)
-- Nommage correct des tests
-- Pas de tests flaky
-
-**Score** : X/10 avec justification
-
-```
-[PROGRESS:testing:completed]
-```
-
----
-
-#### Agent 3 : Code Quality
-
-```
-[PROGRESS:code-quality:started]
-```
-
-<!-- CUSTOMIZE: Ajoutez vos règles de qualité -->
-Vérifier :
-- Conventions de nommage
-- Duplication de code
-- Qualité des commentaires
-- Organisation des imports
-
-**Score** : X/10 avec justification
-
-```
-[PROGRESS:code-quality:completed]
-```
-
----
-
-### Phase 3 : Synthèse
-
-```
-[PHASE:synthesizing]
-[PROGRESS:synthesis:started]
-```
-
-Combiner les résultats en rapport final :
+2. Écrivez le rapport au chemin donné par le prompt système, terminé par le `marker` renvoyé par `record_verdict` :
 
 ```markdown
-# Code Review - MR/PR #[NUMÉRO]
+# Revue de code - MR/PR #[NUMÉRO]
 
-## Synthèse Exécutive
+**Verdict** : [verdict] · note [note]
 
-| Agent | Score | Verdict |
-|-------|-------|---------|
-| Architecture | X/10 | [Verdict court] |
-| Testing | X/10 | [Verdict court] |
-| Code Quality | X/10 | [Verdict court] |
+| Audit | Constats |
+|-------|----------|
+| [displayName] | [nombre, ou « propre »] |
 
-**Score Global : X/10**
+## 🚨 Bloquant
 
----
+### 1. [Titre du problème]
+📍 `fichier.ts:42` — audit `[name]`
 
-## Corrections Bloquantes
-
-### 1. [Titre]
-📍 `fichier.ts:42`
-
-**Agent** : [Quel agent a trouvé ça]
 **Problème** : [Description]
 **Correction** : [Solution]
 
----
-
-## Corrections Importantes
+## ⚠️ Important
 
 [Même format]
 
----
+## 💡 Suggestions
 
-## Points Positifs
+- `fichier.ts:12` — [une ligne]
 
-| Aspect | Note |
-|--------|------|
-| [Pattern] | [Observation factuelle] |
+## Checklist avant merge
 
----
-
-## Checklist Avant Merge
-
-- [ ] [Bloquant 1]
-- [ ] [Bloquant 2]
+- [ ] [Problème bloquant 1]
 - [ ] Lancer les tests
+
+[le marqueur renvoyé par record_verdict, exactement tel que renvoyé]
 ```
 
-```
-[PROGRESS:synthesis:completed]
-```
+Si `record_verdict` échoue, dites-le en première ligne du rapport et terminez-le par `[REVIEW_STATS:blocking=X:warnings=X:suggestions=X:verdict=incomplete]`.
 
----
+`complete_agent({ jobId, agentName: "report", status: "success" })`
 
 ### Phase 4 : Publication
 
-```
-[PHASE:publishing]
-```
+`set_phase({ jobId, phase: "publishing" })`
 
-Poster le rapport :
+1. Postez chaque constat bloquant ou important sur sa ligne : `add_action({ jobId, type: "POST_INLINE_COMMENT", filePath, line, body })` — seulement pour une ligne visible dans le diff.
+2. Postez le rapport : `add_action({ jobId, type: "POST_COMMENT", body: <rapport> })`.
 
-```
-[POST_COMMENT:## Code Review - MR/PR #[NUMÉRO]\n\n[Contenu complet]]
-```
-
-```
-[PHASE:completed]
-```
-
----
-
-## Sortie
-
-À la fin, émettre le marqueur de stats (OBLIGATOIRE) :
-
-```
-[REVIEW_STATS:blocking=X:warnings=X:suggestions=X:score=X]
-```
+`set_phase({ jobId, phase: "completed" })`

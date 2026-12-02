@@ -1,78 +1,44 @@
 # review-with-agents
 
-An advanced code review skill with multiple sequential agents.
+A code review skill that runs one sequential audit per agent configured for the project.
 
 ## Overview
 
-This template provides a multi-agent review structure:
-- Sequential execution to prevent memory issues
-- Each agent focuses on one aspect
-- Individual scores per agent
-- Real-time progress tracking via dashboard
+- The audits are the `agents` of `.claude/reviews/config.json` (without `threads` and `report`); ReviewFlow hands them to the review as its **REVIEW AUDIT SCOPE**
+- Each audit is tracked with `start_agent` / `complete_agent` under its exact `name`
+- Audits run one after the other, never in parallel, to avoid memory spikes
+- The verdict and grade come from the `record_verdict` MCP tool
 
 ## Installation
+
+`reviewflow setup` writes it for you with the **Backend**, **Frontend**, **Fullstack** or **Custom** preset, together with the matching `agents`. By hand:
 
 1. Copy this folder to your project:
    ```bash
    cp -r templates/en/review-with-agents .claude/skills/my-review
    ```
-
-2. Rename the skill in `SKILL.md` frontmatter
-
-3. Customize agents in `<!-- CUSTOMIZE: -->` sections
-
-4. Configure agents in `.claude/reviews/config.json`:
+2. Set the skill name in the `SKILL.md` frontmatter to `my-review`.
+3. Customize the audits table in the `<!-- CUSTOMIZE: -->` section.
+4. Configure the audits in `.claude/reviews/config.json`:
    ```json
    {
      "reviewSkill": "my-review",
      "agents": [
-       { "name": "architecture", "displayName": "Architecture" },
+       { "name": "clean-architecture", "displayName": "Clean Archi" },
        { "name": "testing", "displayName": "Testing" },
-       { "name": "code-quality", "displayName": "Code Quality" }
+       { "name": "code-quality", "displayName": "Code Quality" },
+       { "name": "report", "displayName": "Rapport" }
      ]
    }
    ```
 
-## Adding/Removing Agents
+## Adding an audit
 
-To add a new agent:
-
-1. Add a new section in `SKILL.md`:
-   ```markdown
-   #### Agent X: [Name]
-
-   ```
-   [PROGRESS:agent-name:started]
-   ```
-
-   [Analysis instructions]
-
-   ```
-   [PROGRESS:agent-name:completed]
-   ```
-   ```
-
-2. Update the `agents` array in config.json
-
-3. Update the synthesis section to include the new agent
-
-## Memory Management
-
-The sequential architecture is critical:
-- **Never run agents in parallel**
-- Each agent must complete before the next starts
-- This prevents memory spikes (2GB vs 17GB)
-
-## Markers Used
-
-| Marker | Purpose |
-|--------|---------|
-| `[PHASE:...]` | Track review phase |
-| `[PROGRESS:agent:started/completed]` | Track each agent |
-| `[POST_COMMENT:...]` | Post final report |
-| `[REVIEW_STATS:...]` | Report statistics |
+1. Add `{ "name": "<name>", "displayName": "<label>" }` to `agents`.
+2. Add a row for `<name>` to the audits table of `SKILL.md`: what to check and its `dimension`.
 
 ## See Also
 
 - [review-basic](../review-basic/) - Simpler single-pass template
-- [REVIEW-SKILLS-GUIDE.md](../../../docs/REVIEW-SKILLS-GUIDE.md)
+- [review-orchestrated](../review-orchestrated/) - The tribunal: lots, contradiction, arbiter
+- [Review skills guide](https://dgouron.github.io/review-flow/guide/review-skills)

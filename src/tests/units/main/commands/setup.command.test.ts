@@ -248,6 +248,19 @@ describe('templatesDirectoryOf', () => {
   });
 
   it.each(SKILL_TEMPLATES.flatMap((template) => [`en/${template}`, `fr/${template}`]))(
+    'writes the %s template for the MCP tools the system prompt imposes, never text markers',
+    (templatePath) => {
+      const content = readFileSync(
+        join(repositoryRoot, 'templates', templatePath, 'SKILL.md'),
+        'utf-8',
+      );
+
+      expect(content).toContain('record_verdict');
+      expect(content).not.toMatch(/\[(PHASE|PROGRESS|POST_COMMENT|THREAD_REPLY|THREAD_RESOLVE):/);
+    },
+  );
+
+  it.each(SKILL_TEMPLATES.flatMap((template) => [`en/${template}`, `fr/${template}`]))(
     'finds the %s template where the setup module resolves templates/',
     (templatePath) => {
       const setupModuleDirectory = join(repositoryRoot, 'src', 'main', 'commands');
