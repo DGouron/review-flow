@@ -11,17 +11,16 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { describe, expect, it } from 'vitest';
 
 import { repositoriesRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/repositories.routes.js';
+import type { RepositoryConfig } from '@/modules/shared-kernel/entities/repositoryConfig/repositoryConfig.js';
 import { OverviewPresenter } from '@/modules/statistics-insights/interface-adapters/presenters/overview.presenter.js';
+import { RepositoryConfigBuilder } from '@/tests/builders/repositoryConfig.builder.js';
 import { ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
 import { ProjectStatsApiResponseFactory } from '@/tests/factories/projectStatsApiResponse.factory.js';
 import { RecentReviewFileFactory } from '@/tests/factories/recentReviewFile.factory.js';
-import { RepositoryConfigFactory } from '@/tests/factories/repositoryConfig.factory.js';
 
 const NOW = new Date('2026-05-25T12:00:00.000Z');
 
-async function buildAcceptanceApp(
-  repositories: ReturnType<typeof RepositoryConfigFactory.create>[],
-): Promise<FastifyInstance> {
+async function buildAcceptanceApp(repositories: RepositoryConfig[]): Promise<FastifyInstance> {
   const app = Fastify();
   await app.register(repositoriesRoutes, {
     getRepositories: () => repositories,
@@ -36,18 +35,18 @@ describe('Acceptance — SPEC-91: Dashboard Multi-Project Overview', () => {
   describe('GET /api/repositories — tab bar data source', () => {
     it('returns enabled and disabled repos with name, localPath, platform, enabled', async () => {
       const repositories = [
-        RepositoryConfigFactory.create({
-          name: 'frontend',
-          localPath: '/repos/frontend',
-          platform: 'gitlab',
-          enabled: true,
-        }),
-        RepositoryConfigFactory.create({
-          name: 'api',
-          localPath: '/repos/api',
-          platform: 'github',
-          enabled: false,
-        }),
+        new RepositoryConfigBuilder()
+          .withName('frontend')
+          .withLocalPath('/repos/frontend')
+          .withPlatform('gitlab')
+          .withEnabled(true)
+          .build(),
+        new RepositoryConfigBuilder()
+          .withName('api')
+          .withLocalPath('/repos/api')
+          .withPlatform('github')
+          .withEnabled(false)
+          .build(),
       ];
       const app = await buildAcceptanceApp(repositories);
 
@@ -103,16 +102,16 @@ describe('Acceptance — SPEC-91: Dashboard Multi-Project Overview', () => {
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({
-            name: 'frontend',
-            localPath: '/repos/frontend',
-            platform: 'gitlab',
-          }),
-          RepositoryConfigFactory.create({
-            name: 'api',
-            localPath: '/repos/api',
-            platform: 'github',
-          }),
+          new RepositoryConfigBuilder()
+            .withName('frontend')
+            .withLocalPath('/repos/frontend')
+            .withPlatform('gitlab')
+            .build(),
+          new RepositoryConfigBuilder()
+            .withName('api')
+            .withLocalPath('/repos/api')
+            .withPlatform('github')
+            .build(),
         ],
         activeJobs: [
           {
@@ -174,8 +173,11 @@ describe('Acceptance — SPEC-91: Dashboard Multi-Project Overview', () => {
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({ name: 'frontend', localPath: '/repos/frontend' }),
-          RepositoryConfigFactory.create({ name: 'api', localPath: '/repos/api' }),
+          new RepositoryConfigBuilder()
+            .withName('frontend')
+            .withLocalPath('/repos/frontend')
+            .build(),
+          new RepositoryConfigBuilder().withName('api').withLocalPath('/repos/api').build(),
         ],
         activeJobs: [],
         projectStats: [
@@ -226,8 +228,11 @@ describe('Acceptance — SPEC-91: Dashboard Multi-Project Overview', () => {
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({ name: 'frontend', localPath: '/repos/frontend' }),
-          RepositoryConfigFactory.create({ name: 'api', localPath: '/repos/api' }),
+          new RepositoryConfigBuilder()
+            .withName('frontend')
+            .withLocalPath('/repos/frontend')
+            .build(),
+          new RepositoryConfigBuilder().withName('api').withLocalPath('/repos/api').build(),
         ],
         activeJobs: [],
         projectStats: [],
@@ -264,7 +269,7 @@ describe('Acceptance — SPEC-91: Dashboard Multi-Project Overview', () => {
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({ name: 'new-project', localPath: '/repos/new' }),
+          new RepositoryConfigBuilder().withName('new-project').withLocalPath('/repos/new').build(),
         ],
         activeJobs: [],
         projectStats: [
@@ -293,7 +298,10 @@ describe('Acceptance — SPEC-91: Dashboard Multi-Project Overview', () => {
 
       const beforeCompletion = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({ name: 'frontend', localPath: '/repos/frontend' }),
+          new RepositoryConfigBuilder()
+            .withName('frontend')
+            .withLocalPath('/repos/frontend')
+            .build(),
         ],
         activeJobs: [
           {
@@ -313,7 +321,10 @@ describe('Acceptance — SPEC-91: Dashboard Multi-Project Overview', () => {
 
       const afterCompletion = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({ name: 'frontend', localPath: '/repos/frontend' }),
+          new RepositoryConfigBuilder()
+            .withName('frontend')
+            .withLocalPath('/repos/frontend')
+            .build(),
         ],
         activeJobs: [],
         projectStats: [],

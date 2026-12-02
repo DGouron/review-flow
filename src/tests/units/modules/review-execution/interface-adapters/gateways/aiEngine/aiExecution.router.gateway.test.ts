@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { RouterAiExecutionGateway } from '@/modules/review-execution/interface-adapters/gateways/aiEngine/aiExecution.router.gateway.js';
-import { ReviewJobFactory } from '@/tests/factories/reviewJob.factory.js';
+import { ReviewJobBuilder } from '@/tests/builders/reviewJob.builder.js';
 
 describe('RouterAiExecutionGateway', () => {
   it('delegates anthropic jobs directly to ClaudeReviewInvoker', async () => {
@@ -17,7 +17,7 @@ describe('RouterAiExecutionGateway', () => {
       probeProvider: async () => ({ available: true, detail: 'ok', remediation: null }),
     });
 
-    const job = ReviewJobFactory.create();
+    const job = new ReviewJobBuilder().build();
     const result = await gateway.execute(
       job,
       { provider: 'anthropic', model: 'sonnet-4' },
@@ -41,7 +41,7 @@ describe('RouterAiExecutionGateway', () => {
     });
 
     const result = await gateway.execute(
-      ReviewJobFactory.create(),
+      new ReviewJobBuilder().build(),
       { provider: 'openai', model: 'gpt-5' },
       () => {},
       new AbortController().signal,

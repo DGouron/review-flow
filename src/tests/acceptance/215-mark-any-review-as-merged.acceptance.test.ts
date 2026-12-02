@@ -16,7 +16,7 @@ import type { ReviewRequestStateValue } from '@/modules/review-execution/entitie
 import type { TrackedMr } from '@/modules/tracking/entities/tracking/trackedMr.js';
 import { mrTrackingRoutes } from '@/modules/tracking/interface-adapters/controllers/http/mrTracking.routes.js';
 import type { RemoveResult } from '@/modules/worktree-management/entities/worktree/worktree.schema.js';
-import { ReviewContextFactory } from '@/tests/factories/reviewContext.factory.js';
+import { ReviewContextBuilder } from '@/tests/builders/reviewContext.builder.js';
 import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
 import { createCapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 import { StubReviewContextGateway } from '@/tests/stubs/reviewContextGateway.stub.js';
@@ -136,7 +136,7 @@ describe('Acceptance — SPEC-215: Mark any review as merged', () => {
       seedMr(harness, { state: 'pending-review', platform: 'gitlab', mrNumber: 42 });
       harness.contextGateway.setContext(
         'mr-42',
-        ReviewContextFactory.create({ mergeRequestId: 'mr-42' }),
+        new ReviewContextBuilder().withMergeRequestId('mr-42').build(),
       );
       harness.cancelJob.mockReturnValue(true);
 

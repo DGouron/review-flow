@@ -6,8 +6,8 @@ import {
 } from '@/modules/review-brief/usecases/explainReviewRequest/explainReviewRequest.usecase.js';
 import type { Platform } from '@/modules/tracking/entities/tracking/reviewRequestTracking.gateway.js';
 import { ChangedFileBuilder } from '@/tests/builders/changedFile.builder.js';
+import { ReviewContextThreadBuilder } from '@/tests/builders/reviewContext.builder.js';
 import { ReviewBriefFactory } from '@/tests/factories/reviewBrief.factory.js';
-import { ReviewContextFactory } from '@/tests/factories/reviewContext.factory.js';
 import { ReviewRequestOverviewFactory } from '@/tests/factories/reviewRequestOverview.factory.js';
 import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
 import { StubChangedFilesFetchGateway } from '@/tests/stubs/changedFilesFetch.stub.js';
@@ -175,9 +175,9 @@ describe('ExplainReviewRequestUseCase', () => {
 
     it('gives the model the review threads', async () => {
       threads.setThreads([
-        ReviewContextFactory.createThread({
-          comments: [{ author: 'alice', body: 'Why round here?', createdAt: '' }],
-        }),
+        new ReviewContextThreadBuilder()
+          .withComments([{ author: 'alice', body: 'Why round here?', createdAt: '' }])
+          .build(),
       ]);
 
       await useCase.execute(input());

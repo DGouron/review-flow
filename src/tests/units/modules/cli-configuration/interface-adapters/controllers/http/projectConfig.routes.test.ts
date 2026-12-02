@@ -8,7 +8,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { ProjectConfig } from '@/config/projectConfig.js';
 import { projectConfigRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/projectConfig.routes.js';
 import { UpdateProjectConfigUseCase } from '@/modules/cli-configuration/usecases/projectConfig/updateProjectConfig.usecase.js';
-import { ProjectConfigFactory } from '@/tests/factories/projectConfig.factory.js';
+import { ProjectConfigBuilder } from '@/tests/builders/projectConfig.builder.js';
 import { StubProjectConfigGateway } from '@/tests/stubs/projectConfigGateway.stub.js';
 
 vi.mock('node:fs/promises', async () => {
@@ -45,12 +45,7 @@ describe('projectConfigRoutes — GET /api/project-config', () => {
 
   it('returns the config payload including reviewFocus when present', async () => {
     vi.mocked(fsPromises.readFile).mockResolvedValue(
-      jsonResponse(
-        ProjectConfigFactory.create({
-          reviewFocus: 'back',
-          reviewSkill: undefined,
-        }),
-      ),
+      jsonResponse(new ProjectConfigBuilder().withReviewFocus('back').withoutReviewSkill().build()),
     );
     vi.mocked(fsPromises.stat).mockResolvedValue(fakeStats());
 
@@ -68,12 +63,7 @@ describe('projectConfigRoutes — GET /api/project-config', () => {
 
   it('accepts a config without reviewSkill when reviewFocus is set', async () => {
     vi.mocked(fsPromises.readFile).mockResolvedValue(
-      jsonResponse(
-        ProjectConfigFactory.create({
-          reviewFocus: 'doc',
-          reviewSkill: undefined,
-        }),
-      ),
+      jsonResponse(new ProjectConfigBuilder().withReviewFocus('doc').withoutReviewSkill().build()),
     );
     vi.mocked(fsPromises.stat).mockResolvedValue(fakeStats());
 
@@ -90,11 +80,7 @@ describe('projectConfigRoutes — GET /api/project-config', () => {
 
   it('rejects an invalid reviewFocus value', async () => {
     vi.mocked(fsPromises.readFile).mockResolvedValue(
-      jsonResponse(
-        ProjectConfigFactory.create({
-          reviewFocus: 'mobile',
-        }),
-      ),
+      jsonResponse(new ProjectConfigBuilder().withReviewFocus('mobile').build()),
     );
 
     const app = await buildApp();
@@ -133,12 +119,7 @@ describe('projectConfigRoutes — GET /api/project-config', () => {
 
   it('checks the SKILL.md derived from reviewFocus when reviewSkill is absent', async () => {
     vi.mocked(fsPromises.readFile).mockResolvedValue(
-      jsonResponse(
-        ProjectConfigFactory.create({
-          reviewFocus: 'back',
-          reviewSkill: undefined,
-        }),
-      ),
+      jsonResponse(new ProjectConfigBuilder().withReviewFocus('back').withoutReviewSkill().build()),
     );
     const statMock = vi.mocked(fsPromises.stat);
     statMock.mockResolvedValue(fakeStats());
@@ -158,12 +139,7 @@ describe('projectConfigRoutes — GET /api/project-config', () => {
 
   it('returns a clear error when the derived SKILL.md does not exist', async () => {
     vi.mocked(fsPromises.readFile).mockResolvedValue(
-      jsonResponse(
-        ProjectConfigFactory.create({
-          reviewFocus: 'back',
-          reviewSkill: undefined,
-        }),
-      ),
+      jsonResponse(new ProjectConfigBuilder().withReviewFocus('back').withoutReviewSkill().build()),
     );
     vi.mocked(fsPromises.stat).mockRejectedValue(new Error('ENOENT'));
 
@@ -223,7 +199,7 @@ describe('projectConfigRoutes — GET /api/project-config', () => {
 
   it('resolves the reviewSkill SKILL.md when reviewSkill is explicitly set', async () => {
     vi.mocked(fsPromises.readFile).mockResolvedValue(
-      jsonResponse(ProjectConfigFactory.create({ reviewSkill: 'review-front' })),
+      jsonResponse(new ProjectConfigBuilder().withReviewSkill('review-front').build()),
     );
     const statMock = vi.mocked(fsPromises.stat);
     statMock.mockResolvedValue(fakeStats());
@@ -243,7 +219,7 @@ describe('projectConfigRoutes — GET /api/project-config', () => {
   });
 
   it('rejects a config whose agents field is not an array', async () => {
-    const config = { ...ProjectConfigFactory.create(), agents: 'not-an-array' };
+    const config = { ...new ProjectConfigBuilder().build(), agents: 'not-an-array' };
     vi.mocked(fsPromises.readFile).mockResolvedValue(jsonResponse(config));
     vi.mocked(fsPromises.stat).mockResolvedValue(fakeStats());
 
@@ -261,7 +237,7 @@ describe('projectConfigRoutes — GET /api/project-config', () => {
 
   it('rejects a config whose agents entries are malformed', async () => {
     const config = {
-      ...ProjectConfigFactory.create(),
+      ...new ProjectConfigBuilder().build(),
       agents: [{ name: '', displayName: '' }],
     };
     vi.mocked(fsPromises.readFile).mockResolvedValue(jsonResponse(config));
@@ -282,9 +258,9 @@ describe('projectConfigRoutes — GET /api/project-config', () => {
   it('accepts a config with a well-formed agents array', async () => {
     vi.mocked(fsPromises.readFile).mockResolvedValue(
       jsonResponse(
-        ProjectConfigFactory.create({
-          agents: [{ name: 'security', displayName: 'Security Auditor' }],
-        }),
+        new ProjectConfigBuilder()
+          .withAgents([{ name: 'security', displayName: 'Security Auditor' }])
+          .build(),
       ),
     );
     vi.mocked(fsPromises.stat).mockResolvedValue(fakeStats());

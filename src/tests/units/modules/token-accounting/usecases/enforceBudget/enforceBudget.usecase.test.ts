@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 
 import { EnforceBudgetUseCase } from '@/modules/token-accounting/usecases/enforceBudget/enforceBudget.usecase.js';
 import { GetBudgetStatusUseCase } from '@/modules/token-accounting/usecases/getBudgetStatus/getBudgetStatus.usecase.js';
-import { TokenUsageRecordFactory } from '@/tests/factories/tokenUsage.factory.js';
+import { TokenUsageRecordBuilder } from '@/tests/builders/tokenUsage.builder.js';
 import { StubBudgetGateway } from '@/tests/stubs/budget.stub.js';
 import { StubTokenUsageGateway } from '@/tests/stubs/tokenUsage.stub.js';
 
@@ -23,16 +23,16 @@ describe('EnforceBudgetUseCase', () => {
 
   it('returns accepted=true when the current consumption is below the limit', async () => {
     tokenUsageGateway.setRecords([
-      TokenUsageRecordFactory.create({
-        recordedAt: '2026-05-10T00:00:00Z',
-        usage: {
+      new TokenUsageRecordBuilder()
+        .withRecordedAt('2026-05-10T00:00:00Z')
+        .withUsage({
           inputTokens: 0,
           outputTokens: 0,
           cacheCreationInputTokens: 0,
           cacheReadInputTokens: 0,
           costUsd: 199.99,
-        },
-      }),
+        })
+        .build(),
     ]);
 
     const decision = await useCase.execute({ localPaths: ['/project'], now });
@@ -43,16 +43,16 @@ describe('EnforceBudgetUseCase', () => {
 
   it('returns accepted=false when the current consumption meets or exceeds the limit', async () => {
     tokenUsageGateway.setRecords([
-      TokenUsageRecordFactory.create({
-        recordedAt: '2026-05-10T00:00:00Z',
-        usage: {
+      new TokenUsageRecordBuilder()
+        .withRecordedAt('2026-05-10T00:00:00Z')
+        .withUsage({
           inputTokens: 0,
           outputTokens: 0,
           cacheCreationInputTokens: 0,
           cacheReadInputTokens: 0,
           costUsd: 200.1,
-        },
-      }),
+        })
+        .build(),
     ]);
 
     const decision = await useCase.execute({ localPaths: ['/project'], now });
@@ -63,16 +63,16 @@ describe('EnforceBudgetUseCase', () => {
 
   it('exposes the recomputed status verbatim so callers can broadcast it', async () => {
     tokenUsageGateway.setRecords([
-      TokenUsageRecordFactory.create({
-        recordedAt: '2026-05-10T00:00:00Z',
-        usage: {
+      new TokenUsageRecordBuilder()
+        .withRecordedAt('2026-05-10T00:00:00Z')
+        .withUsage({
           inputTokens: 0,
           outputTokens: 0,
           cacheCreationInputTokens: 0,
           cacheReadInputTokens: 0,
           costUsd: 250,
-        },
-      }),
+        })
+        .build(),
     ]);
 
     const decision = await useCase.execute({ localPaths: ['/project'], now });

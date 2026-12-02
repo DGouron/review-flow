@@ -21,7 +21,7 @@ import {
 import { mrTrackingRoutes } from '@/modules/tracking/interface-adapters/controllers/http/mrTracking.routes.js';
 import { GetProjectSlaSummaryUseCase } from '@/modules/tracking/usecases/tracking/getProjectSlaSummary.usecase.js';
 import type { RemoveResult } from '@/modules/worktree-management/entities/worktree/worktree.schema.js';
-import { RepositoryConfigFactory } from '@/tests/factories/repositoryConfig.factory.js';
+import { RepositoryConfigBuilder } from '@/tests/builders/repositoryConfig.builder.js';
 import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { StubProjectConfigGateway } from '@/tests/stubs/projectConfigGateway.stub.js';
@@ -71,20 +71,20 @@ async function createSlaApp(input: {
   repositories?: RepositoryConfig[];
 }) {
   const repositories: RepositoryConfig[] = input.repositories ?? [
-    RepositoryConfigFactory.create({
-      name: 'acme-core',
-      localPath: PROJECT_A,
-      platform: 'github',
-      enabled: true,
-      remoteUrl: 'https://github.com/acme/core',
-    }),
-    RepositoryConfigFactory.create({
-      name: 'acme-tooling',
-      localPath: PROJECT_B,
-      platform: 'github',
-      enabled: true,
-      remoteUrl: 'https://github.com/acme/tooling',
-    }),
+    new RepositoryConfigBuilder()
+      .withName('acme-core')
+      .withLocalPath(PROJECT_A)
+      .withPlatform('github')
+      .withEnabled(true)
+      .withRemoteUrl('https://github.com/acme/core')
+      .build(),
+    new RepositoryConfigBuilder()
+      .withName('acme-tooling')
+      .withLocalPath(PROJECT_B)
+      .withPlatform('github')
+      .withEnabled(true)
+      .withRemoteUrl('https://github.com/acme/tooling')
+      .build(),
   ];
   const getReviewSla = (projectPath: string): ReviewSlaConfig =>
     resolveSlaFromGateway(input.configGateway, projectPath);

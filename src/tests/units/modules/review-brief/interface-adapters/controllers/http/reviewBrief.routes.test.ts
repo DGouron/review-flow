@@ -6,7 +6,7 @@ import { ExplainReviewRequestUseCase } from '@/modules/review-brief/usecases/exp
 import type { Language } from '@/modules/shared-kernel/entities/language/language.schema.js';
 import type { RepositoryConfig } from '@/modules/shared-kernel/entities/repositoryConfig/repositoryConfig.js';
 import { ChangedFileBuilder } from '@/tests/builders/changedFile.builder.js';
-import { RepositoryConfigFactory } from '@/tests/factories/repositoryConfig.factory.js';
+import { RepositoryConfigBuilder } from '@/tests/builders/repositoryConfig.builder.js';
 import { ReviewRequestOverviewFactory } from '@/tests/factories/reviewRequestOverview.factory.js';
 import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
 import { createCapturingLogger, type CapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
@@ -40,7 +40,7 @@ describe('reviewBriefRoutes — POST /api/mr-tracking/brief', () => {
     ]);
     model = new StubReviewBriefModelGateway();
     capturingLogger = createCapturingLogger();
-    repositories = [RepositoryConfigFactory.create({ localPath: PROJECT_PATH })];
+    repositories = [new RepositoryConfigBuilder().withLocalPath(PROJECT_PATH).build()];
     language = 'en';
 
     app = Fastify();
@@ -96,7 +96,9 @@ describe('reviewBriefRoutes — POST /api/mr-tracking/brief', () => {
     });
 
     it('when the project is disabled', async () => {
-      repositories = [RepositoryConfigFactory.create({ localPath: PROJECT_PATH, enabled: false })];
+      repositories = [
+        new RepositoryConfigBuilder().withLocalPath(PROJECT_PATH).withEnabled(false).build(),
+      ];
 
       const response = await post({ projectPath: PROJECT_PATH, mrNumber: MR_NUMBER });
 

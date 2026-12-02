@@ -1,10 +1,11 @@
+import { ReviewJobBuilder } from '@/tests/builders/reviewJob.builder.js';
+
 import { GitHubEventFactory } from '../../factories/gitHubEvent.factory.js';
 import { GitLabEventFactory } from '../../factories/gitLabEvent.factory.js';
-import { ReviewJobFactory } from '../../factories/reviewJob.factory.js';
 
 describe('ReviewJobFactory', () => {
   it('should create a valid ReviewJob with defaults', () => {
-    const job = ReviewJobFactory.create();
+    const job = new ReviewJobBuilder().build();
 
     expect(job.id).toBe('gitlab:test-org/test-project:42');
     expect(job.platform).toBe('gitlab');
@@ -13,7 +14,7 @@ describe('ReviewJobFactory', () => {
   });
 
   it('should allow overriding specific fields', () => {
-    const job = ReviewJobFactory.create({ mrNumber: 99, sourceBranch: 'hotfix/urgent' });
+    const job = new ReviewJobBuilder().withMrNumber(99).withSourceBranch('hotfix/urgent').build();
 
     expect(job.mrNumber).toBe(99);
     expect(job.sourceBranch).toBe('hotfix/urgent');
@@ -21,14 +22,14 @@ describe('ReviewJobFactory', () => {
   });
 
   it('should create a GitHub job', () => {
-    const job = ReviewJobFactory.createGitHub();
+    const job = new ReviewJobBuilder().withGitHubPullRequest().build();
 
     expect(job.platform).toBe('github');
     expect(job.mrUrl).toContain('github.com');
   });
 
   it('should create a followup job', () => {
-    const job = ReviewJobFactory.createFollowup();
+    const job = new ReviewJobBuilder().withJobType('followup').build();
 
     expect(job.jobType).toBe('followup');
   });

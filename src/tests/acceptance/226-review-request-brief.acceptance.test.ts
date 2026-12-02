@@ -10,9 +10,9 @@ import { ReviewBriefCacheFileSystemGateway } from '@/modules/review-brief/interf
 import { ExplainReviewRequestUseCase } from '@/modules/review-brief/usecases/explainReviewRequest/explainReviewRequest.usecase.js';
 import type { Language } from '@/modules/shared-kernel/entities/language/language.schema.js';
 import { ChangedFileBuilder } from '@/tests/builders/changedFile.builder.js';
-import { RepositoryConfigFactory } from '@/tests/factories/repositoryConfig.factory.js';
+import { RepositoryConfigBuilder } from '@/tests/builders/repositoryConfig.builder.js';
+import { ReviewContextThreadBuilder } from '@/tests/builders/reviewContext.builder.js';
 import { ReviewBriefFactory } from '@/tests/factories/reviewBrief.factory.js';
-import { ReviewContextFactory } from '@/tests/factories/reviewContext.factory.js';
 import { ReviewRequestOverviewFactory } from '@/tests/factories/reviewRequestOverview.factory.js';
 import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
 import { createCapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
@@ -78,7 +78,7 @@ async function buildHarness(homeDir: string): Promise<Harness> {
 
   const app = Fastify();
   await app.register(reviewBriefRoutes, {
-    getRepositories: () => [RepositoryConfigFactory.create({ localPath: PROJECT_PATH })],
+    getRepositories: () => [new RepositoryConfigBuilder().withLocalPath(PROJECT_PATH).build()],
     explainReviewRequest,
     getLanguage: () => language,
     logger: createCapturingLogger().logger,
@@ -348,13 +348,13 @@ describe('Explain a review request in one click (acceptance, SPEC-226)', () => {
 
     it('threads: the review conversation is part of the material', async () => {
       harness.threads.setThreads([
-        ReviewContextFactory.createThread({
-          body: 'Why round here?',
-          comments: [
+        new ReviewContextThreadBuilder()
+          .withBody('Why round here?')
+          .withComments([
             { author: 'alice', body: 'Why round here?', createdAt: '2026-11-20T10:00:00Z' },
             { author: 'bob', body: 'Legal requirement', createdAt: '2026-11-20T11:00:00Z' },
-          ],
-        }),
+          ])
+          .build(),
       ]);
 
       await explain(harness);

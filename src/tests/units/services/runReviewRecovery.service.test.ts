@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { runReviewRecovery } from '@/modules/review-execution/services/reviewRecovery.service.js';
-import { ReviewContextFactory } from '@/tests/factories/reviewContext.factory.js';
+import { ReviewContextBuilder } from '@/tests/builders/reviewContext.builder.js';
 import { StubReviewContextGateway } from '@/tests/stubs/reviewContextGateway.stub.js';
 
 const NOW = new Date('2026-05-25T21:00:00Z').getTime();
@@ -41,12 +41,12 @@ describe('runReviewRecovery', () => {
     const gateway = new StubReviewContextGateway();
     gateway.setContext(
       'github-owner/repo-1',
-      ReviewContextFactory.create({
-        mergeRequestId: 'github-owner/repo-1',
-        createdAt: ONE_MINUTE_AGO,
-        progress: { phase: 'completed', currentStep: null },
-        actions: [],
-      }),
+      new ReviewContextBuilder()
+        .withMergeRequestId('github-owner/repo-1')
+        .withCreatedAt(ONE_MINUTE_AGO)
+        .withProgress({ phase: 'completed', currentStep: null })
+        .withActions([])
+        .build(),
     );
     const executeActions = vi.fn();
 
@@ -67,12 +67,12 @@ describe('runReviewRecovery', () => {
     const gateway = new StubReviewContextGateway();
     gateway.setContext(
       'github-owner/repo-1',
-      ReviewContextFactory.create({
-        mergeRequestId: 'github-owner/repo-1',
-        createdAt: ONE_HOUR_AGO,
-        progress: { phase: 'completed', currentStep: null },
-        actions: [{ type: 'POST_COMMENT', body: 'historical' }],
-      }),
+      new ReviewContextBuilder()
+        .withMergeRequestId('github-owner/repo-1')
+        .withCreatedAt(ONE_HOUR_AGO)
+        .withProgress({ phase: 'completed', currentStep: null })
+        .withActions([{ type: 'POST_COMMENT', body: 'historical' }])
+        .build(),
     );
     const executeActions = vi.fn();
 
@@ -100,16 +100,16 @@ describe('runReviewRecovery', () => {
     const gateway = new StubReviewContextGateway();
     gateway.setContext(
       'github-owner/repo-long',
-      ReviewContextFactory.create({
-        mergeRequestId: 'github-owner/repo-long',
-        createdAt: ONE_HOUR_AGO, // started > grace window ago
-        progress: {
+      new ReviewContextBuilder()
+        .withMergeRequestId('github-owner/repo-long')
+        .withCreatedAt(ONE_HOUR_AGO)
+        .withProgress({
           phase: 'completed',
           currentStep: null,
           updatedAt: ONE_HOUR_AGO_TWO_MIN_HEARTBEAT, // but kept heartbeating 2 min ago
-        },
-        actions: [{ type: 'POST_COMMENT', body: 'long but fresh' }],
-      }),
+        })
+        .withActions([{ type: 'POST_COMMENT', body: 'long but fresh' }])
+        .build(),
     );
     const executeActions = vi.fn().mockResolvedValue({ posted: 1, failed: 0 });
 
@@ -131,12 +131,12 @@ describe('runReviewRecovery', () => {
     const gateway = new StubReviewContextGateway();
     gateway.setContext(
       'github-owner/repo-2',
-      ReviewContextFactory.create({
-        mergeRequestId: 'github-owner/repo-2',
-        createdAt: ONE_MINUTE_AGO,
-        progress: { phase: 'completed', currentStep: null },
-        actions: [{ type: 'POST_COMMENT', body: 'fresh' }],
-      }),
+      new ReviewContextBuilder()
+        .withMergeRequestId('github-owner/repo-2')
+        .withCreatedAt(ONE_MINUTE_AGO)
+        .withProgress({ phase: 'completed', currentStep: null })
+        .withActions([{ type: 'POST_COMMENT', body: 'fresh' }])
+        .build(),
     );
     const executeActions = vi.fn().mockResolvedValue({ posted: 1, failed: 0 });
 
@@ -164,15 +164,15 @@ describe('runReviewRecovery', () => {
     const gateway = new StubReviewContextGateway();
     gateway.setContext(
       'github-owner/repo-partial',
-      ReviewContextFactory.create({
-        mergeRequestId: 'github-owner/repo-partial',
-        createdAt: ONE_MINUTE_AGO,
-        progress: { phase: 'completed', currentStep: null },
-        actions: [
+      new ReviewContextBuilder()
+        .withMergeRequestId('github-owner/repo-partial')
+        .withCreatedAt(ONE_MINUTE_AGO)
+        .withProgress({ phase: 'completed', currentStep: null })
+        .withActions([
           { type: 'POST_INLINE_COMMENT', filePath: 'a.ts', line: 1, body: 'a' },
           { type: 'POST_INLINE_COMMENT', filePath: 'b.ts', line: 1, body: 'b' },
-        ],
-      }),
+        ])
+        .build(),
     );
     const executeActions = vi.fn().mockResolvedValue({ posted: 1, failed: 1 });
 
@@ -195,12 +195,12 @@ describe('runReviewRecovery', () => {
     const gateway = new StubReviewContextGateway();
     gateway.setContext(
       'github-owner/repo-zero',
-      ReviewContextFactory.create({
-        mergeRequestId: 'github-owner/repo-zero',
-        createdAt: ONE_MINUTE_AGO,
-        progress: { phase: 'completed', currentStep: null },
-        actions: [{ type: 'POST_COMMENT', body: 'unposted' }],
-      }),
+      new ReviewContextBuilder()
+        .withMergeRequestId('github-owner/repo-zero')
+        .withCreatedAt(ONE_MINUTE_AGO)
+        .withProgress({ phase: 'completed', currentStep: null })
+        .withActions([{ type: 'POST_COMMENT', body: 'unposted' }])
+        .build(),
     );
     const executeActions = vi.fn().mockResolvedValue({ posted: 0, failed: 1 });
 
@@ -222,12 +222,12 @@ describe('runReviewRecovery', () => {
     const gateway = new StubReviewContextGateway();
     gateway.setContext(
       'github-owner/repo-3',
-      ReviewContextFactory.create({
-        mergeRequestId: 'github-owner/repo-3',
-        createdAt: ONE_MINUTE_AGO,
-        progress: { phase: 'completed', currentStep: null },
-        actions: [{ type: 'POST_COMMENT', body: 'flaky' }],
-      }),
+      new ReviewContextBuilder()
+        .withMergeRequestId('github-owner/repo-3')
+        .withCreatedAt(ONE_MINUTE_AGO)
+        .withProgress({ phase: 'completed', currentStep: null })
+        .withActions([{ type: 'POST_COMMENT', body: 'flaky' }])
+        .build(),
     );
     const executeActions = vi.fn().mockRejectedValue(new Error('gh api down'));
 

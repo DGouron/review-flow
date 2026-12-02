@@ -6,7 +6,7 @@ import {
 } from '@/modules/review-execution/usecases/handleClose.usecase.js';
 import type { Platform } from '@/modules/tracking/entities/tracking/reviewRequestTracking.gateway.js';
 import type { RemoveResult } from '@/modules/worktree-management/entities/worktree/worktree.schema.js';
-import { ReviewContextFactory } from '@/tests/factories/reviewContext.factory.js';
+import { ReviewContextBuilder } from '@/tests/builders/reviewContext.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { StubReviewContextGateway } from '@/tests/stubs/reviewContextGateway.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
@@ -81,7 +81,7 @@ describe('SPEC-073 Stage 2 — handleClose (acceptance)', () => {
       const harness = buildHarness();
       harness.contextGateway.setContext(
         'github-org/repo-7',
-        ReviewContextFactory.create({ mergeRequestId: 'github-org/repo-7' }),
+        new ReviewContextBuilder().withMergeRequestId('github-org/repo-7').build(),
       );
 
       const result = await handleClose(

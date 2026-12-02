@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 
 import { TrackTokenUsageUseCase } from '@/modules/token-accounting/usecases/trackTokenUsage/trackTokenUsage.usecase.js';
-import { TokenUsageRecordFactory } from '@/tests/factories/tokenUsage.factory.js';
+import { TokenUsageRecordBuilder } from '@/tests/builders/tokenUsage.builder.js';
 import { StubTokenUsageGateway } from '@/tests/stubs/tokenUsage.stub.js';
 
 describe('TrackTokenUsageUseCase', () => {
@@ -14,7 +14,7 @@ describe('TrackTokenUsageUseCase', () => {
   });
 
   it('should delegate to gateway', async () => {
-    const record = TokenUsageRecordFactory.create();
+    const record = new TokenUsageRecordBuilder().build();
 
     await useCase.execute(record);
 
@@ -23,8 +23,8 @@ describe('TrackTokenUsageUseCase', () => {
   });
 
   it('should record multiple calls', async () => {
-    const record1 = TokenUsageRecordFactory.create({ jobId: 'job-1' });
-    const record2 = TokenUsageRecordFactory.create({ jobId: 'job-2' });
+    const record1 = new TokenUsageRecordBuilder().withJobId('job-1').build();
+    const record2 = new TokenUsageRecordBuilder().withJobId('job-2').build();
 
     await useCase.execute(record1);
     await useCase.execute(record2);

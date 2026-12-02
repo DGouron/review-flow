@@ -6,7 +6,7 @@ import {
   type MarkReviewAsMergedDependencies,
 } from '@/modules/tracking/usecases/tracking/markReviewAsMerged.usecase.js';
 import type { RemoveResult } from '@/modules/worktree-management/entities/worktree/worktree.schema.js';
-import { ReviewContextFactory } from '@/tests/factories/reviewContext.factory.js';
+import { ReviewContextBuilder } from '@/tests/builders/reviewContext.builder.js';
 import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
 import { createCapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 import { StubReviewContextGateway } from '@/tests/stubs/reviewContextGateway.stub.js';
@@ -126,7 +126,7 @@ describe('MarkReviewAsMergedUseCase', () => {
     seedMr(harness, 'pending-fix');
     harness.contextGateway.setContext(
       'mr-42',
-      ReviewContextFactory.create({ mergeRequestId: 'mr-42' }),
+      new ReviewContextBuilder().withMergeRequestId('mr-42').build(),
     );
     const deleteSpy = vi.spyOn(harness.contextGateway, 'delete');
 

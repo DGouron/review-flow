@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 import { PendingReviewRequestFileSystemGateway } from '@/modules/review-execution/interface-adapters/gateways/pendingReviewRequest.fileSystem.gateway.js';
-import { PendingReviewRequestFactory } from '@/tests/factories/pendingReviewRequest.factory.js';
+import { PendingReviewRequestBuilder } from '@/tests/builders/pendingReviewRequest.builder.js';
 
 describe('PendingReviewRequestFileSystemGateway', () => {
   let rootDir: string;
@@ -21,7 +21,7 @@ describe('PendingReviewRequestFileSystemGateway', () => {
   });
 
   it('saves then loads a pending request', async () => {
-    const pending = PendingReviewRequestFactory.create();
+    const pending = new PendingReviewRequestBuilder().build();
 
     await gateway.save(pending);
     const loaded = await gateway.load(pending.pendingReviewRequestId);
@@ -38,8 +38,12 @@ describe('PendingReviewRequestFileSystemGateway', () => {
   });
 
   it('lists every persisted pending request', async () => {
-    await gateway.save(PendingReviewRequestFactory.create({ pendingReviewRequestId: 'pending-1' }));
-    await gateway.save(PendingReviewRequestFactory.create({ pendingReviewRequestId: 'pending-2' }));
+    await gateway.save(
+      new PendingReviewRequestBuilder().withPendingReviewRequestId('pending-1').build(),
+    );
+    await gateway.save(
+      new PendingReviewRequestBuilder().withPendingReviewRequestId('pending-2').build(),
+    );
 
     const result = await gateway.listAll();
 
@@ -52,7 +56,9 @@ describe('PendingReviewRequestFileSystemGateway', () => {
 
   it('skips malformed JSON files when listing', async () => {
     writeFileSync(join(rootDir, 'broken.json'), 'not json');
-    await gateway.save(PendingReviewRequestFactory.create({ pendingReviewRequestId: 'pending-1' }));
+    await gateway.save(
+      new PendingReviewRequestBuilder().withPendingReviewRequestId('pending-1').build(),
+    );
 
     const result = await gateway.listAll();
 
@@ -61,7 +67,7 @@ describe('PendingReviewRequestFileSystemGateway', () => {
   });
 
   it('deletes the pending file and returns true when present', async () => {
-    const pending = PendingReviewRequestFactory.create();
+    const pending = new PendingReviewRequestBuilder().build();
     await gateway.save(pending);
 
     const removed = await gateway.delete(pending.pendingReviewRequestId);
@@ -77,7 +83,7 @@ describe('PendingReviewRequestFileSystemGateway', () => {
   });
 
   it('persists pending entries across instances (process restart simulation)', async () => {
-    const pending = PendingReviewRequestFactory.create();
+    const pending = new PendingReviewRequestBuilder().build();
     await gateway.save(pending);
 
     const freshInstance = new PendingReviewRequestFileSystemGateway({ rootDir });

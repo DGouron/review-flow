@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { OverviewPresenter } from '@/modules/statistics-insights/interface-adapters/presenters/overview.presenter.js';
+import { RepositoryConfigBuilder } from '@/tests/builders/repositoryConfig.builder.js';
 import { ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
 import { ProjectStatsApiResponseFactory } from '@/tests/factories/projectStatsApiResponse.factory.js';
 import { RecentReviewFileFactory } from '@/tests/factories/recentReviewFile.factory.js';
-import { RepositoryConfigFactory } from '@/tests/factories/repositoryConfig.factory.js';
 
 const NOW = new Date('2026-05-25T12:00:00.000Z');
 
@@ -39,11 +39,11 @@ describe('OverviewPresenter', () => {
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({
-            name: 'frontend',
-            localPath: '/repos/frontend',
-            platform: 'gitlab',
-          }),
+          new RepositoryConfigBuilder()
+            .withName('frontend')
+            .withLocalPath('/repos/frontend')
+            .withPlatform('gitlab')
+            .build(),
         ],
         activeJobs: [
           {
@@ -77,8 +77,8 @@ describe('OverviewPresenter', () => {
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({ name: 'older', localPath: '/repos/older' }),
-          RepositoryConfigFactory.create({ name: 'newer', localPath: '/repos/newer' }),
+          new RepositoryConfigBuilder().withName('older').withLocalPath('/repos/older').build(),
+          new RepositoryConfigBuilder().withName('newer').withLocalPath('/repos/newer').build(),
         ],
         activeJobs: [
           {
@@ -113,11 +113,11 @@ describe('OverviewPresenter', () => {
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({
-            name: 'api',
-            localPath: '/repos/api',
-            platform: 'github',
-          }),
+          new RepositoryConfigBuilder()
+            .withName('api')
+            .withLocalPath('/repos/api')
+            .withPlatform('github')
+            .build(),
         ],
         activeJobs: [
           {
@@ -141,7 +141,10 @@ describe('OverviewPresenter', () => {
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({ name: 'frontend', localPath: '/repos/frontend' }),
+          new RepositoryConfigBuilder()
+            .withName('frontend')
+            .withLocalPath('/repos/frontend')
+            .build(),
         ],
         activeJobs: [
           {
@@ -165,7 +168,10 @@ describe('OverviewPresenter', () => {
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({ name: 'frontend', localPath: '/repos/frontend' }),
+          new RepositoryConfigBuilder()
+            .withName('frontend')
+            .withLocalPath('/repos/frontend')
+            .build(),
         ],
         activeJobs: [
           {
@@ -223,7 +229,10 @@ describe('OverviewPresenter', () => {
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({ name: 'frontend', localPath: '/repos/frontend' }),
+          new RepositoryConfigBuilder()
+            .withName('frontend')
+            .withLocalPath('/repos/frontend')
+            .build(),
         ],
         activeJobs: [],
         projectStats: [
@@ -255,7 +264,7 @@ describe('OverviewPresenter', () => {
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({ name: 'new-project', localPath: '/repos/new' }),
+          new RepositoryConfigBuilder().withName('new-project').withLocalPath('/repos/new').build(),
         ],
         activeJobs: [],
         projectStats: [
@@ -282,7 +291,7 @@ describe('OverviewPresenter', () => {
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({ name: 'orphan', localPath: '/repos/orphan' }),
+          new RepositoryConfigBuilder().withName('orphan').withLocalPath('/repos/orphan').build(),
         ],
         activeJobs: [],
         projectStats: [],
@@ -299,7 +308,10 @@ describe('OverviewPresenter', () => {
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({ name: 'frontend', localPath: '/repos/frontend' }),
+          new RepositoryConfigBuilder()
+            .withName('frontend')
+            .withLocalPath('/repos/frontend')
+            .build(),
         ],
         activeJobs: [],
         projectStats: [
@@ -350,7 +362,10 @@ describe('OverviewPresenter', () => {
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({ name: 'frontend', localPath: '/repos/frontend' }),
+          new RepositoryConfigBuilder()
+            .withName('frontend')
+            .withLocalPath('/repos/frontend')
+            .build(),
         ],
         activeJobs: [],
         projectStats: [],
@@ -367,8 +382,11 @@ describe('OverviewPresenter', () => {
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({ name: 'frontend', localPath: '/repos/frontend' }),
-          RepositoryConfigFactory.create({ name: 'api', localPath: '/repos/api' }),
+          new RepositoryConfigBuilder()
+            .withName('frontend')
+            .withLocalPath('/repos/frontend')
+            .build(),
+          new RepositoryConfigBuilder().withName('api').withLocalPath('/repos/api').build(),
         ],
         activeJobs: [],
         projectStats: [],
@@ -471,11 +489,11 @@ describe('OverviewPresenter', () => {
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({
-            name: 'frontend',
-            localPath: '/repos/frontend',
-            platform: 'gitlab',
-          }),
+          new RepositoryConfigBuilder()
+            .withName('frontend')
+            .withLocalPath('/repos/frontend')
+            .withPlatform('gitlab')
+            .build(),
         ],
         activeJobs: [],
         projectStats: [],
@@ -493,11 +511,11 @@ describe('OverviewPresenter', () => {
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({
-            name: 'frontend',
-            localPath: '/repos/frontend',
-            platform: 'gitlab',
-          }),
+          new RepositoryConfigBuilder()
+            .withName('frontend')
+            .withLocalPath('/repos/frontend')
+            .withPlatform('gitlab')
+            .build(),
         ],
         activeJobs: [],
         projectStats: [],
@@ -513,11 +531,11 @@ describe('OverviewPresenter', () => {
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({
-            name: 'frontend',
-            localPath: '/repos/frontend',
-            platform: 'gitlab',
-          }),
+          new RepositoryConfigBuilder()
+            .withName('frontend')
+            .withLocalPath('/repos/frontend')
+            .withPlatform('gitlab')
+            .build(),
         ],
         activeJobs: [],
         projectStats: [],
@@ -532,11 +550,11 @@ describe('OverviewPresenter', () => {
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({
-            name: 'frontend',
-            localPath: '/repos/frontend',
-            platform: 'gitlab',
-          }),
+          new RepositoryConfigBuilder()
+            .withName('frontend')
+            .withLocalPath('/repos/frontend')
+            .withPlatform('gitlab')
+            .build(),
         ],
         activeJobs: [],
         projectStats: [
@@ -571,11 +589,11 @@ describe('OverviewPresenter', () => {
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({
-            name: 'frontend',
-            localPath: '/repos/frontend',
-            platform: 'gitlab',
-          }),
+          new RepositoryConfigBuilder()
+            .withName('frontend')
+            .withLocalPath('/repos/frontend')
+            .withPlatform('gitlab')
+            .build(),
         ],
         activeJobs: [],
         projectStats: [],
@@ -595,7 +613,10 @@ describe('OverviewPresenter', () => {
 
       const viewModel = presenter.present({
         repositories: [
-          RepositoryConfigFactory.create({ name: 'frontend', localPath: '/repos/frontend' }),
+          new RepositoryConfigBuilder()
+            .withName('frontend')
+            .withLocalPath('/repos/frontend')
+            .build(),
         ],
         activeJobs: [],
         projectStats: [],

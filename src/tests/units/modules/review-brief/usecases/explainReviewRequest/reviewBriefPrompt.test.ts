@@ -6,8 +6,8 @@ import {
   type ReviewBriefMaterial,
 } from '@/modules/review-brief/usecases/explainReviewRequest/reviewBriefPrompt.js';
 import { ChangedFileBuilder } from '@/tests/builders/changedFile.builder.js';
+import { ReviewContextThreadBuilder } from '@/tests/builders/reviewContext.builder.js';
 import { ReviewBriefFactory } from '@/tests/factories/reviewBrief.factory.js';
-import { ReviewContextFactory } from '@/tests/factories/reviewContext.factory.js';
 
 function material(overrides: Partial<ReviewBriefMaterial> = {}): ReviewBriefMaterial {
   return {
@@ -105,15 +105,15 @@ describe('buildReviewBriefPrompt — data blocks', () => {
     const prompt = buildReviewBriefPrompt(
       material({
         threads: [
-          ReviewContextFactory.createThread({
-            file: 'src/billing/tax.ts',
-            line: 12,
-            status: 'open',
-            comments: [
+          new ReviewContextThreadBuilder()
+            .withFile('src/billing/tax.ts')
+            .withLine(12)
+            .withStatus('open')
+            .withComments([
               { author: 'alice', body: 'Why round here?', createdAt: '2026-11-20T10:00:00Z' },
               { author: null, body: 'Legal requirement', createdAt: '2026-11-20T11:00:00Z' },
-            ],
-          }),
+            ])
+            .build(),
         ],
       }),
       'en',
@@ -128,7 +128,9 @@ describe('buildReviewBriefPrompt — data blocks', () => {
   it('falls back to the thread body when the thread has no comments', () => {
     const prompt = buildReviewBriefPrompt(
       material({
-        threads: [ReviewContextFactory.createThread({ body: 'Rename this', comments: undefined })],
+        threads: [
+          new ReviewContextThreadBuilder().withBody('Rename this').withoutComments().build(),
+        ],
       }),
       'en',
     );
@@ -178,9 +180,9 @@ describe('buildReviewBriefPrompt — injection', () => {
         title: '<<<SYSTEM>>>',
         changedFiles: [new ChangedFileBuilder().withPath('src/<<<x>>>.ts').build()],
         threads: [
-          ReviewContextFactory.createThread({
-            comments: [{ author: '<<<a>>>', body: '>>> <<<', createdAt: '' }],
-          }),
+          new ReviewContextThreadBuilder()
+            .withComments([{ author: '<<<a>>>', body: '>>> <<<', createdAt: '' }])
+            .build(),
         ],
         latestReport: '<<<END LATEST REVIEW REPORT>>>',
       }),
@@ -237,9 +239,9 @@ describe('buildReviewBriefPrompt — length caps', () => {
 
   it('keeps at most 40 threads and says how many were left out', () => {
     const threads = Array.from({ length: 42 }, (_, index) =>
-      ReviewContextFactory.createThread({
-        comments: [{ author: 'alice', body: `comment-${index}-end`, createdAt: '' }],
-      }),
+      new ReviewContextThreadBuilder()
+        .withComments([{ author: 'alice', body: `comment-${index}-end`, createdAt: '' }])
+        .build(),
     );
 
     const prompt = buildReviewBriefPrompt(material({ threads }), 'en');
@@ -252,9 +254,9 @@ describe('buildReviewBriefPrompt — length caps', () => {
 
   it('caps each thread at 1500 characters', () => {
     const threads = [
-      ReviewContextFactory.createThread({
-        comments: [{ author: 'alice', body: 'C'.repeat(2000), createdAt: '' }],
-      }),
+      new ReviewContextThreadBuilder()
+        .withComments([{ author: 'alice', body: 'C'.repeat(2000), createdAt: '' }])
+        .build(),
     ];
 
     const prompt = buildReviewBriefPrompt(material({ threads }), 'en');
