@@ -1,6 +1,7 @@
 import type { ConnectionMode } from '@/frontend/modules/systemHealth/entities/connectionState.js';
 import type { ProjectPlatform } from '@/frontend/shared/shell/projectSelection.js';
 import type { ServerVersion } from '@/frontend/shared/shell/serverStatusFeed.js';
+import type { WorktreeHealth } from '@/frontend/shared/shell/worktreeHealth.js';
 
 export type CheckState = 'checking' | 'ok' | 'error';
 
@@ -25,6 +26,8 @@ export type HealthInput = {
   readonly aiEngine: AiEngineHealth;
   readonly platform: PlatformHealth;
   readonly connection: ConnectionMode;
+  /** Published by the worktrees view; `null` before its first pool. */
+  readonly worktrees: WorktreeHealth | null;
   readonly version: ServerVersion;
 };
 
@@ -41,20 +44,32 @@ function serviceTone(state: CheckState): HealthTone {
   return state === 'ok' ? 'ok' : state === 'error' ? 'error' : 'checking';
 }
 
+function worktreesTone(worktrees: WorktreeHealth | null): HealthTone {
+  if (worktrees === null) return 'neutral';
+  return worktrees.degradedCount > 0 ? 'warn' : 'ok';
+}
+
 function updatesTone(connection: ConnectionMode): HealthTone {
   return connection === 'websocket' ? 'ok' : connection === 'polling' ? 'warn' : 'error';
 }
 
 /**
  * Legacy `buildHealthModel` (SPEC-230): error first, then checking, then warn; a polling real-time
- * link never degrades the pill, an offline one does. The legacy never feeds the worktrees line.
+ * link never degrades the pill, an offline one does. A degraded worktree warns.
  */
 export function healthTones(input: HealthInput): HealthTones {
   const aiEngine = serviceTone(input.aiEngine.state);
   const platform = input.platform.platform === null ? 'neutral' : serviceTone(input.platform.state);
   const updates = updatesTone(input.connection);
   const version: HealthTone = input.version.updateAvailable ? 'warn' : 'ok';
-  const coreTones = [aiEngine, platform, version, ...(updates === 'error' ? [updates] : [])];
+  const worktrees = worktreesTone(input.worktrees);
+  const coreTones = [
+    aiEngine,
+    platform,
+    worktrees,
+    version,
+    ...(updates === 'error' ? [updates] : []),
+  ];
   const overall = coreTones.includes('error')
     ? 'error'
     : coreTones.includes('checking')
@@ -62,5 +77,5 @@ export function healthTones(input: HealthInput): HealthTones {
       : coreTones.includes('warn')
         ? 'warn'
         : 'ok';
-  return { overall, aiEngine, platform, updates, worktrees: 'neutral', version };
+  return { overall, aiEngine, platform, updates, worktrees, version };
 }

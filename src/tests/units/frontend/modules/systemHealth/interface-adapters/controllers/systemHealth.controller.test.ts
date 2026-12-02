@@ -6,6 +6,7 @@ import { ObservableValue } from '@/frontend/shared/shell/observableValue.js';
 import type { ProjectSelection } from '@/frontend/shared/shell/projectSelection.js';
 import type { ServerStatusReport } from '@/frontend/shared/shell/serverStatusFeed.js';
 import { ShellPopovers } from '@/frontend/shared/shell/shellPopovers.js';
+import { PublishedWorktreeHealth } from '@/frontend/shared/shell/worktreeHealth.js';
 import { ProjectConfigBuilder } from '@/tests/builders/frontend/projectConfig.builder.js';
 import { flushPendingWork } from '@/tests/helpers/frontend/flushPendingWork.js';
 import { FakeHttpServer } from '@/tests/stubs/frontend/fakeHttpServer.stub.js';
@@ -60,6 +61,7 @@ function mountedHealth() {
   const serverStatus = new ObservableValue<ServerStatusReport>({ kind: 'pending' });
   const projectSelection = new ObservableValue<ProjectSelection>({ kind: 'overview' });
   const popovers = new ShellPopovers();
+  const worktreeHealth = new PublishedWorktreeHealth();
   const module = composeSystemHealth({
     httpClient: server.httpClient(),
     realtimeClient,
@@ -68,6 +70,7 @@ function mountedHealth() {
     language,
     serverStatus,
     projectSelection,
+    worktreeHealth,
     popovers,
     notifier: new RecordingNotifier(),
     clipboard: new RecordingClipboard(),
@@ -77,6 +80,7 @@ function mountedHealth() {
   const regions = healthRegions();
   const unmount = module.healthController.mount(regions);
   return {
+    worktreeHealth,
     server,
     realtimeClient,
     language,
@@ -115,6 +119,14 @@ describe('SystemHealthController', () => {
     expect(regions.connectionMode.textContent).toBe('WebSocket connected');
     expect(regions.connectionDot.className).toBe('dot dot-ok');
     expect(regions.connectionIndicator.dataset.state).toBe('websocket');
+  });
+
+  it('renders the worktree line each time the worktrees view publishes its pool', () => {
+    const { worktreeHealth, regions } = mountedHealth();
+
+    worktreeHealth.publish({ activeCount: 3, totalSizeBytes: 1024, degradedCount: 1 });
+
+    expect(regions.lines.innerHTML).toContain('3 active · 1.0 KB · 1 in error');
   });
 
   it('shows the AI engine notice with its remediation when the engine is down', async () => {

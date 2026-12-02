@@ -32,6 +32,7 @@ import { ObservableValue } from '@/frontend/shared/shell/observableValue.js';
 import type { ProjectSelection } from '@/frontend/shared/shell/projectSelection.js';
 import type { ServerStatusFeed, ServerVersion } from '@/frontend/shared/shell/serverStatusFeed.js';
 import type { ShellPopovers } from '@/frontend/shared/shell/shellPopovers.js';
+import type { WorktreeHealth } from '@/frontend/shared/shell/worktreeHealth.js';
 
 export type SystemHealthModuleDependencies = {
   httpClient: HttpClient;
@@ -41,6 +42,7 @@ export type SystemHealthModuleDependencies = {
   language: ReadableValue<Language>;
   serverStatus: ServerStatusFeed;
   projectSelection: ReadableValue<ProjectSelection>;
+  worktreeHealth: ReadableValue<WorktreeHealth | null>;
   popovers: ShellPopovers;
   notifier: Notifier;
   clipboard: ClipboardWriter;
@@ -76,6 +78,7 @@ export function composeSystemHealth(
     noticesPresenter: new LoginNoticesPresenter(dependencies.translator),
     serverStatus: dependencies.serverStatus,
     version,
+    worktreeHealth: dependencies.worktreeHealth,
     projectSelection: dependencies.projectSelection,
     popovers: dependencies.popovers,
     language: dependencies.language,

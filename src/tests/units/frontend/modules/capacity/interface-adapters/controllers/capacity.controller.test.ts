@@ -29,6 +29,7 @@ function mountedCapacity(
   const projectSelection = new ObservableValue<ProjectSelection>(selection);
   const popovers = new ShellPopovers();
   const effects = new RecordingVisualEffects();
+  const totalCapacity = new ObservableValue<number>(2);
   const controller = composeCapacity({
     httpClient: server.httpClient(),
     realtimeClient,
@@ -38,6 +39,7 @@ function mountedCapacity(
     projectSelection,
     popovers,
     effects,
+    totalCapacity,
   });
   const badge = new FakeShellElement();
   const regions = {
@@ -55,6 +57,7 @@ function mountedCapacity(
     projectSelection,
     popovers,
     effects,
+    totalCapacity,
     controller,
     badge,
     regions,
@@ -71,6 +74,15 @@ describe('CapacityController', () => {
 
     expect(initial).toContain('<strong>0</strong>/2');
     expect(regions.badgeSlot.innerHTML).toContain('<strong>1</strong>/2');
+  });
+
+  it('publishes the server capacity total for the monitoring view', async () => {
+    const { controller, totalCapacity } = mountedCapacity();
+    totalCapacity.set(0);
+
+    await controller.refresh();
+
+    expect(totalCapacity.current()).toBe(2);
   });
 
   it('counts the queued reviews of the feed and pulses when the workload changes', async () => {

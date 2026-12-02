@@ -11,7 +11,7 @@ import type { RealtimeClient } from '@/frontend/shared/foundation/realtimeClient
 import type { Language, Translator } from '@/frontend/shared/foundation/translator.js';
 import type { ReviewJobsFeed } from '@/frontend/shared/shell/activityPorts.js';
 import type { VisualEffects } from '@/frontend/shared/shell/browserPorts.js';
-import type { ReadableValue } from '@/frontend/shared/shell/observableValue.js';
+import type { ObservableValue, ReadableValue } from '@/frontend/shared/shell/observableValue.js';
 import type { ProjectSelection } from '@/frontend/shared/shell/projectSelection.js';
 import type { ShellPopovers } from '@/frontend/shared/shell/shellPopovers.js';
 
@@ -24,6 +24,7 @@ export type CapacityModuleDependencies = {
   projectSelection: ReadableValue<ProjectSelection>;
   popovers: ShellPopovers;
   effects: VisualEffects;
+  totalCapacity: ObservableValue<number>;
 };
 
 export function composeCapacity(dependencies: CapacityModuleDependencies): CapacityController {
@@ -36,5 +37,6 @@ export function composeCapacity(dependencies: CapacityModuleDependencies): Capac
     popovers: dependencies.popovers,
     language: dependencies.language,
     effects: dependencies.effects,
+    totalCapacity: dependencies.totalCapacity,
   });
 }

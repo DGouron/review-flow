@@ -8,9 +8,11 @@ import type {
   HealthLineViewModel,
   HealthPanelViewModel,
 } from '@/frontend/modules/systemHealth/interface-adapters/viewModels/systemHealth.viewModel.js';
+import { formatBytes } from '@/frontend/shared/format/byteSize.js';
 import type { Presenter } from '@/frontend/shared/foundation/presenter.js';
 import type { Translator } from '@/frontend/shared/foundation/translator.js';
 import type { ServerVersion } from '@/frontend/shared/shell/serverStatusFeed.js';
+import type { WorktreeHealth } from '@/frontend/shared/shell/worktreeHealth.js';
 
 /** Legacy `renderHealthPillHtml` + `renderHealthLinesHtml` (SPEC-230). */
 export class HealthPanelPresenter implements Presenter<HealthInput, HealthPanelViewModel> {
@@ -42,7 +44,7 @@ export class HealthPanelPresenter implements Presenter<HealthInput, HealthPanelV
           'systemHealth.updates',
           this.translate(`systemHealth.updates.${input.connection}`),
         ),
-        this.line(tones.worktrees, 'systemHealth.worktrees', ''),
+        this.line(tones.worktrees, 'systemHealth.worktrees', this.worktreesValue(input.worktrees)),
         {
           ...this.line(tones.version, 'systemHealth.version', this.versionValue(input.version)),
           valueClassName: `health-line-value tone-${tones.version}`,
@@ -72,6 +74,17 @@ export class HealthPanelPresenter implements Presenter<HealthInput, HealthPanelV
       return this.translate('systemHealth.platform.authenticated', { user: platform.user ?? '' });
     }
     return platform.message ?? this.translate('systemHealth.checkFailed');
+  }
+
+  private worktreesValue(worktrees: WorktreeHealth | null): string {
+    if (worktrees === null) return '';
+    const summary = this.translate('systemHealth.worktrees.summary', {
+      active: String(worktrees.activeCount),
+      disk: formatBytes(worktrees.totalSizeBytes),
+    });
+    return worktrees.degradedCount > 0
+      ? `${summary} · ${this.translate('systemHealth.worktrees.failed', { count: String(worktrees.degradedCount) })}`
+      : summary;
   }
 
   private versionValue(version: ServerVersion): string {
