@@ -1,5 +1,6 @@
 import { composeCapacity } from '@/frontend/modules/capacity/capacity.composition.js';
 import { capacityTranslations } from '@/frontend/modules/capacity/capacity.translations.js';
+import { INITIAL_CAPACITY_LOAD } from '@/frontend/modules/capacity/entities/headerCapacity.js';
 import type { CapacityRegions } from '@/frontend/modules/capacity/interface-adapters/controllers/capacity.controller.js';
 import { composeDataLoading } from '@/frontend/modules/dataLoading/dataLoading.composition.js';
 import { dataLoadingTranslations } from '@/frontend/modules/dataLoading/dataLoading.translations.js';
@@ -42,12 +43,13 @@ import type {
   VisualEffects,
 } from '@/frontend/shared/shell/browserPorts.js';
 import { LanguageSwitch } from '@/frontend/shared/shell/languageSwitch.js';
-import { IntentChannel } from '@/frontend/shared/shell/observableValue.js';
+import { IntentChannel, ObservableValue } from '@/frontend/shared/shell/observableValue.js';
 import { ReviewQueueRowsChannel } from '@/frontend/shared/shell/reviewQueueRows.js';
 import type { ShellElement } from '@/frontend/shared/shell/shellElement.js';
 import { ShellPopovers } from '@/frontend/shared/shell/shellPopovers.js';
 import { SlaImpactPreview } from '@/frontend/shared/shell/slaImpactPreview.js';
 import type { ShellPorts } from '@/frontend/shared/shell/viewSlot.js';
+import { PublishedWorktreeHealth } from '@/frontend/shared/shell/worktreeHealth.js';
 
 /** Every dictionary of the shell; `app.main.ts` adds the slot dictionaries. */
 export const APP_SHELL_TRANSLATIONS: readonly TranslationDictionary[] = [
@@ -141,6 +143,7 @@ export function mountAppShell(
     languageSwitch: language,
     popovers,
   });
+  const worktreeHealth = new PublishedWorktreeHealth();
   const health = composeSystemHealth({
     httpClient,
     realtimeClient,
@@ -149,12 +152,14 @@ export function mountAppShell(
     language,
     serverStatus: serverActivity.serverStatus,
     projectSelection: projects.projectSelection,
+    worktreeHealth,
     popovers,
     notifier: notifications.toastRegion,
     clipboard: dependencies.clipboard,
     pageControl: dependencies.pageControl,
     icons,
   });
+  const reviewCapacity = new ObservableValue<number>(INITIAL_CAPACITY_LOAD.total);
   const capacity = composeCapacity({
     httpClient,
     realtimeClient,
@@ -164,6 +169,7 @@ export function mountAppShell(
     projectSelection: projects.projectSelection,
     popovers,
     effects: dependencies.effects,
+    totalCapacity: reviewCapacity,
   });
   const logs = composeLogs({ httpClient, realtimeClient, translator, icons });
   const sessionMetrics = composeSessionMetrics({ scheduler, translator, language });
@@ -206,6 +212,8 @@ export function mountAppShell(
         openPullRequestDetail: new IntentChannel(),
         openMergeRequestDetail: new IntentChannel(),
       },
+      reviewCapacity,
+      worktreeHealth,
       slaImpactPreview: new SlaImpactPreview(),
     },
     start() {

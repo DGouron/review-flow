@@ -21,7 +21,7 @@ import { delegateActions } from '@/frontend/shared/foundation/actionDelegation.j
 import { setHtmlIfChanged } from '@/frontend/shared/foundation/domPatch.js';
 import type { Language } from '@/frontend/shared/foundation/translator.js';
 import type { VisualEffects } from '@/frontend/shared/shell/browserPorts.js';
-import type { ReadableValue } from '@/frontend/shared/shell/observableValue.js';
+import type { ObservableValue, ReadableValue } from '@/frontend/shared/shell/observableValue.js';
 import type { ProjectSelection } from '@/frontend/shared/shell/projectSelection.js';
 import type { ShellElement } from '@/frontend/shared/shell/shellElement.js';
 import type { ShellPopovers } from '@/frontend/shared/shell/shellPopovers.js';
@@ -44,6 +44,8 @@ export type CapacityControllerDependencies = {
   popovers: ShellPopovers;
   language: ReadableValue<Language>;
   effects: VisualEffects;
+  /** Published for the monitoring view (legacy `lastHeaderCapacityVm.totalCapacity`). */
+  totalCapacity: Pick<ObservableValue<number>, 'set'>;
 };
 
 /** Legacy `applyHeaderCapacityViewModel`, `refreshHeaderCapacityBadge`, `renderCapacityPopover`. */
@@ -84,6 +86,7 @@ export class CapacityController {
     const load = await this.dependencies.loadCapacity.execute();
     if (load === null) return;
     this.load = load;
+    this.dependencies.totalCapacity.set(load.total);
     this.render();
   }
 

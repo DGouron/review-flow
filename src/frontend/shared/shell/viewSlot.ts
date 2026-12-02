@@ -13,7 +13,7 @@ import type {
 import type { ClipboardWriter, IconRenderer } from '@/frontend/shared/shell/browserPorts.js';
 import type { LanguagePort } from '@/frontend/shared/shell/languageSwitch.js';
 import type { NavigationBadgesPort, NavigationPort } from '@/frontend/shared/shell/navigation.js';
-import type { IntentChannel } from '@/frontend/shared/shell/observableValue.js';
+import type { IntentChannel, ReadableValue } from '@/frontend/shared/shell/observableValue.js';
 import type {
   ProjectSelectionPort,
   RepositoriesPort,
@@ -21,6 +21,7 @@ import type {
 import type { PullRequestDetailRequest } from '@/frontend/shared/shell/pullRequestDetail.js';
 import type { ReviewQueueRowsPort } from '@/frontend/shared/shell/reviewQueueRows.js';
 import type { SlaImpactPreview } from '@/frontend/shared/shell/slaImpactPreview.js';
+import type { WorktreeHealthPort } from '@/frontend/shared/shell/worktreeHealth.js';
 
 /** Queue → tribunal (legacy `openTribunalForPr`): the tribunal lot shows its view on that hearing. */
 export type OpenTribunalRequest = {
@@ -71,6 +72,10 @@ export type ShellPorts = {
   readonly icons: IconRenderer;
   readonly clipboard: ClipboardWriter;
   readonly intents: ShellIntents;
+  /** Header capacity total (`/api/overview` `headerCapacity.totalCapacity`), 2 before the first answer. */
+  readonly reviewCapacity: ReadableValue<number>;
+  /** Published by the worktrees view, read by the health pill. */
+  readonly worktreeHealth: WorktreeHealthPort;
   /** Review queue (248) provides the SLA breach preview, the settings dialog (252) reads it. */
   readonly slaImpactPreview: SlaImpactPreview;
 };
