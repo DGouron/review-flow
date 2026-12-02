@@ -374,6 +374,7 @@ These rules ALWAYS apply:
 - [Prompt-structure](rules/prompt-structure.md) -- 4 mandatory blocks
 - [Scope-discipline](rules/scope-discipline.md) -- one change = one scope = one commit
 - [Coding-standards](rules/coding-standards.md) -- naming, imports, architecture layers, testing
+- [Claude-mods](rules/claude-mods.md) -- mods in `.claude/mods/` show a rule, never hold one
 
 ## Roles (.claude/roles/)
 
@@ -415,6 +416,7 @@ Deterministic barriers enforced via PreToolUse hooks:
 | `protect-main-push.sh` | git push | Blocks push to master and force push |
 | `require-spec.sh` | Agent | Blocks feature agents without spec |
 | `session-context.sh` | SessionStart | Injects feature tracker status |
+| `mods-install-check.sh` | SessionStart | Names missing `reviewflow-mods` mods + install commands, never blocks |
 
 Scripts: `scripts/hooks/` — Tests: `scripts/hooks/tests/run-tests.sh`
 

@@ -1,0 +1,21 @@
+{
+  "name": "reviewflow-mods",
+  "owner": {
+    "name": "ReviewFlow"
+  },
+  "metadata": {
+    "description": "The ReviewFlow harness, made visible: panes, bands and status lines that show what the SDD pipeline, the TDD cycle and the gates are doing. Visibility only; every rule they show is enforced elsewhere."
+  },
+  "plugins": [
+    {
+      "name": "robert-pane",
+      "source": "./robert-pane",
+      "description": "A Robert tab where the model posts explanations through a tool: a title, a markdown body and its source. The latest shown in full, a short history kept for the session. A native notification when a turn ends waiting on a decision."
+    },
+    {
+      "name": "tdd-pane",
+      "source": "./tdd-pane",
+      "description": "Makes the TDD cycle visible: the model announces RED, GREEN and REFACTOR through a tool, real vitest and yarn test runs confirm or contradict it, a status line gives phase, cycle and test, and Robert reacts in a live pane."
+    }
+  ]
+}

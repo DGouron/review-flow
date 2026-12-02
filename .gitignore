@@ -61,3 +61,6 @@ docs/.vitepress/cache
 # Stryker (mutation testing)
 .stryker-tmp/
 reports/mutation/
+
+# Claude Code mods: types the engine writes beside each loaded mod
+.claude/mods/*/.claude-plugin/types/
