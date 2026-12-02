@@ -17,7 +17,8 @@ Spec: `docs/specs/254-frontend-cutover.md`. Master plan: `docs/plans/244-fronten
    - Tooling: root `allowJs` off, coverage exclude of `src/dashboard/**` removed, `@/dashboard/**` dropped from the frontend import bans.
    - Acceptance test `254-frontend-cutover.acceptance.test.ts` (redirects, public asset URLs, served folders, legacy gone).
 3. **Fold duplicates** (mechanical only): `iconView` (queue + PR detail views) → `shared/views/icon.view.ts`; the six review SLA bounds re-declared by `settings/entities/slaPolicy.ts` → imported from `shared/reviewSla`.
-4. **Docs**: `CLAUDE.md`, `.claude/` rules and skills, `src/frontend/CLAUDE.md` (pages, assets, dev loop), `docs/architecture/current.md` (frontend section), `docs/ddd`, feature tracker rows 244–259, master plan `implemented`, this plan, the report.
+4. **Product-owner follow-ups**: drop the unused `animejs` dependency; restore the SPEC-241 vendor-neutral label check on every frontend dictionary; spec 257 `implemented`.
+5. **Docs**: `CLAUDE.md`, `.claude/` rules and skills, `src/frontend/CLAUDE.md` (pages, assets, dev loop), `docs/architecture/current.md` (frontend section), `docs/ddd`, feature tracker rows 244–259, master plan `implemented`, this plan, the report.
 
 ## Verification
 
@@ -27,5 +28,4 @@ Spec: `docs/specs/254-frontend-cutover.md`. Master plan: `docs/plans/244-fronten
 ## Out of scope
 
 - Historical plans / specs / reports that mention `src/dashboard` (records of past work).
-- Removing the now unused `animejs` npm dependency (changes `yarn.lock`; product-owner decision).
 - Any legacy bug kept by the lots (listed in the report for issue filing).

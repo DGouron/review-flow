@@ -8,7 +8,7 @@ Spec: `docs/specs/254-frontend-cutover.md` (implemented). Plan: `docs/plans/254-
 |------|------|
 | Swap | `src/frontend/app.html` → `src/frontend/index.html` (Vite page `index`), served at `/dashboard/` and `/dashboard/index.html`. `/dashboard/app.html` is gone (404). `/`, `/setup`, `/stats` redirects, `setup.html`, `stats.html`: unchanged. No backend route, WebSocket message or presenter changed. |
 | Static assets | `styles.css`, `shell.css`, `vendor/lucide-local.js`, `vendor/anime.esm.min.js` moved (git renames, content unchanged) to `src/frontend/public/`, the Vite `publicDir`. Same URLs. Pages and the worktrees slot keep their relative references. |
-| Build | `scripts/copyAssets.mjs` deleted; `build` = `tsc && tsc-alias && vite build`; `vite build` empties and rebuilds `dist/dashboard/` (the custom `clean-frontend-assets` plugin is gone). The committed `anime.esm.min.js` is byte-identical to the `animejs` package bundle the script used to copy (`cmp`). |
+| Build | `scripts/copyAssets.mjs` deleted; `build` = `tsc && tsc-alias && vite build`; `vite build` empties and rebuilds `dist/dashboard/` (the custom `clean-frontend-assets` plugin is gone). The committed `anime.esm.min.js` is byte-identical to the `animejs` package bundle the script used to copy (`cmp`); the now unused `animejs` dependency is removed (product-owner decision). |
 | Serving | `dashboardStaticRoots`: from the build `[dist/dashboard]`; from the sources `[src/frontend/public, dist/dashboard]`. |
 | Legacy deleted | `src/dashboard/` (index page + 67 modules: 68 files, 18,404 lines), `src/tests/units/dashboard/` (71 files, 9,980 lines), 5 legacy-only acceptance tests, `src/tests/helpers/inlineScript.ts`, factories `teamIntelligence` / `tribunalHearing` and the `src/tests/factories/` folder, the duplicate `src/tests/helpers/entityBuilder.ts` + its test. Whole PR: 184 files, +190 / −30,687 lines (renames counted once). |
 | Mixed acceptance tests | 177, 179, 186, 223, 230, 234, 237, 238, 240, 241, `live3dTribunalCourtroom`: backend scenarios kept, legacy view assertions removed (the frontend acceptance tests of lots 245–259 cover the views). Where a scenario only asserted through the legacy view, a backend assertion on the same payload replaces it (230 author tracking, 238 concentration threshold, 240 cycle-time payload / pairing). |
@@ -26,7 +26,7 @@ Spec: `docs/specs/254-frontend-cutover.md` (implemented). Plan: `docs/plans/254-
 
 ## Verification
 
-- `yarn verify`: typecheck (3 programs) + lint (0 errors, warnings only, size limits as before) + format + **771 test files / 6092 tests passed** (base: 847 / 6862; the difference is the deleted legacy tests).
+- `yarn verify`: typecheck (3 programs) + lint (0 errors, warnings only, size limits as before) + format + **772 test files / 6094 tests passed** (base: 847 / 6862; the difference is the deleted legacy tests).
 - `yarn build`: green — `dist/dashboard/index.html` 14.5 kB, `assets/index-<hash>.js` 452 kB (124 kB gzip), `setup` 24 kB, `stats` 32 kB, plus `styles.css`, `shell.css`, `vendor/`.
 - `git status --short --ignored src`: clean (no ignored file under `src`).
 - Acceptance test `src/tests/acceptance/254-frontend-cutover.acceptance.test.ts` (10 cases, real `createServer`): redirects `/` → `/dashboard/`, `/setup` → `/dashboard/setup.html`, `/stats?path=%2Fa%20b` → `/dashboard/stats.html?path=%2Fa%20b` (302); `/dashboard/styles.css`, `shell.css`, `vendor/lucide-local.js`, `vendor/anime.esm.min.js` → 200 with the right content type; served folders; legacy gone. Honest note: written after the implementation; it passed at its first run.
@@ -75,10 +75,10 @@ Every `/dashboard/assets/*` referenced by the three pages answers 200.
 ## Deviations / decisions taken without the product owner
 
 - Full `cli start` smoke check skipped (see above).
-- `animejs` stays in `dependencies` although the build no longer reads it (the vendored copy is committed). Removing it changes `yarn.lock`: product-owner decision.
+- `animejs` removed from `dependencies` (product-owner decision): nothing in `src`, `scripts`, the Vite or Vitest config imports or copies it; the served file is the committed vendored copy.
 - Historical plans / specs / reports that mention `src/dashboard` are left as records (≈ 400 lines in `docs/plans/1xx–24x`).
-- Dropped with the legacy: the SPEC-241 "vendor-neutral copy" check (no `claude` in the shell / monitoring / settings labels) read the legacy dictionaries; it is not re-implemented on the new translations. Worth a small frontend test.
-- Lot 257 is listed `implemented` in the tracker as asked, but `docs/specs/257-reviewflow-harness-mods.md` still says `## Status: drafted` (its reports cover M1–M3).
+- SPEC-241 vendor-neutral check restored on the new frontend (product-owner decision): `src/tests/units/frontend/translations/vendorNeutralLabels.test.ts` walks every `src/frontend/**/*.translations.ts` (both languages, `import.meta.glob`) and fails on `claude` / `anthropic`. The legacy checks covered the shell, monitoring and tribunal dictionaries and the settings markup, with no allowance. Walking every dictionary found one label: the setup wizard step `Claude login` (`setupWizard.step.claude-login`). It is **allowed, not renamed**: the server step `claude-login` really logs the Claude CLI in (and words itself `Authentification Claude`), and SPEC-241 scopes the rule to the dashboard views; renaming it would be a visible text change on the setup page. Proven RED without the allowance and with a planted label (removed). Model names `Opus` / `Sonnet` in the global model select are not checked (neither were they by the legacy test).
+- `docs/specs/257-reviewflow-harness-mods.md` set to `## Status: implemented` to match the tracker (product-owner decision).
 
 ## Manual test checklist (product owner, Linux, real pull requests)
 
@@ -101,7 +101,9 @@ Open `http://localhost:<port>/dashboard/` after a hard reload. Keep the browser 
 15. **Setup page** (`/setup`, only on a machine where running a setup is fine): steps, prompts, avatar, done redirect.
 16. **Logs**: logs sheet (open, realtime lines, clear, close); **version check**: check for updates, update / restart flow, copy command.
 
-## Legacy bugs kept by the lots (to file as issues)
+## Legacy bugs kept by the lots (record only)
+
+Product-owner decision: no issue is filed; they are handled as they come.
 
 - 244 — WebSocket URL hard-coded `ws://`: breaks behind HTTPS.
 - 244 — a connect call while a socket is still connecting opens a second socket.
