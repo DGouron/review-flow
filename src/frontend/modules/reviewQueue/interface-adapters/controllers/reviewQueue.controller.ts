@@ -64,13 +64,11 @@ import type {
   LoadSizeBlocksUseCase,
   LoadTrackingUseCase,
 } from '@/frontend/modules/reviewQueue/usecases/loadQueueSources.usecase.js';
-import type {
-  NudgeAuthorsUseCase,
-  ParkMergeRequestsUseCase,
-  RequestFollowupUseCase,
-  SyncThreadsUseCase,
-  UnparkMergeRequestsUseCase,
-} from '@/frontend/modules/reviewQueue/usecases/triageMergeRequests.usecase.js';
+import type { NudgeAuthorsUseCase } from '@/frontend/modules/reviewQueue/usecases/nudgeAuthors.usecase.js';
+import type { ParkMergeRequestsUseCase } from '@/frontend/modules/reviewQueue/usecases/parkMergeRequests.usecase.js';
+import type { RequestFollowupUseCase } from '@/frontend/modules/reviewQueue/usecases/requestFollowup.usecase.js';
+import type { SyncThreadsUseCase } from '@/frontend/modules/reviewQueue/usecases/syncThreads.usecase.js';
+import type { UnparkMergeRequestsUseCase } from '@/frontend/modules/reviewQueue/usecases/unparkMergeRequests.usecase.js';
 import type { BrowserDialogs } from '@/frontend/shared/browser/browserDialogs.js';
 import type { SparkEffects } from '@/frontend/shared/browser/sparkEffects.js';
 import { delegateActions } from '@/frontend/shared/foundation/actionDelegation.js';

@@ -41,18 +41,16 @@ import {
   LoadTrackingUseCase,
 } from '@/frontend/modules/reviewQueue/usecases/loadQueueSources.usecase.js';
 import { MarkAsMergedUseCase } from '@/frontend/modules/reviewQueue/usecases/markAsMerged.usecase.js';
+import { NudgeAuthorsUseCase } from '@/frontend/modules/reviewQueue/usecases/nudgeAuthors.usecase.js';
+import { ParkMergeRequestsUseCase } from '@/frontend/modules/reviewQueue/usecases/parkMergeRequests.usecase.js';
+import { RequestFollowupUseCase } from '@/frontend/modules/reviewQueue/usecases/requestFollowup.usecase.js';
 import {
   DeleteReviewFileUseCase,
   LoadReviewFilesUseCase,
   ReadReviewFileUseCase,
 } from '@/frontend/modules/reviewQueue/usecases/reviewFiles.usecase.js';
-import {
-  NudgeAuthorsUseCase,
-  ParkMergeRequestsUseCase,
-  RequestFollowupUseCase,
-  SyncThreadsUseCase,
-  UnparkMergeRequestsUseCase,
-} from '@/frontend/modules/reviewQueue/usecases/triageMergeRequests.usecase.js';
+import { SyncThreadsUseCase } from '@/frontend/modules/reviewQueue/usecases/syncThreads.usecase.js';
+import { UnparkMergeRequestsUseCase } from '@/frontend/modules/reviewQueue/usecases/unparkMergeRequests.usecase.js';
 import type { BrowserDialogs } from '@/frontend/shared/browser/browserDialogs.js';
 import type { SparkEffects } from '@/frontend/shared/browser/sparkEffects.js';
 import type { BrowserStorage } from '@/frontend/shared/foundation/browserStorage.js';
