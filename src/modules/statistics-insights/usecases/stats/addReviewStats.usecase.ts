@@ -45,6 +45,7 @@ export class AddReviewStatsUseCase implements UseCase<AddReviewStatsInput, Revie
       categoryBreakdown: input.parsed.categoryBreakdown,
       verdict: input.parsed.verdict,
       grade: input.parsed.grade,
+      lots: input.parsed.lots,
     };
 
     initializeCumulativeCounters(stats);

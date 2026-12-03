@@ -161,15 +161,16 @@ git diff --numstat origin/<target branch>...HEAD -- . \
 record_verdict({
   jobId,
   findings: [
-    { dimension: "fiabilite", severity: "blocking", ruling: "maintained", origin: "introduced", file: "src/a.ts", line: 42 },
-    { dimension: "lisibilite", severity: "suggestion", ruling: "withdrawn", origin: "introduced", file: "src/b.ts", line: 7 }
+    { dimension: "fiabilite", severity: "important", severityAsked: "blocking", ruling: "maintained", origin: "introduced", lot: "bugs", file: "src/a.ts", line: 42 },
+    { dimension: "lisibilite", severity: "suggestion", severityAsked: "suggestion", ruling: "withdrawn", origin: "introduced", lot: "lisibilite", file: "src/b.ts", line: 7 }
   ],
   outcome: "completed"
 })
 ```
 
 - `ruling` is the arbiter's: `maintained`, `withdrawn` or `out-of-scope` (with `origin: "preexisting"`).
-- `severity` is the arbiter's final severity.
+- `severity` is the arbiter's final severity; `severityAsked` is the one the lot asked.
+- `lot` is the id of the lot that raised the finding; a finding several lots raised takes the first of them.
 - `outcome: "incomplete"` when a lot, the contradiction or the arbiter never answered.
 
 Keep the `marker` it returns: it is the last line of the report. If `record_verdict` fails, write the report with `verdict=incomplete` and say so in its first line.

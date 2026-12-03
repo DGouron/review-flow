@@ -32,6 +32,7 @@ describe('AddReviewStatsUseCase', () => {
         verdict: 'changes',
         grade: 'C',
         levels: null,
+        lots: null,
       },
     });
 
@@ -40,6 +41,29 @@ describe('AddReviewStatsUseCase', () => {
       verdict: 'changes',
       grade: 'C',
     });
+  });
+
+  it('keeps the tally of each lot with the review', () => {
+    const lots = [{ lot: 'bugs', raised: 3, kept: 2, withdrawn: 1, lowered: 1 }];
+
+    useCase.execute({
+      projectPath: PROJECT,
+      mrNumber: 42,
+      duration: 60000,
+      parsed: {
+        score: null,
+        blocking: 0,
+        warnings: 2,
+        suggestions: 0,
+        categoryBreakdown: null,
+        verdict: 'changes',
+        grade: 'C',
+        levels: null,
+        lots,
+      },
+    });
+
+    expect(statsGateway.loadProjectStats(PROJECT)?.reviews[0]?.lots).toEqual(lots);
   });
 
   it('records a new review on an empty project', () => {
@@ -56,6 +80,7 @@ describe('AddReviewStatsUseCase', () => {
         verdict: null,
         grade: null,
         levels: null,
+        lots: null,
       },
     });
 
@@ -118,6 +143,7 @@ describe('AddReviewStatsUseCase', () => {
         verdict: null,
         grade: null,
         levels: null,
+        lots: null,
       },
     });
 
@@ -139,6 +165,7 @@ describe('AddReviewStatsUseCase', () => {
         verdict: null,
         grade: null,
         levels: null,
+        lots: null,
       },
     });
 
@@ -162,6 +189,7 @@ describe('AddReviewStatsUseCase', () => {
         verdict: null,
         grade: null,
         levels: null,
+        lots: null,
       },
       assignedBy: 'reviewer',
       diffStats: DiffStatsFactory.create({ additions: 80, deletions: 12 }),
@@ -335,6 +363,7 @@ describe('AddReviewStatsUseCase', () => {
         verdict: null,
         grade: null,
         levels: null,
+        lots: null,
       },
     });
 
@@ -358,6 +387,7 @@ describe('AddReviewStatsUseCase', () => {
         verdict: null,
         grade: null,
         levels: null,
+        lots: null,
       },
     });
 
@@ -378,6 +408,7 @@ describe('AddReviewStatsUseCase', () => {
         verdict: null,
         grade: null,
         levels: null,
+        lots: null,
       },
     });
 

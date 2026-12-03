@@ -181,6 +181,8 @@ Record the final rulings of a review. The server computes the verdict, the overa
 | `severity` | Yes | `blocking`, `important`, `suggestion`, `note` |
 | `ruling` | Yes | `maintained`, `withdrawn`, `boy-scout`, `out-of-scope` |
 | `origin` | No | `introduced` (default), `preexisting` |
+| `lot` | No | Orchestrated review: id of the lot that raised it (`bugs`, `architecture`, `lisibilite`, `tests`; `lot:bugs` reads as `bugs`) |
+| `severityAsked` | No | Orchestrated review: the severity the lot asked, before the arbiter ruled |
 | `file`, `line` | No | Location of the finding |
 
 **Rules**:
@@ -192,10 +194,11 @@ Record the final rulings of a review. The server computes the verdict, the overa
 | Dimension grade | Worst retained finding of the dimension (`sante` also takes `health`, the only source of E) |
 | Overall grade | Worst dimension grade |
 | Verdict | `changes` when a retained finding is `blocking` or `important`, else `ready`; `stopped` / `incomplete` follow `outcome` |
+| Lot tally | Per `lot`: findings `raised`, `kept` (retained), `withdrawn`, and `lowered` (kept below `severityAsked`) |
 
 **Example**: `record_verdict({ jobId: "gitlab:...", findings: [{ dimension: "tests", severity: "important", ruling: "maintained" }] })`
 
-**Response**: `{ verdict, grade, levels, counts, marker }`, where `marker` reads `[REVIEW_STATS:blocking=0:warnings=1:suggestions=0:preexisting=0:verdict=changes:grade=C:levels=fiabilite=A,securite=A,conception=A,lisibilite=A,tests=C,sante=A]`.
+**Response**: `{ verdict, grade, levels, counts, lots, marker }`, where `marker` reads `[REVIEW_STATS:blocking=0:warnings=1:suggestions=0:preexisting=0:verdict=changes:grade=C:levels=fiabilite=A,securite=A,conception=A,lisibilite=A,tests=C,sante=A]`.
 
 ---
 

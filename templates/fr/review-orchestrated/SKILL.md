@@ -161,15 +161,16 @@ git diff --numstat origin/<branche cible>...HEAD -- . \
 record_verdict({
   jobId,
   findings: [
-    { dimension: "fiabilite", severity: "blocking", ruling: "maintained", origin: "introduced", file: "src/a.ts", line: 42 },
-    { dimension: "lisibilite", severity: "suggestion", ruling: "withdrawn", origin: "introduced", file: "src/b.ts", line: 7 }
+    { dimension: "fiabilite", severity: "important", severityAsked: "blocking", ruling: "maintained", origin: "introduced", lot: "bugs", file: "src/a.ts", line: 42 },
+    { dimension: "lisibilite", severity: "suggestion", severityAsked: "suggestion", ruling: "withdrawn", origin: "introduced", lot: "lisibilite", file: "src/b.ts", line: 7 }
   ],
   outcome: "completed"
 })
 ```
 
 - `ruling` est celui de l'arbitre : `maintained`, `withdrawn` ou `out-of-scope` (avec `origin: "preexisting"`).
-- `severity` est la sévérité finale de l'arbitre.
+- `severity` est la sévérité finale de l'arbitre ; `severityAsked` celle que le lot demandait.
+- `lot` est l'id du lot qui a levé le constat ; un constat levé par plusieurs lots prend le premier d'entre eux.
 - `outcome: "incomplete"` quand un lot, la contradiction ou l'arbitre n'a jamais répondu.
 
 Gardez le `marker` renvoyé : c'est la dernière ligne du rapport. Si `record_verdict` échoue, écrivez le rapport avec `verdict=incomplete` et dites-le dans sa première ligne.

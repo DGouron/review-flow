@@ -202,7 +202,7 @@ export const TOOL_DEFINITIONS = [
         findings: {
           type: 'array',
           description:
-            'Every finding with its ruling. dimension: fiabilite | securite | conception | lisibilite | tests | sante. severity: blocking | important | suggestion | note. ruling: maintained | withdrawn | boy-scout | out-of-scope. origin: introduced (default) | preexisting.',
+            'Every finding with its ruling. dimension: fiabilite | securite | conception | lisibilite | tests | sante. severity: blocking | important | suggestion | note. ruling: maintained | withdrawn | boy-scout | out-of-scope. origin: introduced (default) | preexisting. In an orchestrated review, lot: the id of the lot that raised it (bugs, architecture, lisibilite, tests) and severityAsked: the severity that lot asked.',
           items: {
             type: 'object',
             properties: {
@@ -210,6 +210,8 @@ export const TOOL_DEFINITIONS = [
               severity: { type: 'string' },
               ruling: { type: 'string' },
               origin: { type: 'string' },
+              lot: { type: 'string' },
+              severityAsked: { type: 'string' },
               file: { type: 'string' },
               line: { type: 'number' },
             },

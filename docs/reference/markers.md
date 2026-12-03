@@ -106,6 +106,7 @@ Report review statistics, the verdict and the grades. Skills do not write it by 
 | `grade` | `A`–`E` | Overall grade, the worst dimension grade |
 | `levels` | list | One grade per dimension: `fiabilite`, `securite`, `conception`, `lisibilite`, `tests`, `sante` |
 | `categories` | list | Optional bug categories feeding the stats page charts: `security`, `logic`, `performance`, `typeSafety`, `style`, `dependencies` |
+| `lots` | list | Orchestrated review only: per lot, findings `raised`, `kept`, `withdrawn` and `lowered` by the arbiter, e.g. `lots=bugs(raised=4,kept=3,withdrawn=1,lowered=1);tests(raised=2,kept=2,withdrawn=0,lowered=0)`. Kept with the review in `stats.json`; absent from older reviews |
 | `score` | float | Legacy `/10` score, still read from older reviews |
 
 **Example**:

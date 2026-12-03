@@ -51,6 +51,7 @@ describe('Acceptance — SPEC-80: Split statsService into Clean Architecture lay
         verdict: 'changes',
         grade: 'D',
         levels: null,
+        lots: null,
       });
     });
 
@@ -86,6 +87,7 @@ describe('Acceptance — SPEC-80: Split statsService into Clean Architecture lay
         verdict: null,
         grade: null,
         levels: null,
+        lots: null,
       });
     });
   });
@@ -108,6 +110,7 @@ describe('Acceptance — SPEC-80: Split statsService into Clean Architecture lay
           verdict: null,
           grade: null,
           levels: null,
+          lots: null,
         },
       });
 
@@ -170,6 +173,7 @@ describe('Acceptance — SPEC-80: Split statsService into Clean Architecture lay
           verdict: null,
           grade: null,
           levels: null,
+          lots: null,
         },
       });
 

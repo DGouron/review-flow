@@ -12,6 +12,15 @@ const diffStatsSchema = z.object({
   deletions: z.number(),
 });
 
+/** How the arbiter treated the findings of one lot of an orchestrated review. */
+export const lotOutcomeSchema = z.object({
+  lot: z.string(),
+  raised: z.number(),
+  kept: z.number(),
+  withdrawn: z.number(),
+  lowered: z.number(),
+});
+
 export const reviewStatsSchema = z.object({
   id: z.string(),
   timestamp: z.string(),
@@ -26,6 +35,7 @@ export const reviewStatsSchema = z.object({
   categoryBreakdown: categoryBreakdownSchema.nullable().optional(),
   verdict: z.enum(REVIEW_VERDICTS).nullable().optional(),
   grade: z.enum(QUALITY_GRADES).nullable().optional(),
+  lots: z.array(lotOutcomeSchema).nullable().optional(),
 });
 
 export const projectStatsSchema = z.object({

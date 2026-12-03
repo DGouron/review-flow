@@ -47,6 +47,15 @@ describe('projectStats schema validation', () => {
     expect(isValidProjectStats(oldFormat)).toBe(true);
   });
 
+  it('keeps the tally of each lot when it reads a review back', () => {
+    const lots = [{ lot: 'bugs', raised: 3, kept: 2, withdrawn: 1, lowered: 1 }];
+    const stats = ProjectStatsFactory.withReviews([ReviewStatsFactory.create({ id: 'r1', lots })]);
+
+    const parsed = safeParseProjectStats(stats);
+
+    expect(parsed.success && parsed.data.reviews[0]?.lots).toEqual(lots);
+  });
+
   it('rejects an object missing required fields', () => {
     const result = safeParseProjectStats({ totalReviews: 'oops' });
 

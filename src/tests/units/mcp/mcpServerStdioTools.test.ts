@@ -29,4 +29,12 @@ describe('mcpServerStdio TOOL_DEFINITIONS', () => {
     expect(tool?.inputSchema.properties.findings?.type).toBe('array');
     expect(tool?.inputSchema.required).toEqual(['findings']);
   });
+
+  it('lets record_verdict take the lot that raised each finding and the severity it asked', () => {
+    const tool = TOOL_DEFINITIONS.find((definition) => definition.name === 'record_verdict');
+    const findingProperties = tool?.inputSchema.properties.findings?.items.properties;
+
+    expect(findingProperties?.lot?.type).toBe('string');
+    expect(findingProperties?.severityAsked?.type).toBe('string');
+  });
 });

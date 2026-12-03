@@ -17,6 +17,7 @@ describe('parseReviewOutput structured stats line', () => {
       verdict: 'changes',
       grade: 'D',
       levels: null,
+      lots: null,
     });
   });
 
@@ -32,7 +33,20 @@ describe('parseReviewOutput structured stats line', () => {
       verdict: 'changes',
       grade: 'D',
       levels: null,
+      lots: null,
     });
+  });
+
+  it('reads the tally of each lot the verdict recorded', () => {
+    const result = parseReviewOutput(
+      '[REVIEW_STATS:blocking=0:warnings=1:suggestions=1:verdict=changes:grade=C' +
+        ':levels=fiabilite=C:lots=bugs(raised=2,kept=1,withdrawn=1,lowered=1);tests(raised=1,kept=1,withdrawn=0,lowered=0)]',
+    );
+
+    expect(result.lots).toEqual([
+      { lot: 'bugs', raised: 2, kept: 1, withdrawn: 1, lowered: 1 },
+      { lot: 'tests', raised: 1, kept: 1, withdrawn: 0, lowered: 0 },
+    ]);
   });
 });
 
@@ -56,6 +70,7 @@ describe('parseReviewOutput summary format', () => {
       verdict: 'changes',
       grade: 'D',
       levels: null,
+      lots: null,
     });
   });
 
@@ -89,6 +104,7 @@ describe('parseReviewOutput inline markers fallback', () => {
       verdict: null,
       grade: null,
       levels: null,
+      lots: null,
     });
   });
 
@@ -126,6 +142,7 @@ describe('parseReviewOutput empty / no match', () => {
       verdict: null,
       grade: null,
       levels: null,
+      lots: null,
     });
   });
 
@@ -141,6 +158,7 @@ describe('parseReviewOutput empty / no match', () => {
       verdict: null,
       grade: null,
       levels: null,
+      lots: null,
     });
   });
 });
