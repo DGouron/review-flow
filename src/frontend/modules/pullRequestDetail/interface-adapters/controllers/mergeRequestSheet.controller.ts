@@ -6,11 +6,9 @@ import {
   mergeRequestSheetView,
   tokenUsageView,
 } from '@/frontend/modules/pullRequestDetail/interface-adapters/views/mergeRequestSheet.view.js';
-import type {
-  ApproveMergeRequestUseCase,
-  LoadMergeRequestTokenUsageUseCase,
-  OpenMergeRequestSheetUseCase,
-} from '@/frontend/modules/pullRequestDetail/usecases/mergeRequestTracking.usecase.js';
+import type { ApproveMergeRequestUseCase } from '@/frontend/modules/pullRequestDetail/usecases/approveMergeRequest.usecase.js';
+import type { LoadMergeRequestTokenUsageUseCase } from '@/frontend/modules/pullRequestDetail/usecases/loadMergeRequestTokenUsage.usecase.js';
+import type { OpenMergeRequestSheetUseCase } from '@/frontend/modules/pullRequestDetail/usecases/openMergeRequestSheet.usecase.js';
 import type { BrowserDialogs } from '@/frontend/shared/browser/browserDialogs.js';
 import type { ChartCanvas } from '@/frontend/shared/charts/chartCanvas.js';
 import { paintChart } from '@/frontend/shared/charts/chartCanvas.js';

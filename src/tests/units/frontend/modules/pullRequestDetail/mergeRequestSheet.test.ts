@@ -8,11 +8,9 @@ import {
   tokenUsageView,
 } from '@/frontend/modules/pullRequestDetail/interface-adapters/views/mergeRequestSheet.view.js';
 import { pullRequestDetailTranslations } from '@/frontend/modules/pullRequestDetail/pullRequestDetail.translations.js';
-import {
-  ApproveMergeRequestUseCase,
-  LoadMergeRequestTokenUsageUseCase,
-  OpenMergeRequestSheetUseCase,
-} from '@/frontend/modules/pullRequestDetail/usecases/mergeRequestTracking.usecase.js';
+import { ApproveMergeRequestUseCase } from '@/frontend/modules/pullRequestDetail/usecases/approveMergeRequest.usecase.js';
+import { LoadMergeRequestTokenUsageUseCase } from '@/frontend/modules/pullRequestDetail/usecases/loadMergeRequestTokenUsage.usecase.js';
+import { OpenMergeRequestSheetUseCase } from '@/frontend/modules/pullRequestDetail/usecases/openMergeRequestSheet.usecase.js';
 import type { Language } from '@/frontend/shared/foundation/translator.js';
 import { DictionaryTranslator } from '@/frontend/shared/foundation/translator.js';
 import { MergeRequestRecordPayloadBuilder } from '@/tests/builders/frontend/mergeRequestRecordPayload.builder.js';
