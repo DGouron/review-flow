@@ -1,6 +1,6 @@
 # Make the ReviewFlow harness visible with Claude Code mods
 
-## Status: drafted
+## Status: implemented
 
 ## Context
 

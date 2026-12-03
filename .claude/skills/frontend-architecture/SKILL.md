@@ -16,7 +16,7 @@ Frontend counterpart of the `architecture` skill (`.claude/skills/clean-architec
 | Situation | Requirement |
 |-----------|-------------|
 | New frontend module, or a legacy page being migrated | 100% target structure |
-| Fix on legacy `src/dashboard/` code already migrated | Port the fix to `src/frontend/` (master plan § Freeze) |
+| Fix on the dashboard | Fix it in `src/frontend/` (the legacy `src/dashboard/` was deleted by lot 254) |
 | Fix on legacy code not migrated yet | Exempted — legacy is encapsulated, never extended |
 
 Binding sources, in this order: `CLAUDE.md` → `.claude/rules/coding-standards.md` → `.claude/rules/frontend-coding-standards.md` + `frontend-testing-strategy.md` → `docs/plans/244-frontend-clean-architecture-migration.plan.md` → this skill. This skill explains; the rules decide.
@@ -178,7 +178,7 @@ DOM event ─data-action─▶ Controller ─▶ UseCase.execute() ─▶ Gatewa
 
 ## Migrating a legacy page (Strangler Fig)
 
-1. Read the legacy files listed for your lot in the master plan, and their tests in `src/tests/units/dashboard/`: they are the parity checklist.
+1. For a migration, read the legacy files listed for your lot in the master plan, and their tests in `src/tests/units/dashboard/` (deleted by lot 254: `git show <commit>^:<path>`): they are the parity checklist.
 2. Write the lot spec: its Rules are the behaviors to preserve.
 3. Acceptance test first (RED), then inside-out: entities → use cases → presenters → views → gateways → controllers → composition root.
 4. Same ids, classes, texts and endpoints. A legacy bug goes in the report.
@@ -196,7 +196,7 @@ Detroit school, stub classes for gateways, builders for data, the use case + pre
 - A presenter as a loose function; a view model inline in the presenter file.
 - `fetch`, `WebSocket`, `localStorage`, timers or `document` used outside the foundation and `main/`.
 - An upstream DTO typed as the module's entity (Conformist).
-- A module importing another module, `src/dashboard/`, or server code.
+- A module importing another module, or server code.
 - `new` of a concrete class outside a composition file or `main/`.
 - `window.X = …`, inline `on*=` handlers, module-level mutable state.
 - Inventing a foundation API instead of reading `src/frontend/shared/foundation/`.

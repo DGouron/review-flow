@@ -21,7 +21,6 @@ export default defineConfig({
       include: ['src/**/*.ts'],
       exclude: [
         'src/tests/**',
-        'src/dashboard/**',
         'src/**/*.d.ts',
       ],
       thresholds: {

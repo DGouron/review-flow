@@ -1,12 +1,14 @@
 import {
   DEFAULT_DORMANT_THRESHOLD_DAYS,
   DORMANT_THRESHOLD_OPTIONS,
+} from '@/frontend/modules/settings/entities/slaPolicy.js';
+import { isModelValidForProvider, parseAiProvider } from '@/frontend/shared/aiProviderCatalog.js';
+import {
   MAX_REVIEW_SLA_HOURS,
   MAX_REVIEW_SLA_WARNING_PERCENT,
   MIN_REVIEW_SLA_HOURS,
   MIN_REVIEW_SLA_WARNING_PERCENT,
-} from '@/frontend/modules/settings/entities/slaPolicy.js';
-import { isModelValidForProvider, parseAiProvider } from '@/frontend/shared/aiProviderCatalog.js';
+} from '@/frontend/shared/reviewSla/reviewSla.js';
 
 /** The fields of the settings form sent to the server (legacy `EDITABLE_KEYS`). */
 export const EDITABLE_FIELDS = [

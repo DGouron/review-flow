@@ -16,7 +16,7 @@ Companions: `frontend-testing-strategy.md` (how it is tested), `test-data-builde
 
 - **TypeScript vanilla + Vite.** No UI framework, no React, no MSW. `vite` is the only approved new dependency; anything else is justified in the PR and flagged in the report.
 - **Zero functional change** while migrating: same endpoints, same WebSocket messages, same texts (en/fr), same DOM ids and classes so `styles.css` and `shell.css` keep applying. A legacy bug is signalled in the lot report, not fixed.
-- **Strangler Fig**: `src/dashboard/` keeps running until its replacement lands. Legacy is encapsulated, never extended. New `src/frontend/` code never imports `src/dashboard/`.
+- **Strangler Fig (done)**: the legacy `src/dashboard/` was replaced page by page and deleted by lot 254. There is no legacy code left to import.
 
 ## Vocabulary — Martin's
 
@@ -149,7 +149,7 @@ All `coding-standards.md` rules apply: full words, camelCase files with layer su
 - A presenter written as a loose function, or a view model declared inline in the presenter file.
 - Raw `fetch` / `WebSocket` / `localStorage` / timers outside the foundation and `main/`.
 - An upstream DTO crossing the gateway (Conformist).
-- A module importing another module, or `src/frontend` importing server code or `src/dashboard`.
+- A module importing another module, or `src/frontend` importing server code.
 - Instantiating a concrete class outside a composition file or `main/`; a use case receiving the whole composition instead of its gateway contracts.
 - `window.X = …`, inline `on*=` handlers, module-level mutable state in views or controllers.
 - A new feature or a behavior change slipped into a migration lot.

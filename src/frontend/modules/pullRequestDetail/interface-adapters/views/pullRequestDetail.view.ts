@@ -7,11 +7,7 @@ import type {
 } from '@/frontend/modules/pullRequestDetail/interface-adapters/viewModels/pullRequestDetail.viewModel.js';
 import type { SafeHtml } from '@/frontend/shared/foundation/html.js';
 import { html } from '@/frontend/shared/foundation/html.js';
-
-/** Legacy `icon(name, className)`: a Lucide placeholder replaced by `icons.refresh()`. */
-export function iconView(name: string, className = ''): SafeHtml {
-  return html`<i data-lucide="${name}" class="${className}"></i>`;
-}
+import { iconView } from '@/frontend/shared/views/icon.view.js';
 
 function dataAttribute(name: string, value: string | number | null): SafeHtml | string {
   return value === null ? '' : html` data-${name}="${value}"`;

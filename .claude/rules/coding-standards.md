@@ -10,7 +10,6 @@ src/
 │   ├── controllers/ (webhook, http, mcp)   # Inbound: transforms events → use case calls
 │   ├── gateways/ (cli, fileSystem, ...)    # Outbound: implements entity gateway contracts
 │   ├── presenters/                         # Domain data → ViewModel transformation
-│   ├── views/dashboard/                    # Humble Objects: render ViewModel, zero logic
 │   └── adapters/                           # Data format adapters
 ├── frameworks/ (claude, queue, logging, settings)  # Infrastructure & libraries
 ├── shared/
@@ -95,7 +94,7 @@ Controllers receive dependencies via typed `Dependencies` interface. Instantiati
 
 ## Views (Dashboard)
 
-Legacy `src/dashboard/` (JS). The TypeScript frontend in `src/frontend/` follows `frontend-coding-standards.md` instead.
+The dashboard is the TypeScript frontend in `src/frontend/` (`frontend-coding-standards.md`); the legacy `src/dashboard/` was deleted by lot 254.
 
 - **Humble Objects**: zero logic, render ViewModel only
 - **JSDoc typed** (browser-served JS, not compiled TypeScript)
@@ -107,7 +106,7 @@ Legacy `src/dashboard/` (JS). The TypeScript frontend in `src/frontend/` follows
 - **Framework**: Vitest — `yarn test:ci`
 - **School**: Detroit (Inside-Out, state-based)
 - **Location**: `src/tests/units/` mirrors `src/`
-- **Builders**: always, never hardcoded — `new ReviewStatsBuilder().withX(...).build()` in `src/tests/builders/`. Rule: `test-data-builders.md`. Existing factories in `src/tests/factories/` are converted by lot 256; never add a new one
+- **Builders**: always, never hardcoded — `new ReviewStatsBuilder().withX(...).build()` in `src/tests/builders/`. Rule: `test-data-builders.md`. No factories (`src/tests/factories/` was removed by lots 256 and 254); never add one
 - **Stubs**: `StubReviewContextGateway implements ReviewContextGateway`
 - **Mocks**: only I/O boundaries (gateways, CLI, filesystem)
 - **Language**: English only

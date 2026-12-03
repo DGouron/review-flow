@@ -93,6 +93,13 @@ src/
 │   ├── server.ts                                  # MCP server setup
 │   └── mcpServerStdio.ts                          # Stdio transport
 │
+├── frontend/                                      # Dashboard: TypeScript + Vite, built into dist/dashboard/
+│   ├── index.html, setup.html, stats.html         # Pages served at /dashboard/
+│   ├── public/                                    # styles.css, shell.css, vendor/ (copied as is)
+│   ├── main/                                      # One composition root per page (*.main.ts) + view slots
+│   ├── modules/                                   # One module per view / bounded context
+│   └── shared/                                    # Foundation kernel + shared ports and helpers
+│
 ├── security/                                      # Webhook signature verification
 ├── shared/                                        # Foundation utilities + cross-cutting services
 └── tests/                                         # Vitest tests mirroring src structure
@@ -179,6 +186,16 @@ See [Worktree Lifecycle](./worktree-lifecycle.md) for the full state machine, fi
 ### 8. Supervisor Management (`modules/supervisor-management/`)
 
 The Claude agents supervisor (long-running `claude` daemon hosting background sessions) is probed every 60 seconds. If it is `down`, a detached spawn brings it back up under a PID-validated file lock at `~/.reviewflow/supervisor.lock`. The `/health` endpoint surfaces `supervisor: { state, reason, lastCheckedAt }` and reports `status: 'degraded'` when the supervisor is unreachable. Reviewflow shutdown does NOT kill the spawned supervisor (`detached: true` + `unref()`).
+
+### 9. Dashboard (`src/frontend/`)
+
+A TypeScript vanilla + Vite frontend, no UI framework, following the same Clean Architecture as the server (SPEC-244 to SPEC-254, master plan `docs/plans/244-frontend-clean-architecture-migration.plan.md`).
+
+- **Pages**: `index.html` (the dashboard: review queue, PR panel and Ember, team, worktrees, monitoring, tribunal, settings, projects, economics, overview), `setup.html` (setup wizard), `stats.html` (project stats). Each page has one composition root `main/<page>.main.ts`; the index page mounts its views through slots (`main/slots/*.slot.main.ts`) on the app shell ports.
+- **Modules**: `src/frontend/modules/<module>/` with `entities/`, `usecases/`, `interface-adapters/{gateways,presenters,viewModels,views,controllers}` and a `<module>.composition.ts`. A module never imports another module nor server code; cross-view communication goes through ports in `shared/shell/`. Gateways validate server answers with Zod; presenters own every word (en/fr); views are `(viewModel) => html`; controllers bind `data-action` events. Enforced by oxlint overrides and `src/tests/units/architecture/frontendArchitecture.test.ts`.
+- **Build and serving**: `vite build` writes `dist/dashboard/` (pages, `assets/` bundles, and `public/` copied as is: `styles.css`, `shell.css`, `vendor/lucide-local.js`, `vendor/anime.esm.min.js`). Fastify serves `dist/dashboard` under `/dashboard/` (`src/main/dashboardStaticRoots.ts`); `/`, `/setup` and `/stats` redirect to the pages. From the sources (`yarn dev`) `src/frontend/public` is served first, then `dist/dashboard`.
+- **Data**: the same HTTP endpoints and WebSocket messages the server already exposes (`/api/*`, `/ws`); no server code is shared.
+- **Tests**: `src/tests/units/frontend/`, `src/tests/acceptance/frontend/` (node environment, no DOM library: the DOM is reached through the foundation's seams), checked by `src/frontend/tsconfig.tests.json`.
 
 ## Security
 

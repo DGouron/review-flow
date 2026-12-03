@@ -60,6 +60,7 @@ Always run `yarn verify` before committing. This runs TypeScript validation, lin
 - **Style**: Clean Architecture (Uncle Bob)
 - **DDD**: Strategic level only (Bounded Contexts, Ubiquitous Language)
 - **Modules**: Organized by layer (`src/entities/`, `src/usecases/`, `src/interface-adapters/`, `src/frameworks/`)
+- **Dashboard**: TypeScript + Vite frontend in `src/frontend/` (pages `index.html`, `setup.html`, `stats.html`, static assets in `src/frontend/public/`), built into `dist/dashboard/` and served at `/dashboard/`. Rules: `src/frontend/CLAUDE.md`
 
 ### Principles
 
@@ -175,7 +176,6 @@ All tests in `/src/tests/` mirroring source code:
 ├── acceptance/               # Acceptance tests (outer loop SDD — spec → test)
 ├── units/                    # Unit tests (mirror of /src/)
 ├── builders/                 # Builders to create test data (EntityBuilder)
-├── factories/                # Legacy factories — converted to builders by lot 256, never extended
 ├── helpers/                  # Shared test helpers
 ├── stubs/                    # Stub gateways for external dependencies
 └── mocks/                    # Mock data
@@ -186,7 +186,7 @@ All tests in `/src/tests/` mirroring source code:
 - **Location**: `/src/tests/builders/`
 - **Convention**: `<subject>.builder.ts`, class `<Subject>Builder` extending `EntityBuilder` (`src/tests/builders/entityBuilder.ts`)
 - **Usage**: Always build test data with builders, never hardcoded data. Rule: `.claude/rules/test-data-builders.md`
-- **Existing factories**: `/src/tests/factories/` stays until **lot 256** converts it to builders. Never add a new factory; do not convert one outside lot 256
+- **No factories**: lot 256 converted them and lot 254 deleted the last two; never add a `*.factory.ts` or a `createX(overrides)` helper
 
 ## Technology Stack
 

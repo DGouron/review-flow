@@ -12,9 +12,9 @@ import type {
   SelectOptionViewModel,
   WaitCellViewModel,
 } from '@/frontend/modules/reviewQueue/interface-adapters/viewModels/reviewQueue.viewModel.js';
-import { iconView } from '@/frontend/modules/reviewQueue/interface-adapters/views/queueIcon.view.js';
 import type { SafeHtml } from '@/frontend/shared/foundation/html.js';
 import { html } from '@/frontend/shared/foundation/html.js';
+import { iconView } from '@/frontend/shared/views/icon.view.js';
 
 /** The empty slots `#review-queue` is patched through (legacy `renderReviewQueue`). */
 export function queueSlotsView(): SafeHtml {

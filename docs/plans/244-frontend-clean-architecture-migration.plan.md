@@ -1,6 +1,6 @@
 # Frontend Clean Architecture migration — master plan
 
-## Status: planned
+## Status: implemented
 
 This plan is the shared contract of every lot of the dashboard migration (specs 244 to 254). Each lot has its own spec, plan and report; this file holds the decisions every lot must respect. A lot that needs to break one of them stops and reports to the orchestrator instead of improvising.
 
