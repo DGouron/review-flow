@@ -4,11 +4,9 @@ import {
   manualUpdateView,
   versionUpdateButtonView,
 } from '@/frontend/modules/systemHealth/interface-adapters/views/systemHealth.view.js';
-import type {
-  CheckForUpdatesUseCase,
-  CheckServerRestartedUseCase,
-  RequestVersionUpdateUseCase,
-} from '@/frontend/modules/systemHealth/usecases/versionUpdate.usecase.js';
+import type { CheckForUpdatesUseCase } from '@/frontend/modules/systemHealth/usecases/checkForUpdates.usecase.js';
+import type { CheckServerRestartedUseCase } from '@/frontend/modules/systemHealth/usecases/checkServerRestarted.usecase.js';
+import type { RequestVersionUpdateUseCase } from '@/frontend/modules/systemHealth/usecases/requestVersionUpdate.usecase.js';
 import { delegateActions } from '@/frontend/shared/foundation/actionDelegation.js';
 import { setHtmlIfChanged } from '@/frontend/shared/foundation/domPatch.js';
 import type { Cancel, Scheduler } from '@/frontend/shared/foundation/scheduler.js';

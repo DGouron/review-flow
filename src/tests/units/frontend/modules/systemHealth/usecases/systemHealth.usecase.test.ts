@@ -7,12 +7,10 @@ import type {
 } from '@/frontend/modules/systemHealth/entities/systemHealth.gateway.js';
 import type { UpdateRequestOutcome } from '@/frontend/modules/systemHealth/entities/versionUpdate.js';
 import { CheckAiEngineUseCase } from '@/frontend/modules/systemHealth/usecases/checkAiEngine.usecase.js';
+import { CheckForUpdatesUseCase } from '@/frontend/modules/systemHealth/usecases/checkForUpdates.usecase.js';
 import { CheckPlatformCliUseCase } from '@/frontend/modules/systemHealth/usecases/checkPlatformCli.usecase.js';
-import {
-  CheckForUpdatesUseCase,
-  CheckServerRestartedUseCase,
-  RequestVersionUpdateUseCase,
-} from '@/frontend/modules/systemHealth/usecases/versionUpdate.usecase.js';
+import { CheckServerRestartedUseCase } from '@/frontend/modules/systemHealth/usecases/checkServerRestarted.usecase.js';
+import { RequestVersionUpdateUseCase } from '@/frontend/modules/systemHealth/usecases/requestVersionUpdate.usecase.js';
 import type { ProjectPlatform } from '@/frontend/shared/shell/projectSelection.js';
 import type { ServerVersion } from '@/frontend/shared/shell/serverStatusFeed.js';
 
