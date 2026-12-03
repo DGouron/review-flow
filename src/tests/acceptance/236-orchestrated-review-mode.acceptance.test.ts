@@ -22,10 +22,12 @@ import {
   ClaudeSessionCliGateway,
   type ClaudeProcessRunner,
 } from '@/modules/claude-invocation/interface-adapters/gateways/claudeSession.cli.gateway.js';
+import { LotAuditProgressReviewContextGateway } from '@/modules/claude-invocation/interface-adapters/gateways/lotAuditProgress.reviewContext.gateway.js';
 import { RoleSessionClaudeCliGateway } from '@/modules/claude-invocation/interface-adapters/gateways/roleSession.claude.cli.gateway.js';
 import { RoleSessionJobFileSystemGateway } from '@/modules/claude-invocation/interface-adapters/gateways/roleSessionJob.fileSystem.gateway.js';
 import { AwaitRoleSessionsUseCase } from '@/modules/claude-invocation/usecases/awaitRoleSessions.usecase.js';
 import { SweepRoleSessionsUseCase } from '@/modules/claude-invocation/usecases/sweepRoleSessions.usecase.js';
+import { ReviewContextFileSystemGateway } from '@/modules/review-execution/interface-adapters/gateways/reviewContext.fileSystem.gateway.js';
 import { ProjectConfigFactory } from '@/tests/factories/projectConfig.factory.js';
 import { RoleSessionJobFileFactory } from '@/tests/factories/roleSessionJobFile.factory.js';
 
@@ -34,7 +36,14 @@ const launchedAt = new Date('2026-11-27T09:00:00.000Z');
 const worktreeRoot = '/home/ai/.reviewflow/worktrees';
 const worktree = `${worktreeRoot}/github-acme-app-2111`;
 
-type AgentEntry = { id: string; name: string; cwd: string; startedAt: number; state: string };
+type AgentEntry = {
+  id: string;
+  name: string;
+  cwd: string;
+  startedAt: number;
+  status?: string;
+  state: string;
+};
 
 function fakeClaude(agents: () => AgentEntry[]): {
   runner: ClaudeProcessRunner;
@@ -80,7 +89,9 @@ describe('SPEC-236 — orchestrated review mode', () => {
     );
   }
 
-  function recordJob(roleSessions: Array<{ sessionId: string; role: string }>): void {
+  function recordJob(
+    roleSessions: Array<{ sessionId: string; role: string; audits?: string[] }>,
+  ): void {
     writeFileSync(
       join(jobsDirectory, 'github-acme-app-2111.json'),
       JSON.stringify(
@@ -166,6 +177,7 @@ describe('SPEC-236 — orchestrated review mode', () => {
     let printed: string[];
     let exitCodes: number[];
     let clock: Date;
+    const reviewContextGateway = new ReviewContextFileSystemGateway();
 
     function awaitDependencies(runner: ClaudeProcessRunner): SessionAwaitDependencies {
       return {
@@ -173,6 +185,7 @@ describe('SPEC-236 — orchestrated review mode', () => {
           roleSessionGateway: new RoleSessionClaudeCliGateway(runner),
           roleSessionJobGateway: new RoleSessionJobFileSystemGateway(jobsDirectory),
           sessionGateway: new ClaudeSessionCliGateway(runner),
+          lotAuditProgressGateway: new LotAuditProgressReviewContextGateway(reviewContextGateway),
           reviewSettingsOf: loadReviewOrchestrationSettings,
           now: () => clock,
           wait: async (milliseconds) => {
@@ -218,6 +231,35 @@ describe('SPEC-236 — orchestrated review mode', () => {
       const commands = claude.calls.map((call) => call.args.slice(0, 2).join(' '));
       expect(commands).toContain('stop aaaa0003');
       expect(commands.some((command) => command.startsWith('rm'))).toBe(false);
+    });
+
+    it('reports done in the first await a lot idle after its answer, and completes its audits on the dashboard', async () => {
+      clock = new Date(launchedAt.getTime() + 4 * MINUTE_MS);
+      recordJob([
+        { sessionId: 'aaaa0001', role: 'lot:bugs', audits: ['bug-detection', 'security'] },
+        { sessionId: 'aaaa0002', role: 'lot:tests', audits: ['testing'] },
+      ]);
+      reviewContextGateway.create({
+        localPath: projectPath,
+        mergeRequestId: 'github-acme/app-2111',
+        platform: 'github',
+        projectPath: 'acme/app',
+        mergeRequestNumber: 2111,
+        threads: [],
+      });
+      const claude = fakeClaude(() => [
+        { ...agent('aaaa0001', 'Revue #2111 · lot bugs', 'working'), status: 'idle' },
+        { ...agent('aaaa0002', 'Revue #2111 · lot tests', 'working'), status: 'busy' },
+      ]);
+
+      await executeSessionAwait(
+        { job: 'github:acme/app:2111', maxWait: '25' },
+        awaitDependencies(claude.runner),
+      );
+
+      expect(printed).toEqual(['DONE lot:bugs aaaa0001']);
+      const progress = reviewContextGateway.read(projectPath, 'github-acme/app-2111')?.progress;
+      expect(progress?.stepsCompleted).toEqual(['bug-detection', 'security']);
     });
 
     it('returns after the maximum wait, silent on a lot still working', async () => {

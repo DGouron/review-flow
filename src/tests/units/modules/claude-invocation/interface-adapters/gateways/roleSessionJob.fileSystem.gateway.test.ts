@@ -33,7 +33,7 @@ describe('RoleSessionJobFileSystemGateway', () => {
   }
 
   describe('find', () => {
-    it('reads the job subject, worktree and recorded role sessions', () => {
+    it('reads the job subject, review context, worktree and recorded role sessions', () => {
       writeJobFile(
         RoleSessionJobFileFactory.create({
           jobType: 'followup',
@@ -51,10 +51,16 @@ describe('RoleSessionJobFileSystemGateway', () => {
           jobId,
           jobType: 'followup',
           mergeRequestNumber: 2111,
+          mergeRequestId: 'github-acme/app-2111',
           localPath: '/home/ai/projects/acme-app',
           worktreePath: '/wt/github-acme-app-2111',
           roleSessions: [
-            { sessionId: 'a1b2c3d4', role: 'greffe', launchedAt: '2026-11-27T09:00:00.000Z' },
+            {
+              sessionId: 'a1b2c3d4',
+              role: 'greffe',
+              launchedAt: '2026-11-27T09:00:00.000Z',
+              audits: [],
+            },
           ],
           roleSessionsClosed: false,
         },
@@ -104,13 +110,19 @@ describe('RoleSessionJobFileSystemGateway', () => {
         sessionId: parseSessionId('second02'),
         role: 'lot:bugs',
         launchedAt: '2026-11-27T09:05:00.000Z',
+        audits: ['bug-detection'],
       });
 
       expect(result).toEqual({ recorded: true });
       const jobFile = readJobFile();
       expect(jobFile.roleSessions).toEqual([
         { sessionId: 'first001', role: 'lot:bugs', launchedAt: '2026-11-27T09:00:00.000Z' },
-        { sessionId: 'second02', role: 'lot:bugs', launchedAt: '2026-11-27T09:05:00.000Z' },
+        {
+          sessionId: 'second02',
+          role: 'lot:bugs',
+          launchedAt: '2026-11-27T09:05:00.000Z',
+          audits: ['bug-detection'],
+        },
       ]);
       expect(jobFile.mergeRequestId).toBe('github-acme/app-2111');
     });
@@ -120,6 +132,7 @@ describe('RoleSessionJobFileSystemGateway', () => {
         sessionId: parseSessionId('a1b2c3d4'),
         role: 'greffe',
         launchedAt: '2026-11-27T09:00:00.000Z',
+        audits: [],
       });
 
       expect(result.recorded).toBe(false);
@@ -139,7 +152,12 @@ describe('RoleSessionJobFileSystemGateway', () => {
       const recorded = gateway.closeRoleSessions(jobId);
 
       expect(recorded).toEqual([
-        { sessionId: 'a1b2c3d4', role: 'greffe', launchedAt: '2026-11-27T09:00:00.000Z' },
+        {
+          sessionId: 'a1b2c3d4',
+          role: 'greffe',
+          launchedAt: '2026-11-27T09:00:00.000Z',
+          audits: [],
+        },
       ]);
       expect(readJobFile().roleSessionsClosed).toBe(true);
       expect(readJobFile().mergeRequestId).toBe('github-acme/app-2111');
@@ -184,6 +202,7 @@ describe('RoleSessionJobFileSystemGateway', () => {
               sessionId: 'a1b2c3d4',
               role: 'greffe',
               launchedAt: '2026-11-27T09:00:00.000Z',
+              audits: [],
             },
           },
           {
@@ -192,6 +211,7 @@ describe('RoleSessionJobFileSystemGateway', () => {
               sessionId: 'e5f6a7b8',
               role: 'arbitre',
               launchedAt: '2026-11-27T10:00:00.000Z',
+              audits: [],
             },
           },
         ]),

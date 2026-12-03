@@ -14,6 +14,8 @@ export type BackgroundSession = {
   name: string | null;
   cwd: string | null;
   startedAt: Date | null;
+  /** The process as `claude agents` reports it: busy while it works a turn, idle between turns. */
+  status: string | null;
   /** As `claude agents` reports it: working, idle, blocked, done, stopped, failed… */
   state: string | null;
 };

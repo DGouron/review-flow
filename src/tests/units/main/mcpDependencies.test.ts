@@ -60,6 +60,38 @@ describe('createMcpDependencies', () => {
     expect(context?.progress.currentStep).toBe('ddd');
   });
 
+  it('keeps the audits ReviewFlow completed for a finished lot, and a late complete_agent changes nothing', () => {
+    const deps = createMcpDependencies({ reviewContextGateway });
+    const jobId = 'github:acme/app:2111';
+    const mergeRequestId = 'github-acme/app-2111';
+    reviewContextGateway.create({
+      localPath: tempDir,
+      mergeRequestId,
+      platform: 'github',
+      projectPath: 'acme/app',
+      mergeRequestNumber: 2111,
+      threads: [],
+    });
+    deps.jobContextGateway.register(jobId, { localPath: tempDir, mergeRequestId });
+    deps.progressGateway.createProgress(jobId, ['bug-detection', 'testing']);
+    deps.progressGateway.startAgent(jobId, 'bug-detection');
+    deps.progressGateway.startAgent(jobId, 'testing');
+    const lotFinished = reviewContextGateway.read(tempDir, mergeRequestId)?.progress;
+    if (!lotFinished) throw new Error('review context missing');
+    reviewContextGateway.updateProgress(tempDir, mergeRequestId, {
+      ...lotFinished,
+      stepsCompleted: ['bug-detection'],
+    });
+
+    deps.progressGateway.setPhase(jobId, 'agents-running');
+    const afterClerkCall = reviewContextGateway.read(tempDir, mergeRequestId)?.progress;
+    deps.progressGateway.completeAgent(jobId, 'bug-detection', 'success');
+    const afterLateCompletion = reviewContextGateway.read(tempDir, mergeRequestId)?.progress;
+
+    expect(afterClerkCall?.stepsCompleted).toEqual(['bug-detection']);
+    expect(afterLateCompletion?.stepsCompleted).toEqual(['bug-detection']);
+  });
+
   it('should return handler factories that work with the dependencies', () => {
     const deps = createMcpDependencies({ reviewContextGateway });
 

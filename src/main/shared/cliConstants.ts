@@ -39,6 +39,7 @@ Session launch options:
                            contradiction or arbitre
   --brief <file>           File whose content is the role's prompt
   --job <jobId>            Running review job the role session belongs to
+  --audits <name,name>     Dashboard audits the lot runs, completed once the lot has answered
 
 Session sweep options:
   --dry-run                Print what would be removed and why, remove nothing

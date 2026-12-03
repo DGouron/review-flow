@@ -4,7 +4,7 @@ export interface RoleSessionJobFileOverrides {
   worktreePath?: string;
   jobType?: 'review' | 'followup';
   mrNumber?: number;
-  roleSessions?: Array<{ sessionId: string; role: string; launchedAt: string }>;
+  roleSessions?: Array<{ sessionId: string; role: string; launchedAt: string; audits?: string[] }>;
 }
 
 /** The job file as the server writes it in ~/.claude-review/jobs while a review runs. */

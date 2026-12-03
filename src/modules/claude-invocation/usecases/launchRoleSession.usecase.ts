@@ -24,6 +24,7 @@ export interface LaunchRoleSessionInput {
   role: string;
   brief: string | null;
   jobId: string;
+  audits: string[];
 }
 
 export type LaunchRoleSessionResult =
@@ -38,7 +39,7 @@ export interface LaunchRoleSessionDependencies {
   now: () => Date;
 }
 
-type ValidatedLaunch = { role: ReviewRole; brief: string; jobId: string };
+type ValidatedLaunch = { role: ReviewRole; brief: string; jobId: string; audits: string[] };
 
 function refused(reason: string): LaunchRoleSessionResult {
   return { status: 'refused', reason };
@@ -51,7 +52,7 @@ function validate(input: LaunchRoleSessionInput): ValidatedLaunch | { refusal: s
   if (input.brief === null || input.brief.trim().length === 0) {
     return { refusal: 'brief is missing or empty' };
   }
-  return { role: input.role, brief: input.brief, jobId: input.jobId };
+  return { role: input.role, brief: input.brief, jobId: input.jobId, audits: input.audits };
 }
 
 export class LaunchRoleSessionUseCase implements UseCase<
@@ -116,6 +117,7 @@ export class LaunchRoleSessionUseCase implements UseCase<
       sessionId: dispatch.sessionId,
       role: launch.role,
       launchedAt: now().toISOString(),
+      audits: launch.audits,
     });
     if (!recording.recorded) return this.endUntrackedSession(dispatch.sessionId, recording.reason);
     return { status: 'launched', sessionId: dispatch.sessionId, name };

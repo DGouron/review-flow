@@ -1,5 +1,6 @@
 import type { ClaudeSessionGateway } from '@/modules/claude-invocation/entities/claudeSession/claudeSession.gateway.js';
 import type { SessionId } from '@/modules/claude-invocation/entities/claudeSession/claudeSession.schema.js';
+import type { LotAuditProgressGateway } from '@/modules/claude-invocation/entities/roleSession/lotAuditProgress.gateway.js';
 import {
   roleSessionTimeoutMs,
   type ReviewOrchestrationSettings,
@@ -7,7 +8,10 @@ import {
 import type { ReviewRole } from '@/modules/claude-invocation/entities/roleSession/reviewRole.js';
 import type { RoleSessionGateway } from '@/modules/claude-invocation/entities/roleSession/roleSession.gateway.js';
 import type { RoleSessionRecord } from '@/modules/claude-invocation/entities/roleSession/roleSession.schema.js';
-import type { RoleSessionJobGateway } from '@/modules/claude-invocation/entities/roleSession/roleSessionJob.gateway.js';
+import type {
+  RoleSessionJob,
+  RoleSessionJobGateway,
+} from '@/modules/claude-invocation/entities/roleSession/roleSessionJob.gateway.js';
 import {
   roleSessionProgressOf,
   type RoleSessionProgress,
@@ -35,6 +39,7 @@ export interface AwaitRoleSessionsDependencies {
   roleSessionGateway: RoleSessionGateway;
   roleSessionJobGateway: RoleSessionJobGateway;
   sessionGateway: ClaudeSessionGateway;
+  lotAuditProgressGateway: LotAuditProgressGateway;
   reviewSettingsOf: (localPath: string) => ReviewOrchestrationSettings | null;
   now: () => Date;
   wait: (milliseconds: number) => Promise<void>;
@@ -58,6 +63,7 @@ export class AwaitRoleSessionsUseCase implements UseCase<
   Promise<AwaitRoleSessionsResult>
 > {
   private readonly stoppedSessionIds = new Set<string>();
+  private readonly auditsCompletedSessionIds = new Set<string>();
 
   constructor(private readonly dependencies: AwaitRoleSessionsDependencies) {}
 
@@ -92,6 +98,7 @@ export class AwaitRoleSessionsUseCase implements UseCase<
       const state = session?.state ?? null;
       const progress = roleSessionProgressOf({
         listed: session !== undefined,
+        status: session?.status ?? null,
         state,
         launchedAt: new Date(record.launchedAt),
         now: this.dependencies.now(),
@@ -100,7 +107,21 @@ export class AwaitRoleSessionsUseCase implements UseCase<
       return { record, progress, state };
     });
     await this.stopTimedOutSessions(progresses);
+    this.completeAuditsOfDoneLots(lookup.job, progresses);
     return { status: 'polled', progresses };
+  }
+
+  private completeAuditsOfDoneLots(job: RoleSessionJob, progresses: Progress[]): void {
+    const toComplete = progresses.filter(
+      ({ record, progress }) =>
+        progress === 'done' &&
+        record.audits.length > 0 &&
+        !this.auditsCompletedSessionIds.has(record.sessionId),
+    );
+    for (const { record } of toComplete) {
+      this.auditsCompletedSessionIds.add(record.sessionId);
+      this.dependencies.lotAuditProgressGateway.completeAudits(job, record.audits);
+    }
   }
 
   /** Stopped, not removed: the job still measures its tokens when it ends its role sessions. */

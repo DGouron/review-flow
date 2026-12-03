@@ -24,6 +24,7 @@ const backgroundSessionEntrySchema = z.object({
   name: z.string().min(1).optional(),
   cwd: z.string().min(1).optional(),
   startedAt: z.number().optional(),
+  status: z.string().min(1).optional(),
   state: z.string().min(1).optional(),
 });
 
@@ -63,6 +64,7 @@ function toBackgroundSession(
     name: entry.name ?? null,
     cwd: entry.cwd ?? null,
     startedAt: entry.startedAt === undefined ? null : new Date(entry.startedAt),
+    status: entry.status ?? null,
     state: entry.state ?? null,
   };
 }

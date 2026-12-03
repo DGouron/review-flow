@@ -1,9 +1,11 @@
 import { loadReviewOrchestrationSettings } from '@/config/projectConfig.js';
 import { createRoleSessionGateways, oneLine } from '@/main/commands/session.command.js';
+import { LotAuditProgressReviewContextGateway } from '@/modules/claude-invocation/interface-adapters/gateways/lotAuditProgress.reviewContext.gateway.js';
 import {
   AwaitRoleSessionsUseCase,
   type RoleSessionOutcome,
 } from '@/modules/claude-invocation/usecases/awaitRoleSessions.usecase.js';
+import { ReviewContextFileSystemGateway } from '@/modules/review-execution/interface-adapters/gateways/reviewContext.fileSystem.gateway.js';
 
 const AWAIT_USAGE = 'reviewflow session await --job <jobId> [--max-wait <seconds>]';
 const AWAIT_POLL_INTERVAL_MS = 10_000;
@@ -68,6 +70,9 @@ export function createSessionAwaitDependencies(): SessionAwaitDependencies {
   return {
     awaitRoleSessions: new AwaitRoleSessionsUseCase({
       ...createRoleSessionGateways(),
+      lotAuditProgressGateway: new LotAuditProgressReviewContextGateway(
+        new ReviewContextFileSystemGateway(),
+      ),
       reviewSettingsOf: loadReviewOrchestrationSettings,
       wait: pause,
       pollIntervalMs: AWAIT_POLL_INTERVAL_MS,

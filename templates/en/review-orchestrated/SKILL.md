@@ -125,12 +125,12 @@ git diff --numstat origin/<target branch>...HEAD -- . \
 **Orchestrated branch** — at or above the threshold:
 
 1. **Write one brief per lot** to `.claude/reviews/tribunal/<number>/lot-<id>.md`, with the template of § *Lot brief*. **The diff goes inside each brief**, in full. Before launching, read the brief back: if its diff block is empty, do not launch it — a lot is never launched without the diff.
-2. **Launch each lot**: `<launch> --role lot:<id> --brief <absolute path of its brief>`, for `bugs`, `architecture`, `lisibilite`, `tests`.
+2. **Launch each lot**: `<launch> --role lot:<id> --brief <absolute path of its brief> --audits lot-<id>`, for `bugs`, `architecture`, `lisibilite`, `tests`.
    - `LAUNCHED <session id> <name>` — the lot runs. `start_agent({ jobId, agentName: "lot-<id>" })`.
    - `ERROR <reason>` — a miss (see 4).
 3. **Wait**: run `<await>` (its `--max-wait` stays under 600 seconds: one Bash call stops at ten minutes). Each line reads `DONE|FAILED|TIMEOUT <role> <session id>`; a session still running prints nothing. A lot's message reaches you as a cross-session message at your next tool call. Run `<await>` again while a launched lot has neither sent a whole message nor missed. If a lot reads `DONE` and no message came, run `<await>` once more before calling it a miss.
 4. **A miss** is `FAILED`, `TIMEOUT`, `ERROR`, `DONE` with no message, or a message without its `## End` line. Relaunch the lot once, same brief. A second miss: record the lot as missing, `complete_agent({ jobId, agentName: "lot-<id>", status: "failed", error: "missing" })`, and go on with the others.
-5. For each lot that answered: `complete_agent({ jobId, agentName: "lot-<id>", status: "success" })`.
+5. For each lot that answered: `complete_agent({ jobId, agentName: "lot-<id>", status: "success" })`. ReviewFlow has usually marked it already, as soon as the lot answered: the call changes nothing then.
 
 ### Step 5 — Merge the findings
 

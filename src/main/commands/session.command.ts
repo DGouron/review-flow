@@ -20,12 +20,14 @@ import {
 import { WORKTREE_BASE_DIR } from '@/shared/services/daemonPaths.js';
 import { jobContextDirectory } from '@/shared/services/mcpJobContext.js';
 
-const LAUNCH_USAGE = 'reviewflow session launch --role <role> --brief <file> --job <jobId>';
+const LAUNCH_USAGE =
+  'reviewflow session launch --role <role> --brief <file> --job <jobId> [--audits <name,name>]';
 
 export interface SessionLaunchOptions {
   role: string | null;
   brief: string | null;
   job: string | null;
+  audits: string | null;
 }
 
 export interface SessionLaunchDependencies {
@@ -39,7 +41,14 @@ export function oneLine(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 
-type RequiredLaunchOptions = { role: string; briefPath: string; jobId: string };
+type RequiredLaunchOptions = { role: string; briefPath: string; jobId: string; audits: string[] };
+
+function auditsOf(commaSeparated: string | null): string[] {
+  return (commaSeparated ?? '')
+    .split(',')
+    .map((audit) => audit.trim())
+    .filter((audit) => audit.length > 0);
+}
 
 function requiredOptionsOf(
   options: SessionLaunchOptions,
@@ -47,7 +56,12 @@ function requiredOptionsOf(
   if (options.role === null) return { missing: '--role' };
   if (options.brief === null) return { missing: '--brief' };
   if (options.job === null) return { missing: '--job' };
-  return { role: options.role, briefPath: options.brief, jobId: options.job };
+  return {
+    role: options.role,
+    briefPath: options.brief,
+    jobId: options.job,
+    audits: auditsOf(options.audits),
+  };
 }
 
 export async function executeSessionLaunch(
@@ -68,11 +82,8 @@ export async function executeSessionLaunch(
     refuse(`brief ${required.briefPath} cannot be read`);
     return;
   }
-  const result = await dependencies.launchRoleSession.execute({
-    role: required.role,
-    brief,
-    jobId: required.jobId,
-  });
+  const { role, jobId, audits } = required;
+  const result = await dependencies.launchRoleSession.execute({ role, brief, jobId, audits });
   if (result.status === 'refused') {
     refuse(result.reason);
     return;

@@ -4,6 +4,8 @@ import type { RoleSessionSubject } from '@/modules/claude-invocation/entities/ro
 export type RoleSessionJob = RoleSessionSubject & {
   jobId: string;
   localPath: string;
+  /** Names the review context whose progress the dashboard shows; null in an older job file. */
+  mergeRequestId: string | null;
   worktreePath: string;
   roleSessions: RoleSessionRecord[];
   /** Set once the job ends its role sessions: no role session may be launched any more. */

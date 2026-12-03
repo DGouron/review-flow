@@ -19,6 +19,7 @@ const DEFAULT_LOCK_WAIT_LIMIT_MS = 60_000;
 const jobFileSchema = z.object({
   jobId: z.string().min(1),
   localPath: z.string().min(1),
+  mergeRequestId: z.string().min(1).nullable().default(null),
   jobType: z.enum(['review', 'followup']).default('review'),
   mrNumber: z.number().int().positive(),
   worktreePath: z.string().min(1),

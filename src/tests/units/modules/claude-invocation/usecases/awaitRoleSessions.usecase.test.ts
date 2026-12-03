@@ -10,6 +10,7 @@ import type { BackgroundSession } from '@/modules/claude-invocation/entities/rol
 import { AwaitRoleSessionsUseCase } from '@/modules/claude-invocation/usecases/awaitRoleSessions.usecase.js';
 import { RoleSessionJobFactory } from '@/tests/factories/roleSessionJob.factory.js';
 import { StubClaudeSessionGateway } from '@/tests/stubs/claudeSession.stub.js';
+import { InMemoryLotAuditProgressGateway } from '@/tests/stubs/lotAuditProgress.stub.js';
 import { StubRoleSessionGateway } from '@/tests/stubs/roleSession.stub.js';
 import { InMemoryRoleSessionJobGateway } from '@/tests/stubs/roleSessionJob.stub.js';
 
@@ -18,12 +19,17 @@ const POLL_INTERVAL_MS = 10_000;
 const jobId = 'github:acme/app:2111';
 const launchedAt = new Date('2026-11-27T09:00:00.000Z');
 
-function backgroundSession(sessionId: string, state: string): BackgroundSession {
+function backgroundSession(
+  sessionId: string,
+  state: string,
+  status: string | null = null,
+): BackgroundSession {
   return {
     sessionId: parseSessionId(sessionId),
     name: null,
     cwd: null,
     startedAt: launchedAt,
+    status,
     state,
   };
 }
@@ -32,20 +38,24 @@ describe('AwaitRoleSessionsUseCase', () => {
   let roleSessionGateway: StubRoleSessionGateway;
   let roleSessionJobGateway: InMemoryRoleSessionJobGateway;
   let sessionGateway: StubClaudeSessionGateway;
+  let lotAuditProgressGateway: InMemoryLotAuditProgressGateway;
   let reviewSettings: ReviewOrchestrationSettings | null;
   let clock: Date;
   let waits: number[];
   let onWait: () => void;
   let useCase: AwaitRoleSessionsUseCase;
 
-  function recordLots(lots: Array<{ sessionId: string; role: ReviewRole }>): void {
+  function recordLots(
+    lots: Array<{ sessionId: string; role: ReviewRole; audits?: string[] }>,
+  ): void {
     roleSessionJobGateway.save(
       RoleSessionJobFactory.create({
         jobId,
-        roleSessions: lots.map(({ sessionId, role }) => ({
+        roleSessions: lots.map(({ sessionId, role, audits }) => ({
           sessionId: parseSessionId(sessionId),
           role,
           launchedAt: launchedAt.toISOString(),
+          audits: audits ?? [],
         })),
       }),
     );
@@ -59,6 +69,7 @@ describe('AwaitRoleSessionsUseCase', () => {
     roleSessionGateway = new StubRoleSessionGateway();
     roleSessionJobGateway = new InMemoryRoleSessionJobGateway();
     sessionGateway = new StubClaudeSessionGateway();
+    lotAuditProgressGateway = new InMemoryLotAuditProgressGateway();
     reviewSettings = null;
     clock = minutesAfterLaunch(2);
     waits = [];
@@ -67,6 +78,7 @@ describe('AwaitRoleSessionsUseCase', () => {
       roleSessionGateway,
       roleSessionJobGateway,
       sessionGateway,
+      lotAuditProgressGateway,
       reviewSettingsOf: () => reviewSettings,
       now: () => clock,
       wait: async (milliseconds) => {
@@ -115,6 +127,111 @@ describe('AwaitRoleSessionsUseCase', () => {
       outcomes: [{ verdict: 'done', role: 'lot:bugs', sessionId: 'aaaa0001' }],
     });
     expect(waits).toEqual([POLL_INTERVAL_MS]);
+  });
+
+  it.each(['working', 'blocked'])(
+    'reports done a lot idle after its answer although the supervisor still reads it %s',
+    async (state) => {
+      recordLots([{ sessionId: 'aaaa0001', role: 'lot:bugs' }]);
+      roleSessionGateway.listBackground([backgroundSession('aaaa0001', state, 'idle')]);
+      clock = minutesAfterLaunch(3);
+
+      const result = await useCase.execute({ jobId, maxWaitMs: 540_000 });
+
+      expect(result).toEqual({
+        status: 'awaited',
+        outcomes: [{ verdict: 'done', role: 'lot:bugs', sessionId: 'aaaa0001' }],
+      });
+      expect(waits).toEqual([]);
+    },
+  );
+
+  it('reports done, not timed out, a lot that answered before its timeout was read', async () => {
+    recordLots([{ sessionId: 'aaaa0001', role: 'lot:bugs' }]);
+    roleSessionGateway.listBackground([backgroundSession('aaaa0001', 'working', 'idle')]);
+    clock = minutesAfterLaunch(16);
+
+    const result = await useCase.execute({ jobId, maxWaitMs: 540_000 });
+
+    expect(result).toEqual({
+      status: 'awaited',
+      outcomes: [{ verdict: 'done', role: 'lot:bugs', sessionId: 'aaaa0001' }],
+    });
+    expect(sessionGateway.stopCalls).toEqual([]);
+  });
+
+  it('prints a timeout in the very await that observes it', async () => {
+    recordLots([{ sessionId: 'aaaa0001', role: 'lot:bugs' }]);
+    roleSessionGateway.listBackground([backgroundSession('aaaa0001', 'working', 'busy')]);
+    clock = minutesAfterLaunch(14.5);
+
+    const result = await useCase.execute({ jobId, maxWaitMs: 540_000 });
+
+    expect(result).toEqual({
+      status: 'awaited',
+      outcomes: [{ verdict: 'timeout', role: 'lot:bugs', sessionId: 'aaaa0001' }],
+    });
+    expect(waits).toEqual([POLL_INTERVAL_MS, POLL_INTERVAL_MS, POLL_INTERVAL_MS, POLL_INTERVAL_MS]);
+  });
+
+  it('keeps waiting on a lot idle only because it has not started its first turn yet', async () => {
+    recordLots([{ sessionId: 'aaaa0001', role: 'lot:bugs' }]);
+    roleSessionGateway.listBackground([backgroundSession('aaaa0001', 'working', 'idle')]);
+    clock = new Date(launchedAt.getTime() + 1_000);
+
+    const result = await useCase.execute({ jobId, maxWaitMs: 0 });
+
+    expect(result).toEqual({ status: 'awaited', outcomes: [] });
+  });
+
+  it('completes the audits of a lot as soon as it is done, while another lot still works', async () => {
+    recordLots([
+      { sessionId: 'aaaa0001', role: 'lot:bugs', audits: ['bug-detection', 'security'] },
+      { sessionId: 'aaaa0002', role: 'lot:tests', audits: ['testing'] },
+    ]);
+    roleSessionGateway.listBackground([
+      backgroundSession('aaaa0001', 'done', 'idle'),
+      backgroundSession('aaaa0002', 'working', 'busy'),
+    ]);
+    let completedWhileWaiting: string[] = [];
+    onWait = () => {
+      completedWhileWaiting = lotAuditProgressGateway.completedAuditsOf(jobId);
+    };
+
+    await useCase.execute({ jobId, maxWaitMs: 25_000 });
+
+    expect(completedWhileWaiting).toEqual(['bug-detection', 'security']);
+  });
+
+  it('completes the audits of a done lot once, however many times it polls', async () => {
+    recordLots([
+      { sessionId: 'aaaa0001', role: 'lot:bugs', audits: ['bug-detection'] },
+      { sessionId: 'aaaa0002', role: 'lot:tests', audits: ['testing'] },
+    ]);
+    roleSessionGateway.listBackground([
+      backgroundSession('aaaa0001', 'done', 'idle'),
+      backgroundSession('aaaa0002', 'working', 'busy'),
+    ]);
+
+    await useCase.execute({ jobId, maxWaitMs: 25_000 });
+
+    expect(lotAuditProgressGateway.completions).toEqual([{ jobId, audits: ['bug-detection'] }]);
+  });
+
+  it('leaves to the clerk the audits of a lot that failed or timed out', async () => {
+    recordLots([
+      { sessionId: 'aaaa0001', role: 'lot:bugs', audits: ['bug-detection'] },
+      { sessionId: 'aaaa0002', role: 'lot:tests', audits: ['testing'] },
+    ]);
+    roleSessionGateway.listBackground([
+      backgroundSession('aaaa0001', 'failed'),
+      backgroundSession('aaaa0002', 'working', 'busy'),
+    ]);
+    clock = minutesAfterLaunch(16);
+
+    await useCase.execute({ jobId, maxWaitMs: null });
+
+    expect(lotAuditProgressGateway.completions).toEqual([]);
   });
 
   it('stops a lot still working 15 minutes after its launch and reports it timed out', async () => {

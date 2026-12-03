@@ -109,12 +109,15 @@ describe('RoleSessionClaudeCliGateway.listBackgroundSessions', () => {
     const { runner, calls } = scriptedRunner({
       stdout: JSON.stringify([
         {
+          pid: 31713,
           id: 'df887045',
           cwd: '/wt/github-acme-app-2111',
           kind: 'background',
           startedAt: 1795768337383,
+          sessionId: 'df887045-3c1e-4b52-9f0a-2a6f1d1e8c11',
           name: 'Revue #2111 · lot bugs',
-          state: 'done',
+          status: 'idle',
+          state: 'working',
         },
         { id: 'abc12345' },
       ]),
@@ -133,9 +136,17 @@ describe('RoleSessionClaudeCliGateway.listBackgroundSessions', () => {
           name: 'Revue #2111 · lot bugs',
           cwd: '/wt/github-acme-app-2111',
           startedAt: new Date(1795768337383),
-          state: 'done',
+          status: 'idle',
+          state: 'working',
         },
-        { sessionId: 'abc12345', name: null, cwd: null, startedAt: null, state: null },
+        {
+          sessionId: 'abc12345',
+          name: null,
+          cwd: null,
+          startedAt: null,
+          status: null,
+          state: null,
+        },
       ],
     });
   });
@@ -156,7 +167,14 @@ describe('RoleSessionClaudeCliGateway.listBackgroundSessions', () => {
     expect(listing).toEqual({
       status: 'listed',
       sessions: [
-        { sessionId: 'fine0001', name: null, cwd: null, startedAt: null, state: 'working' },
+        {
+          sessionId: 'fine0001',
+          name: null,
+          cwd: null,
+          startedAt: null,
+          status: null,
+          state: 'working',
+        },
       ],
     });
   });

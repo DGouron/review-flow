@@ -23,6 +23,7 @@ describe('executeSessionLaunch', () => {
   let exitCodes: number[];
   let briefs: Map<string, string>;
   let roleSessionGateway: StubRoleSessionGateway;
+  let roleSessionJobGateway: InMemoryRoleSessionJobGateway;
   let dependencies: SessionLaunchDependencies;
 
   beforeEach(() => {
@@ -30,7 +31,7 @@ describe('executeSessionLaunch', () => {
     exitCodes = [];
     briefs = new Map([['/tmp/brief.md', 'Audite.']]);
     roleSessionGateway = new StubRoleSessionGateway();
-    const roleSessionJobGateway = new InMemoryRoleSessionJobGateway();
+    roleSessionJobGateway = new InMemoryRoleSessionJobGateway();
     roleSessionJobGateway.save(RoleSessionJobFactory.create({ jobId }));
     dependencies = {
       launchRoleSession: new LaunchRoleSessionUseCase({
@@ -50,7 +51,7 @@ describe('executeSessionLaunch', () => {
     roleSessionGateway.willLaunch('a1b2c3d4');
 
     await executeSessionLaunch(
-      { role: 'lot:tests', brief: '/tmp/brief.md', job: jobId },
+      { role: 'lot:tests', brief: '/tmp/brief.md', job: jobId, audits: null },
       dependencies,
     );
 
@@ -58,22 +59,36 @@ describe('executeSessionLaunch', () => {
     expect(exitCodes).toEqual([0]);
   });
 
+  it('records the comma-separated audits of the lot', async () => {
+    roleSessionGateway.willLaunch('a1b2c3d4');
+
+    await executeSessionLaunch(
+      { role: 'lot:bugs', brief: '/tmp/brief.md', job: jobId, audits: 'bug-detection, security,' },
+      dependencies,
+    );
+
+    expect(roleSessionJobGateway.recordedSessionsOf(jobId)[0]?.audits).toEqual([
+      'bug-detection',
+      'security',
+    ]);
+  });
+
   it.each([
-    [{ role: null, brief: '/tmp/brief.md', job: jobId }, '--role'],
-    [{ role: 'greffe', brief: null, job: jobId }, '--brief'],
-    [{ role: 'greffe', brief: '/tmp/brief.md', job: null }, '--job'],
+    [{ role: null, brief: '/tmp/brief.md', job: jobId, audits: null }, '--role'],
+    [{ role: 'greffe', brief: null, job: jobId, audits: null }, '--brief'],
+    [{ role: 'greffe', brief: '/tmp/brief.md', job: null, audits: null }, '--job'],
   ])('refuses a launch without %s', async (args, missingOption) => {
     await executeSessionLaunch(args, dependencies);
 
     expect(printed).toEqual([
-      `ERROR missing ${missingOption} (usage: reviewflow session launch --role <role> --brief <file> --job <jobId>)`,
+      `ERROR missing ${missingOption} (usage: reviewflow session launch --role <role> --brief <file> --job <jobId> [--audits <name,name>])`,
     ]);
     expect(exitCodes).toEqual([1]);
   });
 
   it('refuses a brief file that cannot be read', async () => {
     await executeSessionLaunch(
-      { role: 'greffe', brief: '/tmp/absent.md', job: jobId },
+      { role: 'greffe', brief: '/tmp/absent.md', job: jobId, audits: null },
       dependencies,
     );
 
@@ -86,7 +101,7 @@ describe('executeSessionLaunch', () => {
     roleSessionGateway.willFailToLaunch({ status: 'failed', rawStderr: 'line one\nline two' });
 
     await executeSessionLaunch(
-      { role: 'greffe', brief: '/tmp/brief.md', job: jobId },
+      { role: 'greffe', brief: '/tmp/brief.md', job: jobId, audits: null },
       dependencies,
     );
 
@@ -131,6 +146,7 @@ describe('executeSessionEnd and executeSessionSweep', () => {
         name,
         cwd: `${worktreeRoot}/github-acme-app-2042`,
         startedAt: null,
+        status: null,
         state: 'working',
       },
     ]);

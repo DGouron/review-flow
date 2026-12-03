@@ -30,6 +30,7 @@ export class StubRoleSessionGateway implements RoleSessionGateway {
         name: null,
         cwd: null,
         startedAt: null,
+        status: null,
         state: 'working',
       })),
     );
@@ -57,6 +58,7 @@ export class StubRoleSessionGateway implements RoleSessionGateway {
             name: launch.name,
             cwd: launch.cwd,
             startedAt: null,
+            status: null,
             state: 'working',
           },
         ],
