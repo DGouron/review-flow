@@ -12,11 +12,9 @@ import {
   mergedReviewsView,
   reviewFilesView,
 } from '@/frontend/modules/reviewQueue/interface-adapters/views/completedReviews.view.js';
-import type {
-  DeleteReviewFileUseCase,
-  LoadReviewFilesUseCase,
-  ReadReviewFileUseCase,
-} from '@/frontend/modules/reviewQueue/usecases/reviewFiles.usecase.js';
+import type { DeleteReviewFileUseCase } from '@/frontend/modules/reviewQueue/usecases/deleteReviewFile.usecase.js';
+import type { LoadReviewFilesUseCase } from '@/frontend/modules/reviewQueue/usecases/loadReviewFiles.usecase.js';
+import type { ReadReviewFileUseCase } from '@/frontend/modules/reviewQueue/usecases/readReviewFile.usecase.js';
 import type { BrowserDialogs } from '@/frontend/shared/browser/browserDialogs.js';
 import { delegateActions } from '@/frontend/shared/foundation/actionDelegation.js';
 import { setHtmlIfChanged } from '@/frontend/shared/foundation/domPatch.js';
