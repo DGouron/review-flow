@@ -1,17 +1,11 @@
+import type {
+  MergeRequestBatch,
+  MergeRequestTarget,
+} from '@/frontend/modules/reviewQueue/entities/mergeRequestTarget.js';
 import type { QueueActionOutcome } from '@/frontend/modules/reviewQueue/entities/queueActionOutcome.js';
 import type { MergeRequestTrackingGateway } from '@/frontend/modules/reviewQueue/entities/reviewQueue.gateway.js';
 import type { Language } from '@/frontend/shared/foundation/translator.js';
 import type { UseCase } from '@/frontend/shared/foundation/useCase.js';
-
-export type MergeRequestTarget = {
-  readonly projectPath: string;
-  readonly mrId: string;
-};
-
-export type MergeRequestBatch = {
-  readonly projectPath: string;
-  readonly mrIds: readonly string[];
-};
 
 export class RequestFollowupUseCase implements UseCase<
   MergeRequestTarget,

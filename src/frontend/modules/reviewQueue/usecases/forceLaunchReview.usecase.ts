@@ -1,6 +1,6 @@
+import type { MergeRequestTarget } from '@/frontend/modules/reviewQueue/entities/mergeRequestTarget.js';
 import type { QueueActionOutcome } from '@/frontend/modules/reviewQueue/entities/queueActionOutcome.js';
 import type { MergeRequestTrackingGateway } from '@/frontend/modules/reviewQueue/entities/reviewQueue.gateway.js';
-import type { MergeRequestTarget } from '@/frontend/modules/reviewQueue/usecases/triageMergeRequests.usecase.js';
 import type { UseCase } from '@/frontend/shared/foundation/useCase.js';
 
 export class ForceLaunchReviewUseCase implements UseCase<
