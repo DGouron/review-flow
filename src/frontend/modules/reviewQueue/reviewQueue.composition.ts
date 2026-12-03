@@ -34,12 +34,10 @@ import { CloseDormantMergeRequestsUseCase } from '@/frontend/modules/reviewQueue
 import { ConfirmPendingReviewUseCase } from '@/frontend/modules/reviewQueue/usecases/confirmPendingReview.usecase.js';
 import { DismissPendingReviewUseCase } from '@/frontend/modules/reviewQueue/usecases/dismissPendingReview.usecase.js';
 import { ForceLaunchReviewUseCase } from '@/frontend/modules/reviewQueue/usecases/forceLaunchReview.usecase.js';
-import {
-  LoadPendingReviewsUseCase,
-  LoadProjectRemoteUseCase,
-  LoadSizeBlocksUseCase,
-  LoadTrackingUseCase,
-} from '@/frontend/modules/reviewQueue/usecases/loadQueueSources.usecase.js';
+import { LoadPendingReviewsUseCase } from '@/frontend/modules/reviewQueue/usecases/loadPendingReviews.usecase.js';
+import { LoadProjectRemoteUseCase } from '@/frontend/modules/reviewQueue/usecases/loadProjectRemote.usecase.js';
+import { LoadSizeBlocksUseCase } from '@/frontend/modules/reviewQueue/usecases/loadSizeBlocks.usecase.js';
+import { LoadTrackingUseCase } from '@/frontend/modules/reviewQueue/usecases/loadTracking.usecase.js';
 import { MarkAsMergedUseCase } from '@/frontend/modules/reviewQueue/usecases/markAsMerged.usecase.js';
 import { NudgeAuthorsUseCase } from '@/frontend/modules/reviewQueue/usecases/nudgeAuthors.usecase.js';
 import { ParkMergeRequestsUseCase } from '@/frontend/modules/reviewQueue/usecases/parkMergeRequests.usecase.js';

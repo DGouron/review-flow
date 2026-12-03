@@ -58,12 +58,10 @@ import {
 import type { ConfirmPendingReviewUseCase } from '@/frontend/modules/reviewQueue/usecases/confirmPendingReview.usecase.js';
 import type { DismissPendingReviewUseCase } from '@/frontend/modules/reviewQueue/usecases/dismissPendingReview.usecase.js';
 import type { ForceLaunchReviewUseCase } from '@/frontend/modules/reviewQueue/usecases/forceLaunchReview.usecase.js';
-import type {
-  LoadPendingReviewsUseCase,
-  LoadProjectRemoteUseCase,
-  LoadSizeBlocksUseCase,
-  LoadTrackingUseCase,
-} from '@/frontend/modules/reviewQueue/usecases/loadQueueSources.usecase.js';
+import type { LoadPendingReviewsUseCase } from '@/frontend/modules/reviewQueue/usecases/loadPendingReviews.usecase.js';
+import type { LoadProjectRemoteUseCase } from '@/frontend/modules/reviewQueue/usecases/loadProjectRemote.usecase.js';
+import type { LoadSizeBlocksUseCase } from '@/frontend/modules/reviewQueue/usecases/loadSizeBlocks.usecase.js';
+import type { LoadTrackingUseCase } from '@/frontend/modules/reviewQueue/usecases/loadTracking.usecase.js';
 import type { NudgeAuthorsUseCase } from '@/frontend/modules/reviewQueue/usecases/nudgeAuthors.usecase.js';
 import type { ParkMergeRequestsUseCase } from '@/frontend/modules/reviewQueue/usecases/parkMergeRequests.usecase.js';
 import type { RequestFollowupUseCase } from '@/frontend/modules/reviewQueue/usecases/requestFollowup.usecase.js';
