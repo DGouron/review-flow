@@ -33,7 +33,7 @@ src/
   - Gateway contract: `reviewContext.gateway.ts` (lives in `entities/`)
   - Gateway impl: `threadFetch.gitlab.gateway.ts`, `reviewAction.gitlab.cli.gateway.ts`
   - Memory impl: `jobContext.memory.gateway.ts`
-  - Use case: `cancelReview.usecase.ts` (class or function)
+  - Use case: `cancelReview.usecase.ts` (class or function) — **one use case per file**, named after it. Enforced by oxlint `max-classes-per-file` on `src/**/*.usecase.ts`
   - Presenter: `jobStatus.presenter.ts`
   - CLI: `reviewCli.cli.ts`, `startReview.cli.usecase.ts`
 - **Types**: Capitalized, no "Type" suffix — `ReviewContext`, `TrackedMr`, `Platform`

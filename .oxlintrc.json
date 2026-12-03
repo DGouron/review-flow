@@ -169,6 +169,12 @@
           }
         ]
       }
+    },
+    {
+      "files": ["src/**/*.usecase.ts"],
+      "rules": {
+        "max-classes-per-file": ["error", 1]
+      }
     }
   ],
   "env": {
