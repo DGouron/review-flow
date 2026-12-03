@@ -5,6 +5,41 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.0](https://github.com/DGouron/review-flow/compare/reviewflow-v4.0.1...reviewflow-v4.1.0) (2026-12-03)
+
+
+### Added
+
+* **harness:** spec-257 gate-lights, overview and dev-servers mods ([#509](https://github.com/DGouron/review-flow/issues/509)) ([9714f52](https://github.com/DGouron/review-flow/commit/9714f5237a1168b4ccc4c628f2a98735e66d8c24))
+* **harness:** spec-257 orchestration-pane mod ([#508](https://github.com/DGouron/review-flow/issues/508)) ([e6f4d26](https://github.com/DGouron/review-flow/commit/e6f4d26d695db66f03ff9d117677281b9fe6a3f8))
+* **harness:** spec-257 reviewflow-mods marketplace, robert-pane and tdd-pane ([#505](https://github.com/DGouron/review-flow/issues/505)) ([3418d98](https://github.com/DGouron/review-flow/commit/3418d9805e25cd37a304c8676267b888f9f7835c))
+* **review:** spec-260 render review reports like practivizio, in Robert's voice ([#522](https://github.com/DGouron/review-flow/issues/522)) ([55f8a64](https://github.com/DGouron/review-flow/commit/55f8a6466a5a2c84af9b749898b264b1d43e2073))
+* **setup:** print the webhook steps after setup ([#500](https://github.com/DGouron/review-flow/issues/500)) ([1981f73](https://github.com/DGouron/review-flow/commit/1981f7340ea8def206523d6bef56b91021f051d6))
+* **setup:** ship real review skills and tribunal ([#499](https://github.com/DGouron/review-flow/issues/499)) ([70e3388](https://github.com/DGouron/review-flow/commit/70e3388f83cc279bf25301c00d8526f3155e2eb7))
+
+
+### Fixed
+
+* [#501](https://github.com/DGouron/review-flow/issues/501) require-spec hook extracts the spec path with portable grep ([#502](https://github.com/DGouron/review-flow/issues/502)) ([38de7fb](https://github.com/DGouron/review-flow/commit/38de7fbea0ebd2e654b8fafc4343eaee2f6c3441))
+
+
+### Changed
+
+* **dashboard:** one use case per file, enforced by lint and an architecture test ([#524](https://github.com/DGouron/review-flow/issues/524)) ([1e3f94a](https://github.com/DGouron/review-flow/commit/1e3f94af5e980385c29e03468e7ecd2333540984))
+* **dashboard:** spec-244 frontend foundation ([#503](https://github.com/DGouron/review-flow/issues/503)) ([1126955](https://github.com/DGouron/review-flow/commit/1126955732fe16d33ef4914dbc8d3f8d00136f0b))
+* **dashboard:** spec-245 migrate the setup wizard page ([#511](https://github.com/DGouron/review-flow/issues/511)) ([f01fcf2](https://github.com/DGouron/review-flow/commit/f01fcf2ae1c67f9303a2d8b36cbefb9675458e10))
+* **dashboard:** spec-246 migrate the stats page ([#510](https://github.com/DGouron/review-flow/issues/510)) ([8e328f5](https://github.com/DGouron/review-flow/commit/8e328f57d15aa362b596e771226209e902911ae7))
+* **dashboard:** spec-247 frontend app shell ([#512](https://github.com/DGouron/review-flow/issues/512)) ([3f255ac](https://github.com/DGouron/review-flow/commit/3f255acdced20230efdd05ef010f48961d395bf7))
+* **dashboard:** spec-248 migrate the review queue ([#515](https://github.com/DGouron/review-flow/issues/515)) ([3895c87](https://github.com/DGouron/review-flow/commit/3895c870640338f91601265ca25a3ae988330e5e))
+* **dashboard:** spec-249 migrate the PR detail panel, the merge request sheet and Ember ([#520](https://github.com/DGouron/review-flow/issues/520)) ([0c55ace](https://github.com/DGouron/review-flow/commit/0c55ace3c4a04bcb1c064733650b6a3352712d50))
+* **dashboard:** spec-250 migrate the team view ([#518](https://github.com/DGouron/review-flow/issues/518)) ([40189d6](https://github.com/DGouron/review-flow/commit/40189d6662ee26937963710402d06a8f32718584))
+* **dashboard:** spec-251 migrate the worktrees and monitoring views ([#513](https://github.com/DGouron/review-flow/issues/513)) ([8278f1b](https://github.com/DGouron/review-flow/commit/8278f1ba3aa0d85083fd6d08757dce481803f6f2))
+* **dashboard:** spec-252 migrate settings, project management, economics and overview ([#516](https://github.com/DGouron/review-flow/issues/516)) ([3088b5f](https://github.com/DGouron/review-flow/commit/3088b5fbb51edd3c8830481584c9e26c9ac4427b))
+* **dashboard:** spec-253 migrate the tribunal 3D view ([#517](https://github.com/DGouron/review-flow/issues/517)) ([f24777d](https://github.com/DGouron/review-flow/commit/f24777d9ee60848ff857b527dd95f4ccc0fa94eb))
+* **dashboard:** spec-254 cut over to the new frontend ([#521](https://github.com/DGouron/review-flow/issues/521)) ([4ffa16b](https://github.com/DGouron/review-flow/commit/4ffa16b8a1e809c1af316e1144b52c519466bc25))
+* **dashboard:** spec-259 wire the wave-3 cross-view seams ([#519](https://github.com/DGouron/review-flow/issues/519)) ([f68d170](https://github.com/DGouron/review-flow/commit/f68d17064f8a8339431dce238f96890379fa6b0e))
+* **tests:** spec-256 convert test factories to builders ([#507](https://github.com/DGouron/review-flow/issues/507)) ([3d4870b](https://github.com/DGouron/review-flow/commit/3d4870b7dccacde6998b556e8f7d09ff0bd2436e))
+
 ## [4.0.1](https://github.com/DGouron/review-flow/compare/reviewflow-v4.0.0...reviewflow-v4.0.1) (2026-12-01)
 
 
