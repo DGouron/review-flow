@@ -62,7 +62,7 @@ entities ← usecases ← interface-adapters ← composition / main
 
 ### Use cases
 
-- One intention = one use case, `<action><Subject>.usecase.ts`.
+- One intention = one use case = **one file**, `<action><Subject>.usecase.ts` (oxlint `max-classes-per-file` and `src/tests/units/architecture/useCaseFiles.test.ts`). An input type shared by several use cases lives in `entities/`, never in one of them.
 - Implements the foundation's use case contract; **dependencies by constructor**, as gateway contracts (never the whole composition, never a service locator).
 - Throws on violation; lets gateway errors propagate unchanged.
 - Owns page state when state is needed (or a small store owned by the composition root) — never module-level mutable variables in views or controllers.

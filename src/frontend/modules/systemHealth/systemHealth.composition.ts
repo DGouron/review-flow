@@ -11,12 +11,10 @@ import { HealthPanelPresenter } from '@/frontend/modules/systemHealth/interface-
 import { LoginNoticesPresenter } from '@/frontend/modules/systemHealth/interface-adapters/presenters/loginNotices.presenter.js';
 import { VersionUpdatePresenter } from '@/frontend/modules/systemHealth/interface-adapters/presenters/versionUpdate.presenter.js';
 import { CheckAiEngineUseCase } from '@/frontend/modules/systemHealth/usecases/checkAiEngine.usecase.js';
+import { CheckForUpdatesUseCase } from '@/frontend/modules/systemHealth/usecases/checkForUpdates.usecase.js';
 import { CheckPlatformCliUseCase } from '@/frontend/modules/systemHealth/usecases/checkPlatformCli.usecase.js';
-import {
-  CheckForUpdatesUseCase,
-  CheckServerRestartedUseCase,
-  RequestVersionUpdateUseCase,
-} from '@/frontend/modules/systemHealth/usecases/versionUpdate.usecase.js';
+import { CheckServerRestartedUseCase } from '@/frontend/modules/systemHealth/usecases/checkServerRestarted.usecase.js';
+import { RequestVersionUpdateUseCase } from '@/frontend/modules/systemHealth/usecases/requestVersionUpdate.usecase.js';
 import type { HttpClient } from '@/frontend/shared/foundation/httpClient.js';
 import type { RealtimeClient } from '@/frontend/shared/foundation/realtimeClient.js';
 import type { Scheduler } from '@/frontend/shared/foundation/scheduler.js';

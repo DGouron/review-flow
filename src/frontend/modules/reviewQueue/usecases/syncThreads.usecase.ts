@@ -1,0 +1,17 @@
+import type { QueueActionOutcome } from '@/frontend/modules/reviewQueue/entities/queueActionOutcome.js';
+import type { MergeRequestTrackingGateway } from '@/frontend/modules/reviewQueue/entities/reviewQueue.gateway.js';
+import type { UseCase } from '@/frontend/shared/foundation/useCase.js';
+
+export class SyncThreadsUseCase implements UseCase<string | null, Promise<QueueActionOutcome>> {
+  constructor(private readonly gateway: MergeRequestTrackingGateway) {}
+
+  async execute(projectPath: string | null): Promise<QueueActionOutcome> {
+    if (projectPath === null) return { kind: 'syncNeedsProject' };
+    try {
+      const answer = await this.gateway.syncThreads(projectPath);
+      return answer.success ? { kind: 'synced' } : { kind: 'syncRefused', error: answer.error };
+    } catch {
+      return { kind: 'syncUnreachable' };
+    }
+  }
+}

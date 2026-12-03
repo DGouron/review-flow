@@ -1,29 +1,21 @@
 import { QueueNoticePresenter } from '@/frontend/modules/reviewQueue/interface-adapters/presenters/queueNotice.presenter.js';
 import { reviewQueueTranslations } from '@/frontend/modules/reviewQueue/reviewQueue.translations.js';
+import { CancelReviewUseCase } from '@/frontend/modules/reviewQueue/usecases/cancelReview.usecase.js';
 import { CloseDormantMergeRequestsUseCase } from '@/frontend/modules/reviewQueue/usecases/closeDormantMergeRequests.usecase.js';
-import {
-  LoadPendingReviewsUseCase,
-  LoadTrackingUseCase,
-} from '@/frontend/modules/reviewQueue/usecases/loadQueueSources.usecase.js';
-import {
-  DeleteReviewFileUseCase,
-  LoadReviewFilesUseCase,
-  ReadReviewFileUseCase,
-} from '@/frontend/modules/reviewQueue/usecases/reviewFiles.usecase.js';
-import {
-  CancelReviewUseCase,
-  ConfirmPendingReviewUseCase,
-  DismissPendingReviewUseCase,
-  ForceLaunchReviewUseCase,
-  MarkAsMergedUseCase,
-} from '@/frontend/modules/reviewQueue/usecases/reviewLifecycle.usecase.js';
-import {
-  NudgeAuthorsUseCase,
-  ParkMergeRequestsUseCase,
-  RequestFollowupUseCase,
-  SyncThreadsUseCase,
-  UnparkMergeRequestsUseCase,
-} from '@/frontend/modules/reviewQueue/usecases/triageMergeRequests.usecase.js';
+import { ConfirmPendingReviewUseCase } from '@/frontend/modules/reviewQueue/usecases/confirmPendingReview.usecase.js';
+import { DeleteReviewFileUseCase } from '@/frontend/modules/reviewQueue/usecases/deleteReviewFile.usecase.js';
+import { DismissPendingReviewUseCase } from '@/frontend/modules/reviewQueue/usecases/dismissPendingReview.usecase.js';
+import { ForceLaunchReviewUseCase } from '@/frontend/modules/reviewQueue/usecases/forceLaunchReview.usecase.js';
+import { LoadPendingReviewsUseCase } from '@/frontend/modules/reviewQueue/usecases/loadPendingReviews.usecase.js';
+import { LoadReviewFilesUseCase } from '@/frontend/modules/reviewQueue/usecases/loadReviewFiles.usecase.js';
+import { LoadTrackingUseCase } from '@/frontend/modules/reviewQueue/usecases/loadTracking.usecase.js';
+import { MarkAsMergedUseCase } from '@/frontend/modules/reviewQueue/usecases/markAsMerged.usecase.js';
+import { NudgeAuthorsUseCase } from '@/frontend/modules/reviewQueue/usecases/nudgeAuthors.usecase.js';
+import { ParkMergeRequestsUseCase } from '@/frontend/modules/reviewQueue/usecases/parkMergeRequests.usecase.js';
+import { ReadReviewFileUseCase } from '@/frontend/modules/reviewQueue/usecases/readReviewFile.usecase.js';
+import { RequestFollowupUseCase } from '@/frontend/modules/reviewQueue/usecases/requestFollowup.usecase.js';
+import { SyncThreadsUseCase } from '@/frontend/modules/reviewQueue/usecases/syncThreads.usecase.js';
+import { UnparkMergeRequestsUseCase } from '@/frontend/modules/reviewQueue/usecases/unparkMergeRequests.usecase.js';
 import type { Language } from '@/frontend/shared/foundation/translator.js';
 import { DictionaryTranslator } from '@/frontend/shared/foundation/translator.js';
 import {

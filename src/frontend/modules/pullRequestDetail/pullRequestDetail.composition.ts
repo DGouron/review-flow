@@ -21,14 +21,12 @@ import { PullRequestBriefPresenter } from '@/frontend/modules/pullRequestDetail/
 import { PullRequestDetailPresenter } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/pullRequestDetail.presenter.js';
 import { SidePanelPresenter } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/sidePanel.presenter.js';
 import { TrackingNoticePresenter } from '@/frontend/modules/pullRequestDetail/interface-adapters/presenters/trackingNotice.presenter.js';
+import { ApproveMergeRequestUseCase } from '@/frontend/modules/pullRequestDetail/usecases/approveMergeRequest.usecase.js';
 import { AskEmberUseCase } from '@/frontend/modules/pullRequestDetail/usecases/askEmber.usecase.js';
 import { ExplainPullRequestUseCase } from '@/frontend/modules/pullRequestDetail/usecases/explainPullRequest.usecase.js';
-import {
-  ApproveMergeRequestUseCase,
-  LoadMergeRequestTokenUsageUseCase,
-  OpenMergeRequestSheetUseCase,
-  ToggleAutoFollowupUseCase,
-} from '@/frontend/modules/pullRequestDetail/usecases/mergeRequestTracking.usecase.js';
+import { LoadMergeRequestTokenUsageUseCase } from '@/frontend/modules/pullRequestDetail/usecases/loadMergeRequestTokenUsage.usecase.js';
+import { OpenMergeRequestSheetUseCase } from '@/frontend/modules/pullRequestDetail/usecases/openMergeRequestSheet.usecase.js';
+import { ToggleAutoFollowupUseCase } from '@/frontend/modules/pullRequestDetail/usecases/toggleAutoFollowup.usecase.js';
 import type { BrowserDialogs } from '@/frontend/shared/browser/browserDialogs.js';
 import type { AnimationFrames } from '@/frontend/shared/foundation/animationFrames.js';
 import type { HttpClient } from '@/frontend/shared/foundation/httpClient.js';

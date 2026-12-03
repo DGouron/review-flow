@@ -9,11 +9,9 @@ import type { QueueModalsPresenter } from '@/frontend/modules/reviewQueue/interf
 import type { DormantCloseForm } from '@/frontend/modules/reviewQueue/interface-adapters/presenters/queueModals.presenter.js';
 import type { QueueNoticePresenter } from '@/frontend/modules/reviewQueue/interface-adapters/presenters/queueNotice.presenter.js';
 import { dormantCloseModalView } from '@/frontend/modules/reviewQueue/interface-adapters/views/dormantCloseModal.view.js';
+import type { CancelReviewUseCase } from '@/frontend/modules/reviewQueue/usecases/cancelReview.usecase.js';
 import type { CloseDormantMergeRequestsUseCase } from '@/frontend/modules/reviewQueue/usecases/closeDormantMergeRequests.usecase.js';
-import type {
-  CancelReviewUseCase,
-  MarkAsMergedUseCase,
-} from '@/frontend/modules/reviewQueue/usecases/reviewLifecycle.usecase.js';
+import type { MarkAsMergedUseCase } from '@/frontend/modules/reviewQueue/usecases/markAsMerged.usecase.js';
 import { delegateActions } from '@/frontend/shared/foundation/actionDelegation.js';
 import { setHtmlIfChanged } from '@/frontend/shared/foundation/domPatch.js';
 import type { ViewRoot } from '@/frontend/shared/foundation/domSeam.js';

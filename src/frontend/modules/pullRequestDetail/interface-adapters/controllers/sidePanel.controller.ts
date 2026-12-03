@@ -19,7 +19,7 @@ import type { TrackingNoticePresenter } from '@/frontend/modules/pullRequestDeta
 import { pullRequestDetailView } from '@/frontend/modules/pullRequestDetail/interface-adapters/views/pullRequestDetail.view.js';
 import { panelTabsView } from '@/frontend/modules/pullRequestDetail/interface-adapters/views/sidePanel.view.js';
 import type { ExplainPullRequestUseCase } from '@/frontend/modules/pullRequestDetail/usecases/explainPullRequest.usecase.js';
-import type { ToggleAutoFollowupUseCase } from '@/frontend/modules/pullRequestDetail/usecases/mergeRequestTracking.usecase.js';
+import type { ToggleAutoFollowupUseCase } from '@/frontend/modules/pullRequestDetail/usecases/toggleAutoFollowup.usecase.js';
 import type { BrowserDialogs } from '@/frontend/shared/browser/browserDialogs.js';
 import type { ActionHandler } from '@/frontend/shared/foundation/actionDelegation.js';
 import { delegateActions } from '@/frontend/shared/foundation/actionDelegation.js';

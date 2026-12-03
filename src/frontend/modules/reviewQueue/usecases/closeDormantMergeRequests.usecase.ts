@@ -1,7 +1,7 @@
 import { isCloseCommentValid } from '@/frontend/modules/reviewQueue/entities/dormantClose.js';
+import type { MergeRequestBatch } from '@/frontend/modules/reviewQueue/entities/mergeRequestTarget.js';
 import type { QueueActionOutcome } from '@/frontend/modules/reviewQueue/entities/queueActionOutcome.js';
 import type { MergeRequestTrackingGateway } from '@/frontend/modules/reviewQueue/entities/reviewQueue.gateway.js';
-import type { MergeRequestBatch } from '@/frontend/modules/reviewQueue/usecases/triageMergeRequests.usecase.js';
 import type { UseCase } from '@/frontend/shared/foundation/useCase.js';
 
 export type DormantCloseOrder = MergeRequestBatch & { readonly comment: string };

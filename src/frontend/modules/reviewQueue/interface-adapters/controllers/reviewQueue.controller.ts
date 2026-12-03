@@ -55,24 +55,18 @@ import {
   queueTableView,
   queueToolbarView,
 } from '@/frontend/modules/reviewQueue/interface-adapters/views/reviewQueue.view.js';
-import type {
-  LoadPendingReviewsUseCase,
-  LoadProjectRemoteUseCase,
-  LoadSizeBlocksUseCase,
-  LoadTrackingUseCase,
-} from '@/frontend/modules/reviewQueue/usecases/loadQueueSources.usecase.js';
-import type {
-  ConfirmPendingReviewUseCase,
-  DismissPendingReviewUseCase,
-  ForceLaunchReviewUseCase,
-} from '@/frontend/modules/reviewQueue/usecases/reviewLifecycle.usecase.js';
-import type {
-  NudgeAuthorsUseCase,
-  ParkMergeRequestsUseCase,
-  RequestFollowupUseCase,
-  SyncThreadsUseCase,
-  UnparkMergeRequestsUseCase,
-} from '@/frontend/modules/reviewQueue/usecases/triageMergeRequests.usecase.js';
+import type { ConfirmPendingReviewUseCase } from '@/frontend/modules/reviewQueue/usecases/confirmPendingReview.usecase.js';
+import type { DismissPendingReviewUseCase } from '@/frontend/modules/reviewQueue/usecases/dismissPendingReview.usecase.js';
+import type { ForceLaunchReviewUseCase } from '@/frontend/modules/reviewQueue/usecases/forceLaunchReview.usecase.js';
+import type { LoadPendingReviewsUseCase } from '@/frontend/modules/reviewQueue/usecases/loadPendingReviews.usecase.js';
+import type { LoadProjectRemoteUseCase } from '@/frontend/modules/reviewQueue/usecases/loadProjectRemote.usecase.js';
+import type { LoadSizeBlocksUseCase } from '@/frontend/modules/reviewQueue/usecases/loadSizeBlocks.usecase.js';
+import type { LoadTrackingUseCase } from '@/frontend/modules/reviewQueue/usecases/loadTracking.usecase.js';
+import type { NudgeAuthorsUseCase } from '@/frontend/modules/reviewQueue/usecases/nudgeAuthors.usecase.js';
+import type { ParkMergeRequestsUseCase } from '@/frontend/modules/reviewQueue/usecases/parkMergeRequests.usecase.js';
+import type { RequestFollowupUseCase } from '@/frontend/modules/reviewQueue/usecases/requestFollowup.usecase.js';
+import type { SyncThreadsUseCase } from '@/frontend/modules/reviewQueue/usecases/syncThreads.usecase.js';
+import type { UnparkMergeRequestsUseCase } from '@/frontend/modules/reviewQueue/usecases/unparkMergeRequests.usecase.js';
 import type { BrowserDialogs } from '@/frontend/shared/browser/browserDialogs.js';
 import type { SparkEffects } from '@/frontend/shared/browser/sparkEffects.js';
 import { delegateActions } from '@/frontend/shared/foundation/actionDelegation.js';
