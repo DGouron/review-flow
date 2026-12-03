@@ -29,25 +29,23 @@ import { QueueModalsPresenter } from '@/frontend/modules/reviewQueue/interface-a
 import { QueueNoticePresenter } from '@/frontend/modules/reviewQueue/interface-adapters/presenters/queueNotice.presenter.js';
 import { QueueRowPresenter } from '@/frontend/modules/reviewQueue/interface-adapters/presenters/queueRow.presenter.js';
 import { ReviewQueuePresenter } from '@/frontend/modules/reviewQueue/interface-adapters/presenters/reviewQueue.presenter.js';
+import { CancelReviewUseCase } from '@/frontend/modules/reviewQueue/usecases/cancelReview.usecase.js';
 import { CloseDormantMergeRequestsUseCase } from '@/frontend/modules/reviewQueue/usecases/closeDormantMergeRequests.usecase.js';
+import { ConfirmPendingReviewUseCase } from '@/frontend/modules/reviewQueue/usecases/confirmPendingReview.usecase.js';
+import { DismissPendingReviewUseCase } from '@/frontend/modules/reviewQueue/usecases/dismissPendingReview.usecase.js';
+import { ForceLaunchReviewUseCase } from '@/frontend/modules/reviewQueue/usecases/forceLaunchReview.usecase.js';
 import {
   LoadPendingReviewsUseCase,
   LoadProjectRemoteUseCase,
   LoadSizeBlocksUseCase,
   LoadTrackingUseCase,
 } from '@/frontend/modules/reviewQueue/usecases/loadQueueSources.usecase.js';
+import { MarkAsMergedUseCase } from '@/frontend/modules/reviewQueue/usecases/markAsMerged.usecase.js';
 import {
   DeleteReviewFileUseCase,
   LoadReviewFilesUseCase,
   ReadReviewFileUseCase,
 } from '@/frontend/modules/reviewQueue/usecases/reviewFiles.usecase.js';
-import {
-  CancelReviewUseCase,
-  ConfirmPendingReviewUseCase,
-  DismissPendingReviewUseCase,
-  ForceLaunchReviewUseCase,
-  MarkAsMergedUseCase,
-} from '@/frontend/modules/reviewQueue/usecases/reviewLifecycle.usecase.js';
 import {
   NudgeAuthorsUseCase,
   ParkMergeRequestsUseCase,

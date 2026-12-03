@@ -55,17 +55,15 @@ import {
   queueTableView,
   queueToolbarView,
 } from '@/frontend/modules/reviewQueue/interface-adapters/views/reviewQueue.view.js';
+import type { ConfirmPendingReviewUseCase } from '@/frontend/modules/reviewQueue/usecases/confirmPendingReview.usecase.js';
+import type { DismissPendingReviewUseCase } from '@/frontend/modules/reviewQueue/usecases/dismissPendingReview.usecase.js';
+import type { ForceLaunchReviewUseCase } from '@/frontend/modules/reviewQueue/usecases/forceLaunchReview.usecase.js';
 import type {
   LoadPendingReviewsUseCase,
   LoadProjectRemoteUseCase,
   LoadSizeBlocksUseCase,
   LoadTrackingUseCase,
 } from '@/frontend/modules/reviewQueue/usecases/loadQueueSources.usecase.js';
-import type {
-  ConfirmPendingReviewUseCase,
-  DismissPendingReviewUseCase,
-  ForceLaunchReviewUseCase,
-} from '@/frontend/modules/reviewQueue/usecases/reviewLifecycle.usecase.js';
 import type {
   NudgeAuthorsUseCase,
   ParkMergeRequestsUseCase,
