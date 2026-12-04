@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.2.0](https://github.com/DGouron/review-flow/compare/reviewflow-v4.1.0...reviewflow-v4.2.0) (2026-12-04)
+
+
+### Added
+
+* **verdict:** keep the lot of each finding ([#526](https://github.com/DGouron/review-flow/issues/526)) ([3046dd7](https://github.com/DGouron/review-flow/commit/3046dd799e2a2cbb4ef9783099b122737a0eb2b1))
+
+
+### Fixed
+
+* **session:** await reads an idle role as done ([#525](https://github.com/DGouron/review-flow/issues/525)) ([906ffe6](https://github.com/DGouron/review-flow/commit/906ffe6c69e6a26e33562bda280a3db1bcfbcd85))
+
 ## [4.1.0](https://github.com/DGouron/review-flow/compare/reviewflow-v4.0.1...reviewflow-v4.1.0) (2026-12-03)
 
 
