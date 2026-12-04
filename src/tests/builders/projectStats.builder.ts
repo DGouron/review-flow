@@ -102,6 +102,11 @@ export class ReviewStatsBuilder extends EntityBuilder<ReviewStats, ReviewStats> 
     return this;
   }
 
+  withLots(lots: ReviewStats['lots']): this {
+    this.props.lots = structuredClone(lots);
+    return this;
+  }
+
   build(): ReviewStats {
     return structuredClone(this.props);
   }

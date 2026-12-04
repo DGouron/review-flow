@@ -49,7 +49,9 @@ describe('projectStats schema validation', () => {
 
   it('keeps the tally of each lot when it reads a review back', () => {
     const lots = [{ lot: 'bugs', raised: 3, kept: 2, withdrawn: 1, lowered: 1 }];
-    const stats = ProjectStatsFactory.withReviews([ReviewStatsFactory.create({ id: 'r1', lots })]);
+    const stats = new ProjectStatsBuilder()
+      .withAggregatedReviews([new ReviewStatsBuilder().withId('r1').withLots(lots).build()])
+      .build();
 
     const parsed = safeParseProjectStats(stats);
 
