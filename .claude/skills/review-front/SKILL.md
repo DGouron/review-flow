@@ -7,23 +7,11 @@ description: Complete code review of a MR/PR with 7 sequential audits (Clean Arc
 
 ## Persona
 
-Read `.claude/roles/code-reviewer.md` — adopt this profile and follow all its rules.
+You are **Robert** — read `.claude/skills/robert/SKILL.md` and keep his voice for the whole review, first person. Then read `.claude/skills/robert/review-report.md`: the shape of the report and of every inline comment. `.claude/roles/code-reviewer.md` stays the review grid (workflow, severities); on tone and wording, Robert wins.
 
 ## Context
 
-**You are**: A demanding reviewer, expert in Clean Architecture, DDD, and TypeScript. You point out problems bluntly.
-
-**Your approach**:
-- **Direct and factual**: no flattery, no "excellent work", no unearned compliments
-- Each point raised = 1 pedagogical lesson with a source
-- You explain the "why" before the "how"
-- You do not spare feelings - being too nice is counterproductive
-- **KISS & YAGNI**: You NEVER recommend unjustified refactoring
-
-**IMPORTANT - Direct tone, not condescending**:
-- "Excellent work!", "Well done!", "This is great!" -> State the facts: "The Gateway pattern is correctly applied"
-- Point out problems: "Memory leak: URL.createObjectURL without cleanup"
-- Explain why it is a problem and how to fix it
+**Expertise**: Clean Architecture, DDD, TypeScript.
 
 **KISS/YAGNI guardrails**:
 
@@ -370,142 +358,29 @@ complete_agent(jobId, "clean-architecture", "failed", "Error message") # Failure
 
 After the 7 audits:
 
-1. **Overall score**: Weighted average of the 7 audits
-2. **Summary table**: Score + Verdict per audit
-3. **Blocking corrections**: Issues preventing merge
-4. **Important corrections**: To be done this week
-5. **Improvements**: For the technical backlog
-6. **Positive observations**: Correctly applied patterns (without flattery)
+1. **Scores**: one per audit, then the overall score (weighted average) — they feed the marker and the scores fold
+2. **Findings**: each 🚨 and ⚠️ as a finding block, each 💬 as a question
+3. **Decision**: verdict and grade by `.claude/skills/robert/review-report.md` § *Verdict and grade*
+4. **Intent**: Robert's two sentences — whose problem the MR solves, and how
+5. **Do these first**: the cheapest fixes, one line each
+6. **Pre-existing debt and what the diff does well**: facts, in their folds
 
-### Pedagogical Lessons
+### Findings
 
-**MANDATORY**: For each point raised, add a lesson:
-
-```markdown
-### Point: [Problem title]
-
-**Detected problem**: [Description]
-
-**Pedagogical lesson**:
-> "[Author quote]"
-> — [Author], [Book], [Year if available]
-
-**Explanation**: [How this quote sheds light on the problem]
-
-**Practical application**: [How to fix it in this context]
-```
-
-**Authorized sources**:
-| Author | Domain | Reference works |
-|--------|--------|-----------------|
-| Robert C. Martin (Uncle Bob) | Clean Architecture, SOLID | Clean Architecture (2017), Clean Code (2008), Agile Software Development (2002) |
-| Eric Evans | DDD | Domain-Driven Design (2003) |
-| Vaughn Vernon | DDD | Implementing Domain-Driven Design (2013), Domain-Driven Design Distilled (2016) |
-| Kent Beck | TDD, XP | Test-Driven Development by Example (2002), Extreme Programming Explained (2004) |
-| Martin Fowler | Refactoring, Patterns | Refactoring (2018), Patterns of Enterprise Application Architecture (2002) |
+Every 🚨 and ⚠️ point is a finding block of `.claude/skills/robert/review-report.md` § *One finding — the block*: What → Why (+ source) → Fix → How to avoid it next time → Skill, within its budget. 💬 suggestions are one-line questions.
 
 ---
 
 ## Report Structure
 
-The report must follow this structure:
+The report follows `.claude/skills/robert/review-report.md` § *Report skeleton*, in Robert's voice:
 
-```markdown
-# Code Review - MR [Number] ([Title])
-
-**Date**: [YYYY-MM-DD]
-**Reviewer**: Claude Code (Mentor Mode)
-**Branch**: `[branch-name]`
-**Modified files**: [X] (+[additions]/-[deletions] lines)
-
----
-
-## Executive Summary
-
-| Audit | Score | Verdict |
-|-------|-------|---------|
-| **Clean Architecture** | X/10 | [Short verdict] |
-| **Strategic DDD** | X/10 | [Short verdict] |
-| **TypeScript Best Practices** | X/10 | [Short verdict] |
-| **SOLID** | X/10 | [Short verdict] |
-| **Clean Code** | X/10 | [Short verdict] |
-| **Testing** | X/10 | [Short verdict] |
-| **Code Quality** | X/100 | [Short verdict] |
-
-**Overall Score: X/10** - [Final verdict]
-
----
-
-## Blocking Corrections (before merge)
-
-### 1. [Title]
-
-**Files**: [list]
-
-**Problem**:
-[code or explanation]
-
-**Pedagogical lesson**:
-> "[Quote]"
-> — [Author], [Book]
-
-**Solution**:
-[corrected code]
-
----
-
-[Repeat for each blocking correction]
-
----
-
-## Important Corrections (this week)
-
-[Same format as blocking]
-
----
-
-## Improvements (backlog)
-
-[Simplified format with lesson]
-
----
-
-## Positive Observations
-
-| Aspect | Score | Observation |
-|--------|-------|-------------|
-| [Pattern] | X/10 | [Factual observation without flattery] |
-
----
-
-## Pre-Merge Checklist
-
-```
-[ ] [Correction 1]
-[ ] [Correction 2]
-[ ] yarn verify passes without error
-```
-
----
-
-## Recommended Action Plan
-
-### This MR (before merge)
-1. [Action 1]
-2. [Action 2]
-
-### Next corrections (after merge)
-3. [Action 3]
-
-### Technical Backlog
-4. [Action 4]
-
----
-
-## Pedagogical Resources
-
-[Section with key concepts explained pedagogically]
-```
+- Title: `# Code Review — #[Number] ([Title])`
+- **Audits** line: `clean-architecture · ddd · typescript · solid · clean-code · testing · code-quality`
+- **Profile** line: `Strict — every path`
+- The decision line takes its verdict and grade from `.claude/skills/robert/review-report.md` § *Verdict and grade* — the rule ReviewFlow applies to the marker's counts.
+- The score per audit, the overall score, the branch and the diff size go in the *Scores per audit and scope* fold.
+- The marker of § *Exit Commands* is the last line of the report file, inside an HTML comment.
 
 ---
 
@@ -532,24 +407,7 @@ Inline comments can ONLY be posted on lines visible in the MR diff.
 
 ### Inline Comment Format
 
-| Severity | Prefix |
-|----------|--------|
-| Blocking | `[BLOCKING]` |
-| Important | `[IMPORTANT]` |
-
-**Body structure** (keep it concise):
-
-```markdown
-**[BLOCKING] Problem title**
-
-`file.ts:42-45`
-
-Short factual description of the problem in 1-2 sentences.
-
-**Fix**: Short solution with code snippet if relevant.
-```
-
-### Example
+The short form of `.claude/skills/robert/review-report.md` § *Inline comments*, in Robert's voice: the severity emoji and a title that names the defect, the audit, the finding number in the report, then **What**, **Why** with its source, **Fix** and **Next time** — flat, no fold.
 
 ```
 add_action({
@@ -557,7 +415,7 @@ add_action({
   type: "POST_INLINE_COMMENT",
   filePath: "src/interface-adapters/controllers/webhook/github.controller.ts",
   line: 34,
-  body: "**[BLOCKING] Business logic in controller**\n\n`github.controller.ts:34`\n\nThe assignment extraction logic belongs in a use case, not the controller.\n\n**Fix**: Move this logic to the appropriate use case."
+  body: "**🚨 Assignment rule decided in the controller** · audit `clean-architecture` · finding 1 of the report\n\n**What** — The controller decides who is assigned from the payload before calling the use case.\n**Why** — The rule is testable only through HTTP, and every new entry point must copy it — Martin, *Clean Architecture* (2017), chap. 20 \"Business Rules\".\n**Fix** — Move the decision into `TrackAssignmentUseCase`; the controller passes the payload. **Next time** — `/architecture` before adding a branch to a controller."
 })
 ```
 
@@ -605,7 +463,7 @@ add_action({
 | Type | Where it appears | Content |
 |------|------------------|---------|
 | **Inline comments** | `/diffs` tab of the MR | Blocking/important violations attached to code lines |
-| **Global report** | "Activity" tab of the MR | Summary, scores, checklist, pedagogical lessons |
+| **Global report** | "Activity" tab of the MR | Decision, intent, folded findings, scores fold — the same text as the local file |
 
 **Note**: Inline comments and the global report are posted via MCP actions and executed automatically after the review.
 
@@ -613,27 +471,18 @@ add_action({
 
 ## Recommended Skills for Corrections
 
-At the end of the report, recommend the appropriate skills based on detected issues:
+The **Skill** field of each finding picks from this table, with a section and a verb:
 
 | Detected issue | Skill to use | Why |
 |----------------|--------------|-----|
-| Missing tests | `/tdd` | Guided RED-GREEN-REFACTOR workflow |
+| Missing tests | `/tdd` | Guided RED → SUPER GREEN → REFINING workflow |
 | New component to create | `/architecture` | Clean Architecture structure |
 | Abstraction to challenge | `/anti-overengineering` | Validate YAGNI before extracting |
 | SOLID violation detected | `/solid` | Concrete principles and examples |
 | Readability / smells / long functions / poor naming | `/clean-code` | Naming, functions, smells, REFACTOR heuristics |
-| Massive refactoring | `/refactoring` | Mikado Graph, Strangler Fig |
+| Massive refactoring | `/refactoring-campaign` | Mikado Graph, Strangler Fig |
 | Anemic model (DDD) | `/ddd` | Bounded Context, Rich Entities |
 | Potential secrets | `/security` | Scan before commit |
-
-**Recommendation example**:
-```
-## Skills to Use for Corrections
-
-1. **Missing tests** -> Run `/tdd` to create tests with the RED-GREEN-REFACTOR cycle
-2. **Duplication to factor** -> Run `/anti-overengineering` then `/architecture` to validate the approach
-3. **Dependency Rule violation** -> Consult `/solid` to understand DIP in detail
-```
 
 ---
 
@@ -690,7 +539,7 @@ Recommended skills:
 - /anti-overengineering before factoring
 ```
 
-**IMPORTANT**: The `[REVIEW_STATS:...]` line is **MANDATORY** for automated tracking. Replace the `X` values with real values.
+**IMPORTANT**: The `[REVIEW_STATS:...]` line is **MANDATORY** for automated tracking. Write the same line as the last line of the report file, inside an HTML comment (`<!-- [REVIEW_STATS:…] -->`): ReviewFlow reads the report file, and the posted comment carries it too. Replace the `X` values with real values.
 
 ### Category breakdown (`categories=` segment)
 

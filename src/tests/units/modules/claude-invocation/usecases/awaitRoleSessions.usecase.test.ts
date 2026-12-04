@@ -8,7 +8,7 @@ import {
 import type { ReviewRole } from '@/modules/claude-invocation/entities/roleSession/reviewRole.js';
 import type { BackgroundSession } from '@/modules/claude-invocation/entities/roleSession/roleSession.gateway.js';
 import { AwaitRoleSessionsUseCase } from '@/modules/claude-invocation/usecases/awaitRoleSessions.usecase.js';
-import { RoleSessionJobFactory } from '@/tests/factories/roleSessionJob.factory.js';
+import { RoleSessionJobBuilder } from '@/tests/builders/roleSessionJob.builder.js';
 import { StubClaudeSessionGateway } from '@/tests/stubs/claudeSession.stub.js';
 import { InMemoryLotAuditProgressGateway } from '@/tests/stubs/lotAuditProgress.stub.js';
 import { StubRoleSessionGateway } from '@/tests/stubs/roleSession.stub.js';
@@ -49,15 +49,17 @@ describe('AwaitRoleSessionsUseCase', () => {
     lots: Array<{ sessionId: string; role: ReviewRole; audits?: string[] }>,
   ): void {
     roleSessionJobGateway.save(
-      RoleSessionJobFactory.create({
-        jobId,
-        roleSessions: lots.map(({ sessionId, role, audits }) => ({
-          sessionId: parseSessionId(sessionId),
-          role,
-          launchedAt: launchedAt.toISOString(),
-          audits: audits ?? [],
-        })),
-      }),
+      new RoleSessionJobBuilder()
+        .withJobId(jobId)
+        .withRoleSessions(
+          lots.map(({ sessionId, role, audits }) => ({
+            sessionId: parseSessionId(sessionId),
+            role,
+            launchedAt: launchedAt.toISOString(),
+            audits: audits ?? [],
+          })),
+        )
+        .build(),
     );
   }
 

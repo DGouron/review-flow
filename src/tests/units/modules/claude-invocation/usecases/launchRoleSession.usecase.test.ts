@@ -6,7 +6,7 @@ import {
   type ReviewOrchestrationSettings,
 } from '@/modules/claude-invocation/entities/roleSession/reviewOrchestration.js';
 import { LaunchRoleSessionUseCase } from '@/modules/claude-invocation/usecases/launchRoleSession.usecase.js';
-import { RoleSessionJobFactory } from '@/tests/factories/roleSessionJob.factory.js';
+import { RoleSessionJobBuilder } from '@/tests/builders/roleSessionJob.builder.js';
 import { StubClaudeSessionGateway } from '@/tests/stubs/claudeSession.stub.js';
 import { StubRoleSessionGateway } from '@/tests/stubs/roleSession.stub.js';
 import { InMemoryRoleSessionJobGateway } from '@/tests/stubs/roleSessionJob.stub.js';
@@ -34,7 +34,10 @@ describe('LaunchRoleSessionUseCase', () => {
       now: () => now,
     });
     roleSessionJobGateway.save(
-      RoleSessionJobFactory.create({ jobId, worktreePath: '/wt/github-acme-app-2111' }),
+      new RoleSessionJobBuilder()
+        .withJobId(jobId)
+        .withWorktreePath('/wt/github-acme-app-2111')
+        .build(),
     );
   });
 
@@ -180,7 +183,9 @@ describe('LaunchRoleSessionUseCase', () => {
   });
 
   it('refuses to launch a role for a job that is ending its role sessions', async () => {
-    roleSessionJobGateway.save(RoleSessionJobFactory.create({ jobId, roleSessionsClosed: true }));
+    roleSessionJobGateway.save(
+      new RoleSessionJobBuilder().withJobId(jobId).withRoleSessionsClosed(true).build(),
+    );
 
     const result = await useCase.execute({ role: 'arbitre', brief: 'Tranche.', jobId, audits: [] });
 
@@ -194,15 +199,17 @@ describe('LaunchRoleSessionUseCase', () => {
   describe('cap of live role sessions per job', () => {
     function recordSessions(sessionIds: string[]): void {
       roleSessionJobGateway.save(
-        RoleSessionJobFactory.create({
-          jobId,
-          roleSessions: sessionIds.map((sessionId) => ({
-            sessionId: parseSessionId(sessionId),
-            role: 'lot:bugs',
-            launchedAt: '2026-11-27T08:50:00.000Z',
-            audits: [],
-          })),
-        }),
+        new RoleSessionJobBuilder()
+          .withJobId(jobId)
+          .withRoleSessions(
+            sessionIds.map((sessionId) => ({
+              sessionId: parseSessionId(sessionId),
+              role: 'lot:bugs',
+              launchedAt: '2026-11-27T08:50:00.000Z',
+              audits: [],
+            })),
+          )
+          .build(),
       );
     }
 

@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reviewflow Dashboard</title>
+  <link rel="stylesheet" href="styles.css" vite-ignore>
+  <link rel="stylesheet" href="shell.css" vite-ignore>
+  <script src="vendor/lucide-local.js" vite-ignore></script>
+</head>
+<body class="shell">
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        </span>
+        <h1>ReviewFlow</h1>
+      </div>
+      <div class="project-switcher">
+        <button type="button" id="project-switcher-toggle" class="btn btn-ghost" data-action="toggle-projects" aria-expanded="false" aria-controls="project-switcher-panel">
+          <i data-lucide="git-branch"></i>
+          <span id="project-switcher-label" class="project-switcher-label"></span>
+          <span id="project-switcher-count" class="count hidden">0</span>
+          <i data-lucide="chevron-down"></i>
+        </button>
+        <div id="project-switcher-panel" class="popover popover-start" hidden>
+          <nav id="dashboard-tabs" class="dashboard-tab-bar-wrapper" aria-label="Projects"></nav>
+          <a href="/setup" class="setup-cta" id="setup-cta"><span id="i18n-setup-cta"></span></a>
+          <button type="button" id="manage-projects-toggle" class="manage-projects-toggle" aria-expanded="false" aria-controls="manage-panel">
+            <span class="manage-projects-toggle-label" id="i18n-manage-projects"></span>
+            <i data-lucide="chevron-down" class="manage-projects-toggle-icon"></i>
+          </button>
+          <section id="manage-panel" class="manage-panel" aria-label="Manage projects" data-open="false"></section>
+        </div>
+      </div>
+      <nav id="view-nav" class="view-nav" aria-label="Views"></nav>
+      <div class="grow"></div>
+      <div class="topbar-tools">
+      <span id="language-toggle-slot"></span>
+      <span id="text-size-toggle-slot"></span>
+      <div class="health">
+        <button type="button" id="health-pill" class="pill" data-action="toggle-health" aria-expanded="false" aria-controls="health-popover"></button>
+        <div id="health-popover" class="popover" role="dialog" aria-labelledby="health-popover-title" hidden>
+          <div class="popover-title"><span id="health-popover-title"></span><span id="health-version-tag" class="popover-title-meta mono"></span></div>
+          <div id="health-lines"></div>
+          <div class="health-actions">
+            <div id="version-update-area" class="version-update-area"></div>
+            <button type="button" id="recheck-claude-btn" class="btn btn-ghost" data-action="recheck-claude"></button>
+          </div>
+          <div id="version-manual-update-container"></div>
+        </div>
+      </div>
+      <div class="capacity-popover-wrap">
+        <span id="header-capacity-badge-slot"></span>
+        <div id="capacity-popover" class="popover" role="dialog" hidden></div>
+      </div>
+      <button type="button" id="open-economics-sheet-btn" class="btn" data-action="open-economics"><i data-lucide="cpu"></i><span id="header-budget-label" class="mono"></span></button>
+      <button type="button" id="toggle-logs-btn" class="btn btn-icon" data-action="toggle-logs"><i data-lucide="scroll-text"></i></button>
+      <button type="button" id="open-settings-modal-btn" class="btn"><i data-lucide="sliders-horizontal"></i><span id="header-settings-label">Paramètres</span><span id="header-sla-label" class="mono header-sla-badge">24h</span></button>
+      <button type="button" id="open-ember-drawer-btn" class="btn btn-ember" data-action="open-ember"><i data-lucide="sparkles"></i><span>Ember</span></button>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap shell-main">
+    <div id="claude-login-section" class="notice notice-danger hidden">
+      <strong><i data-lucide="alert-triangle"></i> <span id="i18n-claude-login-title"></span></strong>
+      <p id="i18n-claude-login-instruction"></p>
+      <p><code id="ai-engine-remediation"></code></p>
+      <p id="i18n-claude-login-reload"></p>
+    </div>
+
+    <div id="git-login-section" class="notice notice-danger hidden">
+      <strong id="git-login-title"><i data-lucide="alert-triangle"></i> <span id="i18n-git-login-title"></span></strong>
+      <div id="git-login-instructions"></div>
+    </div>
+
+    <div class="shell-body">
+      <main class="shell-content">
+        <div id="view-queue" class="view" data-view="queue">
+          <div id="live-reviews" class="live-reviews"></div>
+
+          <section id="overview-section" class="overview-section" aria-label="Multi-project overview"></section>
+
+          <section id="review-queue" class="card review-queue"></section>
+
+          <details id="completed-reviews-section" class="card completed-reviews">
+            <summary>
+              <span class="completed-reviews-title"><i data-lucide="file-check"></i><span id="i18n-section-completed-reviews"></span> <span id="completed-reviews-count" class="mono"></span></span>
+              <span class="completed-reviews-toggle mono"><span id="i18n-completed-show" class="when-closed"></span><span id="i18n-completed-hide" class="when-open"></span></span>
+            </summary>
+            <div id="merged-reviews" class="section-content"></div>
+            <div id="recent-reviews" class="section-content"></div>
+          </details>
+
+          <div id="data-loading-state" class="data-loading hidden" role="status" aria-live="polite">
+            <i data-lucide="loader-circle"></i>
+            <span id="i18n-loading-data"></span>
+          </div>
+        </div>
+
+        <div id="view-tribunal" class="view" data-view="tribunal" hidden>
+          <section id="tribunal-section" class="tribunal-view" aria-live="polite"></section>
+        </div>
+
+        <div id="view-team" class="view" data-view="team" hidden>
+          <div id="team-section" class="team-view">
+            <div class="view-header">
+              <div class="view-header-text"><h2 id="i18n-section-team"></h2><p id="i18n-team-subtitle" class="view-header-subtitle"></p></div>
+              <button type="button" id="open-stats-sheet-btn" class="view-header-button" data-action="open-stats" disabled aria-disabled="true"><span id="i18n-open-stats"></span></button>
+            </div>
+            <div id="team-tab-content" class="section-content">
+              <div class="empty-state" id="i18n-empty-team"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="view-worktrees" class="view" data-view="worktrees" hidden>
+          <section id="worktree-section" class="worktree-view" aria-labelledby="i18n-view-worktrees"></section>
+        </div>
+
+        <div id="view-monitoring" class="view" data-view="monitoring" hidden>
+          <div class="view-header">
+            <div class="view-header-text"><h2 id="i18n-view-monitoring"></h2><p id="i18n-monitoring-subtitle" class="view-header-subtitle"></p></div>
+            <button type="button" id="monitoring-refresh-btn" class="view-header-button" data-action="refresh-monitoring"><span id="i18n-monitoring-refresh">Rafraîchir</span></button>
+          </div>
+          <section id="monitoring-section" class="worktree-view" aria-labelledby="i18n-view-monitoring" aria-live="polite"></section>
+        </div>
+      </main>
+
+      <div id="side-drawer-overlay" class="side-drawer-overlay" data-action="close-drawer" hidden></div>
+      <aside class="card side-panel" id="side-panel" data-drawer="true" aria-label="Side panel" aria-hidden="true">
+        <div class="side-drawer-head">
+          <div id="panel-tabs" class="segments" role="tablist"></div>
+          <button type="button" id="drawer-step-previous" class="side-drawer-icon" data-action="drawer-step" data-step="-1">↑</button>
+          <button type="button" id="drawer-step-next" class="side-drawer-icon" data-action="drawer-step" data-step="1">↓</button>
+          <button type="button" id="drawer-close" class="side-drawer-icon side-drawer-close" data-action="close-drawer" aria-label="Close">✕</button>
+        </div>
+        <div id="panel-pr" class="panel-pr" role="tabpanel"></div>
+        <section id="ember-chat-panel" class="ember-chat-panel" role="tabpanel" aria-label="Ember" hidden>
+          <div class="ember-context-card">
+            <div class="ember-context-card__head">
+              <span class="ember-context-card__title">
+                <canvas id="ember-avatar" class="ember-context-card__avatar" width="120" height="120" aria-hidden="true"></canvas>
+                <span id="ember-context-title"></span>
+              </span>
+              <span id="ember-context-engine" class="ember-context-card__engine"></span>
+            </div>
+            <p id="ember-context-summary" class="ember-context-card__summary"></p>
+            <div id="ember-suggestions" class="ember-context-card__suggestions"></div>
+          </div>
+          <div id="ember-thread" class="ember-chat-panel__thread" role="log" aria-live="polite" aria-label="Ember"></div>
+          <div id="ember-status" class="ember-chat-panel__status visually-hidden" role="status" aria-live="polite"></div>
+          <button type="button" id="ember-retry" class="btn btn-ghost ember-chat-panel__retry" hidden></button>
+          <form id="ember-form" class="ember-chat-panel__form" autocomplete="off">
+            <label class="visually-hidden" for="ember-question" id="i18n-ember-input-label"></label>
+            <input type="text" id="ember-question" class="ember-chat-panel__input" />
+            <button type="submit" class="ember-chat-panel__send" id="i18n-ember-send"></button>
+          </form>
+        </section>
+      </aside>
+    </div>
+
+  </div>
+
+  <footer class="shell-footer">
+    <div class="shell-footer-group">
+      <span id="connection-indicator" class="footer-connection"><span id="connection-dot" class="dot dot-checking" aria-hidden="true"></span><span id="connection-mode"></span></span>
+      <span id="config-status" class="config-status hidden"></span>
+      <span id="config-info" class="config-info hidden"></span>
+    </div>
+    <div class="shell-footer-group">
+      <span id="session-metrics"></span>
+      <span id="footer-version"></span>
+    </div>
+  </footer>
+
+  <div id="cancel-modal" class="modal-overlay hidden" data-action="close-cancel-modal">
+    <div class="modal-content" data-action="keep-cancel-modal">
+      <div class="modal-title" id="cancel-modal-title"></div>
+      <div class="modal-message" id="i18n-modal-message"></div>
+      <div class="modal-actions">
+        <button class="btn-modal-back" id="i18n-modal-back" data-action="close-cancel-modal"></button>
+        <button class="btn-modal-confirm" id="cancel-modal-confirm" data-action="confirm-cancel-review"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="mark-merged-modal" class="modal-overlay hidden" data-action="close-mark-merged-modal">
+    <div class="modal-content" data-action="keep-mark-merged-modal">
+      <div class="modal-title" id="mark-merged-modal-title"></div>
+      <div class="modal-message" id="i18n-mark-merged-modal-message"></div>
+      <div class="modal-actions">
+        <button class="btn-modal-back" id="i18n-mark-merged-modal-back" data-action="close-mark-merged-modal"></button>
+        <button class="btn-modal-confirm" id="mark-merged-modal-confirm" data-action="confirm-mark-merged"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="shell-toast-region" aria-live="polite"></div>
+
+  <div id="mr-sheet-overlay" class="sheet-overlay" data-action="close-mr-sheet"></div>
+  <div id="mr-sheet" class="sheet-panel">
+    <div id="mr-sheet-content" class="sheet-content"></div>
+  </div>
+
+  <div id="dev-sheet-overlay" class="sheet-overlay" data-action="close-dev-sheet"></div>
+  <div id="dev-sheet" class="sheet-panel">
+    <div id="dev-sheet-content" class="sheet-content"></div>
+  </div>
+
+  <div id="economics-sheet-overlay" class="sheet-overlay" data-action="close-economics-sheet"></div>
+  <div id="economics-sheet" class="sheet-panel">
+    <div id="economics-sheet-content" class="sheet-content">
+      <button class="sheet-close" data-action="close-economics-sheet"><i data-lucide="x"></i></button>
+      <div class="sheet-mr-header">
+        <div class="sheet-mr-title"><i data-lucide="circuit-board"></i> <span id="i18n-section-claude-economics"></span></div>
+      </div>
+      <div class="economics-panel">
+        <div class="economics-panel-header">
+          <span class="economics-panel-title" id="i18n-economics-token-usage"></span>
+        </div>
+        <div class="economics-panel-body" id="token-usage-content">
+          <div class="empty-state">Loading…</div>
+        </div>
+      </div>
+
+      <div class="economics-panel">
+        <div class="economics-panel-header">
+          <span class="economics-panel-title" id="i18n-economics-monthly-budget"></span>
+        </div>
+        <div class="economics-panel-body">
+          <div id="budget-tile">
+            <div class="empty-state">Loading…</div>
+          </div>
+          <div class="budget-slider-row">
+            <label for="budget-slider" id="budget-slider-label"><span id="i18n-budget-cap-label">Plafond :</span> <span id="budget-slider-value">$200</span></label>
+            <input type="range" id="budget-slider" name="budgetLimitUsd" min="0" max="5000" step="50" value="200" />
+            <button id="budget-slider-submit" type="button" class="btn btn-primary">Appliquer</button>
+            <span id="budget-slider-status" class="budget-slider-status"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="settings-modal" class="settings-modal" aria-labelledby="settings-modal-title"></dialog>
+  <dialog id="dormant-close-modal" class="settings-modal dormant-close-modal"></dialog>
+  <dialog id="pattern-action-modal" class="settings-modal pattern-modal"></dialog>
+
+  <script type="module" src="./main/app.main.ts"></script>
+</body>
+</html>

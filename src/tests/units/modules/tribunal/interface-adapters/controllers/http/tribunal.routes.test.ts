@@ -2,18 +2,21 @@ import Fastify from 'fastify';
 import { describe, expect, it } from 'vitest';
 
 import { tribunalRoutes } from '@/modules/tribunal/interface-adapters/controllers/http/tribunal.routes.js';
-import { TribunalHearingFactory } from '@/tests/factories/tribunalHearing.factory.js';
+import {
+  TribunalHearingSnapshotBuilder,
+  TribunalProjectOverviewBuilder,
+} from '@/tests/builders/tribunalHearing.builder.js';
 
 describe('tribunalRoutes', () => {
   it('validates repository path and serves no-store overview and hearing snapshots', async () => {
     const app = Fastify();
     await app.register(tribunalRoutes, {
       listProjectTribunalHearings: {
-        execute: async () => TribunalHearingFactory.createOverview(),
+        execute: async () => new TribunalProjectOverviewBuilder().build(),
       },
       getTribunalHearing: {
         execute: async ({ jobId }) =>
-          jobId === 'known' ? TribunalHearingFactory.createSnapshot({ jobId }) : null,
+          jobId === 'known' ? new TribunalHearingSnapshotBuilder().withJobId(jobId).build() : null,
       },
       getRepositories: () => [{ localPath: '/repos/acme-app', enabled: true }],
     });

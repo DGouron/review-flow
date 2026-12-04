@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 
 import { PruneJobHistoryUseCase } from '@/modules/review-execution/usecases/jobHistory/pruneJobHistory.usecase.js';
-import { JobRecordFactory } from '@/tests/factories/jobRecord.factory.js';
+import { JobRecordBuilder } from '@/tests/builders/jobRecord.builder.js';
 import { createCapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 import { StubJobHistoryGateway } from '@/tests/stubs/jobHistory.stub.js';
 
@@ -25,8 +25,8 @@ describe('PruneJobHistoryUseCase', () => {
   });
 
   it('deletes files outside the retention window and reports their filenames', async () => {
-    gateway.prepopulate(JobRecordFactory.create({ completedAt: '2026-05-10T10:00:00.000Z' }));
-    gateway.prepopulate(JobRecordFactory.create({ completedAt: '2026-05-24T10:00:00.000Z' }));
+    gateway.prepopulate(new JobRecordBuilder().withCompletedAt('2026-05-10T10:00:00.000Z').build());
+    gateway.prepopulate(new JobRecordBuilder().withCompletedAt('2026-05-24T10:00:00.000Z').build());
     const { logger } = createCapturingLogger();
     const useCase = new PruneJobHistoryUseCase({ jobHistoryGateway: gateway, logger });
 
@@ -39,7 +39,7 @@ describe('PruneJobHistoryUseCase', () => {
   });
 
   it('logs a summary of deleted filenames count', async () => {
-    gateway.prepopulate(JobRecordFactory.create({ completedAt: '2026-05-10T10:00:00.000Z' }));
+    gateway.prepopulate(new JobRecordBuilder().withCompletedAt('2026-05-10T10:00:00.000Z').build());
     const { logger, infoMessages } = createCapturingLogger();
     const useCase = new PruneJobHistoryUseCase({ jobHistoryGateway: gateway, logger });
 

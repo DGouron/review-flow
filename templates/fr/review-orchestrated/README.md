@@ -16,6 +16,7 @@ greffier ── gate ── cadrage ──┬─ petit diff ──► revue seul
 - Chaque lot lit le diff avec un regard neuf, dans sa propre session.
 - La contradiction plaide pour le code ; l'arbitre, qui ne sait jamais quel lot a accusé, juge chaque chef et cite la règle écrite qui le fonde.
 - Sous le seuil de petit diff (150 lignes de production), le greffier relit seul : quatre sessions coûtent plus qu'elles ne trouvent sur un petit diff.
+- Le rapport parle avec la voix de Robert, le dev senior de l'équipe : la décision d'abord, l'intention en deux phrases, chaque constat plié en Quoi → Pourquoi (sourcé) → Correction → La prochaine fois → Skill, le marqueur en dernier dans un commentaire HTML. Un projet installé avant cette forme garde son propre `SKILL.md` (le setup n'en écrase jamais) : supprimez-le et relancez `reviewflow setup` pour obtenir cette version.
 
 ## Installation
 

@@ -3,24 +3,32 @@ import { describe, expect, it } from 'vitest';
 import { GetMonitoringSnapshotUseCase } from '@/modules/runtime-monitoring/usecases/getMonitoringSnapshot.usecase.js';
 import { createSupervisorStatus } from '@/modules/supervisor-management/entities/supervisor/supervisorStatus.schema.js';
 import { InMemorySupervisorStatusStore } from '@/modules/supervisor-management/interface-adapters/gateways/supervisorStatusStore.memory.gateway.js';
-import { MonitoringFactory } from '@/tests/factories/monitoring.factory.js';
+import {
+  ProcessRecordBuilder,
+  ReviewSessionBuilder,
+  ServerRuntimeBuilder,
+} from '@/tests/builders/monitoring.builder.js';
 import { StubProcessTableGateway } from '@/tests/stubs/processTable.stub.js';
 import { StubReviewSessionListingGateway } from '@/tests/stubs/reviewSessionListing.stub.js';
 import { StubServerRuntimeGateway } from '@/tests/stubs/serverRuntime.stub.js';
 
 function buildUseCase() {
-  const serverRuntime = new StubServerRuntimeGateway(MonitoringFactory.serverRuntime());
+  const serverRuntime = new StubServerRuntimeGateway(new ServerRuntimeBuilder().build());
   const processTable = new StubProcessTableGateway([
-    MonitoringFactory.processRecord({ pid: 4100, cpuTimeMilliseconds: 1000, memoryBytes: 100 }),
-    MonitoringFactory.processRecord({
-      pid: 4101,
-      parentPid: 4100,
-      cpuTimeMilliseconds: 0,
-      memoryBytes: 50,
-    }),
+    new ProcessRecordBuilder()
+      .withPid(4100)
+      .withCpuTimeMilliseconds(1000)
+      .withMemoryBytes(100)
+      .build(),
+    new ProcessRecordBuilder()
+      .withPid(4101)
+      .withParentPid(4100)
+      .withCpuTimeMilliseconds(0)
+      .withMemoryBytes(50)
+      .build(),
   ]);
   const reviewSessionListing = new StubReviewSessionListingGateway([
-    MonitoringFactory.reviewSession({ sessionId: 'a1', mainPid: 4100 }),
+    new ReviewSessionBuilder().withSessionId('a1').withMainPid(4100).build(),
   ]);
   const supervisorStatusStore = new InMemorySupervisorStatusStore();
   const useCase = new GetMonitoringSnapshotUseCase({
@@ -73,12 +81,12 @@ describe('GetMonitoringSnapshotUseCase', () => {
     const snapshot = await useCase.execute();
 
     expect(snapshot.process.pid).toBe(1234);
-    expect(snapshot.host).toEqual(MonitoringFactory.serverRuntime().host);
+    expect(snapshot.host).toEqual(new ServerRuntimeBuilder().build().host);
   });
 
   it('rounds the uptime down to the second', async () => {
     const { useCase, serverRuntime } = buildUseCase();
-    serverRuntime.runtime = MonitoringFactory.serverRuntime({ uptimeSeconds: 12.9 });
+    serverRuntime.runtime = new ServerRuntimeBuilder().withUptimeSeconds(12.9).build();
 
     const snapshot = await useCase.execute();
 
@@ -88,9 +96,13 @@ describe('GetMonitoringSnapshotUseCase', () => {
   it('computes the session CPU from the previous measure of the same session', async () => {
     const { useCase, serverRuntime, processTable } = buildUseCase();
     await useCase.execute();
-    serverRuntime.runtime = MonitoringFactory.serverRuntime({ sampledAtMilliseconds: 1_002_000 });
+    serverRuntime.runtime = new ServerRuntimeBuilder().withSampledAtMilliseconds(1_002_000).build();
     processTable.records = [
-      MonitoringFactory.processRecord({ pid: 4100, cpuTimeMilliseconds: 2000, memoryBytes: 100 }),
+      new ProcessRecordBuilder()
+        .withPid(4100)
+        .withCpuTimeMilliseconds(2000)
+        .withMemoryBytes(100)
+        .build(),
     ];
 
     const snapshot = await useCase.execute();
@@ -106,12 +118,12 @@ describe('GetMonitoringSnapshotUseCase', () => {
     const { useCase, serverRuntime, reviewSessionListing } = buildUseCase();
     await useCase.execute();
     reviewSessionListing.sessions = [];
-    serverRuntime.runtime = MonitoringFactory.serverRuntime({ sampledAtMilliseconds: 1_001_000 });
+    serverRuntime.runtime = new ServerRuntimeBuilder().withSampledAtMilliseconds(1_001_000).build();
     await useCase.execute();
     reviewSessionListing.sessions = [
-      MonitoringFactory.reviewSession({ sessionId: 'a1', mainPid: 4100 }),
+      new ReviewSessionBuilder().withSessionId('a1').withMainPid(4100).build(),
     ];
-    serverRuntime.runtime = MonitoringFactory.serverRuntime({ sampledAtMilliseconds: 1_002_000 });
+    serverRuntime.runtime = new ServerRuntimeBuilder().withSampledAtMilliseconds(1_002_000).build();
 
     const snapshot = await useCase.execute();
 

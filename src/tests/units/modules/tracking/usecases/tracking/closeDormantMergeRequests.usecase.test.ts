@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { DORMANT_CLOSE_PARTIAL_FAILURE_MESSAGE } from '@/modules/tracking/entities/tracking/dormantPolicy.js';
 import { CloseDormantMergeRequestsUseCase } from '@/modules/tracking/usecases/tracking/closeDormantMergeRequests.usecase.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { StubNoteCommentPostGateway } from '@/tests/stubs/noteCommentPost.stub.js';
 import { StubReviewRequestCloseGateway } from '@/tests/stubs/reviewRequestClose.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
@@ -14,25 +14,25 @@ describe('CloseDormantMergeRequestsUseCase', () => {
     const tracking = new InMemoryReviewRequestTrackingGateway();
     tracking.create(
       PROJECT_PATH,
-      TrackedMrFactory.create({
-        id: 'github-acme/app-10',
-        mrNumber: 10,
-        project: 'acme/app',
-        platform: 'github',
-        state: 'pending-approval',
-        parkedAt: '2026-11-01T00:00:00Z',
-      }),
+      new TrackedMrBuilder()
+        .withId('github-acme/app-10')
+        .withMrNumber(10)
+        .withProject('acme/app')
+        .withPlatform('github')
+        .withState('pending-approval')
+        .withParkedAt('2026-11-01T00:00:00Z')
+        .build(),
     );
     tracking.create(
       PROJECT_PATH,
-      TrackedMrFactory.create({
-        id: 'gitlab-acme/app-11',
-        mrNumber: 11,
-        project: 'acme/app',
-        platform: 'gitlab',
-        state: 'pending-fix',
-        parkedAt: null,
-      }),
+      new TrackedMrBuilder()
+        .withId('gitlab-acme/app-11')
+        .withMrNumber(11)
+        .withProject('acme/app')
+        .withPlatform('gitlab')
+        .withState('pending-fix')
+        .withParkedAt(null)
+        .build(),
     );
 
     const sequence: string[] = [];
@@ -77,11 +77,11 @@ describe('CloseDormantMergeRequestsUseCase', () => {
     const tracking = new InMemoryReviewRequestTrackingGateway();
     tracking.create(
       PROJECT_PATH,
-      TrackedMrFactory.create({ id: 'mr-merged', mrNumber: 20, state: 'merged' }),
+      new TrackedMrBuilder().withId('mr-merged').withMrNumber(20).withState('merged').build(),
     );
     tracking.create(
       PROJECT_PATH,
-      TrackedMrFactory.create({ id: 'mr-closed', mrNumber: 21, state: 'closed' }),
+      new TrackedMrBuilder().withId('mr-closed').withMrNumber(21).withState('closed').build(),
     );
     const commentGateway = new StubNoteCommentPostGateway();
     const closeGateway = new StubReviewRequestCloseGateway();
@@ -106,23 +106,23 @@ describe('CloseDormantMergeRequestsUseCase', () => {
     const tracking = new InMemoryReviewRequestTrackingGateway();
     tracking.create(
       PROJECT_PATH,
-      TrackedMrFactory.create({
-        id: 'github-acme/app-30',
-        mrNumber: 30,
-        project: 'acme/app',
-        platform: 'github',
-        state: 'pending-approval',
-      }),
+      new TrackedMrBuilder()
+        .withId('github-acme/app-30')
+        .withMrNumber(30)
+        .withProject('acme/app')
+        .withPlatform('github')
+        .withState('pending-approval')
+        .build(),
     );
     tracking.create(
       PROJECT_PATH,
-      TrackedMrFactory.create({
-        id: 'github-acme/app-31',
-        mrNumber: 31,
-        project: 'acme/app',
-        platform: 'github',
-        state: 'pending-fix',
-      }),
+      new TrackedMrBuilder()
+        .withId('github-acme/app-31')
+        .withMrNumber(31)
+        .withProject('acme/app')
+        .withPlatform('github')
+        .withState('pending-fix')
+        .build(),
     );
     const commentGateway = new StubNoteCommentPostGateway();
     const closeGateway = new StubReviewRequestCloseGateway();
@@ -153,13 +153,13 @@ describe('CloseDormantMergeRequestsUseCase', () => {
     const tracking = new InMemoryReviewRequestTrackingGateway();
     tracking.create(
       PROJECT_PATH,
-      TrackedMrFactory.create({
-        id: 'github-acme/app-40',
-        mrNumber: 40,
-        project: 'acme/app',
-        platform: 'github',
-        state: 'pending-approval',
-      }),
+      new TrackedMrBuilder()
+        .withId('github-acme/app-40')
+        .withMrNumber(40)
+        .withProject('acme/app')
+        .withPlatform('github')
+        .withState('pending-approval')
+        .build(),
     );
     const commentGateway = new StubNoteCommentPostGateway();
     commentGateway.postComment = async () => {

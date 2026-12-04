@@ -41,6 +41,7 @@ import {
   getWorktreeStaleThresholdHours,
   setTriggerMode,
 } from '@/frameworks/settings/runtimeSettings.js';
+import { dashboardStaticRoots } from '@/main/dashboardStaticRoots.js';
 import type { Dependencies } from '@/main/dependencies.js';
 import { buildExecuteReview } from '@/main/executeReviewWiring.js';
 import { buildGitHubInventoryGateway } from '@/main/githubInventoryWiring.js';
@@ -247,7 +248,7 @@ const sourceCheckoutUpdateGateway = new SourceCheckoutUpdateCliGateway();
 
 export async function registerRoutes(app: FastifyInstance, deps: Dependencies): Promise<void> {
   await app.register(fastifyStatic, {
-    root: join(__dirname, '..', 'dashboard'),
+    root: dashboardStaticRoots(__dirname),
     prefix: '/dashboard/',
   });
 

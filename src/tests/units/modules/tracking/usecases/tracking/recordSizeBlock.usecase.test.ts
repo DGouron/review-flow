@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createTrackedMrId } from '@/modules/tracking/entities/tracking/trackedMr.js';
 import { RecordSizeBlockUseCase } from '@/modules/tracking/usecases/tracking/recordSizeBlock.usecase.js';
-import { MrTrackingDataFactory, TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { MrTrackingDataBuilder, TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
 
 const NOW = '2026-07-15T12:00:00.000Z';
@@ -13,7 +13,9 @@ describe('RecordSizeBlockUseCase', () => {
     const mrId = createTrackedMrId('gitlab', 'group/project', 42);
     tracking.saveTracking(
       '/repo/project',
-      MrTrackingDataFactory.withMrs([TrackedMrFactory.create({ id: mrId, mrNumber: 42 })]),
+      new MrTrackingDataBuilder()
+        .withMrs([new TrackedMrBuilder().withId(mrId).withMrNumber(42).build()])
+        .build(),
     );
     const usecase = new RecordSizeBlockUseCase(tracking);
 

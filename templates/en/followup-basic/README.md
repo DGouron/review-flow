@@ -12,6 +12,7 @@ Second-pass review: it checks that the issues of the previous review were addres
 - Replies and resolutions with `add_action` (`THREAD_REPLY`, `THREAD_RESOLVE`)
 - Fixed threads ruled `withdrawn`, open ones `maintained`, new issues added
 - Concise report posted with `add_action` (`POST_COMMENT`)
+- The report speaks as Robert, the team's senior dev: the decision first, the intent in two sentences, each finding folded as What → Why (sourced) → Fix → How to avoid it next time → Skill, the marker last in an HTML comment. A project set up before this shape keeps its own `SKILL.md` (setup never overwrites one): delete it and re-run `reviewflow setup` to get this version.
 
 ## Installation
 

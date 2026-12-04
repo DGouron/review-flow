@@ -3,13 +3,13 @@ import type {
   ReviewBriefModelRequest,
   ReviewBriefModelResult,
 } from '@/modules/review-brief/entities/reviewBrief/reviewBriefModel.gateway.js';
-import { ReviewBriefFactory } from '@/tests/factories/reviewBrief.factory.js';
+import { ReviewBriefModelOutputBuilder } from '@/tests/builders/reviewBrief.builder.js';
 
 export class StubReviewBriefModelGateway implements ReviewBriefModelGateway {
   requests: ReviewBriefModelRequest[] = [];
   private result: ReviewBriefModelResult = {
     status: 'completed',
-    text: JSON.stringify(ReviewBriefFactory.modelOutput()),
+    text: JSON.stringify(new ReviewBriefModelOutputBuilder().build()),
   };
 
   async generate(request: ReviewBriefModelRequest): Promise<ReviewBriefModelResult> {

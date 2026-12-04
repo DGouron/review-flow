@@ -12,6 +12,7 @@ Revue de seconde passe : elle vérifie que les problèmes de la revue précéden
 - Réponses et résolutions avec `add_action` (`THREAD_REPLY`, `THREAD_RESOLVE`)
 - Threads corrigés jugés `withdrawn`, threads ouverts `maintained`, nouveaux problèmes ajoutés
 - Rapport concis posté avec `add_action` (`POST_COMMENT`)
+- Le rapport parle avec la voix de Robert, le dev senior de l'équipe : la décision d'abord, l'intention en deux phrases, chaque constat plié en Quoi → Pourquoi (sourcé) → Correction → La prochaine fois → Skill, le marqueur en dernier dans un commentaire HTML. Un projet installé avant cette forme garde son propre `SKILL.md` (le setup n'en écrase jamais) : supprimez-le et relancez `reviewflow setup` pour obtenir cette version.
 
 ## Installation
 

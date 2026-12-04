@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { LotAuditProgressReviewContextGateway } from '@/modules/claude-invocation/interface-adapters/gateways/lotAuditProgress.reviewContext.gateway.js';
-import { ReviewContextFactory } from '@/tests/factories/reviewContext.factory.js';
-import { RoleSessionJobFactory } from '@/tests/factories/roleSessionJob.factory.js';
+import { ReviewContextBuilder } from '@/tests/builders/reviewContext.builder.js';
+import { RoleSessionJobBuilder } from '@/tests/builders/roleSessionJob.builder.js';
 import { StubReviewContextGateway } from '@/tests/stubs/reviewContextGateway.stub.js';
 
 const mergeRequestId = 'github-acme/app-2111';
@@ -19,14 +19,16 @@ describe('LotAuditProgressReviewContextGateway', () => {
   it('adds the audits to the steps the dashboard shows completed, keeping the rest of the progress', () => {
     reviewContextGateway.setContext(
       mergeRequestId,
-      ReviewContextFactory.createWithProgress({
-        phase: 'agents-running',
-        currentStep: 'testing',
-        stepsCompleted: ['bug-detection'],
-      }),
+      new ReviewContextBuilder()
+        .withProgress({
+          phase: 'agents-running',
+          currentStep: 'testing',
+          stepsCompleted: ['bug-detection'],
+        })
+        .build(),
     );
 
-    gateway.completeAudits(RoleSessionJobFactory.create({ mergeRequestId }), [
+    gateway.completeAudits(new RoleSessionJobBuilder().withMergeRequestId(mergeRequestId).build(), [
       'bug-detection',
       'security',
     ]);
@@ -40,10 +42,12 @@ describe('LotAuditProgressReviewContextGateway', () => {
   it('changes nothing for a job file older than the review context it would name', () => {
     reviewContextGateway.setContext(
       mergeRequestId,
-      ReviewContextFactory.createInProgress('testing', ['bug-detection']),
+      new ReviewContextBuilder().withAgentsRunning('testing', ['bug-detection']).build(),
     );
 
-    gateway.completeAudits(RoleSessionJobFactory.create({ mergeRequestId: null }), ['security']);
+    gateway.completeAudits(new RoleSessionJobBuilder().withMergeRequestId(null).build(), [
+      'security',
+    ]);
 
     expect(reviewContextGateway.read('/any', mergeRequestId)?.progress.stepsCompleted).toEqual([
       'bug-detection',
@@ -52,7 +56,10 @@ describe('LotAuditProgressReviewContextGateway', () => {
 
   it('changes nothing when the review context is gone', () => {
     expect(() =>
-      gateway.completeAudits(RoleSessionJobFactory.create({ mergeRequestId }), ['security']),
+      gateway.completeAudits(
+        new RoleSessionJobBuilder().withMergeRequestId(mergeRequestId).build(),
+        ['security'],
+      ),
     ).not.toThrow();
   });
 });

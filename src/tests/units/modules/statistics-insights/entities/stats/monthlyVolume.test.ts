@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 
 import { reviewsPerMonth } from '@/modules/statistics-insights/entities/stats/monthlyVolume.js';
-import { ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 
 const NOW = new Date('2024-12-15T12:00:00Z');
 
@@ -22,9 +22,9 @@ describe('reviewsPerMonth', () => {
 
   it('buckets reviews by calendar month', () => {
     const reviews = [
-      ReviewStatsFactory.create({ id: 'a', timestamp: '2024-01-10T10:00:00Z' }),
-      ReviewStatsFactory.create({ id: 'b', timestamp: '2024-01-28T10:00:00Z' }),
-      ReviewStatsFactory.create({ id: 'c', timestamp: '2024-06-05T10:00:00Z' }),
+      new ReviewStatsBuilder().withId('a').withTimestamp('2024-01-10T10:00:00Z').build(),
+      new ReviewStatsBuilder().withId('b').withTimestamp('2024-01-28T10:00:00Z').build(),
+      new ReviewStatsBuilder().withId('c').withTimestamp('2024-06-05T10:00:00Z').build(),
     ];
 
     const points = reviewsPerMonth(reviews, NOW);
@@ -37,8 +37,8 @@ describe('reviewsPerMonth', () => {
 
   it('ignores reviews outside the trailing twelve-month window', () => {
     const reviews = [
-      ReviewStatsFactory.create({ id: 'old', timestamp: '2022-05-01T10:00:00Z' }),
-      ReviewStatsFactory.create({ id: 'recent', timestamp: '2024-12-01T10:00:00Z' }),
+      new ReviewStatsBuilder().withId('old').withTimestamp('2022-05-01T10:00:00Z').build(),
+      new ReviewStatsBuilder().withId('recent').withTimestamp('2024-12-01T10:00:00Z').build(),
     ];
 
     const points = reviewsPerMonth(reviews, NOW);

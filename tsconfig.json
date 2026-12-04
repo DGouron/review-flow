@@ -11,7 +11,6 @@
     "paths": {
       "@/*": ["./*"]
     },
-    "allowJs": true /* Required for dashboard JS modules (browser-served, not compiled by tsc) */,
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
@@ -26,5 +25,5 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist"]
+  "exclude": ["node_modules", "dist", "src/frontend", "src/tests/**/frontend"]
 }

@@ -1,17 +1,17 @@
 import { describe, it, expect } from 'vitest';
 
 import { jobRecordGuard } from '@/modules/review-execution/entities/job/jobRecord.guard.js';
-import { JobRecordFactory } from '@/tests/factories/jobRecord.factory.js';
+import { JobRecordBuilder } from '@/tests/builders/jobRecord.builder.js';
 
 describe('jobRecordGuard', () => {
   it('accepts a valid record', () => {
-    const result = jobRecordGuard.safeParse(JobRecordFactory.create());
+    const result = jobRecordGuard.safeParse(new JobRecordBuilder().build());
 
     expect(result.success).toBe(true);
   });
 
   it('rejects a record with negative durationMs', () => {
-    const invalid = JobRecordFactory.create({ durationMs: -1 });
+    const invalid = new JobRecordBuilder().withDurationMs(-1).build();
 
     const result = jobRecordGuard.safeParse(invalid);
 
@@ -19,7 +19,7 @@ describe('jobRecordGuard', () => {
   });
 
   it('rejects a record with an unknown status', () => {
-    const invalid = { ...JobRecordFactory.create(), status: 'unknown' };
+    const invalid = { ...new JobRecordBuilder().build(), status: 'unknown' };
 
     const result = jobRecordGuard.safeParse(invalid);
 
@@ -27,7 +27,7 @@ describe('jobRecordGuard', () => {
   });
 
   it('rejects a record with a missing jobId', () => {
-    const invalid = { ...JobRecordFactory.create(), jobId: '' };
+    const invalid = { ...new JobRecordBuilder().build(), jobId: '' };
 
     const result = jobRecordGuard.safeParse(invalid);
 
@@ -35,21 +35,21 @@ describe('jobRecordGuard', () => {
   });
 
   it('accepts a record with exitReason set to null', () => {
-    const result = jobRecordGuard.safeParse(JobRecordFactory.create({ exitReason: null }));
+    const result = jobRecordGuard.safeParse(new JobRecordBuilder().withExitReason(null).build());
 
     expect(result.success).toBe(true);
   });
 
   it('accepts a record with exitReason set to a string', () => {
     const result = jobRecordGuard.safeParse(
-      JobRecordFactory.create({ exitReason: 'claude exit code 1' }),
+      new JobRecordBuilder().withExitReason('claude exit code 1').build(),
     );
 
     expect(result.success).toBe(true);
   });
 
   it('rejects a record where exitReason is missing', () => {
-    const { exitReason: _ignored, ...withoutExitReason } = JobRecordFactory.create();
+    const { exitReason: _ignored, ...withoutExitReason } = new JobRecordBuilder().build();
 
     const result = jobRecordGuard.safeParse(withoutExitReason);
 
@@ -57,7 +57,7 @@ describe('jobRecordGuard', () => {
   });
 
   it('rejects a record with a non ISO-8601 completedAt', () => {
-    const invalid = JobRecordFactory.create({ completedAt: 'yesterday' });
+    const invalid = new JobRecordBuilder().withCompletedAt('yesterday').build();
 
     const result = jobRecordGuard.safeParse(invalid);
 
@@ -65,7 +65,7 @@ describe('jobRecordGuard', () => {
   });
 
   it('rejects a record with a non ISO-8601 startedAt', () => {
-    const invalid = JobRecordFactory.create({ startedAt: '2026-05-25' });
+    const invalid = new JobRecordBuilder().withStartedAt('2026-05-25').build();
 
     const result = jobRecordGuard.safeParse(invalid);
 

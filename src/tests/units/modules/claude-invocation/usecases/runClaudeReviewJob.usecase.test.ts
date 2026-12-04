@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { parseSessionId } from '@/modules/claude-invocation/entities/claudeSession/claudeSession.schema.js';
 import { EndJobRoleSessionsUseCase } from '@/modules/claude-invocation/usecases/endJobRoleSessions.usecase.js';
 import { runClaudeReviewJob } from '@/modules/claude-invocation/usecases/runClaudeReviewJob.usecase.js';
-import { RoleSessionJobFactory } from '@/tests/factories/roleSessionJob.factory.js';
+import { RoleSessionJobBuilder } from '@/tests/builders/roleSessionJob.builder.js';
 import { StubBillingStateGateway } from '@/tests/stubs/billingState.stub.js';
 import { StubClaudeSessionGateway } from '@/tests/stubs/claudeSession.stub.js';
 import { StubEnvironmentGateway } from '@/tests/stubs/environment.stub.js';
@@ -70,15 +70,17 @@ function buildDeps() {
 
 function recordRoleSessions(ctx: ReturnType<typeof buildDeps>, sessionIds: string[]): void {
   ctx.roleSessionJobGateway.save(
-    RoleSessionJobFactory.create({
-      jobId: 'gitlab:owner/repo:42',
-      roleSessions: sessionIds.map((sessionId) => ({
-        sessionId: parseSessionId(sessionId),
-        role: 'lot:bugs',
-        launchedAt: '2026-05-22T09:50:00Z',
-        audits: [],
-      })),
-    }),
+    new RoleSessionJobBuilder()
+      .withJobId('gitlab:owner/repo:42')
+      .withRoleSessions(
+        sessionIds.map((sessionId) => ({
+          sessionId: parseSessionId(sessionId),
+          role: 'lot:bugs',
+          launchedAt: '2026-05-22T09:50:00Z',
+          audits: [],
+        })),
+      )
+      .build(),
   );
 }
 

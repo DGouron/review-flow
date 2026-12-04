@@ -5,10 +5,7 @@ import {
   roleTokenUsageRecordOf,
   tokenUsageRecordOf,
 } from '@/modules/token-accounting/entities/tokenUsage/tokenUsageRecordOf.js';
-import {
-  TokenUsageFactory,
-  TokenUsageRecordFactory,
-} from '@/tests/factories/tokenUsage.factory.js';
+import { TokenUsageBuilder, TokenUsageRecordBuilder } from '@/tests/builders/tokenUsage.builder.js';
 
 describe('tokenUsageRecordOf', () => {
   const job = {
@@ -22,7 +19,7 @@ describe('tokenUsageRecordOf', () => {
     sessionId: '3334f6a3-e62c-477e-bb43-2ddf84195872',
     model: 'claude-opus-5-5',
     turns: 21,
-    usage: TokenUsageFactory.create(),
+    usage: new TokenUsageBuilder().build(),
   };
 
   it('records which session worked, on which kind of job, for how long and in how many turns', () => {
@@ -90,19 +87,19 @@ describe('tokenUsageRecordOf', () => {
   });
 
   it('reads a record of the retired security lot as the bugs lot, which absorbed it', () => {
-    const record = { ...TokenUsageRecordFactory.create(), role: 'lot:securite' };
+    const record = { ...new TokenUsageRecordBuilder().build(), role: 'lot:securite' };
 
     expect(tokenUsageRecordSchema.parse(record).role).toBe('lot:bugs');
   });
 
   it('rejects a record whose role is unknown', () => {
-    const record = { ...TokenUsageRecordFactory.create(), role: 'lot:perf' };
+    const record = { ...new TokenUsageRecordBuilder().build(), role: 'lot:perf' };
 
     expect(tokenUsageRecordSchema.safeParse(record).success).toBe(false);
   });
 
   it('still reads a record written before sessions were recorded', () => {
-    const olderRecord = TokenUsageRecordFactory.create();
+    const olderRecord = new TokenUsageRecordBuilder().build();
 
     expect(tokenUsageRecordSchema.safeParse(olderRecord).success).toBe(true);
   });

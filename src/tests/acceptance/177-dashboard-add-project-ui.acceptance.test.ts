@@ -2,29 +2,18 @@
  * SPEC-177 — Dashboard Project CRUD UI + Sidebar Animations
  *
  * Outer-loop acceptance test (SDD): exercises POST/DELETE/PATCH /api/repositories
- * via stub adapters backed by an in-memory RepositoryConfig array, plus
- * filesystem assertions on src/dashboard/index.html and src/dashboard/styles.css
- * to verify legacy DOM cleanup and CSS visual contracts.
+ * via stub adapters backed by an in-memory RepositoryConfig array. The dashboard
+ * side is covered by the frontend acceptance test of SPEC-252.
  *
  * Source of truth: docs/specs/177-dashboard-add-project-ui.md (20 scenarios).
  */
 
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
 import Fastify, { type FastifyInstance } from 'fastify';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { repositoriesRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/repositories.routes.js';
 import type { RepositoryConfig } from '@/modules/shared-kernel/entities/repositoryConfig/repositoryConfig.js';
-import { RepositoryConfigFactory } from '@/tests/factories/repositoryConfig.factory.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-const PROJECT_ROOT = join(__dirname, '..', '..', '..');
-const INDEX_HTML_PATH = join(PROJECT_ROOT, 'src', 'dashboard', 'index.html');
-const STYLES_CSS_PATH = join(PROJECT_ROOT, 'src', 'dashboard', 'styles.css');
+import { RepositoryConfigBuilder } from '@/tests/builders/repositoryConfig.builder.js';
 
 interface BuildAppOptions {
   repositories: RepositoryConfig[];
@@ -89,7 +78,10 @@ describe('Acceptance — SPEC-177: Dashboard Project CRUD UI + Sidebar Animation
     it('nominal add: appends new repository and returns updated list', async () => {
       const { app, repositories } = await buildAcceptanceApp({
         repositories: [
-          RepositoryConfigFactory.create({ name: 'main-app', localPath: '/home/dev/main-app-v3' }),
+          new RepositoryConfigBuilder()
+            .withName('main-app')
+            .withLocalPath('/home/dev/main-app-v3')
+            .build(),
         ],
         diskExists: new Set(['/home/dev/main-app-v3', '/home/dev/projects/new-app']),
       });
@@ -159,7 +151,9 @@ describe('Acceptance — SPEC-177: Dashboard Project CRUD UI + Sidebar Animation
 
     it('duplicate path: rejects with 409 and "Projet déjà ajouté"', async () => {
       const { app, repositories } = await buildAcceptanceApp({
-        repositories: [RepositoryConfigFactory.create({ localPath: '/home/dev/main-app-v3' })],
+        repositories: [
+          new RepositoryConfigBuilder().withLocalPath('/home/dev/main-app-v3').build(),
+        ],
       });
 
       const response = await app.inject({
@@ -241,11 +235,11 @@ describe('Acceptance — SPEC-177: Dashboard Project CRUD UI + Sidebar Animation
     it('nominal delete: removes entry by localPath', async () => {
       const { app, repositories } = await buildAcceptanceApp({
         repositories: [
-          RepositoryConfigFactory.create({ name: 'keep', localPath: '/home/dev/keep' }),
-          RepositoryConfigFactory.create({
-            name: 'old-project',
-            localPath: '/home/dev/old-project',
-          }),
+          new RepositoryConfigBuilder().withName('keep').withLocalPath('/home/dev/keep').build(),
+          new RepositoryConfigBuilder()
+            .withName('old-project')
+            .withLocalPath('/home/dev/old-project')
+            .build(),
         ],
       });
 
@@ -279,7 +273,7 @@ describe('Acceptance — SPEC-177: Dashboard Project CRUD UI + Sidebar Animation
 
     it('delete active tab: server-side correctness — entry removed, client picks Overview fallback', async () => {
       const { app, repositories } = await buildAcceptanceApp({
-        repositories: [RepositoryConfigFactory.create({ localPath: '/home/dev/x' })],
+        repositories: [new RepositoryConfigBuilder().withLocalPath('/home/dev/x').build()],
       });
 
       const response = await app.inject({
@@ -297,7 +291,9 @@ describe('Acceptance — SPEC-177: Dashboard Project CRUD UI + Sidebar Animation
   describe('Toggle enabled (PATCH /api/repositories)', () => {
     it('nominal disable: flips enabled to false', async () => {
       const { app, repositories } = await buildAcceptanceApp({
-        repositories: [RepositoryConfigFactory.create({ localPath: '/home/dev/x', enabled: true })],
+        repositories: [
+          new RepositoryConfigBuilder().withLocalPath('/home/dev/x').withEnabled(true).build(),
+        ],
       });
 
       const response = await app.inject({
@@ -315,7 +311,7 @@ describe('Acceptance — SPEC-177: Dashboard Project CRUD UI + Sidebar Animation
     it('nominal enable: flips enabled to true', async () => {
       const { app, repositories } = await buildAcceptanceApp({
         repositories: [
-          RepositoryConfigFactory.create({ localPath: '/home/dev/x', enabled: false }),
+          new RepositoryConfigBuilder().withLocalPath('/home/dev/x').withEnabled(false).build(),
         ],
       });
 
@@ -343,49 +339,6 @@ describe('Acceptance — SPEC-177: Dashboard Project CRUD UI + Sidebar Animation
       expect(response.statusCode).toBe(404);
 
       await app.close();
-    });
-  });
-
-  describe('Dashboard visual + cleanup contracts', () => {
-    let indexHtml: string;
-    let stylesCss: string;
-
-    beforeEach(() => {
-      indexHtml = readFileSync(INDEX_HTML_PATH, 'utf-8');
-      stylesCss = readFileSync(STYLES_CSS_PATH, 'utf-8');
-    });
-
-    it('legacy DOM cleanup: 0 references to legacy DOM ids in index.html', () => {
-      expect(indexHtml).not.toMatch(/project-select/);
-      expect(indexHtml).not.toMatch(/project-path-input/);
-    });
-
-    it('legacy DOM cleanup: 0 references to dead legacy helpers in index.html', () => {
-      expect(indexHtml).not.toMatch(/\baddProjectToHistory\b/);
-      expect(indexHtml).not.toMatch(/\bupdateProjectSelect\b/);
-      expect(indexHtml).not.toMatch(/\bremoveProjectFromHistory\b/);
-      expect(indexHtml).not.toMatch(/\bonProjectSelect\b/);
-      expect(indexHtml).not.toMatch(/\bloadProjectConfig\(/);
-    });
-
-    it('manage panel markup is present in index.html', () => {
-      expect(indexHtml).toMatch(/id="manage-panel"/);
-      expect(indexHtml).toMatch(/id="manage-projects-toggle"/);
-    });
-
-    it('styles.css declares selectors for manage panel and project tab animations', () => {
-      expect(stylesCss).toMatch(/#manage-panel/);
-      expect(stylesCss).toMatch(/\.manage-row/);
-      expect(stylesCss).toMatch(/\.dashboard-tab\.is-entering/);
-    });
-
-    it('reduced motion respected: @media (prefers-reduced-motion: reduce) block exists with a rule for tabs or manage rows', () => {
-      const reducedMotionBlocks = stylesCss.match(
-        /@media[^{]*prefers-reduced-motion:\s*reduce[^{]*\{[\s\S]*?\n\}/g,
-      );
-      expect(reducedMotionBlocks).not.toBeNull();
-      const concatenated = (reducedMotionBlocks ?? []).join('\n');
-      expect(concatenated).toMatch(/\.dashboard-tab|\.manage-row/);
     });
   });
 });

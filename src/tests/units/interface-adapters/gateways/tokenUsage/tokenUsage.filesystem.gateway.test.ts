@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 import { FilesystemTokenUsageGateway } from '@/modules/token-accounting/interface-adapters/gateways/tokenUsage/tokenUsage.filesystem.gateway.js';
-import { TokenUsageRecordFactory } from '@/tests/factories/tokenUsage.factory.js';
+import { TokenUsageRecordBuilder } from '@/tests/builders/tokenUsage.builder.js';
 
 describe('FilesystemTokenUsageGateway', () => {
   let tempDir: string;
@@ -21,7 +21,7 @@ describe('FilesystemTokenUsageGateway', () => {
   });
 
   it('should record and load a single record (roundtrip)', async () => {
-    const record = TokenUsageRecordFactory.create({ localPath: tempDir });
+    const record = new TokenUsageRecordBuilder().withLocalPath(tempDir).build();
 
     await gateway.record(record);
     const loaded = await gateway.loadAll(tempDir);
@@ -31,9 +31,9 @@ describe('FilesystemTokenUsageGateway', () => {
   });
 
   it('should record multiple records and load all', async () => {
-    const record1 = TokenUsageRecordFactory.create({ jobId: 'job-1', localPath: tempDir });
-    const record2 = TokenUsageRecordFactory.create({ jobId: 'job-2', localPath: tempDir });
-    const record3 = TokenUsageRecordFactory.create({ jobId: 'job-3', localPath: tempDir });
+    const record1 = new TokenUsageRecordBuilder().withJobId('job-1').withLocalPath(tempDir).build();
+    const record2 = new TokenUsageRecordBuilder().withJobId('job-2').withLocalPath(tempDir).build();
+    const record3 = new TokenUsageRecordBuilder().withJobId('job-3').withLocalPath(tempDir).build();
 
     await gateway.record(record1);
     await gateway.record(record2);
@@ -52,7 +52,7 @@ describe('FilesystemTokenUsageGateway', () => {
     const { writeFileSync, mkdirSync } = await import('node:fs');
     const dir = join(tempDir, '.claude', 'reviews');
     mkdirSync(dir, { recursive: true });
-    const validRecord = TokenUsageRecordFactory.create({ localPath: tempDir });
+    const validRecord = new TokenUsageRecordBuilder().withLocalPath(tempDir).build();
     const invalidLine = 'not valid json';
     const validLine = JSON.stringify(validRecord);
     writeFileSync(join(dir, 'usage.jsonl'), `${invalidLine}\n${validLine}\n`);
@@ -64,7 +64,7 @@ describe('FilesystemTokenUsageGateway', () => {
   });
 
   it('should create directory if it does not exist', async () => {
-    const record = TokenUsageRecordFactory.create({ localPath: tempDir });
+    const record = new TokenUsageRecordBuilder().withLocalPath(tempDir).build();
 
     await expect(gateway.record(record)).resolves.not.toThrow();
 

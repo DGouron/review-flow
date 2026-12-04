@@ -18,8 +18,8 @@ import { evaluateQualityGate } from '@/modules/tracking/entities/qualityGate/qua
 import type { TrackedMr } from '@/modules/tracking/entities/tracking/trackedMr.js';
 import { HandlePlatformApprovalUseCase } from '@/modules/tracking/usecases/tracking/handlePlatformApproval.usecase.js';
 import { TransitionStateUseCase } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
-import { ReviewEventFactory } from '@/tests/factories/reviewEvent.factory.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { ReviewEventBuilder } from '@/tests/builders/reviewEvent.builder.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
 
@@ -64,12 +64,12 @@ function buildDeps(
 describe('SPEC-073 Stage 4b — approve verdict via processWebhook (acceptance)', () => {
   describe('the approve verdict is decided inward, platform-neutral', () => {
     it('approved: a tracked MR clearing the quality gate transitions to approved', async () => {
-      const tracked = TrackedMrFactory.create({
-        id: 'gitlab-group/project-42',
-        reviews: [ReviewEventFactory.create({ verdict: 'ready', grade: 'A' })],
-        openThreads: 0,
-        bypass: null,
-      });
+      const tracked = new TrackedMrBuilder()
+        .withId('gitlab-group/project-42')
+        .withReviews([new ReviewEventBuilder().withVerdict('ready').withGrade('A').build()])
+        .withOpenThreads(0)
+        .withBypass(null)
+        .build();
 
       const result = await processWebhook(buildApproveEvent(), buildDeps(tracked, 'B'));
 
@@ -77,12 +77,12 @@ describe('SPEC-073 Stage 4b — approve verdict via processWebhook (acceptance)'
     });
 
     it('approval-revoked: a sub-threshold tracked MR is reverted with a revoke message', async () => {
-      const tracked = TrackedMrFactory.create({
-        id: 'gitlab-group/project-42',
-        reviews: [ReviewEventFactory.create({ verdict: 'ready', grade: 'C' })],
-        openThreads: 0,
-        bypass: null,
-      });
+      const tracked = new TrackedMrBuilder()
+        .withId('gitlab-group/project-42')
+        .withReviews([new ReviewEventBuilder().withVerdict('ready').withGrade('C').build()])
+        .withOpenThreads(0)
+        .withBypass(null)
+        .build();
 
       const result = await processWebhook(buildApproveEvent(), buildDeps(tracked, 'B'));
 
@@ -94,12 +94,12 @@ describe('SPEC-073 Stage 4b — approve verdict via processWebhook (acceptance)'
     });
 
     it('approval-revoked: blocking issues revert the approval with the blockers reason', async () => {
-      const tracked = TrackedMrFactory.create({
-        id: 'gitlab-group/project-42',
-        reviews: [ReviewEventFactory.create({ verdict: 'ready', grade: 'A' })],
-        openThreads: 2,
-        bypass: null,
-      });
+      const tracked = new TrackedMrBuilder()
+        .withId('gitlab-group/project-42')
+        .withReviews([new ReviewEventBuilder().withVerdict('ready').withGrade('A').build()])
+        .withOpenThreads(2)
+        .withBypass(null)
+        .build();
 
       const result = await processWebhook(buildApproveEvent(), buildDeps(tracked, 'B'));
 
@@ -119,12 +119,12 @@ describe('SPEC-073 Stage 4b — approve verdict via processWebhook (acceptance)'
     });
 
     it('approved: a bypassed MR below threshold passes the gate via the bypass', async () => {
-      const tracked = TrackedMrFactory.create({
-        id: 'gitlab-group/project-42',
-        reviews: [ReviewEventFactory.create({ verdict: 'ready', grade: 'C' })],
-        openThreads: 0,
-        bypass: { reason: 'urgent', author: 'alice', recordedAt: '2026-01-01T00:00:00Z' },
-      });
+      const tracked = new TrackedMrBuilder()
+        .withId('gitlab-group/project-42')
+        .withReviews([new ReviewEventBuilder().withVerdict('ready').withGrade('C').build()])
+        .withOpenThreads(0)
+        .withBypass({ reason: 'urgent', author: 'alice', recordedAt: '2026-01-01T00:00:00Z' })
+        .build();
 
       const result = await processWebhook(buildApproveEvent(), buildDeps(tracked, 'B'));
 

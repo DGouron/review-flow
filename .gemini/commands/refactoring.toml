@@ -1,0 +1,4 @@
+description = "Apply one named refactoring move on an observable signal, without breaking green"
+prompt = """
+Read `.claude/skills/refactoring/SKILL.md` and `.claude/skills/robert/SKILL.md`, then apply the gesture (signal, named move, safety discipline) to: {{args}}
+"""

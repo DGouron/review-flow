@@ -27,7 +27,7 @@ import {
   computeTitle,
   computeOverallLevel,
 } from '@/modules/statistics-insights/usecases/insights/insightLevelComputation.service.js';
-import { ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 
 function categoryLevel(level: number, trend: InsightTrend = 'stable'): CategoryLevel {
   return { level, trend };
@@ -48,14 +48,14 @@ function createReviewsForDeveloper(
   count: number,
   overrides: Partial<ReviewStats> = {},
 ): ReviewStats[] {
-  return Array.from({ length: count }, (_, index) =>
-    ReviewStatsFactory.create({
-      id: `${developerName}-${index}`,
-      assignedBy: developerName,
-      mrNumber: index + 1,
-      ...overrides,
-    }),
-  );
+  return Array.from({ length: count }, (_, index) => ({
+    ...new ReviewStatsBuilder()
+      .withId(`${developerName}-${index}`)
+      .withAssignedBy(developerName)
+      .withMrNumber(index + 1)
+      .build(),
+    ...overrides,
+  }));
 }
 
 describe('normalizeHigherIsBetter', () => {
@@ -222,8 +222,8 @@ describe('average', () => {
 describe('readyRateOf', () => {
   it('should return the neutral fallback of 0.5 when no review is judged', () => {
     const reviews = [
-      ReviewStatsFactory.create({ score: null }),
-      ReviewStatsFactory.create({ score: null }),
+      new ReviewStatsBuilder().withScore(null).build(),
+      new ReviewStatsBuilder().withScore(null).build(),
     ];
 
     expect(readyRateOf(reviews)).toBe(0.5);
@@ -235,11 +235,11 @@ describe('readyRateOf', () => {
 
   it('should return the share of judged reviews whose verdict is ready', () => {
     const reviews = [
-      ReviewStatsFactory.create({ verdict: 'ready', grade: 'A' }),
-      ReviewStatsFactory.create({ score: null }),
-      ReviewStatsFactory.create({ verdict: 'changes', grade: 'C' }),
-      ReviewStatsFactory.create({ verdict: 'ready', grade: 'B' }),
-      ReviewStatsFactory.create({ verdict: 'stopped', grade: 'E' }),
+      new ReviewStatsBuilder().withVerdict('ready').withGrade('A').build(),
+      new ReviewStatsBuilder().withScore(null).build(),
+      new ReviewStatsBuilder().withVerdict('changes').withGrade('C').build(),
+      new ReviewStatsBuilder().withVerdict('ready').withGrade('B').build(),
+      new ReviewStatsBuilder().withVerdict('stopped').withGrade('E').build(),
     ];
 
     expect(readyRateOf(reviews)).toBe(0.5);
@@ -247,8 +247,8 @@ describe('readyRateOf', () => {
 
   it('should rebuild the verdict of a legacy scored review from its counts', () => {
     const reviews = [
-      ReviewStatsFactory.create({ score: 9, blocking: 0, warnings: 0 }),
-      ReviewStatsFactory.create({ score: 9, blocking: 1, warnings: 0 }),
+      new ReviewStatsBuilder().withScore(9).withBlocking(0).withWarnings(0).build(),
+      new ReviewStatsBuilder().withScore(9).withBlocking(1).withWarnings(0).build(),
     ];
 
     expect(readyRateOf(reviews)).toBe(0.5);
@@ -264,8 +264,8 @@ describe('ABSOLUTE_BENCHMARKS', () => {
 describe('averageCodeVolume', () => {
   it('should return 0 when no review has diff stats', () => {
     const reviews = [
-      ReviewStatsFactory.create({ diffStats: null }),
-      ReviewStatsFactory.create({ diffStats: undefined }),
+      new ReviewStatsBuilder().withDiffStats(null).build(),
+      new ReviewStatsBuilder().withoutDiffStats().build(),
     ];
 
     expect(averageCodeVolume(reviews)).toBe(0);
@@ -273,9 +273,13 @@ describe('averageCodeVolume', () => {
 
   it('should sum additions and deletions across reviews with diff stats', () => {
     const reviews = [
-      ReviewStatsFactory.withDiffStats({ commitsCount: 1, additions: 100, deletions: 20 }),
-      ReviewStatsFactory.create({ diffStats: null }),
-      ReviewStatsFactory.withDiffStats({ commitsCount: 1, additions: 30, deletions: 10 }),
+      new ReviewStatsBuilder()
+        .withDiffStats({ commitsCount: 1, additions: 100, deletions: 20 })
+        .build(),
+      new ReviewStatsBuilder().withDiffStats(null).build(),
+      new ReviewStatsBuilder()
+        .withDiffStats({ commitsCount: 1, additions: 30, deletions: 10 })
+        .build(),
     ];
 
     expect(averageCodeVolume(reviews)).toBe(80);
@@ -329,11 +333,11 @@ describe('computeTrendForMetric', () => {
 
   function reviewsWithScores(scores: number[]): ReviewStats[] {
     return scores.map((score, index) =>
-      ReviewStatsFactory.create({
-        id: `r-${index}`,
-        score,
-        timestamp: `2024-01-${String(index + 1).padStart(2, '0')}T10:00:00Z`,
-      }),
+      new ReviewStatsBuilder()
+        .withId(`r-${index}`)
+        .withScore(score)
+        .withTimestamp(`2024-01-${String(index + 1).padStart(2, '0')}T10:00:00Z`)
+        .build(),
     );
   }
 
@@ -377,10 +381,11 @@ describe('computeTrendForMetric', () => {
 describe('computeCodeVolumeTrend', () => {
   function volumeReviews(volumes: number[]): ReviewStats[] {
     return volumes.map((volume, index) =>
-      ReviewStatsFactory.withDiffStats(
-        { commitsCount: 1, additions: volume, deletions: 0 },
-        { id: `v-${index}`, timestamp: `2024-01-${String(index + 1).padStart(2, '0')}T10:00:00Z` },
-      ),
+      new ReviewStatsBuilder()
+        .withDiffStats({ commitsCount: 1, additions: volume, deletions: 0 })
+        .withId(`v-${index}`)
+        .withTimestamp(`2024-01-${String(index + 1).padStart(2, '0')}T10:00:00Z`)
+        .build(),
     );
   }
 
@@ -397,11 +402,11 @@ describe('computeCodeVolumeTrend', () => {
   it('should return stable when the previous window volume is 0', () => {
     const reviews = [
       ...Array.from({ length: 5 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `z-${index}`,
-          diffStats: null,
-          timestamp: `2024-01-0${index + 1}T10:00:00Z`,
-        }),
+        new ReviewStatsBuilder()
+          .withId(`z-${index}`)
+          .withDiffStats(null)
+          .withTimestamp(`2024-01-0${index + 1}T10:00:00Z`)
+          .build(),
       ),
       ...volumeReviews(Array.from({ length: 10 }, () => 100)).map((review, index) => ({
         ...review,
@@ -608,8 +613,8 @@ describe('computeOverallLevel', () => {
 describe('computeDeveloperMetrics', () => {
   it('should report zero code volume and zero correlation when no diff stats exist', () => {
     const reviews = [
-      ReviewStatsFactory.create({ diffStats: null }),
-      ReviewStatsFactory.create({ diffStats: undefined }),
+      new ReviewStatsBuilder().withDiffStats(null).build(),
+      new ReviewStatsBuilder().withoutDiffStats().build(),
     ];
 
     const metrics = computeDeveloperMetrics(reviews);
@@ -620,10 +625,10 @@ describe('computeDeveloperMetrics', () => {
 
   it('should report the share of judged reviews whose verdict is ready', () => {
     const reviews = [
-      ReviewStatsFactory.create({ id: 'r-1', verdict: 'ready', grade: 'A' }),
-      ReviewStatsFactory.create({ id: 'r-2', verdict: 'changes', grade: 'C' }),
-      ReviewStatsFactory.create({ id: 'r-3', verdict: 'changes', grade: 'D' }),
-      ReviewStatsFactory.create({ id: 'r-4', verdict: 'ready', grade: 'B' }),
+      new ReviewStatsBuilder().withId('r-1').withVerdict('ready').withGrade('A').build(),
+      new ReviewStatsBuilder().withId('r-2').withVerdict('changes').withGrade('C').build(),
+      new ReviewStatsBuilder().withId('r-3').withVerdict('changes').withGrade('D').build(),
+      new ReviewStatsBuilder().withId('r-4').withVerdict('ready').withGrade('B').build(),
     ];
 
     expect(computeDeveloperMetrics(reviews).readyRate).toBe(0.5);
@@ -631,18 +636,20 @@ describe('computeDeveloperMetrics', () => {
 
   it('should return zero correlation with fewer than three graded reviews carrying diff stats', () => {
     const reviews = [
-      ReviewStatsFactory.withDiffStats(
-        { commitsCount: 1, additions: 50, deletions: 10 },
-        { verdict: 'ready', grade: 'A' },
-      ),
-      ReviewStatsFactory.withDiffStats(
-        { commitsCount: 1, additions: 30, deletions: 5 },
-        { verdict: 'changes', grade: 'D' },
-      ),
-      ReviewStatsFactory.withDiffStats(
-        { commitsCount: 1, additions: 300, deletions: 5 },
-        { score: null },
-      ),
+      new ReviewStatsBuilder()
+        .withDiffStats({ commitsCount: 1, additions: 50, deletions: 10 })
+        .withVerdict('ready')
+        .withGrade('A')
+        .build(),
+      new ReviewStatsBuilder()
+        .withDiffStats({ commitsCount: 1, additions: 30, deletions: 5 })
+        .withVerdict('changes')
+        .withGrade('D')
+        .build(),
+      new ReviewStatsBuilder()
+        .withDiffStats({ commitsCount: 1, additions: 300, deletions: 5 })
+        .withScore(null)
+        .build(),
     ];
 
     expect(computeDeveloperMetrics(reviews).codeVolumeGradeCorrelation).toBe(0);
@@ -651,10 +658,12 @@ describe('computeDeveloperMetrics', () => {
   it('should return zero correlation when volume has no variance', () => {
     const grades = ['A', 'B', 'C', 'D'] as const;
     const reviews = grades.map((grade, index) =>
-      ReviewStatsFactory.withDiffStats(
-        { commitsCount: 1, additions: 100, deletions: 0 },
-        { id: `c-${index}`, verdict: 'changes', grade },
-      ),
+      new ReviewStatsBuilder()
+        .withDiffStats({ commitsCount: 1, additions: 100, deletions: 0 })
+        .withId(`c-${index}`)
+        .withVerdict('changes')
+        .withGrade(grade)
+        .build(),
     );
 
     expect(computeDeveloperMetrics(reviews).codeVolumeGradeCorrelation).toBe(0);
@@ -662,18 +671,24 @@ describe('computeDeveloperMetrics', () => {
 
   it('should compute a positive correlation when the grade improves with volume', () => {
     const reviews = [
-      ReviewStatsFactory.withDiffStats(
-        { commitsCount: 1, additions: 10, deletions: 0 },
-        { id: 'p-1', verdict: 'changes', grade: 'D' },
-      ),
-      ReviewStatsFactory.withDiffStats(
-        { commitsCount: 1, additions: 50, deletions: 0 },
-        { id: 'p-2', verdict: 'changes', grade: 'C' },
-      ),
-      ReviewStatsFactory.withDiffStats(
-        { commitsCount: 1, additions: 100, deletions: 0 },
-        { id: 'p-3', verdict: 'ready', grade: 'A' },
-      ),
+      new ReviewStatsBuilder()
+        .withDiffStats({ commitsCount: 1, additions: 10, deletions: 0 })
+        .withId('p-1')
+        .withVerdict('changes')
+        .withGrade('D')
+        .build(),
+      new ReviewStatsBuilder()
+        .withDiffStats({ commitsCount: 1, additions: 50, deletions: 0 })
+        .withId('p-2')
+        .withVerdict('changes')
+        .withGrade('C')
+        .build(),
+      new ReviewStatsBuilder()
+        .withDiffStats({ commitsCount: 1, additions: 100, deletions: 0 })
+        .withId('p-3')
+        .withVerdict('ready')
+        .withGrade('A')
+        .build(),
     ];
 
     expect(computeDeveloperMetrics(reviews).codeVolumeGradeCorrelation).toBeGreaterThan(0);
@@ -681,18 +696,24 @@ describe('computeDeveloperMetrics', () => {
 
   it('should compute a negative correlation when the grade worsens with volume', () => {
     const reviews = [
-      ReviewStatsFactory.withDiffStats(
-        { commitsCount: 1, additions: 10, deletions: 0 },
-        { id: 'n-1', verdict: 'ready', grade: 'A' },
-      ),
-      ReviewStatsFactory.withDiffStats(
-        { commitsCount: 1, additions: 50, deletions: 0 },
-        { id: 'n-2', verdict: 'changes', grade: 'C' },
-      ),
-      ReviewStatsFactory.withDiffStats(
-        { commitsCount: 1, additions: 100, deletions: 0 },
-        { id: 'n-3', verdict: 'stopped', grade: 'E' },
-      ),
+      new ReviewStatsBuilder()
+        .withDiffStats({ commitsCount: 1, additions: 10, deletions: 0 })
+        .withId('n-1')
+        .withVerdict('ready')
+        .withGrade('A')
+        .build(),
+      new ReviewStatsBuilder()
+        .withDiffStats({ commitsCount: 1, additions: 50, deletions: 0 })
+        .withId('n-2')
+        .withVerdict('changes')
+        .withGrade('C')
+        .build(),
+      new ReviewStatsBuilder()
+        .withDiffStats({ commitsCount: 1, additions: 100, deletions: 0 })
+        .withId('n-3')
+        .withVerdict('stopped')
+        .withGrade('E')
+        .build(),
     ];
 
     expect(computeDeveloperMetrics(reviews).codeVolumeGradeCorrelation).toBeLessThan(0);
@@ -703,22 +724,22 @@ describe('computeTeamMetrics', () => {
   it('should aggregate reviews across all developers', () => {
     const reviewsByDeveloper = new Map<string, ReviewStats[]>();
     reviewsByDeveloper.set('alice', [
-      ReviewStatsFactory.create({
-        id: 'a-1',
-        verdict: 'ready',
-        grade: 'B',
-        blocking: 0,
-        warnings: 1,
-      }),
+      new ReviewStatsBuilder()
+        .withId('a-1')
+        .withVerdict('ready')
+        .withGrade('B')
+        .withBlocking(0)
+        .withWarnings(1)
+        .build(),
     ]);
     reviewsByDeveloper.set('bob', [
-      ReviewStatsFactory.create({
-        id: 'b-1',
-        verdict: 'changes',
-        grade: 'D',
-        blocking: 2,
-        warnings: 3,
-      }),
+      new ReviewStatsBuilder()
+        .withId('b-1')
+        .withVerdict('changes')
+        .withGrade('D')
+        .withBlocking(2)
+        .withWarnings(3)
+        .build(),
     ]);
 
     const metrics = computeTeamMetrics(reviewsByDeveloper);
@@ -738,7 +759,7 @@ describe('computeTeamMetrics', () => {
 
 describe('computeCategoryLevels code volume and iteration branches', () => {
   it('should use the neutral volume score when the team code volume is 0', () => {
-    const reviews = [ReviewStatsFactory.create({ diffStats: null })];
+    const reviews = [new ReviewStatsBuilder().withDiffStats(null).build()];
     const metrics = computeDeveloperMetrics(reviews);
     const teamMetrics = computeTeamMetrics(new Map([['solo', reviews]]));
 
@@ -750,8 +771,18 @@ describe('computeCategoryLevels code volume and iteration branches', () => {
 
   it('should use the neutral suggestion fallback when reviews carry no suggestions', () => {
     const reviews = [
-      ReviewStatsFactory.create({ id: 'it-1', suggestions: undefined, blocking: 0, warnings: 0 }),
-      ReviewStatsFactory.create({ id: 'it-2', suggestions: undefined, blocking: 0, warnings: 0 }),
+      new ReviewStatsBuilder()
+        .withId('it-1')
+        .withoutSuggestions()
+        .withBlocking(0)
+        .withWarnings(0)
+        .build(),
+      new ReviewStatsBuilder()
+        .withId('it-2')
+        .withoutSuggestions()
+        .withBlocking(0)
+        .withWarnings(0)
+        .build(),
     ];
     const metrics = computeDeveloperMetrics(reviews);
     const teamMetrics = computeTeamMetrics(new Map([['solo', reviews]]));
@@ -774,14 +805,14 @@ describe('computeCategoryLevels code volume and iteration branches', () => {
 
   it('should read the quality trend from the grades of the reviews', () => {
     const reviews = Array.from({ length: 20 }, (_, index) =>
-      ReviewStatsFactory.create({
-        id: `q-${index}`,
-        verdict: index < 10 ? 'changes' : 'ready',
-        grade: index < 10 ? 'D' : 'A',
-        blocking: 0,
-        warnings: 0,
-        timestamp: new Date(2024, 0, index + 1).toISOString(),
-      }),
+      new ReviewStatsBuilder()
+        .withId(`q-${index}`)
+        .withVerdict(index < 10 ? 'changes' : 'ready')
+        .withGrade(index < 10 ? 'D' : 'A')
+        .withBlocking(0)
+        .withWarnings(0)
+        .withTimestamp(new Date(2024, 0, index + 1).toISOString())
+        .build(),
     );
     const metrics = computeDeveloperMetrics(reviews);
 
@@ -792,15 +823,15 @@ describe('computeCategoryLevels code volume and iteration branches', () => {
 
   it('should count an ungraded review as a middle grade in the quality trend', () => {
     const reviews = Array.from({ length: 20 }, (_, index) =>
-      ReviewStatsFactory.create({
-        id: `u-${index}`,
-        score: null,
-        verdict: index < 10 ? 'ready' : undefined,
-        grade: index < 10 ? 'A' : undefined,
-        blocking: 0,
-        warnings: 0,
-        timestamp: new Date(2024, 0, index + 1).toISOString(),
-      }),
+      new ReviewStatsBuilder()
+        .withId(`u-${index}`)
+        .withScore(null)
+        .withVerdict(index < 10 ? 'ready' : undefined)
+        .withGrade(index < 10 ? 'A' : undefined)
+        .withBlocking(0)
+        .withWarnings(0)
+        .withTimestamp(new Date(2024, 0, index + 1).toISOString())
+        .build(),
     );
     const metrics = computeDeveloperMetrics(reviews);
 
@@ -811,18 +842,24 @@ describe('computeCategoryLevels code volume and iteration branches', () => {
 
   it('should reward a positive code volume correlation', () => {
     const reviews = [
-      ReviewStatsFactory.withDiffStats(
-        { commitsCount: 1, additions: 10, deletions: 0 },
-        { id: 'cv-1', verdict: 'changes', grade: 'D' },
-      ),
-      ReviewStatsFactory.withDiffStats(
-        { commitsCount: 1, additions: 50, deletions: 0 },
-        { id: 'cv-2', verdict: 'changes', grade: 'C' },
-      ),
-      ReviewStatsFactory.withDiffStats(
-        { commitsCount: 1, additions: 100, deletions: 0 },
-        { id: 'cv-3', verdict: 'ready', grade: 'A' },
-      ),
+      new ReviewStatsBuilder()
+        .withDiffStats({ commitsCount: 1, additions: 10, deletions: 0 })
+        .withId('cv-1')
+        .withVerdict('changes')
+        .withGrade('D')
+        .build(),
+      new ReviewStatsBuilder()
+        .withDiffStats({ commitsCount: 1, additions: 50, deletions: 0 })
+        .withId('cv-2')
+        .withVerdict('changes')
+        .withGrade('C')
+        .build(),
+      new ReviewStatsBuilder()
+        .withDiffStats({ commitsCount: 1, additions: 100, deletions: 0 })
+        .withId('cv-3')
+        .withVerdict('ready')
+        .withGrade('A')
+        .build(),
     ];
     const metrics = computeDeveloperMetrics(reviews);
     const teamMetrics = computeTeamMetrics(new Map([['solo', reviews]]));

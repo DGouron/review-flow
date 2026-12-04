@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { NudgeAuthorsUseCase } from '@/modules/tracking/usecases/tracking/nudgeAuthors.usecase.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { StubNoteCommentPostGateway } from '@/tests/stubs/noteCommentPost.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
 
@@ -22,13 +22,13 @@ describe('NudgeAuthorsUseCase', () => {
     const { trackingGateway, githubPost, useCase } = setup();
     trackingGateway.create(
       LOCAL_PATH,
-      TrackedMrFactory.create({
-        id: 'github-org/app-12',
-        mrNumber: 12,
-        project: 'org/app',
-        platform: 'github',
-        author: { username: 'carol', displayName: null },
-      }),
+      new TrackedMrBuilder()
+        .withId('github-org/app-12')
+        .withMrNumber(12)
+        .withProject('org/app')
+        .withPlatform('github')
+        .withAuthor({ username: 'carol', displayName: null })
+        .build(),
     );
 
     const result = await useCase.execute({
@@ -49,13 +49,13 @@ describe('NudgeAuthorsUseCase', () => {
     const { trackingGateway, gitlabPost, useCase } = setup();
     trackingGateway.create(
       LOCAL_PATH,
-      TrackedMrFactory.create({
-        id: 'gitlab-org/app-7',
-        mrNumber: 7,
-        project: 'org/app',
-        platform: 'gitlab',
-        author: null,
-      }),
+      new TrackedMrBuilder()
+        .withId('gitlab-org/app-7')
+        .withMrNumber(7)
+        .withProject('org/app')
+        .withPlatform('gitlab')
+        .withAuthor(null)
+        .build(),
     );
 
     await useCase.execute({ projectPath: LOCAL_PATH, mrIds: ['gitlab-org/app-7'], language: 'fr' });
@@ -68,12 +68,12 @@ describe('NudgeAuthorsUseCase', () => {
     const { trackingGateway, githubPost, useCase } = setup();
     trackingGateway.create(
       LOCAL_PATH,
-      TrackedMrFactory.create({
-        id: 'github-org/app-3',
-        mrNumber: 3,
-        project: 'org/app',
-        platform: 'github',
-      }),
+      new TrackedMrBuilder()
+        .withId('github-org/app-3')
+        .withMrNumber(3)
+        .withProject('org/app')
+        .withPlatform('github')
+        .build(),
     );
     githubPost.postComment = async () => {
       throw new Error('gh failed');

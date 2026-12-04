@@ -2,7 +2,6 @@ import Fastify from 'fastify';
 import type { FastifyInstance } from 'fastify';
 import { describe, it, expect } from 'vitest';
 
-import type { SelfUpdateRefusalMotive } from '@/modules/cli-configuration/entities/selfUpdateSequence/selfUpdateRefusalMotive.js';
 import { versionRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/version.routes.js';
 import { checkVersion } from '@/modules/cli-configuration/usecases/version/checkVersion.usecase.js';
 import { runSourceCheckoutSelfUpdate } from '@/modules/cli-configuration/usecases/version/runSourceCheckoutSelfUpdate.usecase.js';
@@ -215,29 +214,6 @@ describe('SPEC-223 source-checkout self-update (acceptance)', () => {
       const body: { status: string } = JSON.parse(response.body);
       expect(response.statusCode).toBe(200);
       expect(body.status).toBe('started');
-    });
-  });
-
-  describe('dashboard-level — bilingual refusal wording (iteration 3, not yet implemented)', () => {
-    it('scenario: refusal wording in English — the same motive is worded in English', async () => {
-      const dashboardModule: {
-        resolveRefusalWording: (
-          motive: SelfUpdateRefusalMotive,
-          translate: (key: string, params?: Record<string, string | number>) => string,
-        ) => string;
-      } = await import('@/dashboard/modules/versionUpdate.js');
-
-      const french = dashboardModule.resolveRefusalWording(
-        { kind: 'reviews-in-progress', count: 1 },
-        (key: string) => key,
-      );
-      const english = dashboardModule.resolveRefusalWording(
-        { kind: 'reviews-in-progress', count: 1 },
-        (key: string) => `en:${key}`,
-      );
-
-      expect(english).not.toBe(french);
-      expect(english).toContain('1');
     });
   });
 });

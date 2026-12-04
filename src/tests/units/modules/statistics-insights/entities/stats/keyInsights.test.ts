@@ -2,36 +2,42 @@ import { describe, it, expect } from 'vitest';
 
 import { deriveKeyInsights } from '@/modules/statistics-insights/entities/stats/keyInsights.js';
 import type { ReviewStats } from '@/modules/statistics-insights/entities/stats/projectStats.js';
-import { DiffStatsFactory } from '@/tests/factories/diffStats.factory.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { DiffStatsBuilder } from '@/tests/builders/diffStats.builder.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 
 const NOW = new Date('2024-12-15T12:00:00Z');
 
 const daysBefore = (days: number): string =>
   new Date(NOW.getTime() - days * 24 * 60 * 60 * 1000).toISOString();
 
-const reviewAt = (id: string, daysAgo: number, overrides: Partial<ReviewStats> = {}): ReviewStats =>
-  ReviewStatsFactory.create({ id, timestamp: daysBefore(daysAgo), ...overrides });
+const reviewAt = (
+  id: string,
+  daysAgo: number,
+  overrides: Partial<ReviewStats> = {},
+): ReviewStats => ({
+  ...new ReviewStatsBuilder().withId(id).withTimestamp(daysBefore(daysAgo)).build(),
+  ...overrides,
+});
 
 describe('deriveKeyInsights', () => {
   it('returns no insight when the project has no reviews', () => {
-    const insights = deriveKeyInsights(ProjectStatsFactory.create(), NOW);
+    const insights = deriveKeyInsights(new ProjectStatsBuilder().build(), NOW);
 
     expect(insights).toEqual([]);
   });
 
   describe('dominant bug category candidate', () => {
     it('names the category with the most findings and its count', () => {
-      const stats = ProjectStatsFactory.create({
-        categoryBreakdown: {
+      const stats = new ProjectStatsBuilder()
+        .withCategoryBreakdown({
           security: 4,
           logic: 12,
           performance: 0,
           typeSafety: 0,
           style: 2,
           dependencies: 0,
-        },
-      });
+        })
+        .build();
 
       const insights = deriveKeyInsights(stats, NOW);
       const category = insights.find((insight) => insight.key === 'dominantCategory');
@@ -41,16 +47,16 @@ describe('deriveKeyInsights', () => {
     });
 
     it('breaks a tie by the canonical category order', () => {
-      const stats = ProjectStatsFactory.create({
-        categoryBreakdown: {
+      const stats = new ProjectStatsBuilder()
+        .withCategoryBreakdown({
           security: 5,
           logic: 5,
           performance: 0,
           typeSafety: 0,
           style: 0,
           dependencies: 0,
-        },
-      });
+        })
+        .build();
 
       const category = deriveKeyInsights(stats, NOW).find(
         (insight) => insight.key === 'dominantCategory',
@@ -60,22 +66,22 @@ describe('deriveKeyInsights', () => {
     });
 
     it('omits the candidate when there is no breakdown', () => {
-      const insights = deriveKeyInsights(ProjectStatsFactory.create(), NOW);
+      const insights = deriveKeyInsights(new ProjectStatsBuilder().build(), NOW);
 
       expect(insights.find((insight) => insight.key === 'dominantCategory')).toBeUndefined();
     });
 
     it('omits the candidate when every category count is zero', () => {
-      const stats = ProjectStatsFactory.create({
-        categoryBreakdown: {
+      const stats = new ProjectStatsBuilder()
+        .withCategoryBreakdown({
           security: 0,
           logic: 0,
           performance: 0,
           typeSafety: 0,
           style: 0,
           dependencies: 0,
-        },
-      });
+        })
+        .build();
 
       const category = deriveKeyInsights(stats, NOW).find(
         (insight) => insight.key === 'dominantCategory',
@@ -97,7 +103,9 @@ describe('deriveKeyInsights', () => {
     };
 
     it('states a drop when the recent average falls below the previous period', () => {
-      const stats = ProjectStatsFactory.withReviews(timedReviews(180000, 300000, 5));
+      const stats = new ProjectStatsBuilder()
+        .withAggregatedReviews(timedReviews(180000, 300000, 5))
+        .build();
 
       const time = deriveKeyInsights(stats, NOW).find((insight) => insight.key === 'reviewTime');
 
@@ -106,7 +114,9 @@ describe('deriveKeyInsights', () => {
     });
 
     it('states a rise when the recent average climbs above the previous period', () => {
-      const stats = ProjectStatsFactory.withReviews(timedReviews(300000, 180000, 5));
+      const stats = new ProjectStatsBuilder()
+        .withAggregatedReviews(timedReviews(300000, 180000, 5))
+        .build();
 
       const time = deriveKeyInsights(stats, NOW).find((insight) => insight.key === 'reviewTime');
 
@@ -115,7 +125,9 @@ describe('deriveKeyInsights', () => {
     });
 
     it('omits the candidate when a window has fewer than the minimum samples', () => {
-      const stats = ProjectStatsFactory.withReviews(timedReviews(180000, 300000, 2));
+      const stats = new ProjectStatsBuilder()
+        .withAggregatedReviews(timedReviews(180000, 300000, 2))
+        .build();
 
       const time = deriveKeyInsights(stats, NOW).find((insight) => insight.key === 'reviewTime');
 
@@ -123,7 +135,9 @@ describe('deriveKeyInsights', () => {
     });
 
     it('omits the candidate when the previous average is zero (no division by zero)', () => {
-      const stats = ProjectStatsFactory.withReviews(timedReviews(180000, 0, 5));
+      const stats = new ProjectStatsBuilder()
+        .withAggregatedReviews(timedReviews(180000, 0, 5))
+        .build();
 
       const time = deriveKeyInsights(stats, NOW).find((insight) => insight.key === 'reviewTime');
 
@@ -131,7 +145,9 @@ describe('deriveKeyInsights', () => {
     });
 
     it('omits the candidate when the relative change is below the ten percent floor', () => {
-      const stats = ProjectStatsFactory.withReviews(timedReviews(295000, 300000, 5));
+      const stats = new ProjectStatsBuilder()
+        .withAggregatedReviews(timedReviews(295000, 300000, 5))
+        .build();
 
       const time = deriveKeyInsights(stats, NOW).find((insight) => insight.key === 'reviewTime');
 
@@ -151,7 +167,7 @@ describe('deriveKeyInsights', () => {
     };
 
     it('states the increase with magnitude when the recent period has more reviews', () => {
-      const stats = ProjectStatsFactory.withReviews(volumeReviews(12, 6));
+      const stats = new ProjectStatsBuilder().withAggregatedReviews(volumeReviews(12, 6)).build();
 
       const volume = deriveKeyInsights(stats, NOW).find(
         (insight) => insight.key === 'reviewVolume',
@@ -162,7 +178,7 @@ describe('deriveKeyInsights', () => {
     });
 
     it('states the decrease when the recent period has fewer reviews', () => {
-      const stats = ProjectStatsFactory.withReviews(volumeReviews(3, 6));
+      const stats = new ProjectStatsBuilder().withAggregatedReviews(volumeReviews(3, 6)).build();
 
       const volume = deriveKeyInsights(stats, NOW).find(
         (insight) => insight.key === 'reviewVolume',
@@ -173,7 +189,7 @@ describe('deriveKeyInsights', () => {
     });
 
     it('omits the candidate when a period has fewer than the minimum samples', () => {
-      const stats = ProjectStatsFactory.withReviews(volumeReviews(12, 2));
+      const stats = new ProjectStatsBuilder().withAggregatedReviews(volumeReviews(12, 2)).build();
 
       const volume = deriveKeyInsights(stats, NOW).find(
         (insight) => insight.key === 'reviewVolume',
@@ -184,7 +200,7 @@ describe('deriveKeyInsights', () => {
 
     it('omits the candidate when the previous period has no reviews (no division by zero)', () => {
       const recent = Array.from({ length: 12 }, (_, index) => reviewAt(`recent-${index}`, 5));
-      const stats = ProjectStatsFactory.withReviews(recent);
+      const stats = new ProjectStatsBuilder().withAggregatedReviews(recent).build();
 
       const volume = deriveKeyInsights(stats, NOW).find(
         (insight) => insight.key === 'reviewVolume',
@@ -194,7 +210,7 @@ describe('deriveKeyInsights', () => {
     });
 
     it('omits the candidate when the relative change is below the ten percent floor', () => {
-      const stats = ProjectStatsFactory.withReviews(volumeReviews(11, 12));
+      const stats = new ProjectStatsBuilder().withAggregatedReviews(volumeReviews(11, 12)).build();
 
       const volume = deriveKeyInsights(stats, NOW).find(
         (insight) => insight.key === 'reviewVolume',
@@ -213,7 +229,7 @@ describe('deriveKeyInsights', () => {
         reviewAt(`previous-${index}`, 40, { duration: 300000 }),
       );
       const stats = {
-        ...ProjectStatsFactory.withReviews([...previous, ...recent]),
+        ...new ProjectStatsBuilder().withAggregatedReviews([...previous, ...recent]).build(),
         categoryBreakdown: {
           security: 1,
           logic: 2,
@@ -234,16 +250,21 @@ describe('deriveKeyInsights', () => {
 
   describe('code-volume always-on candidate', () => {
     const diffReview = (id: string, additions: number, deletions: number, commitsCount: number) =>
-      ReviewStatsFactory.withDiffStats(
-        DiffStatsFactory.create({ additions, deletions, commitsCount }),
-        { id },
-      );
+      new ReviewStatsBuilder()
+        .withDiffStats(
+          new DiffStatsBuilder()
+            .withAdditions(additions)
+            .withDeletions(deletions)
+            .withCommitsCount(commitsCount)
+            .build(),
+        )
+        .withId(id)
+        .build();
 
     it('reports a substantial-volume assessment when the average changeset is large', () => {
-      const stats = ProjectStatsFactory.withReviews([
-        diffReview('a', 150, 60, 4),
-        diffReview('b', 150, 60, 2),
-      ]);
+      const stats = new ProjectStatsBuilder()
+        .withAggregatedReviews([diffReview('a', 150, 60, 4), diffReview('b', 150, 60, 2)])
+        .build();
 
       const codeVolume = deriveKeyInsights(stats, NOW).find(
         (insight) => insight.key === 'codeVolume',
@@ -259,10 +280,9 @@ describe('deriveKeyInsights', () => {
     });
 
     it('reports a lean assessment when the average changeset is small', () => {
-      const stats = ProjectStatsFactory.withReviews([
-        diffReview('a', 50, 20, 1),
-        diffReview('b', 50, 20, 1),
-      ]);
+      const stats = new ProjectStatsBuilder()
+        .withAggregatedReviews([diffReview('a', 50, 20, 1), diffReview('b', 50, 20, 1)])
+        .build();
 
       const codeVolume = deriveKeyInsights(stats, NOW).find(
         (insight) => insight.key === 'codeVolume',
@@ -273,10 +293,9 @@ describe('deriveKeyInsights', () => {
 
     it('pins the code-volume card first, ahead of ranked trend candidates', () => {
       const stats = {
-        ...ProjectStatsFactory.withReviews([
-          diffReview('a', 150, 60, 3),
-          diffReview('b', 150, 60, 3),
-        ]),
+        ...new ProjectStatsBuilder()
+          .withAggregatedReviews([diffReview('a', 150, 60, 3), diffReview('b', 150, 60, 3)])
+          .build(),
         categoryBreakdown: {
           security: 0,
           logic: 5,
@@ -294,7 +313,9 @@ describe('deriveKeyInsights', () => {
     });
 
     it('omits the candidate when no review carries diff data', () => {
-      const stats = ProjectStatsFactory.withReviews([reviewAt('a', 5), reviewAt('b', 6)]);
+      const stats = new ProjectStatsBuilder()
+        .withAggregatedReviews([reviewAt('a', 5), reviewAt('b', 6)])
+        .build();
 
       const codeVolume = deriveKeyInsights(stats, NOW).find(
         (insight) => insight.key === 'codeVolume',

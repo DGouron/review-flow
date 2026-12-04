@@ -12,10 +12,11 @@ Read `.claude/roles/architect.md` — adopt this profile and follow all its rule
 ## Activation
 
 This skill activates for high-level domain decisions:
+- Classifying a subdomain (Core / Supporting / Generic)
 - Splitting into Bounded Contexts
 - Defining the Ubiquitous Language
 - Creating a new business module
-- Analyzing relationships between contexts
+- Analyzing relationships between contexts (Context Mapping)
 
 ## Important clarification
 
@@ -29,6 +30,20 @@ We use DDD only at the **strategic** level (domain splitting, language). Tactica
 | Ubiquitous Language | Repositories (we have Gateways) |
 | Context Mapping | Domain Events |
 | Module splitting | Complex Value Objects |
+
+---
+
+## Subdomains (Vernon, IDDD ch. 2)
+
+Every architectural investment starts by classifying the subdomain:
+
+| Type | Definition | Investment |
+|------|------------|------------|
+| **Core Domain** | What differentiates the product — where it must excel | Rich modeling, best people, no tolerated debt |
+| **Supporting Subdomain** | Needed by the core, not differentiating | Correct, pragmatic modeling |
+| **Generic Subdomain** | Solved the same way everywhere (auth, i18n, exports) | Buy or reuse, do not over-model |
+
+**Rule**: modeling depth follows the classification. A Generic subdomain does not deserve rich entities; the Core does. Classify when you create a bounded context, and write the classification next to it — do not guess one for an existing context.
 
 ---
 
@@ -99,6 +114,26 @@ export const triggerReview = async (data) => {
 // FORBIDDEN - internal import
 import { parseTrackingData } from "@/modules/tracking/domain/validators/trackingValidator"
 ```
+
+---
+
+## Context Mapping (Vernon, IDDD ch. 3)
+
+Name the relationship between each pair of contexts, and with every upstream system:
+
+| Pattern | Relationship | When |
+|---------|--------------|------|
+| **Partnership** | Two contexts move together, success is shared | Two internal contexts co-developed |
+| **Shared Kernel** | A small shared model under strict control | Avoid by default — strong coupling |
+| **Customer-Supplier** | Downstream states its needs, upstream plans for them | The dashboard frontend ↔ the ReviewFlow HTTP/WebSocket API |
+| **Conformist** | Downstream adopts the upstream model untranslated | Refuse it — it means a missing ACL |
+| **Anti-Corruption Layer (ACL)** | Downstream translates the upstream model into its own | **Our default** for every upstream: GitLab API, GitHub API, `glab`/`gh` CLIs, the server API seen from `src/frontend/` |
+| **Open Host Service / Published Language** | Upstream publishes a stable contract for all consumers | What a server presenter/HTTP route offers the dashboard |
+| **Separate Ways** | No integration, duplication accepted | When integrating costs more than duplicating |
+
+**ACL rule**: gateways (`interface-adapters/gateways/`) are our Anti-Corruption Layer. An upstream DTO **never crosses** the gateway: it is parsed by a guard (Zod) and translated into the context's own type. If GitLab or the server renames a field, only the gateway changes.
+
+**Conformist anti-pattern**: typing a context's entities directly on an upstream JSON shape (`type MergeRequest = GitLabMergeRequestDto`). The upstream model colonizes ours.
 
 ---
 
@@ -215,6 +250,9 @@ After validation -> **Switch to the Architecture skill** for tactical details.
 
 - A single catch-all "domain" module
 - Mixing vocabulary from multiple contexts
+- Silent Conformist: entities typed on upstream DTOs
+- Shared Kernel for convenience ("shared types to avoid duplication")
+- Over-modeling a Generic subdomain
 - Circular dependencies between contexts
 - Importing internal files from another BC
 - Naming modules by technical aspect ("services", "models")
@@ -224,4 +262,6 @@ After validation -> **Switch to the Architecture skill** for tactical details.
 ## References
 
 - *Domain-Driven Design* (Eric Evans, 2003) - Chapters 1-4 (strategic)
+- *Implementing Domain-Driven Design* (Vaughn Vernon, 2013) - Chapters 2 (Domains, Subdomains, Bounded Contexts) and 3 (Context Maps)
+- *Domain-Driven Design Distilled* (Vaughn Vernon, 2016) - condensed version of the same chapters
 - For tactical patterns -> see **architecture** skill (Clean Architecture)

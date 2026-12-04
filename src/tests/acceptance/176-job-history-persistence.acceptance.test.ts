@@ -31,7 +31,7 @@ import { JobHistoryFileSystemGateway } from '@/modules/review-execution/interfac
 import { LoadRecentJobHistoryUseCase } from '@/modules/review-execution/usecases/jobHistory/loadRecentJobHistory.usecase.js';
 import { PersistJobRecordUseCase } from '@/modules/review-execution/usecases/jobHistory/persistJobRecord.usecase.js';
 import { PruneJobHistoryUseCase } from '@/modules/review-execution/usecases/jobHistory/pruneJobHistory.usecase.js';
-import { ReviewJobFactory } from '@/tests/factories/reviewJob.factory.js';
+import { ReviewJobBuilder } from '@/tests/builders/reviewJob.builder.js';
 import { createCapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 
 describe('Acceptance — SPEC-176: Job History Persistence', () => {
@@ -47,7 +47,7 @@ describe('Acceptance — SPEC-176: Job History Persistence', () => {
 
   function makeCompletedStatus(overrides: Partial<JobStatus> = {}): JobStatus {
     return {
-      job: ReviewJobFactory.create(),
+      job: new ReviewJobBuilder().build(),
       status: 'completed',
       startedAt: new Date('2026-05-25T10:00:00.000Z'),
       completedAt: new Date('2026-05-25T10:05:00.000Z'),
@@ -158,7 +158,7 @@ describe('Acceptance — SPEC-176: Job History Persistence', () => {
     });
     await persist.execute({
       jobStatus: makeCompletedStatus({
-        job: ReviewJobFactory.create({ id: 'gitlab:test-org/other:99', mrNumber: 99 }),
+        job: new ReviewJobBuilder().withId('gitlab:test-org/other:99').withMrNumber(99).build(),
         startedAt: new Date('2026-05-25T10:00:00.000Z'),
         completedAt: new Date('2026-05-25T10:05:00.000Z'),
       }),
@@ -258,10 +258,10 @@ describe('Acceptance — SPEC-176: Job History Persistence', () => {
     const persist = new PersistJobRecordUseCase({ jobHistoryGateway: gateway, logger });
 
     const statusA = makeCompletedStatus({
-      job: ReviewJobFactory.create({ id: 'gitlab:a:1', mrNumber: 1 }),
+      job: new ReviewJobBuilder().withId('gitlab:a:1').withMrNumber(1).build(),
     });
     const statusB = makeCompletedStatus({
-      job: ReviewJobFactory.create({ id: 'gitlab:b:2', mrNumber: 2 }),
+      job: new ReviewJobBuilder().withId('gitlab:b:2').withMrNumber(2).build(),
     });
 
     await Promise.all([
@@ -300,7 +300,7 @@ describe('Acceptance — SPEC-176: Job History Persistence', () => {
     });
     await persist.execute({
       jobStatus: makeCompletedStatus({
-        job: ReviewJobFactory.create({ id: 'gitlab:next:1', mrNumber: 1 }),
+        job: new ReviewJobBuilder().withId('gitlab:next:1').withMrNumber(1).build(),
         startedAt: new Date('2026-05-25T00:00:30.000Z'),
         completedAt: new Date('2026-05-25T00:05:00.000Z'),
       }),

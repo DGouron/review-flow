@@ -19,7 +19,7 @@ import {
 } from '@/main/commands/session.command.js';
 import { RoleSessionJobFileSystemGateway } from '@/modules/claude-invocation/interface-adapters/gateways/roleSessionJob.fileSystem.gateway.js';
 import { LaunchRoleSessionUseCase } from '@/modules/claude-invocation/usecases/launchRoleSession.usecase.js';
-import { RoleSessionJobFileFactory } from '@/tests/factories/roleSessionJobFile.factory.js';
+import { RoleSessionJobFileBuilder } from '@/tests/builders/roleSessionJobFile.builder.js';
 import { StubClaudeSessionGateway } from '@/tests/stubs/claudeSession.stub.js';
 import { StubRoleSessionGateway } from '@/tests/stubs/roleSession.stub.js';
 
@@ -104,7 +104,11 @@ describe('SPEC-235 lot A — launch a role session', () => {
   it('launches a read-only bugs lot on opus in the job worktree and records it', async () => {
     const jobFilePath = writeJobFile(
       harness,
-      RoleSessionJobFileFactory.create({ jobId: 'github:acme/app:2111', localPath, worktreePath }),
+      new RoleSessionJobFileBuilder()
+        .withJobId('github:acme/app:2111')
+        .withLocalPath(localPath)
+        .withWorktreePath(worktreePath)
+        .build(),
     );
     harness.roleSessions.willLaunch('a1b2c3d4');
 
@@ -147,7 +151,11 @@ describe('SPEC-235 lot A — launch a role session', () => {
     );
     writeJobFile(
       harness,
-      RoleSessionJobFileFactory.create({ jobId: 'github:acme/app:2111', localPath, worktreePath }),
+      new RoleSessionJobFileBuilder()
+        .withJobId('github:acme/app:2111')
+        .withLocalPath(localPath)
+        .withWorktreePath(worktreePath)
+        .build(),
     );
 
     await executeSessionLaunch(
@@ -166,7 +174,11 @@ describe('SPEC-235 lot A — launch a role session', () => {
   it('keeps the first entry when the same role is relaunched', async () => {
     const jobFilePath = writeJobFile(
       harness,
-      RoleSessionJobFileFactory.create({ jobId: 'github:acme/app:2111', localPath, worktreePath }),
+      new RoleSessionJobFileBuilder()
+        .withJobId('github:acme/app:2111')
+        .withLocalPath(localPath)
+        .withWorktreePath(worktreePath)
+        .build(),
     );
 
     harness.roleSessions.willLaunch('first001');
@@ -190,17 +202,19 @@ describe('SPEC-235 lot A — launch a role session', () => {
     const liveIds = ['live0001', 'live0002', 'live0003', 'live0004', 'live0005'];
     writeJobFile(
       harness,
-      RoleSessionJobFileFactory.create({
-        jobId: 'github:acme/app:2111',
-        localPath,
-        worktreePath,
-        roleSessions: liveIds.map((sessionId) => ({
-          sessionId,
-          role: 'lot:bugs',
-          launchedAt: '2026-11-27T08:50:00.000Z',
-          audits: [],
-        })),
-      }),
+      new RoleSessionJobFileBuilder()
+        .withJobId('github:acme/app:2111')
+        .withLocalPath(localPath)
+        .withWorktreePath(worktreePath)
+        .withRoleSessions(
+          liveIds.map((sessionId) => ({
+            sessionId,
+            role: 'lot:bugs',
+            launchedAt: '2026-11-27T08:50:00.000Z',
+            audits: [],
+          })),
+        )
+        .build(),
     );
     harness.roleSessions.listSessions(liveIds);
 
@@ -228,7 +242,11 @@ describe('SPEC-235 lot A — launch a role session', () => {
   it('refuses an unknown role and a missing brief', async () => {
     writeJobFile(
       harness,
-      RoleSessionJobFileFactory.create({ jobId: 'github:acme/app:2111', localPath, worktreePath }),
+      new RoleSessionJobFileBuilder()
+        .withJobId('github:acme/app:2111')
+        .withLocalPath(localPath)
+        .withWorktreePath(worktreePath)
+        .build(),
     );
 
     await executeSessionLaunch(

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { parseSessionId } from '@/modules/claude-invocation/entities/claudeSession/claudeSession.schema.js';
 import { RoleSessionJobFileSystemGateway } from '@/modules/claude-invocation/interface-adapters/gateways/roleSessionJob.fileSystem.gateway.js';
-import { RoleSessionJobFileFactory } from '@/tests/factories/roleSessionJobFile.factory.js';
+import { RoleSessionJobFileBuilder } from '@/tests/builders/roleSessionJobFile.builder.js';
 
 const jobId = 'github:acme/app:2111';
 const jobFileName = 'github-acme-app-2111.json';
@@ -35,14 +35,14 @@ describe('RoleSessionJobFileSystemGateway', () => {
   describe('find', () => {
     it('reads the job subject, review context, worktree and recorded role sessions', () => {
       writeJobFile(
-        RoleSessionJobFileFactory.create({
-          jobType: 'followup',
-          mrNumber: 2111,
-          worktreePath: '/wt/github-acme-app-2111',
-          roleSessions: [
+        new RoleSessionJobFileBuilder()
+          .withJobType('followup')
+          .withMrNumber(2111)
+          .withWorktreePath('/wt/github-acme-app-2111')
+          .withRoleSessions([
             { sessionId: 'a1b2c3d4', role: 'greffe', launchedAt: '2026-11-27T09:00:00.000Z' },
-          ],
-        }),
+          ])
+          .build(),
       );
 
       expect(gateway.find(jobId)).toEqual({
@@ -68,7 +68,7 @@ describe('RoleSessionJobFileSystemGateway', () => {
     });
 
     it('reads a job file without role sessions as an empty list', () => {
-      writeJobFile(RoleSessionJobFileFactory.create());
+      writeJobFile(new RoleSessionJobFileBuilder().build());
 
       const lookup = gateway.find(jobId);
 
@@ -80,7 +80,8 @@ describe('RoleSessionJobFileSystemGateway', () => {
     });
 
     it('reports a job file without worktree as unusable', () => {
-      const { worktreePath: _omitted, ...withoutWorktree } = RoleSessionJobFileFactory.create();
+      const { worktreePath: _omitted, ...withoutWorktree } =
+        new RoleSessionJobFileBuilder().build();
       writeJobFile(withoutWorktree);
 
       expect(gateway.find(jobId)).toEqual({
@@ -99,11 +100,11 @@ describe('RoleSessionJobFileSystemGateway', () => {
   describe('recordRoleSession', () => {
     it('appends the record and keeps every other key of the job file', () => {
       writeJobFile(
-        RoleSessionJobFileFactory.create({
-          roleSessions: [
+        new RoleSessionJobFileBuilder()
+          .withRoleSessions([
             { sessionId: 'first001', role: 'lot:bugs', launchedAt: '2026-11-27T09:00:00.000Z' },
-          ],
-        }),
+          ])
+          .build(),
       );
 
       const result = gateway.recordRoleSession(jobId, {
@@ -142,11 +143,11 @@ describe('RoleSessionJobFileSystemGateway', () => {
   describe('closeRoleSessions', () => {
     it('marks the job closed to new role sessions and returns the ones it recorded', () => {
       writeJobFile(
-        RoleSessionJobFileFactory.create({
-          roleSessions: [
+        new RoleSessionJobFileBuilder()
+          .withRoleSessions([
             { sessionId: 'a1b2c3d4', role: 'greffe', launchedAt: '2026-11-27T09:00:00.000Z' },
-          ],
-        }),
+          ])
+          .build(),
       );
 
       const recorded = gateway.closeRoleSessions(jobId);
@@ -173,11 +174,11 @@ describe('RoleSessionJobFileSystemGateway', () => {
   describe('listRecordedRoleSessions', () => {
     it('lists the role sessions every present job file records, with their job', () => {
       writeJobFile(
-        RoleSessionJobFileFactory.create({
-          roleSessions: [
+        new RoleSessionJobFileBuilder()
+          .withRoleSessions([
             { sessionId: 'a1b2c3d4', role: 'greffe', launchedAt: '2026-11-27T09:00:00.000Z' },
-          ],
-        }),
+          ])
+          .build(),
       );
       writeFileSync(
         join(jobsDirectory, 'gitlab-acme-api-7.json'),

@@ -42,6 +42,11 @@ describe('buildOrchestratedReviewDirective', () => {
     expect(directive).toContain('`DONE|FAILED|TIMEOUT <role> <session id>`');
   });
 
+  it('leaves the voice of the clerk to the review skill, naming no persona', () => {
+    expect(directive).toContain('## ORCHESTRATED REVIEW — YOU ARE THE CLERK\n');
+    expect(directive).not.toMatch(/\bdave\b/i);
+  });
+
   it('states the timeouts the clerk works within', () => {
     expect(directive).toContain('15 minutes after its launch');
     expect(directive).toContain('45 minutes');

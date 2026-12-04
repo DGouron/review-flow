@@ -1,0 +1,9 @@
+{
+  "name": "gate-lights",
+  "version": "0.1.0",
+  "description": "Status lights for the ReviewFlow gates: the settings hooks on edits, commits, pushes and agents, and manual yarn verify, lint and typecheck runs. A toast gives each verdict and its duration. Observes the gates; never blocks.",
+  "author": {
+    "name": "ReviewFlow"
+  },
+  "types": "./types/index.d.ts"
+}

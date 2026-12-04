@@ -49,7 +49,7 @@
 
 | Presenter | Data exposed | File |
 |-----------|-------------|------|
-| (via dashboard views) | MR sheet with state, threads, events | `interface-adapters/views/dashboard/modules/mrSheet.js` |
+| (via dashboard views) | MR sheet with state, threads, events | `src/frontend/modules/pullRequestDetail/` (merge request sheet) |
 
 ## Gateways and External Systems (⬜)
 

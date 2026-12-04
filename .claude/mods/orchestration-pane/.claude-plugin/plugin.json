@@ -1,0 +1,9 @@
+{
+  "name": "orchestration-pane",
+  "version": "0.1.0",
+  "description": "An Orchestration tab for sessions that run several lots as stacked pull requests: it reads the lots table of a plan in docs/plans/, shows each lot with its wave, branch and pull request read from gh, and lists the pull requests to merge in stack order. Opens on /orchestration <plan> or on a lot's branch; its controls only draft a prompt or open a link.",
+  "author": {
+    "name": "ReviewFlow"
+  },
+  "types": "./types/index.d.ts"
+}

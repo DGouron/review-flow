@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { UnparkMergeRequestsUseCase } from '@/modules/tracking/usecases/tracking/unparkMergeRequests.usecase.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
 
 const PROJECT_PATH = '/repo/app';
@@ -11,19 +11,19 @@ describe('UnparkMergeRequestsUseCase', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
     gateway.create(
       PROJECT_PATH,
-      TrackedMrFactory.create({
-        id: 'mr-1',
-        state: 'pending-fix',
-        parkedAt: '2026-11-30T10:00:00.000Z',
-      }),
+      new TrackedMrBuilder()
+        .withId('mr-1')
+        .withState('pending-fix')
+        .withParkedAt('2026-11-30T10:00:00.000Z')
+        .build(),
     );
     gateway.create(
       PROJECT_PATH,
-      TrackedMrFactory.create({
-        id: 'mr-2',
-        state: 'pending-approval',
-        parkedAt: '2026-11-30T10:00:00.000Z',
-      }),
+      new TrackedMrBuilder()
+        .withId('mr-2')
+        .withState('pending-approval')
+        .withParkedAt('2026-11-30T10:00:00.000Z')
+        .build(),
     );
     const useCase = new UnparkMergeRequestsUseCase(gateway);
 

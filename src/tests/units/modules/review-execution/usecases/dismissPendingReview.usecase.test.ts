@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 
 import { DismissPendingReviewUseCase } from '@/modules/review-execution/usecases/dismissPendingReview.usecase.js';
-import { PendingReviewRequestFactory } from '@/tests/factories/pendingReviewRequest.factory.js';
+import { PendingReviewRequestBuilder } from '@/tests/builders/pendingReviewRequest.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { StubPendingReviewRequestGateway } from '@/tests/stubs/pendingReviewRequest.stub.js';
 
@@ -25,7 +25,7 @@ describe('DismissPendingReviewUseCase', () => {
 
   describe('Rule: dismissing a pending job removes it', () => {
     it('returns dismissed and deletes the pending entry', async () => {
-      const pending = PendingReviewRequestFactory.create();
+      const pending = new PendingReviewRequestBuilder().build();
       gateway.prepopulate(pending);
 
       const result = await makeUseCase().execute({ pendingId: pending.pendingReviewRequestId });
@@ -46,7 +46,7 @@ describe('DismissPendingReviewUseCase', () => {
 
   describe('Rule: dismissing a job already running is rejected with the French message', () => {
     it('returns already-running and the exact French message from the spec', async () => {
-      const pending = PendingReviewRequestFactory.create();
+      const pending = new PendingReviewRequestBuilder().build();
       gateway.prepopulate(pending);
       activeJobs.add(pending.job.id);
 

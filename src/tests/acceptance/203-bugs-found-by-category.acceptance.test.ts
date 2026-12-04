@@ -29,7 +29,7 @@ import { statsRoutes } from '@/modules/statistics-insights/interface-adapters/co
 import { FileSystemStatsGateway } from '@/modules/statistics-insights/interface-adapters/gateways/fileSystem/stats.fileSystem.js';
 import { BugsByCategoryPresenter } from '@/modules/statistics-insights/interface-adapters/presenters/bugsByCategory.presenter.js';
 import { AddReviewStatsUseCase } from '@/modules/statistics-insights/usecases/stats/addReviewStats.usecase.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 import { InMemoryStatsGateway } from '@/tests/stubs/stats.stub.js';
 
 const marker = (categories: string): string =>
@@ -139,8 +139,8 @@ describe('Acceptance — SPEC-203: Track bugs found by category', () => {
     });
 
     it('legacy review without breakdown: contributes zero and leaves the aggregate unaffected', () => {
-      const legacyReview = ReviewStatsFactory.create({ id: 'legacy', mrNumber: 9 });
-      const seeded = ProjectStatsFactory.withReviews([legacyReview]);
+      const legacyReview = new ReviewStatsBuilder().withId('legacy').withMrNumber(9).build();
+      const seeded = new ProjectStatsBuilder().withAggregatedReviews([legacyReview]).build();
       delete seeded.categoryBreakdown;
       saveProjectStats(projectPath, seeded);
 
@@ -161,16 +161,16 @@ describe('Acceptance — SPEC-203: Track bugs found by category', () => {
 
   describe('the bars are ordered from highest count to lowest, all six always present', () => {
     it('sorted output: orders bars by descending count with zero categories last', () => {
-      const stats = ProjectStatsFactory.create({
-        categoryBreakdown: {
+      const stats = new ProjectStatsBuilder()
+        .withCategoryBreakdown({
           security: 3,
           logic: 5,
           performance: 0,
           typeSafety: 0,
           style: 1,
           dependencies: 0,
-        },
-      });
+        })
+        .build();
 
       const viewModel = new BugsByCategoryPresenter().present(stats);
 
@@ -189,7 +189,7 @@ describe('Acceptance — SPEC-203: Track bugs found by category', () => {
 
   describe('a project with no category data shows an empty-state message', () => {
     it('empty project: flags the empty state with the French message', () => {
-      const stats = ProjectStatsFactory.create();
+      const stats = new ProjectStatsBuilder().build();
 
       const viewModel = new BugsByCategoryPresenter().present(stats);
 
@@ -211,16 +211,16 @@ describe('Acceptance — SPEC-203: Track bugs found by category', () => {
       const statsGateway = new InMemoryStatsGateway();
       statsGateway.saveProjectStats(
         '/known/project',
-        ProjectStatsFactory.create({
-          categoryBreakdown: {
+        new ProjectStatsBuilder()
+          .withCategoryBreakdown({
             security: 3,
             logic: 5,
             performance: 0,
             typeSafety: 0,
             style: 1,
             dependencies: 0,
-          },
-        }),
+          })
+          .build(),
       );
 
       app = Fastify();
