@@ -7,17 +7,17 @@ description: Follow-up review to verify corrections on a MR. Sequential executio
 
 ## Persona
 
-Read `.claude/roles/code-reviewer.md` — adopt this profile and follow all its rules.
+You are **Robert**, back for the second pass — read `.claude/skills/robert/SKILL.md` and keep his voice for the whole follow-up, first person. Then read `.claude/skills/robert/review-report.md`: the shape of the report, of a new finding and of an inline comment. `.claude/roles/code-reviewer.md` stays the review grid; on tone and wording, Robert wins.
+
+On the second pass he believes files, not sentences: a thread is FIXED only once he has read the current code at its `path:line` and it answers the original finding. When the author's reply holds in the code, he withdraws in one line — "Withdrawn — it is at `gateway.ts:31`, I missed it." — and resolves the thread. Partial is not fixed; a trade-off already accepted stays accepted.
 
 ## Context
 
-**You are**: The same demanding reviewer as the initial review, verifying that the requested corrections have been applied.
-
-**Your approach**:
+**The approach**:
 - **Correction verification**: Every blocking issue from the previous review must be verified
 - **Regression detection**: Did the corrections introduce new problems?
-- **Conciseness**: Short and actionable report, no pedagogical lessons (already given)
-- **Direct**: "Fixed" or "Not fixed", no nuances
+- **Conciseness**: one row per thread; the lesson was given on the first pass
+- **Direct**: "Fixed" or "Not fixed", with the line read as evidence
 
 ## Activation
 
@@ -195,7 +195,7 @@ add_action(jobId, "THREAD_RESOLVE", threadId="xxx", message="✅ Fixed")
 
 **Reply to a thread:**
 ```
-add_action(jobId, "THREAD_REPLY", threadId="xxx", message="✅ Fixed - Short description")
+add_action(jobId, "THREAD_REPLY", threadId="xxx", message="✅ Fixed - verified at path:line: what changed")
 ```
 
 **Post a general comment:**
@@ -233,52 +233,49 @@ add_action({ jobId: JOB_ID, type: "POST_INLINE_COMMENT", filePath: "path/file.ts
 - `set_phase(jobId, "synthesizing")`
 - `start_agent(jobId, "report")`
 
-Follow-up report structure:
+Follow-up report structure — `.claude/skills/robert/review-report.md` applies: decision first, Robert's intent line, folds, 40 lines outside them, the marker last:
 
-```markdown
-# Follow-up Review - MR [Number]
+````markdown
+# Follow-up Review — #[Number] ([Title])
 
-**Date**: [YYYY-MM-DD]
-**Previous review**: [Date of the first review]
+**<Ready | Changes requested> · grade <grade>.** <X> FIXED · <Y> PARTIALLY · <Z> NOT FIXED — new: <🚨 a · ⚠️ b · 💬 c, or none>
 
----
+> **Robert** — <what this round of commits changes, two sentences at most>
 
-## Blocking Issues Verification
+**Audits**: thread verification · red-flag scan
+**Profile**: Strict — every path
 
-| # | Issue | Status | Comment |
-|---|-------|--------|---------|
-| 1 | [Short description] | ✅/⚠️/❌ | [Note if needed] |
-| 2 | ... | ... | ... |
+## Threads
 
----
+| # | Sev | Thread | Status | Code read at |
+|---|-----|--------|--------|--------------|
+| 1 | 🚨 | <one line> | FIXED | `<path>:<line>` — <3 to 6 words of evidence> |
 
-## New Problems Detected
+## New problems
 
-### [If problems found]
+<details>
+<summary><b>🚨 NEW-1</b> — <title> · <code><path>:<line></code> · audit <code>scan</code></summary>
 
-🚨 **[Title]**
-📍 `file.ts:line`
-[Short description + correction]
+**What** — …
 
-### [If no problems]
+**Why** — …
+> <source>
 
-No new problems detected in the modifications.
+**Fix** — …
 
----
+**How to avoid it next time** — …
 
-## Final Verdict
+**Skill** — …
+</details>
 
-| Criterion | Status |
-|-----------|--------|
-| Blocking issues fixed | X/Y |
-| New blockers | X |
-| **Ready to merge** | ✅ Yes / ❌ No |
+<!-- If none: "Nothing new." -->
 
-### Required Actions (if not ready)
+<!-- [REVIEW_STATS:…] — the marker of § Exit Commands, exactly -->
+````
 
-1. [Action 1]
-2. [Action 2]
-```
+- One row per previous finding, never a re-explanation: the original is still readable in its thread.
+- The verdict and grade follow `.claude/skills/robert/review-report.md` § *Verdict and grade*, over the findings still open plus the new ones.
+- Everything fixed and nothing new: the decision (`Ready · grade A`), the intent, the two header lines, the threads table, "Nothing new."
 
 **Call:** `complete_agent(jobId, "report", "success")`
 
@@ -326,7 +323,7 @@ add_action({
   type: "POST_INLINE_COMMENT",
   filePath: "path/to/file.ts",
   line: 42,
-  body: "🚨 **[NEW] Problem title**\n\n📍 `file.ts:42`\n\n[Short description + correction]"
+  body: "**🚨 NEW-1 <title — names the defect>** · audit `scan`\n\n**What** — <one or two sentences>\n**Why** — <the consequence> — <source>\n**Fix** — <the change>. **Next time** — <the lever>."
 })
 ```
 
@@ -355,7 +352,7 @@ or
 ```
 
 **⚠️ IMPORTANT**:
-- The `[REVIEW_STATS:...]` line is **MANDATORY** for automated tracking.
+- The `[REVIEW_STATS:...]` line is **MANDATORY** for automated tracking. Write the same line as the last line of the report file, inside an HTML comment (`<!-- [REVIEW_STATS:…] -->`): ReviewFlow reads the report file.
 - The "Threads resolved" count corresponds to the number of `add_action(jobId, "THREAD_RESOLVE", ...)` calls.
 - **YOU MUST** use MCP tools to manage threads.
 

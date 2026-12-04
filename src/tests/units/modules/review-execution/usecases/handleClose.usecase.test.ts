@@ -6,7 +6,7 @@ import {
   type HandleCloseInput,
 } from '@/modules/review-execution/usecases/handleClose.usecase.js';
 import type { RemoveResult } from '@/modules/worktree-management/entities/worktree/worktree.schema.js';
-import { ReviewContextFactory } from '@/tests/factories/reviewContext.factory.js';
+import { ReviewContextBuilder } from '@/tests/builders/reviewContext.builder.js';
 import { createCapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 import { StubReviewContextGateway } from '@/tests/stubs/reviewContextGateway.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
@@ -66,7 +66,7 @@ describe('handleClose', () => {
     const harness = buildHarness();
     harness.contextGateway.setContext(
       'gitlab-group/project-42',
-      ReviewContextFactory.create({ mergeRequestId: 'gitlab-group/project-42' }),
+      new ReviewContextBuilder().withMergeRequestId('gitlab-group/project-42').build(),
     );
 
     const result = await handleClose(gitlabInput, harness.deps);

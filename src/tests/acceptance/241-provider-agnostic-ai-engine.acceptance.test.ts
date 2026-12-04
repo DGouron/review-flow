@@ -6,20 +6,6 @@ import Fastify from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { parseProjectConfig } from '@/config/projectConfig.js';
-import {
-  formatActiveEngineLabel,
-  getProviderDescriptor,
-} from '@/dashboard/modules/aiProviderCatalog.js';
-import { buildHealthModel, renderHealthLinesHtml } from '@/dashboard/modules/healthPill.js';
-import { setLanguage, t } from '@/dashboard/modules/i18n.js';
-import { monitoringTranslations } from '@/dashboard/modules/monitoringTranslations.js';
-import {
-  buildSettingsViewModel,
-  renderModelOptionsForProvider,
-  renderSettingsModalHtml,
-} from '@/dashboard/modules/settingsModal.js';
-import { shellTranslations } from '@/dashboard/modules/shellTranslations.js';
-import { renderTokenUsageTile } from '@/dashboard/modules/tokenUsage.js';
 import { aiEngineStatusRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/aiEngineStatus.routes.js';
 import { projectConfigRoutes } from '@/modules/cli-configuration/interface-adapters/controllers/http/projectConfig.routes.js';
 import { ProjectConfigFileSystemGateway } from '@/modules/cli-configuration/interface-adapters/gateways/projectConfig.fileSystem.gateway.js';
@@ -28,7 +14,7 @@ import { UpdateProjectConfigUseCase } from '@/modules/cli-configuration/usecases
 import { computeCostUsd } from '@/modules/token-accounting/entities/modelPricing/modelPricing.js';
 import { TokenUsageSummaryPresenter } from '@/modules/token-accounting/interface-adapters/presenters/tokenUsageSummary.presenter.js';
 import { SummarizeTokenUsageUseCase } from '@/modules/token-accounting/usecases/summarizeTokenUsage/summarizeTokenUsage.usecase.js';
-import { TokenUsageRecordFactory } from '@/tests/factories/tokenUsage.factory.js';
+import { TokenUsageRecordBuilder } from '@/tests/builders/tokenUsage.builder.js';
 import { StubAiEngineHealthGateway } from '@/tests/stubs/aiEngineHealth.stub.js';
 import { StubTokenUsageGateway } from '@/tests/stubs/tokenUsage.stub.js';
 
@@ -36,7 +22,6 @@ describe('SPEC-241 — Provider-agnostic AI engine', () => {
   const tempDirs: string[] = [];
 
   afterEach(() => {
-    setLanguage('en');
     for (const dir of tempDirs.splice(0)) {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -98,10 +83,6 @@ describe('SPEC-241 — Provider-agnostic AI engine', () => {
       language: 'fr',
     });
 
-    const geminiOptionsHtml = renderModelOptionsForProvider('gemini');
-    expect(geminiOptionsHtml).toContain('gemini-2.5-pro');
-    expect(getProviderDescriptor('gemini')?.defaultModel).toBe('gemini-2.5-pro');
-
     const app = Fastify();
     await app.register(projectConfigRoutes, {
       updateProjectConfig: new UpdateProjectConfigUseCase(new ProjectConfigFileSystemGateway()),
@@ -117,9 +98,6 @@ describe('SPEC-241 — Provider-agnostic AI engine', () => {
       provider: 'gemini',
       model: 'gemini-2.5-pro',
     });
-    expect(formatActiveEngineLabel('gemini', 'gemini-2.5-pro')).toBe(
-      'Google Gemini / gemini-2.5-pro',
-    );
   });
 
   it('local provider zero cost: ollama qwen2.5-coder:32b records 50k tokens under Local (Ollama) with $0.00 spend', async () => {
@@ -138,18 +116,18 @@ describe('SPEC-241 — Provider-agnostic AI engine', () => {
 
     const tokenGateway = new StubTokenUsageGateway();
     tokenGateway.setRecordsForPath('/repos/local-ai', [
-      TokenUsageRecordFactory.create({
-        localPath: '/repos/local-ai',
-        provider: 'ollama',
-        model: 'qwen2.5-coder:32b',
-        usage: {
+      new TokenUsageRecordBuilder()
+        .withLocalPath('/repos/local-ai')
+        .withProvider('ollama')
+        .withModel('qwen2.5-coder:32b')
+        .withUsage({
           inputTokens: 40_000,
           outputTokens: 10_000,
           cacheCreationInputTokens: 0,
           cacheReadInputTokens: 0,
           costUsd: 0,
-        },
-      }),
+        })
+        .build(),
     ]);
 
     const summary = await new SummarizeTokenUsageUseCase(tokenGateway).execute({
@@ -164,10 +142,6 @@ describe('SPEC-241 — Provider-agnostic AI engine', () => {
         costUsd: '$0.00',
       }),
     );
-
-    const tileHtml = renderTokenUsageTile(viewModel, t);
-    expect(tileHtml).toContain('Local (Ollama)');
-    expect(tileHtml).toContain('$0.00');
   });
 
   it('invalid provider and mismatched model are rejected with exact French error messages', async () => {
@@ -203,7 +177,6 @@ describe('SPEC-241 — Provider-agnostic AI engine', () => {
   });
 
   it('provider health failure: missing OpenAI credentials surface Moteur IA indisponible pour OpenAI', async () => {
-    setLanguage('fr');
     const healthGateway = new StubAiEngineHealthGateway();
     healthGateway.setProbeResult('openai', {
       available: false,
@@ -227,42 +200,5 @@ describe('SPEC-241 — Provider-agnostic AI engine', () => {
     const health = res.json();
     expect(health.available).toBe(false);
     expect(health.statusLabel).toBe('Moteur IA indisponible pour OpenAI');
-
-    const pillModel = buildHealthModel({
-      aiEngine: { state: 'error', detail: health.statusLabel },
-      platform: { kind: 'github', state: 'ok', detail: 'connected' },
-      connection: 'websocket',
-      worktrees: null,
-      version: { current: '3.62.0', latest: null, updateAvailable: false },
-    });
-    const html = renderHealthLinesHtml(pillModel, t);
-    expect(html).toContain('Moteur IA');
-    expect(html).toContain('Moteur IA indisponible pour OpenAI');
-  });
-
-  it('vendor-neutral dashboard copy: zero hardcoded Claude brand names appear in shell, monitoring, and settings UI labels', () => {
-    setLanguage('fr');
-    const settingsHtml = renderSettingsModalHtml(
-      buildSettingsViewModel({
-        projectName: 'acme-app',
-        config: {
-          language: 'fr',
-          defaultModel: 'sonnet',
-          provider: 'openai',
-          model: 'gpt-5',
-          reviewSkill: 'review-back',
-          reviewFollowupSkill: 'review-followup',
-        },
-      }),
-    );
-    expect(settingsHtml).not.toMatch(/claude/i);
-
-    const allShellValues = [
-      ...Object.values(shellTranslations.en),
-      ...Object.values(shellTranslations.fr),
-      ...Object.values(monitoringTranslations.en),
-      ...Object.values(monitoringTranslations.fr),
-    ].join('\n');
-    expect(allShellValues).not.toMatch(/claude/i);
   });
 });

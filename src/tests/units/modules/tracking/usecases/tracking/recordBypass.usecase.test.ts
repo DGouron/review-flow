@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 
 import { RecordBypassUseCase } from '@/modules/tracking/usecases/tracking/recordBypass.usecase.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
 
 const PROJECT_PATH = '/project';
@@ -12,7 +12,7 @@ const now = (): string => FIXED_NOW;
 describe('RecordBypassUseCase', () => {
   it('returns no-marker when the comment does not contain the marker', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    gateway.create(PROJECT_PATH, TrackedMrFactory.create({ id: MR_ID }));
+    gateway.create(PROJECT_PATH, new TrackedMrBuilder().withId(MR_ID).build());
     const useCase = new RecordBypassUseCase(gateway);
 
     const result = useCase.execute({
@@ -29,7 +29,7 @@ describe('RecordBypassUseCase', () => {
 
   it('returns rejected-missing-reason with the French message for a bare marker', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    gateway.create(PROJECT_PATH, TrackedMrFactory.create({ id: MR_ID }));
+    gateway.create(PROJECT_PATH, new TrackedMrBuilder().withId(MR_ID).build());
     const useCase = new RecordBypassUseCase(gateway);
 
     const result = useCase.execute({
@@ -65,7 +65,10 @@ describe('RecordBypassUseCase', () => {
 
   it('records the bypass on the tracked MR and returns the recorded payload', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    gateway.create(PROJECT_PATH, TrackedMrFactory.create({ id: MR_ID, state: 'pending-approval' }));
+    gateway.create(
+      PROJECT_PATH,
+      new TrackedMrBuilder().withId(MR_ID).withState('pending-approval').build(),
+    );
     const useCase = new RecordBypassUseCase(gateway);
 
     const result = useCase.execute({

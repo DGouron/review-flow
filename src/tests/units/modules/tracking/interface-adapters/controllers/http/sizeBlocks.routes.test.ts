@@ -11,7 +11,7 @@ import { createTrackedMrId } from '@/modules/tracking/entities/tracking/trackedM
 import { sizeBlocksRoutes } from '@/modules/tracking/interface-adapters/controllers/http/sizeBlocks.routes.js';
 import { SizeBlockListPresenter } from '@/modules/tracking/interface-adapters/presenters/sizeBlockList.presenter.js';
 import { ForceLaunchBlockedReviewUseCase } from '@/modules/tracking/usecases/tracking/forceLaunchBlockedReview.usecase.js';
-import { MrTrackingDataFactory, TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { MrTrackingDataBuilder, TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
 
@@ -29,15 +29,22 @@ const MR_ID = createTrackedMrId('gitlab', 'group/a', 1);
 function seedBlocked(tracking: InMemoryReviewRequestTrackingGateway): void {
   tracking.saveTracking(
     '/repo/a',
-    MrTrackingDataFactory.withMrs([
-      TrackedMrFactory.create({
-        id: MR_ID,
-        mrNumber: 1,
-        title: 'MR A',
-        project: 'group/a',
-        sizeBlock: { countedLines: 2500, budget: 2000, message: 'trop gros', blockedAt: 'now' },
-      }),
-    ]),
+    new MrTrackingDataBuilder()
+      .withMrs([
+        new TrackedMrBuilder()
+          .withId(MR_ID)
+          .withMrNumber(1)
+          .withTitle('MR A')
+          .withProject('group/a')
+          .withSizeBlock({
+            countedLines: 2500,
+            budget: 2000,
+            message: 'trop gros',
+            blockedAt: 'now',
+          })
+          .build(),
+      ])
+      .build(),
   );
 }
 
@@ -80,7 +87,10 @@ describe('sizeBlocksRoutes', () => {
 
     it('returns an empty payload when nothing is blocked', async () => {
       const tracking = new InMemoryReviewRequestTrackingGateway();
-      tracking.saveTracking('/repo/a', MrTrackingDataFactory.withMrs([TrackedMrFactory.create()]));
+      tracking.saveTracking(
+        '/repo/a',
+        new MrTrackingDataBuilder().withMrs([new TrackedMrBuilder().build()]).build(),
+      );
       const app = await buildApp(tracking);
 
       const response = await app.inject({ method: 'GET', url: '/api/size-blocks' });
@@ -90,9 +100,12 @@ describe('sizeBlocksRoutes', () => {
 
     it('returns 200 and ignores legacy merge requests whose sizeBlock field is missing', async () => {
       const tracking = new InMemoryReviewRequestTrackingGateway();
-      const legacyMergeRequest = TrackedMrFactory.create({ id: MR_ID });
+      const legacyMergeRequest = new TrackedMrBuilder().withId(MR_ID).build();
       Reflect.deleteProperty(legacyMergeRequest, 'sizeBlock');
-      tracking.saveTracking('/repo/a', MrTrackingDataFactory.withMrs([legacyMergeRequest]));
+      tracking.saveTracking(
+        '/repo/a',
+        new MrTrackingDataBuilder().withMrs([legacyMergeRequest]).build(),
+      );
       const app = await buildApp(tracking);
 
       const response = await app.inject({ method: 'GET', url: '/api/size-blocks' });
@@ -150,7 +163,7 @@ describe('sizeBlocksRoutes', () => {
 
     it('returns 404 when the MR is not tracked', async () => {
       const tracking = new InMemoryReviewRequestTrackingGateway();
-      tracking.saveTracking('/repo/a', MrTrackingDataFactory.withMrs([]));
+      tracking.saveTracking('/repo/a', new MrTrackingDataBuilder().withMrs([]).build());
       const app = await buildApp(tracking);
 
       const response = await app.inject({

@@ -10,7 +10,6 @@ src/
 │   ├── controllers/ (webhook, http, mcp)   # Inbound: transforms events → use case calls
 │   ├── gateways/ (cli, fileSystem, ...)    # Outbound: implements entity gateway contracts
 │   ├── presenters/                         # Domain data → ViewModel transformation
-│   ├── views/dashboard/                    # Humble Objects: render ViewModel, zero logic
 │   └── adapters/                           # Data format adapters
 ├── frameworks/ (claude, queue, logging, settings)  # Infrastructure & libraries
 ├── shared/
@@ -33,7 +32,7 @@ src/
   - Gateway contract: `reviewContext.gateway.ts` (lives in `entities/`)
   - Gateway impl: `threadFetch.gitlab.gateway.ts`, `reviewAction.gitlab.cli.gateway.ts`
   - Memory impl: `jobContext.memory.gateway.ts`
-  - Use case: `cancelReview.usecase.ts` (class or function)
+  - Use case: `cancelReview.usecase.ts` (class or function) — **one use case per file**, named after it. Enforced by oxlint `max-classes-per-file` on `src/**/*.usecase.ts` (classes) and `src/tests/units/architecture/useCaseFiles.test.ts` (classes and functions)
   - Presenter: `jobStatus.presenter.ts`
   - CLI: `reviewCli.cli.ts`, `startReview.cli.usecase.ts`
 - **Types**: Capitalized, no "Type" suffix — `ReviewContext`, `TrackedMr`, `Platform`
@@ -52,7 +51,7 @@ src/
 | Use case | `.usecase.ts` | `cancelReview.usecase.ts` |
 | Presenter | `.presenter.ts` | `jobStatus.presenter.ts` |
 | Test | `.test.ts` | `cancelReview.usecase.test.ts` |
-| Factory | `.factory.ts` | `reviewContext.factory.ts` |
+| Builder (test data) | `.builder.ts` | `reviewContext.builder.ts` |
 | Stub | `.stub.ts` | `reviewContext.stub.ts` |
 
 ## Imports
@@ -95,6 +94,8 @@ Controllers receive dependencies via typed `Dependencies` interface. Instantiati
 
 ## Views (Dashboard)
 
+The dashboard is the TypeScript frontend in `src/frontend/` (`frontend-coding-standards.md`); the legacy `src/dashboard/` was deleted by lot 254.
+
 - **Humble Objects**: zero logic, render ViewModel only
 - **JSDoc typed** (browser-served JS, not compiled TypeScript)
 - Modular exports, functional style
@@ -105,7 +106,7 @@ Controllers receive dependencies via typed `Dependencies` interface. Instantiati
 - **Framework**: Vitest — `yarn test:ci`
 - **School**: Detroit (Inside-Out, state-based)
 - **Location**: `src/tests/units/` mirrors `src/`
-- **Factories**: always, never hardcoded — `ReviewStatsFactory.create({ ... })`
+- **Builders**: always, never hardcoded — `new ReviewStatsBuilder().withX(...).build()` in `src/tests/builders/`. Rule: `test-data-builders.md`. No factories (`src/tests/factories/` was removed by lots 256 and 254); never add one
 - **Stubs**: `StubReviewContextGateway implements ReviewContextGateway`
 - **Mocks**: only I/O boundaries (gateways, CLI, filesystem)
 - **Language**: English only

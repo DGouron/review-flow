@@ -8,6 +8,7 @@ A code review skill that runs one sequential audit per agent configured for the 
 - Each audit is tracked with `start_agent` / `complete_agent` under its exact `name`
 - Audits run one after the other, never in parallel, to avoid memory spikes
 - The verdict and grade come from the `record_verdict` MCP tool
+- The report speaks as Robert, the team's senior dev: the decision first, the intent in two sentences, each finding folded as What → Why (sourced) → Fix → How to avoid it next time → Skill, the marker last in an HTML comment. A project set up before this shape keeps its own `SKILL.md` (setup never overwrites one): delete it and re-run `reviewflow setup` to get this version.
 
 ## Installation
 

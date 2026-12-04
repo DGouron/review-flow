@@ -1,0 +1,4 @@
+description = "Run a goal-driven refactoring campaign (net first, Mikado / Strangler Fig, exit gate, digest report)"
+prompt = """
+Read `.claude/skills/refactoring-campaign/SKILL.md`, its `references/mikado-strangler.md`, and `.claude/agents/refactoring-craftsman.md`. Gemini CLI has no subagents: execute each backlog step yourself following the refactoring-craftsman protocol, one step at a time, for: {{args}}
+"""

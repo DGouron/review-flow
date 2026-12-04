@@ -1,13 +1,14 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 
+import { ConfigBuilder } from '@/tests/builders/config.builder.js';
+
 import { createServer } from '../../main/server.js';
-import { createTestConfig } from '../factories/config.factory.js';
 
 describe('Server Integration', () => {
   let server: Awaited<ReturnType<typeof createServer>>;
 
   beforeAll(async () => {
-    const config = createTestConfig();
+    const config = new ConfigBuilder().build();
     server = await createServer({ config });
   });
 

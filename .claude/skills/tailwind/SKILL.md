@@ -29,7 +29,7 @@ CSS Custom Properties → Semantic naming → Consistent spacing
 
 ### Available tokens
 
-Tokens are defined as CSS custom properties in `src/interface-adapters/views/dashboard/styles.css`:
+Tokens are defined as CSS custom properties in `src/frontend/public/styles.css` (served at `/dashboard/styles.css`):
 
 ```css
 :root {
@@ -153,9 +153,12 @@ Extract repeated patterns into shared classes:
 ## File structure
 
 ```
-src/interface-adapters/views/dashboard/
-├── index.html       # Dashboard HTML template
-└── styles.css       # All dashboard styles
+src/frontend/
+├── index.html       # Dashboard page (setup.html, stats.html: the other pages)
+└── public/          # Copied as is to dist/dashboard/ by Vite, served at /dashboard/
+    ├── styles.css   # All dashboard styles
+    ├── shell.css    # App shell styles
+    └── vendor/      # lucide-local.js, anime.esm.min.js
 ```
 
 ### Before adding styles

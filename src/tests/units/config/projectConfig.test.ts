@@ -18,7 +18,7 @@ import {
   DEFAULT_FULLSTACK_AGENTS,
   DEFAULT_DOC_AGENTS,
 } from '@/modules/review-execution/entities/progress/agentDefinition.type.js';
-import { ProjectConfigFactory } from '@/tests/factories/projectConfig.factory.js';
+import { ProjectConfigBuilder } from '@/tests/builders/projectConfig.builder.js';
 
 vi.mock('node:fs');
 
@@ -449,7 +449,9 @@ describe('loadProjectConfig — reviewFocus derivation', () => {
   it('derives reviewSkill as "review-back" when reviewFocus is "back" and reviewSkill is absent', () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
     vi.mocked(fs.readFileSync).mockReturnValue(
-      JSON.stringify(ProjectConfigFactory.create({ reviewFocus: 'back', reviewSkill: undefined })),
+      JSON.stringify(
+        new ProjectConfigBuilder().withReviewFocus('back').withoutReviewSkill().build(),
+      ),
     );
 
     const config = loadProjectConfig('/fake/path');
@@ -461,7 +463,9 @@ describe('loadProjectConfig — reviewFocus derivation', () => {
   it('derives reviewSkill as "review-front" for "front" focus', () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
     vi.mocked(fs.readFileSync).mockReturnValue(
-      JSON.stringify(ProjectConfigFactory.create({ reviewFocus: 'front', reviewSkill: undefined })),
+      JSON.stringify(
+        new ProjectConfigBuilder().withReviewFocus('front').withoutReviewSkill().build(),
+      ),
     );
 
     expect(loadProjectConfig('/fake/path')?.reviewSkill).toBe('review-front');
@@ -471,7 +475,7 @@ describe('loadProjectConfig — reviewFocus derivation', () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
     vi.mocked(fs.readFileSync).mockReturnValue(
       JSON.stringify(
-        ProjectConfigFactory.create({ reviewFocus: 'fullstack', reviewSkill: undefined }),
+        new ProjectConfigBuilder().withReviewFocus('fullstack').withoutReviewSkill().build(),
       ),
     );
 
@@ -481,7 +485,9 @@ describe('loadProjectConfig — reviewFocus derivation', () => {
   it('derives reviewSkill as "review-doc" for "doc" focus', () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
     vi.mocked(fs.readFileSync).mockReturnValue(
-      JSON.stringify(ProjectConfigFactory.create({ reviewFocus: 'doc', reviewSkill: undefined })),
+      JSON.stringify(
+        new ProjectConfigBuilder().withReviewFocus('doc').withoutReviewSkill().build(),
+      ),
     );
 
     expect(loadProjectConfig('/fake/path')?.reviewSkill).toBe('review-doc');
@@ -491,7 +497,10 @@ describe('loadProjectConfig — reviewFocus derivation', () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
     vi.mocked(fs.readFileSync).mockReturnValue(
       JSON.stringify(
-        ProjectConfigFactory.create({ reviewFocus: 'back', reviewSkill: 'my-custom-skill' }),
+        new ProjectConfigBuilder()
+          .withReviewFocus('back')
+          .withReviewSkill('my-custom-skill')
+          .build(),
       ),
     );
 
@@ -507,7 +516,7 @@ describe('loadProjectConfig — reviewFocus derivation', () => {
   it('throws an error listing the four valid focus values when reviewFocus is invalid', () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
     vi.mocked(fs.readFileSync).mockReturnValue(
-      JSON.stringify(ProjectConfigFactory.create({ reviewFocus: 'mobile' })),
+      JSON.stringify(new ProjectConfigBuilder().withReviewFocus('mobile').build()),
     );
 
     expect(() => loadProjectConfig('/fake/path')).toThrow(
@@ -599,11 +608,11 @@ describe('getProjectAgentsOrFocusDefaults', () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
     vi.mocked(fs.readFileSync).mockReturnValue(
       JSON.stringify(
-        ProjectConfigFactory.create({
-          reviewFocus: 'back',
-          reviewSkill: undefined,
-          agents: explicitAgents,
-        }),
+        new ProjectConfigBuilder()
+          .withReviewFocus('back')
+          .withoutReviewSkill()
+          .withAgents(explicitAgents)
+          .build(),
       ),
     );
 
@@ -613,7 +622,9 @@ describe('getProjectAgentsOrFocusDefaults', () => {
   it('falls back to DEFAULT_FRONT_AGENTS when reviewFocus is "front" and no agents array is set', () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
     vi.mocked(fs.readFileSync).mockReturnValue(
-      JSON.stringify(ProjectConfigFactory.create({ reviewFocus: 'front', reviewSkill: undefined })),
+      JSON.stringify(
+        new ProjectConfigBuilder().withReviewFocus('front').withoutReviewSkill().build(),
+      ),
     );
 
     expect(getProjectAgentsOrFocusDefaults('/fake/path')).toEqual(DEFAULT_FRONT_AGENTS);
@@ -622,7 +633,9 @@ describe('getProjectAgentsOrFocusDefaults', () => {
   it('falls back to DEFAULT_BACK_AGENTS when reviewFocus is "back"', () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
     vi.mocked(fs.readFileSync).mockReturnValue(
-      JSON.stringify(ProjectConfigFactory.create({ reviewFocus: 'back', reviewSkill: undefined })),
+      JSON.stringify(
+        new ProjectConfigBuilder().withReviewFocus('back').withoutReviewSkill().build(),
+      ),
     );
 
     expect(getProjectAgentsOrFocusDefaults('/fake/path')).toEqual(DEFAULT_BACK_AGENTS);
@@ -632,7 +645,7 @@ describe('getProjectAgentsOrFocusDefaults', () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
     vi.mocked(fs.readFileSync).mockReturnValue(
       JSON.stringify(
-        ProjectConfigFactory.create({ reviewFocus: 'fullstack', reviewSkill: undefined }),
+        new ProjectConfigBuilder().withReviewFocus('fullstack').withoutReviewSkill().build(),
       ),
     );
 
@@ -642,7 +655,9 @@ describe('getProjectAgentsOrFocusDefaults', () => {
   it('falls back to DEFAULT_DOC_AGENTS when reviewFocus is "doc"', () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
     vi.mocked(fs.readFileSync).mockReturnValue(
-      JSON.stringify(ProjectConfigFactory.create({ reviewFocus: 'doc', reviewSkill: undefined })),
+      JSON.stringify(
+        new ProjectConfigBuilder().withReviewFocus('doc').withoutReviewSkill().build(),
+      ),
     );
 
     expect(getProjectAgentsOrFocusDefaults('/fake/path')).toEqual(DEFAULT_DOC_AGENTS);
@@ -651,7 +666,7 @@ describe('getProjectAgentsOrFocusDefaults', () => {
   it('returns undefined when neither agents nor reviewFocus is set', () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
     vi.mocked(fs.readFileSync).mockReturnValue(
-      JSON.stringify(ProjectConfigFactory.create({ reviewFocus: undefined })),
+      JSON.stringify(new ProjectConfigBuilder().withoutReviewFocus().build()),
     );
 
     expect(getProjectAgentsOrFocusDefaults('/fake/path')).toBeUndefined();

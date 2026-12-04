@@ -6,8 +6,8 @@ import {
   EndJobRoleSessionsUseCase,
   type RoleSessionUsage,
 } from '@/modules/claude-invocation/usecases/endJobRoleSessions.usecase.js';
-import { RoleSessionJobFactory } from '@/tests/factories/roleSessionJob.factory.js';
-import { TokenUsageFactory } from '@/tests/factories/tokenUsage.factory.js';
+import { RoleSessionJobBuilder } from '@/tests/builders/roleSessionJob.builder.js';
+import { TokenUsageBuilder } from '@/tests/builders/tokenUsage.builder.js';
 import { StubClaudeSessionGateway } from '@/tests/stubs/claudeSession.stub.js';
 import { InMemoryRoleSessionJobGateway } from '@/tests/stubs/roleSessionJob.stub.js';
 
@@ -20,7 +20,7 @@ function snapshotOf(sessionId: string): SessionUsageSnapshot {
     model: 'claude-opus-4-7',
     turns: 3,
     durationMs: null,
-    usage: TokenUsageFactory.create(),
+    usage: new TokenUsageBuilder().build(),
   };
 }
 
@@ -45,9 +45,9 @@ describe('EndJobRoleSessionsUseCase', () => {
       reportWarnings: (warnings) => reportedWarnings.push(warnings),
     });
     roleSessionJobGateway.save(
-      RoleSessionJobFactory.create({
-        jobId,
-        roleSessions: [
+      new RoleSessionJobBuilder()
+        .withJobId(jobId)
+        .withRoleSessions([
           {
             sessionId: parseSessionId('greffe01'),
             role: 'greffe',
@@ -58,20 +58,20 @@ describe('EndJobRoleSessionsUseCase', () => {
             role: 'arbitre',
             launchedAt: '2026-11-27T11:30:00Z',
           },
-        ],
-      }),
+        ])
+        .build(),
     );
     roleSessionJobGateway.save(
-      RoleSessionJobFactory.create({
-        jobId: 'github:acme/app:9',
-        roleSessions: [
+      new RoleSessionJobBuilder()
+        .withJobId('github:acme/app:9')
+        .withRoleSessions([
           {
             sessionId: parseSessionId('other001'),
             role: 'greffe',
             launchedAt: '2026-11-27T11:00:00Z',
           },
-        ],
-      }),
+        ])
+        .build(),
     );
   });
 

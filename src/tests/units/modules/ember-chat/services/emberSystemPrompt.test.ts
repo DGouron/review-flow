@@ -3,10 +3,10 @@ import { describe, it, expect } from 'vitest';
 import { buildEmberSystemPrompt } from '@/modules/ember-chat/services/emberSystemPrompt.js';
 import type { EmberGrounding } from '@/modules/ember-chat/services/emberSystemPrompt.js';
 import {
-  EmberMemoryFactory,
-  EmberMemoryTurnFactory,
-} from '@/tests/factories/emberMemory.factory.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+  EmberMemoryBuilder,
+  EmberMemoryTurnBuilder,
+} from '@/tests/builders/emberMemory.builder.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 
 const EMPTY_GROUNDING: EmberGrounding = {
   reviewScores: null,
@@ -46,9 +46,16 @@ describe('buildEmberSystemPrompt', () => {
   it('embeds the actual review data so the answer is grounded in it', () => {
     const grounding: EmberGrounding = {
       ...EMPTY_GROUNDING,
-      reviewScores: ProjectStatsFactory.withReviews([
-        ReviewStatsFactory.create({ mrNumber: 42, score: 3, blocking: 4, warnings: 1 }),
-      ]),
+      reviewScores: new ProjectStatsBuilder()
+        .withAggregatedReviews([
+          new ReviewStatsBuilder()
+            .withMrNumber(42)
+            .withScore(3)
+            .withBlocking(4)
+            .withWarnings(1)
+            .build(),
+        ])
+        .build(),
     };
 
     expect(buildEmberSystemPrompt(grounding, PROJECT_PATH)).toContain('42');
@@ -56,11 +63,14 @@ describe('buildEmberSystemPrompt', () => {
 
   it('bounds the prompt under a ceiling even for a huge review history', () => {
     const reviews = Array.from({ length: 500 }, (_, index) =>
-      ReviewStatsFactory.create({ mrNumber: index, score: index % 10 }),
+      new ReviewStatsBuilder()
+        .withMrNumber(index)
+        .withScore(index % 10)
+        .build(),
     );
     const grounding: EmberGrounding = {
       ...EMPTY_GROUNDING,
-      reviewScores: ProjectStatsFactory.withReviews(reviews),
+      reviewScores: new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
     };
 
     expect(buildEmberSystemPrompt(grounding, PROJECT_PATH).length).toBeLessThan(60_000);
@@ -68,11 +78,14 @@ describe('buildEmberSystemPrompt', () => {
 
   it('keeps the aggregates and the most-recent reviews when capping a huge history', () => {
     const reviews = Array.from({ length: 500 }, (_, index) =>
-      ReviewStatsFactory.create({ mrNumber: index, score: index % 10 }),
+      new ReviewStatsBuilder()
+        .withMrNumber(index)
+        .withScore(index % 10)
+        .build(),
     );
     const grounding: EmberGrounding = {
       ...EMPTY_GROUNDING,
-      reviewScores: ProjectStatsFactory.withReviews(reviews),
+      reviewScores: new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
     };
 
     const prompt = buildEmberSystemPrompt(grounding, PROJECT_PATH);
@@ -84,11 +97,14 @@ describe('buildEmberSystemPrompt', () => {
 
   it('does not declare the filesystem off-limits or cap older reviews as a ceiling', () => {
     const reviews = Array.from({ length: 500 }, (_, index) =>
-      ReviewStatsFactory.create({ mrNumber: index, score: index % 10 }),
+      new ReviewStatsBuilder()
+        .withMrNumber(index)
+        .withScore(index % 10)
+        .build(),
     );
     const grounding: EmberGrounding = {
       ...EMPTY_GROUNDING,
-      reviewScores: ProjectStatsFactory.withReviews(reviews),
+      reviewScores: new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
     };
 
     const prompt = buildEmberSystemPrompt(grounding, PROJECT_PATH);
@@ -100,11 +116,14 @@ describe('buildEmberSystemPrompt', () => {
 
   it('permits reading the project review data on demand for items beyond the snapshot', () => {
     const reviews = Array.from({ length: 500 }, (_, index) =>
-      ReviewStatsFactory.create({ mrNumber: index, score: index % 10 }),
+      new ReviewStatsBuilder()
+        .withMrNumber(index)
+        .withScore(index % 10)
+        .build(),
     );
     const grounding: EmberGrounding = {
       ...EMPTY_GROUNDING,
-      reviewScores: ProjectStatsFactory.withReviews(reviews),
+      reviewScores: new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
     };
 
     const prompt = buildEmberSystemPrompt(grounding, PROJECT_PATH);
@@ -123,14 +142,14 @@ describe('buildEmberSystemPrompt', () => {
   it('renders prior conversation turns so a follow-up keeps context', () => {
     const grounding: EmberGrounding = {
       ...EMPTY_GROUNDING,
-      memory: EmberMemoryFactory.create({
-        turns: [
-          EmberMemoryTurnFactory.create({
-            question: 'Quel est le statut du projet X ?',
-            answer: 'Le projet X régresse chaque vendredi.',
-          }),
-        ],
-      }),
+      memory: new EmberMemoryBuilder()
+        .withTurns([
+          new EmberMemoryTurnBuilder()
+            .withQuestion('Quel est le statut du projet X ?')
+            .withAnswer('Le projet X régresse chaque vendredi.')
+            .build(),
+        ])
+        .build(),
     };
 
     const prompt = buildEmberSystemPrompt(grounding, PROJECT_PATH);
@@ -143,7 +162,7 @@ describe('buildEmberSystemPrompt', () => {
   it('omits the conversation-memory section when memory holds no turns', () => {
     const grounding: EmberGrounding = {
       ...EMPTY_GROUNDING,
-      memory: EmberMemoryFactory.create({ turns: [] }),
+      memory: new EmberMemoryBuilder().withTurns([]).build(),
     };
 
     expect(buildEmberSystemPrompt(grounding, PROJECT_PATH).toLowerCase()).not.toContain(
@@ -154,7 +173,7 @@ describe('buildEmberSystemPrompt', () => {
   it('omits any recurring-insights section when there is no recorded insight', () => {
     const grounding: EmberGrounding = {
       ...EMPTY_GROUNDING,
-      memory: EmberMemoryFactory.create({ turns: [], insights: [] }),
+      memory: new EmberMemoryBuilder().withTurns([]).withInsights([]).build(),
     };
 
     expect(buildEmberSystemPrompt(grounding, PROJECT_PATH).toLowerCase()).not.toContain(
@@ -165,10 +184,10 @@ describe('buildEmberSystemPrompt', () => {
   it('renders recorded recurring insights so Ember reuses them instead of recomputing', () => {
     const grounding: EmberGrounding = {
       ...EMPTY_GROUNDING,
-      memory: EmberMemoryFactory.create({
-        turns: [],
-        insights: ['Le projet X régresse chaque vendredi.'],
-      }),
+      memory: new EmberMemoryBuilder()
+        .withTurns([])
+        .withInsights(['Le projet X régresse chaque vendredi.'])
+        .build(),
     };
 
     const prompt = buildEmberSystemPrompt(grounding, PROJECT_PATH);

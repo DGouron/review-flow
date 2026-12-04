@@ -2,8 +2,8 @@ import { describe, it, expect, beforeEach } from 'vitest';
 
 import { parseReviewOutput } from '@/modules/statistics-insights/entities/stats/reviewOutput.parser.js';
 import { AddReviewStatsUseCase } from '@/modules/statistics-insights/usecases/stats/addReviewStats.usecase.js';
-import { DiffStatsFactory } from '@/tests/factories/diffStats.factory.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { DiffStatsBuilder } from '@/tests/builders/diffStats.builder.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 import { InMemoryStatsGateway } from '@/tests/stubs/stats.stub.js';
 
 const PROJECT = '/project';
@@ -95,14 +95,15 @@ describe('AddReviewStatsUseCase', () => {
 
   it('enforces the 100-review cap while still counting the total', () => {
     const reviews = Array.from({ length: 100 }, (_, index) =>
-      ReviewStatsFactory.create({ id: `review-${index}`, mrNumber: index + 1, score: 7 }),
+      new ReviewStatsBuilder()
+        .withId(`review-${index}`)
+        .withMrNumber(index + 1)
+        .withScore(7)
+        .build(),
     );
     statsGateway.saveProjectStats(
       PROJECT,
-      ProjectStatsFactory.create({
-        totalReviews: 100,
-        reviews,
-      }),
+      new ProjectStatsBuilder().withTotalReviews(100).withReviews(reviews).build(),
     );
 
     useCase.execute({
@@ -121,13 +122,13 @@ describe('AddReviewStatsUseCase', () => {
   it('excludes null scores from the average', () => {
     statsGateway.saveProjectStats(
       PROJECT,
-      ProjectStatsFactory.create({
-        totalReviews: 2,
-        reviews: [
-          ReviewStatsFactory.create({ id: 'r1', score: 6 }),
-          ReviewStatsFactory.create({ id: 'r2', score: 8 }),
-        ],
-      }),
+      new ProjectStatsBuilder()
+        .withTotalReviews(2)
+        .withReviews([
+          new ReviewStatsBuilder().withId('r1').withScore(6).build(),
+          new ReviewStatsBuilder().withId('r2').withScore(8).build(),
+        ])
+        .build(),
     );
 
     useCase.execute({
@@ -192,7 +193,7 @@ describe('AddReviewStatsUseCase', () => {
         lots: null,
       },
       assignedBy: 'reviewer',
-      diffStats: DiffStatsFactory.create({ additions: 80, deletions: 12 }),
+      diffStats: new DiffStatsBuilder().withAdditions(80).withDeletions(12).build(),
     });
 
     expect(review.assignedBy).toBe('reviewer');
@@ -238,21 +239,21 @@ describe('AddReviewStatsUseCase', () => {
 
   it('accumulates totalBlocking and totalWarnings beyond the truncation window', () => {
     const reviews = Array.from({ length: 100 }, (_, index) =>
-      ReviewStatsFactory.create({
-        id: `review-${index}`,
-        mrNumber: index + 1,
-        blocking: 2,
-        warnings: 3,
-      }),
+      new ReviewStatsBuilder()
+        .withId(`review-${index}`)
+        .withMrNumber(index + 1)
+        .withBlocking(2)
+        .withWarnings(3)
+        .build(),
     );
     statsGateway.saveProjectStats(
       PROJECT,
-      ProjectStatsFactory.create({
-        totalReviews: 100,
-        totalBlocking: 200,
-        totalWarnings: 300,
-        reviews,
-      }),
+      new ProjectStatsBuilder()
+        .withTotalReviews(100)
+        .withTotalBlocking(200)
+        .withTotalWarnings(300)
+        .withReviews(reviews)
+        .build(),
     );
 
     useCase.execute({
@@ -270,15 +271,25 @@ describe('AddReviewStatsUseCase', () => {
   it('initializes cumulative counters from the reviews array on first use', () => {
     statsGateway.saveProjectStats(
       PROJECT,
-      ProjectStatsFactory.create({
-        totalReviews: 2,
-        totalBlocking: 1,
-        totalWarnings: 3,
-        reviews: [
-          ReviewStatsFactory.create({ id: 'r1', score: 6, blocking: 1, warnings: 2 }),
-          ReviewStatsFactory.create({ id: 'r2', score: 8, blocking: 0, warnings: 1 }),
-        ],
-      }),
+      new ProjectStatsBuilder()
+        .withTotalReviews(2)
+        .withTotalBlocking(1)
+        .withTotalWarnings(3)
+        .withReviews([
+          new ReviewStatsBuilder()
+            .withId('r1')
+            .withScore(6)
+            .withBlocking(1)
+            .withWarnings(2)
+            .build(),
+          new ReviewStatsBuilder()
+            .withId('r2')
+            .withScore(8)
+            .withBlocking(0)
+            .withWarnings(1)
+            .build(),
+        ])
+        .build(),
     );
 
     useCase.execute({
@@ -324,8 +335,8 @@ describe('AddReviewStatsUseCase', () => {
   });
 
   it('initializes the aggregate from legacy reviews lacking a breakdown', () => {
-    const legacyReview = ReviewStatsFactory.create({ id: 'legacy', mrNumber: 9 });
-    const seeded = ProjectStatsFactory.withReviews([legacyReview]);
+    const legacyReview = new ReviewStatsBuilder().withId('legacy').withMrNumber(9).build();
+    const seeded = new ProjectStatsBuilder().withAggregatedReviews([legacyReview]).build();
     delete seeded.categoryBreakdown;
     statsGateway.saveProjectStats(PROJECT, seeded);
 

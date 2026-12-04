@@ -16,8 +16,8 @@ import type { ReviewRequestStateValue } from '@/modules/review-execution/entitie
 import type { TrackedMr } from '@/modules/tracking/entities/tracking/trackedMr.js';
 import { mrTrackingRoutes } from '@/modules/tracking/interface-adapters/controllers/http/mrTracking.routes.js';
 import type { RemoveResult } from '@/modules/worktree-management/entities/worktree/worktree.schema.js';
-import { ReviewContextFactory } from '@/tests/factories/reviewContext.factory.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { ReviewContextBuilder } from '@/tests/builders/reviewContext.builder.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createCapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 import { StubReviewContextGateway } from '@/tests/stubs/reviewContextGateway.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
@@ -65,10 +65,10 @@ async function buildHarness(overrides?: {
 const projectPath = '/home/user/proj';
 
 function seedMr(harness: Harness, overrides: Partial<TrackedMr>): void {
-  harness.trackingGateway.create(
-    projectPath,
-    TrackedMrFactory.create({ id: 'mr-42', ...overrides }),
-  );
+  harness.trackingGateway.create(projectPath, {
+    ...new TrackedMrBuilder().withId('mr-42').build(),
+    ...overrides,
+  });
 }
 
 async function markAsMerged(
@@ -136,7 +136,7 @@ describe('Acceptance — SPEC-215: Mark any review as merged', () => {
       seedMr(harness, { state: 'pending-review', platform: 'gitlab', mrNumber: 42 });
       harness.contextGateway.setContext(
         'mr-42',
-        ReviewContextFactory.create({ mergeRequestId: 'mr-42' }),
+        new ReviewContextBuilder().withMergeRequestId('mr-42').build(),
       );
       harness.cancelJob.mockReturnValue(true);
 

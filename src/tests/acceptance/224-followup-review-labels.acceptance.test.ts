@@ -18,7 +18,7 @@ import {
 import type { Platform } from '@/modules/tracking/entities/tracking/reviewRequestTracking.gateway.js';
 import { RecordReviewCompletionUseCase } from '@/modules/tracking/usecases/tracking/recordReviewCompletion.usecase.js';
 import { emptyExecutionResult } from '@/shared/foundation/executionGateway.base.js';
-import { ReviewJobFactory } from '@/tests/factories/reviewJob.factory.js';
+import { ReviewJobBuilder } from '@/tests/builders/reviewJob.builder.js';
 import { createCapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 import { ClaudeReviewInvokerStub } from '@/tests/stubs/claudeReviewInvoker.stub.js';
 import { ProgressWatcherStub } from '@/tests/stubs/progressWatcher.stub.js';
@@ -112,7 +112,7 @@ function createHarness(options: HarnessOptions): Harness {
 
 function gitLabFollowupInput(overrides?: Partial<ExecuteReviewInput>): ExecuteReviewInput {
   return {
-    job: ReviewJobFactory.createFollowup(),
+    job: new ReviewJobBuilder().withJobType('followup').build(),
     signal: new AbortController().signal,
     platform: 'gitlab',
     isFollowup: true,
@@ -127,7 +127,7 @@ function gitLabFollowupInput(overrides?: Partial<ExecuteReviewInput>): ExecuteRe
 function gitHubFollowupInput(overrides?: Partial<ExecuteReviewInput>): ExecuteReviewInput {
   return {
     ...gitLabFollowupInput(),
-    job: ReviewJobFactory.createGitHub({ jobType: 'followup' }),
+    job: new ReviewJobBuilder().withGitHubPullRequest().withJobType('followup').build(),
     platform: 'github',
     baseUrl: null,
     notificationPrefix: 'PR #',
@@ -227,7 +227,7 @@ describe('SPEC-224 follow-up reviews carry the same labels (acceptance)', () => 
     });
 
     it('follow-up fails on an unreadable context: removes review-in-progress and applies no review-done', async () => {
-      const job = ReviewJobFactory.createFollowup();
+      const job = new ReviewJobBuilder().withJobType('followup').build();
       const mergeRequestId = `gitlab-${job.projectPath}-${job.mrNumber}`;
       const harness = createHarness({
         platform: 'gitlab',

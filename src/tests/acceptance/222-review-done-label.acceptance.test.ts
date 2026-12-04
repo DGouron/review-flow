@@ -18,7 +18,7 @@ import {
 import type { Platform } from '@/modules/tracking/entities/tracking/reviewRequestTracking.gateway.js';
 import { RecordReviewCompletionUseCase } from '@/modules/tracking/usecases/tracking/recordReviewCompletion.usecase.js';
 import { emptyExecutionResult } from '@/shared/foundation/executionGateway.base.js';
-import { ReviewJobFactory } from '@/tests/factories/reviewJob.factory.js';
+import { ReviewJobBuilder } from '@/tests/builders/reviewJob.builder.js';
 import { createCapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 import { ClaudeReviewInvokerStub } from '@/tests/stubs/claudeReviewInvoker.stub.js';
 import { ProgressWatcherStub } from '@/tests/stubs/progressWatcher.stub.js';
@@ -114,7 +114,7 @@ function createHarness(options: HarnessOptions): Harness {
 
 function gitLabInput(overrides?: Partial<ExecuteReviewInput>): ExecuteReviewInput {
   return {
-    job: ReviewJobFactory.create({ jobType: 'review' }),
+    job: new ReviewJobBuilder().withJobType('review').build(),
     signal: new AbortController().signal,
     platform: 'gitlab',
     isFollowup: false,
@@ -129,7 +129,7 @@ function gitLabInput(overrides?: Partial<ExecuteReviewInput>): ExecuteReviewInpu
 function gitHubInput(overrides?: Partial<ExecuteReviewInput>): ExecuteReviewInput {
   return {
     ...gitLabInput(),
-    job: ReviewJobFactory.createGitHub({ jobType: 'review' }),
+    job: new ReviewJobBuilder().withGitHubPullRequest().withJobType('review').build(),
     platform: 'github',
     baseUrl: null,
     notificationPrefix: 'PR #',
@@ -169,7 +169,7 @@ describe('SPEC-222 review-done label (acceptance)', () => {
     /** Spec 224 gave the follow-up the full lifecycle; the done label still lands on it. */
     it('follow-up completes: applies review-done inside the in-progress lifecycle', async () => {
       const harness = createHarness({ platform: 'github' });
-      const job = ReviewJobFactory.createGitHub({ jobType: 'followup' });
+      const job = new ReviewJobBuilder().withGitHubPullRequest().withJobType('followup').build();
 
       const result = await executeReview(gitHubInput({ job, isFollowup: true }), harness.deps);
 
@@ -250,7 +250,7 @@ describe('SPEC-222 review-done label (acceptance)', () => {
     });
 
     it('failed on unreadable context: no review-done applied', async () => {
-      const job = ReviewJobFactory.create({ jobType: 'review' });
+      const job = new ReviewJobBuilder().withJobType('review').build();
       const mergeRequestId = `gitlab-${job.projectPath}-${job.mrNumber}`;
       const harness = createHarness({
         platform: 'gitlab',

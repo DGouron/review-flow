@@ -5,7 +5,7 @@
     "correctness": "error",
     "suspicious": "error"
   },
-  "ignorePatterns": ["src/dashboard/vendor/**", "dist/**", "coverage/**"],
+  "ignorePatterns": ["src/frontend/public/vendor/**", "dist/**", "coverage/**"],
   "rules": {
     "no-eval": "error",
     "typescript/no-explicit-any": "error",
@@ -65,6 +65,98 @@
       }
     },
     {
+      "files": ["src/frontend/**"],
+      "env": { "browser": true, "node": false },
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              "@/modules/**",
+              "@/shared/**",
+              "@/main/**",
+              "@/frameworks/**",
+              "@/config/**",
+              "@/cli/**",
+              "@/mcp/**",
+              "@/security/**",
+              "@/claude/**",
+              "@/tests/**",
+              "node:*",
+              "../*"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/frontend/modules/*/entities/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              "**/usecases/**",
+              "**/interface-adapters/**",
+              "**/main/**",
+              "**/*.composition.js",
+              "@/modules/**",
+              "@/shared/**",
+              "node:*"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/frontend/modules/*/usecases/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              "**/interface-adapters/**",
+              "**/main/**",
+              "**/*.composition.js",
+              "@/modules/**",
+              "@/shared/**",
+              "node:*"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/frontend/modules/*/entities/**",
+        "src/frontend/modules/*/usecases/**",
+        "src/frontend/modules/*/interface-adapters/gateways/**",
+        "src/frontend/modules/*/interface-adapters/presenters/**",
+        "src/frontend/modules/*/interface-adapters/viewModels/**",
+        "src/frontend/modules/*/interface-adapters/views/**"
+      ],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          "window",
+          "document",
+          "navigator",
+          "location",
+          "history",
+          "fetch",
+          "WebSocket",
+          "localStorage",
+          "sessionStorage",
+          "setTimeout",
+          "setInterval",
+          "clearTimeout",
+          "clearInterval",
+          "requestAnimationFrame",
+          "globalThis"
+        ]
+      }
+    },
+    {
       "files": ["src/shared/**"],
       "rules": {
         "no-restricted-imports": [
@@ -73,6 +165,12 @@
             "patterns": ["**/modules/**", "**/frameworks/**", "**/main/**"]
           }
         ]
+      }
+    },
+    {
+      "files": ["src/**/*.usecase.ts"],
+      "rules": {
+        "max-classes-per-file": ["error", 1]
       }
     }
   ],

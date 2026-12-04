@@ -1,21 +1,18 @@
 import { describe, it, expect } from 'vitest';
 
 import { recalculateProjectStats } from '@/modules/statistics-insights/usecases/stats/recalculateProjectStats.usecase.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 import { InMemoryStatsGateway } from '@/tests/stubs/stats.stub.js';
 
 describe('recalculateProjectStats', () => {
   it('should recalculate the review count from reviews', () => {
     const statsGateway = new InMemoryStatsGateway();
     const reviews = [
-      ReviewStatsFactory.create({ id: 'r1', score: 6, mrNumber: 1 }),
-      ReviewStatsFactory.create({ id: 'r2', score: 8, mrNumber: 2 }),
-      ReviewStatsFactory.create({ id: 'r3', score: 10, mrNumber: 3 }),
+      new ReviewStatsBuilder().withId('r1').withScore(6).withMrNumber(1).build(),
+      new ReviewStatsBuilder().withId('r2').withScore(8).withMrNumber(2).build(),
+      new ReviewStatsBuilder().withId('r3').withScore(10).withMrNumber(3).build(),
     ];
-    const projectStats = ProjectStatsFactory.create({
-      reviews,
-      totalReviews: 0,
-    });
+    const projectStats = new ProjectStatsBuilder().withReviews(reviews).withTotalReviews(0).build();
     statsGateway.saveProjectStats('/test/project', projectStats);
 
     const result = recalculateProjectStats('/test/project', {
@@ -28,16 +25,18 @@ describe('recalculateProjectStats', () => {
   it('should compute diff stat aggregates from reviews with diffStats', () => {
     const statsGateway = new InMemoryStatsGateway();
     const reviews = [
-      ReviewStatsFactory.withDiffStats(
-        { commitsCount: 2, additions: 100, deletions: 20 },
-        { id: 'r1', mrNumber: 1 },
-      ),
-      ReviewStatsFactory.withDiffStats(
-        { commitsCount: 1, additions: 50, deletions: 10 },
-        { id: 'r2', mrNumber: 2 },
-      ),
+      new ReviewStatsBuilder()
+        .withDiffStats({ commitsCount: 2, additions: 100, deletions: 20 })
+        .withId('r1')
+        .withMrNumber(1)
+        .build(),
+      new ReviewStatsBuilder()
+        .withDiffStats({ commitsCount: 1, additions: 50, deletions: 10 })
+        .withId('r2')
+        .withMrNumber(2)
+        .build(),
     ];
-    const projectStats = ProjectStatsFactory.create({ reviews });
+    const projectStats = new ProjectStatsBuilder().withReviews(reviews).build();
     statsGateway.saveProjectStats('/test/project', projectStats);
 
     const result = recalculateProjectStats('/test/project', {
@@ -56,17 +55,19 @@ describe('recalculateProjectStats', () => {
   it('should exclude null diffStats from averages', () => {
     const statsGateway = new InMemoryStatsGateway();
     const reviews = [
-      ReviewStatsFactory.withDiffStats(
-        { commitsCount: 2, additions: 100, deletions: 20 },
-        { id: 'r1', mrNumber: 1 },
-      ),
-      ReviewStatsFactory.create({ id: 'r2', mrNumber: 2, diffStats: null }),
-      ReviewStatsFactory.withDiffStats(
-        { commitsCount: 1, additions: 50, deletions: 10 },
-        { id: 'r3', mrNumber: 3 },
-      ),
+      new ReviewStatsBuilder()
+        .withDiffStats({ commitsCount: 2, additions: 100, deletions: 20 })
+        .withId('r1')
+        .withMrNumber(1)
+        .build(),
+      new ReviewStatsBuilder().withId('r2').withMrNumber(2).withDiffStats(null).build(),
+      new ReviewStatsBuilder()
+        .withDiffStats({ commitsCount: 1, additions: 50, deletions: 10 })
+        .withId('r3')
+        .withMrNumber(3)
+        .build(),
     ];
-    const projectStats = ProjectStatsFactory.create({ reviews });
+    const projectStats = new ProjectStatsBuilder().withReviews(reviews).build();
     statsGateway.saveProjectStats('/test/project', projectStats);
 
     const result = recalculateProjectStats('/test/project', {
@@ -84,7 +85,7 @@ describe('recalculateProjectStats', () => {
 
   it('should handle empty reviews array', () => {
     const statsGateway = new InMemoryStatsGateway();
-    const projectStats = ProjectStatsFactory.create({ reviews: [] });
+    const projectStats = new ProjectStatsBuilder().withReviews([]).build();
     statsGateway.saveProjectStats('/test/project', projectStats);
 
     const result = recalculateProjectStats('/test/project', {
@@ -108,14 +109,14 @@ describe('recalculateProjectStats', () => {
   it('should recalculate totalDuration and averageDuration', () => {
     const statsGateway = new InMemoryStatsGateway();
     const reviews = [
-      ReviewStatsFactory.create({ id: 'r1', duration: 60000, mrNumber: 1 }),
-      ReviewStatsFactory.create({ id: 'r2', duration: 120000, mrNumber: 2 }),
+      new ReviewStatsBuilder().withId('r1').withDuration(60000).withMrNumber(1).build(),
+      new ReviewStatsBuilder().withId('r2').withDuration(120000).withMrNumber(2).build(),
     ];
-    const projectStats = ProjectStatsFactory.create({
-      reviews,
-      totalDuration: 0,
-      averageDuration: 0,
-    });
+    const projectStats = new ProjectStatsBuilder()
+      .withReviews(reviews)
+      .withTotalDuration(0)
+      .withAverageDuration(0)
+      .build();
     statsGateway.saveProjectStats('/test/project', projectStats);
 
     const result = recalculateProjectStats('/test/project', {
@@ -129,10 +130,10 @@ describe('recalculateProjectStats', () => {
   it('should recalculate totalBlocking and totalWarnings', () => {
     const statsGateway = new InMemoryStatsGateway();
     const reviews = [
-      ReviewStatsFactory.create({ id: 'r1', blocking: 2, warnings: 3, mrNumber: 1 }),
-      ReviewStatsFactory.create({ id: 'r2', blocking: 1, warnings: 4, mrNumber: 2 }),
+      new ReviewStatsBuilder().withId('r1').withBlocking(2).withWarnings(3).withMrNumber(1).build(),
+      new ReviewStatsBuilder().withId('r2').withBlocking(1).withWarnings(4).withMrNumber(2).build(),
     ];
-    const projectStats = ProjectStatsFactory.create({ reviews });
+    const projectStats = new ProjectStatsBuilder().withReviews(reviews).build();
     statsGateway.saveProjectStats('/test/project', projectStats);
 
     const result = recalculateProjectStats('/test/project', {
@@ -145,8 +146,8 @@ describe('recalculateProjectStats', () => {
 
   it('should save the recalculated stats', () => {
     const statsGateway = new InMemoryStatsGateway();
-    const reviews = [ReviewStatsFactory.create({ id: 'r1', score: 7, mrNumber: 1 })];
-    const projectStats = ProjectStatsFactory.create({ reviews });
+    const reviews = [new ReviewStatsBuilder().withId('r1').withScore(7).withMrNumber(1).build()];
+    const projectStats = new ProjectStatsBuilder().withReviews(reviews).build();
     statsGateway.saveProjectStats('/test/project', projectStats);
 
     recalculateProjectStats('/test/project', { statsGateway });

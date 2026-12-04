@@ -69,7 +69,7 @@ src/
 │       └── presenter.base.ts
 └── tests/
     ├── units/
-    ├── factories/
+    ├── builders/
     ├── stubs/
     └── mocks/
 ```
@@ -284,8 +284,8 @@ app.post('/webhooks/github', async (request, reply) => {
 tests/
 ├── stubs/
 │   └── reviewContextGateway.stub.ts    # Happy path
-├── factories/
-│   └── reviewContext.factory.ts         # Test data creation
+├── builders/
+│   └── reviewContext.builder.ts         # Test data creation (EntityBuilder; legacy factories converted by lot 256)
 └── mocks/
 ```
 

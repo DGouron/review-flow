@@ -32,7 +32,7 @@ import { FileSystemStatsGateway } from '@/modules/statistics-insights/interface-
 import { StatsSummaryPresenter } from '@/modules/statistics-insights/interface-adapters/presenters/statsSummary.presenter.js';
 import { AddReviewStatsUseCase } from '@/modules/statistics-insights/usecases/stats/addReviewStats.usecase.js';
 import { GetProjectStatsUseCase } from '@/modules/statistics-insights/usecases/stats/getProjectStats.usecase.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 import { InMemoryStatsGateway } from '@/tests/stubs/stats.stub.js';
 
 const STRUCTURED_OUTPUT = '[REVIEW_STATS:blocking=2:warnings=3:suggestions=1:score=7.5]';
@@ -125,14 +125,15 @@ describe('Acceptance — SPEC-80: Split statsService into Clean Architecture lay
     it('100-review cap: keeps exactly 100 reviews while counting the total', () => {
       const statsGateway = new InMemoryStatsGateway();
       const reviews = Array.from({ length: 100 }, (_, index) =>
-        ReviewStatsFactory.create({ id: `review-${index}`, mrNumber: index + 1, score: 7 }),
+        new ReviewStatsBuilder()
+          .withId(`review-${index}`)
+          .withMrNumber(index + 1)
+          .withScore(7)
+          .build(),
       );
       statsGateway.saveProjectStats(
         '/project',
-        ProjectStatsFactory.create({
-          totalReviews: 100,
-          reviews,
-        }),
+        new ProjectStatsBuilder().withTotalReviews(100).withReviews(reviews).build(),
       );
 
       new AddReviewStatsUseCase(statsGateway).execute({
@@ -151,13 +152,13 @@ describe('Acceptance — SPEC-80: Split statsService into Clean Architecture lay
       const statsGateway = new InMemoryStatsGateway();
       statsGateway.saveProjectStats(
         '/project',
-        ProjectStatsFactory.create({
-          totalReviews: 2,
-          reviews: [
-            ReviewStatsFactory.create({ id: 'r1', score: 6 }),
-            ReviewStatsFactory.create({ id: 'r2', score: 8 }),
-          ],
-        }),
+        new ProjectStatsBuilder()
+          .withTotalReviews(2)
+          .withReviews([
+            new ReviewStatsBuilder().withId('r1').withScore(6).build(),
+            new ReviewStatsBuilder().withId('r2').withScore(8).build(),
+          ])
+          .build(),
       );
 
       new AddReviewStatsUseCase(statsGateway).execute({
@@ -184,10 +185,10 @@ describe('Acceptance — SPEC-80: Split statsService into Clean Architecture lay
 
   describe('StatsSummaryPresenter formats durations and trends', () => {
     it('duration: formats total and average review time', () => {
-      const stats = ProjectStatsFactory.create({
-        totalDuration: 7500000,
-        averageDuration: 150000,
-      });
+      const stats = new ProjectStatsBuilder()
+        .withTotalDuration(7500000)
+        .withAverageDuration(150000)
+        .build();
 
       const summary = new StatsSummaryPresenter().present(stats);
 
@@ -197,12 +198,14 @@ describe('Acceptance — SPEC-80: Split statsService into Clean Architecture lay
 
     it('readiness trend up: recent reviews are ready more often than the previous window', () => {
       const previous = Array.from({ length: 5 }, (_, index) =>
-        ReviewStatsFactory.create({ id: `p${index}`, verdict: 'changes', grade: 'C' }),
+        new ReviewStatsBuilder().withId(`p${index}`).withVerdict('changes').withGrade('C').build(),
       );
       const recent = Array.from({ length: 5 }, (_, index) =>
-        ReviewStatsFactory.create({ id: `r${index}`, verdict: 'ready', grade: 'B' }),
+        new ReviewStatsBuilder().withId(`r${index}`).withVerdict('ready').withGrade('B').build(),
       );
-      const stats = ProjectStatsFactory.withReviews([...previous, ...recent]);
+      const stats = new ProjectStatsBuilder()
+        .withAggregatedReviews([...previous, ...recent])
+        .build();
 
       const summary = new StatsSummaryPresenter().present(stats);
 
@@ -210,10 +213,12 @@ describe('Acceptance — SPEC-80: Split statsService into Clean Architecture lay
     });
 
     it('insufficient data: keeps both trends stable', () => {
-      const stats = ProjectStatsFactory.withReviews([
-        ReviewStatsFactory.create({ id: 'a', score: 8 }),
-        ReviewStatsFactory.create({ id: 'b', score: 8 }),
-      ]);
+      const stats = new ProjectStatsBuilder()
+        .withAggregatedReviews([
+          new ReviewStatsBuilder().withId('a').withScore(8).build(),
+          new ReviewStatsBuilder().withId('b').withScore(8).build(),
+        ])
+        .build();
 
       const summary = new StatsSummaryPresenter().present(stats);
 
@@ -291,7 +296,7 @@ describe('Acceptance — SPEC-80: Split statsService into Clean Architecture lay
       expect(after?.totalReviews).toBe(3);
 
       const summary = new StatsSummaryPresenter().present(
-        after ?? loaded ?? ProjectStatsFactory.create(),
+        after ?? loaded ?? new ProjectStatsBuilder().build(),
       );
       expect(summary.totalReviews).toBe(3);
       expect(typeof summary.readyRate).toBe('string');
@@ -309,13 +314,13 @@ describe('Acceptance — SPEC-80: Split statsService into Clean Architecture lay
       const statsGateway = new InMemoryStatsGateway();
       statsGateway.saveProjectStats(
         '/known/project',
-        ProjectStatsFactory.create({
-          totalReviews: 5,
-          reviews: [
-            ReviewStatsFactory.create({ id: 'a', score: 7 }),
-            ReviewStatsFactory.create({ id: 'b', score: 8 }),
-          ],
-        }),
+        new ProjectStatsBuilder()
+          .withTotalReviews(5)
+          .withReviews([
+            new ReviewStatsBuilder().withId('a').withScore(7).build(),
+            new ReviewStatsBuilder().withId('b').withScore(8).build(),
+          ])
+          .build(),
       );
 
       app = Fastify();

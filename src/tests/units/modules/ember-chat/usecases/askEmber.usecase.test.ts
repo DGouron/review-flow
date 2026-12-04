@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 
 import { askEmber } from '@/modules/ember-chat/usecases/askEmber/askEmber.usecase.js';
 import type { EmberStreamSubscriber } from '@/modules/ember-chat/usecases/askEmber/askEmber.usecase.js';
-import { EmberMemoryTurnFactory } from '@/tests/factories/emberMemory.factory.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { EmberMemoryTurnBuilder } from '@/tests/builders/emberMemory.builder.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 import { StubEmberAnswerTransportGateway } from '@/tests/stubs/emberAnswerTransport.stub.js';
 import { StubEmberMemoryGateway } from '@/tests/stubs/emberMemory.stub.js';
 import { StubEmberReadDataGateway } from '@/tests/stubs/emberReadData.stub.js';
@@ -39,7 +39,9 @@ function buildDeps(options: DepsOptions): {
   const readData = new StubEmberReadDataGateway();
   readData.setReviewScores(
     PROJECT_PATH,
-    ProjectStatsFactory.withReviews([ReviewStatsFactory.create({ mrNumber: 42 })]),
+    new ProjectStatsBuilder()
+      .withAggregatedReviews([new ReviewStatsBuilder().withMrNumber(42).build()])
+      .build(),
   );
   const memory = new StubEmberMemoryGateway();
   return { transport, environment, readData, memory, projectPath: PROJECT_PATH, now: FIXED_NOW };
@@ -105,9 +107,15 @@ describe('askEmber', () => {
   it('still streams an answer for a question about data outside the recent window', async () => {
     const deps = buildDeps({ hasApiKey: false });
     const reviews = Array.from({ length: 500 }, (_, index) =>
-      ReviewStatsFactory.create({ mrNumber: index, score: index % 10 }),
+      new ReviewStatsBuilder()
+        .withMrNumber(index)
+        .withScore(index % 10)
+        .build(),
     );
-    deps.readData.setReviewScores(PROJECT_PATH, ProjectStatsFactory.withReviews(reviews));
+    deps.readData.setReviewScores(
+      PROJECT_PATH,
+      new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
+    );
 
     const result = await askEmber(
       { question: 'Pourquoi MR-1 a-t-elle été bloquée il y a longtemps ?' },
@@ -142,10 +150,10 @@ describe('askEmber', () => {
     const deps = buildDeps({ hasApiKey: false });
     await deps.memory.appendTurn(
       PROJECT_PATH,
-      EmberMemoryTurnFactory.create({
-        question: 'Quel est le statut du projet X ?',
-        answer: 'Le projet X régresse chaque vendredi.',
-      }),
+      new EmberMemoryTurnBuilder()
+        .withQuestion('Quel est le statut du projet X ?')
+        .withAnswer('Le projet X régresse chaque vendredi.')
+        .build(),
     );
 
     const result = await askEmber({ question: 'Et le mois dernier ?' }, deps);

@@ -21,7 +21,6 @@ export default defineConfig({
       include: ['src/**/*.ts'],
       exclude: [
         'src/tests/**',
-        'src/dashboard/**',
         'src/**/*.d.ts',
       ],
       thresholds: {
@@ -29,6 +28,12 @@ export default defineConfig({
         branches: 80,
         functions: 80,
         lines: 80,
+        'src/frontend/**': {
+          statements: 80,
+          branches: 80,
+          functions: 80,
+          lines: 80,
+        },
       },
     },
   },

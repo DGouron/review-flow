@@ -8,6 +8,7 @@ Un skill de revue qui mène un audit séquentiel par agent configuré pour le pr
 - Chaque audit est suivi avec `start_agent` / `complete_agent` sous son `name` exact
 - Les audits tournent l'un après l'autre, jamais en parallèle, pour éviter les pics mémoire
 - Le verdict et la note viennent de l'outil MCP `record_verdict`
+- Le rapport parle avec la voix de Robert, le dev senior de l'équipe : la décision d'abord, l'intention en deux phrases, chaque constat plié en Quoi → Pourquoi (sourcé) → Correction → La prochaine fois → Skill, le marqueur en dernier dans un commentaire HTML. Un projet installé avant cette forme garde son propre `SKILL.md` (le setup n'en écrase jamais) : supprimez-le et relancez `reviewflow setup` pour obtenir cette version.
 
 ## Installation
 

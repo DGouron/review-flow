@@ -9,7 +9,7 @@ import {
 } from '@/modules/review-execution/usecases/executeReview.usecase.js';
 import { RecordReviewCompletionUseCase } from '@/modules/tracking/usecases/tracking/recordReviewCompletion.usecase.js';
 import { emptyExecutionResult } from '@/shared/foundation/executionGateway.base.js';
-import { ReviewJobFactory } from '@/tests/factories/reviewJob.factory.js';
+import { ReviewJobBuilder } from '@/tests/builders/reviewJob.builder.js';
 import { ClaudeReviewInvokerStub } from '@/tests/stubs/claudeReviewInvoker.stub.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 import { ProgressWatcherStub } from '@/tests/stubs/progressWatcher.stub.js';
@@ -103,7 +103,7 @@ describe('SPEC-073 Stage 1 — executeReview (acceptance)', () => {
   describe('one shared executeReview use case drives every processor path', () => {
     it('gitlab review: completes, records stats, runs context actions as primary', async () => {
       const { deps, contextGateway, claudeInvoker, contextActionCalls } = buildDependencies();
-      const job = ReviewJobFactory.create({ jobType: 'review' });
+      const job = new ReviewJobBuilder().withJobType('review').build();
       appendActionsDuringInvoke(
         contextGateway,
         claudeInvoker,
@@ -139,7 +139,7 @@ describe('SPEC-073 Stage 1 — executeReview (acceptance)', () => {
           },
         },
       });
-      const job = ReviewJobFactory.createFollowup();
+      const job = new ReviewJobBuilder().withJobType('followup').build();
       appendActionsDuringInvoke(
         contextGateway,
         claudeInvoker,
@@ -173,7 +173,7 @@ describe('SPEC-073 Stage 1 — executeReview (acceptance)', () => {
     it('runs only context actions when context actions exist (not the fallback too)', async () => {
       const { deps, contextGateway, claudeInvoker, contextActionCalls, fallbackActionCalls } =
         buildDependencies();
-      const job = ReviewJobFactory.createGitHub({ jobType: 'review' });
+      const job = new ReviewJobBuilder().withGitHubPullRequest().withJobType('review').build();
       appendActionsDuringInvoke(
         contextGateway,
         claudeInvoker,
@@ -209,7 +209,7 @@ describe('SPEC-073 Stage 1 — executeReview (acceptance)', () => {
         stderr: '',
         durationMs: 1000,
       });
-      const job = ReviewJobFactory.createGitHub({ jobType: 'review' });
+      const job = new ReviewJobBuilder().withGitHubPullRequest().withJobType('review').build();
 
       await executeReview(
         {
@@ -241,7 +241,7 @@ describe('SPEC-073 Stage 1 — executeReview (acceptance)', () => {
         stderr: 'boom',
         durationMs: 500,
       });
-      const job = ReviewJobFactory.create({ jobType: 'review' });
+      const job = new ReviewJobBuilder().withJobType('review').build();
 
       const result = await executeReview(
         {
@@ -273,7 +273,7 @@ describe('SPEC-073 Stage 1 — executeReview (acceptance)', () => {
         stderr: '',
         durationMs: 0,
       });
-      const job = ReviewJobFactory.create({ jobType: 'review' });
+      const job = new ReviewJobBuilder().withJobType('review').build();
 
       const result = await executeReview(
         {

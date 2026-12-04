@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 
 import { startGitHubWebhookAllowlist } from '@/main/githubWebhookAllowlist.js';
-import { HookRangesSnapshotFactory } from '@/tests/factories/hookRangesSnapshot.factory.js';
+import { HookRangesSnapshotBuilder } from '@/tests/builders/hookRangesSnapshot.builder.js';
 import { createCapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 
 const MODE_KEY = 'WEBHOOK_ALLOWLIST_MODE';
@@ -107,7 +107,7 @@ describe('startGitHubWebhookAllowlist in auto mode', () => {
     mkdirSync(join(configHome, 'reviewflow'), { recursive: true });
     writeFileSync(
       cacheFilePath,
-      JSON.stringify(HookRangesSnapshotFactory.create({ ranges: ['192.30.252.0/22'] })),
+      JSON.stringify(new HookRangesSnapshotBuilder().withRanges(['192.30.252.0/22']).build()),
     );
     const allowlist = await startGitHubWebhookAllowlist(createCapturingLogger().logger, {
       fetchFunction: failOffline,

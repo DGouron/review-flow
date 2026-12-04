@@ -10,7 +10,7 @@ import {
   DEFAULT_FULLSTACK_AGENTS,
   DEFAULT_DOC_AGENTS,
 } from '@/modules/review-execution/entities/progress/agentDefinition.type.js';
-import { ProjectConfigFactory } from '@/tests/factories/projectConfig.factory.js';
+import { ProjectConfigBuilder } from '@/tests/builders/projectConfig.builder.js';
 
 vi.mock('node:fs');
 
@@ -28,7 +28,7 @@ describe('SPEC-48 — Review Focus Selection (acceptance)', () => {
   describe('Scenario 1: Backend project uses review-back skill', () => {
     it('derives review-back skill and DEFAULT_BACK_AGENTS when reviewFocus is "back" and reviewSkill is absent', () => {
       mockConfigFileWith(
-        ProjectConfigFactory.create({ reviewFocus: 'back', reviewSkill: undefined }),
+        new ProjectConfigBuilder().withReviewFocus('back').withoutReviewSkill().build(),
       );
 
       const config = loadProjectConfig('/fake/path');
@@ -43,7 +43,7 @@ describe('SPEC-48 — Review Focus Selection (acceptance)', () => {
   describe('Scenario 2: Frontend project uses review-front skill', () => {
     it('derives review-front skill and DEFAULT_FRONT_AGENTS when reviewFocus is "front"', () => {
       mockConfigFileWith(
-        ProjectConfigFactory.create({ reviewFocus: 'front', reviewSkill: undefined }),
+        new ProjectConfigBuilder().withReviewFocus('front').withoutReviewSkill().build(),
       );
 
       const config = loadProjectConfig('/fake/path');
@@ -57,7 +57,7 @@ describe('SPEC-48 — Review Focus Selection (acceptance)', () => {
   describe('Scenarios 3 and 11: Fullstack focus deduplicates front + back agents', () => {
     it('derives review-fullstack skill and DEFAULT_FULLSTACK_AGENTS with no duplicate agent names', () => {
       mockConfigFileWith(
-        ProjectConfigFactory.create({ reviewFocus: 'fullstack', reviewSkill: undefined }),
+        new ProjectConfigBuilder().withReviewFocus('fullstack').withoutReviewSkill().build(),
       );
 
       const config = loadProjectConfig('/fake/path');
@@ -75,7 +75,7 @@ describe('SPEC-48 — Review Focus Selection (acceptance)', () => {
   describe('Scenario 3b: Doc focus uses review-doc skill', () => {
     it('derives review-doc skill and DEFAULT_DOC_AGENTS when reviewFocus is "doc"', () => {
       mockConfigFileWith(
-        ProjectConfigFactory.create({ reviewFocus: 'doc', reviewSkill: undefined }),
+        new ProjectConfigBuilder().withReviewFocus('doc').withoutReviewSkill().build(),
       );
 
       const config = loadProjectConfig('/fake/path');
@@ -95,7 +95,7 @@ describe('SPEC-48 — Review Focus Selection (acceptance)', () => {
   describe('Scenario 4: Backward compatibility — no reviewFocus uses reviewSkill', () => {
     it('uses explicit reviewSkill when reviewFocus is absent', () => {
       mockConfigFileWith(
-        ProjectConfigFactory.create({ reviewSkill: 'review-front', reviewFocus: undefined }),
+        new ProjectConfigBuilder().withReviewSkill('review-front').withoutReviewFocus().build(),
       );
 
       const config = loadProjectConfig('/fake/path');
@@ -106,7 +106,7 @@ describe('SPEC-48 — Review Focus Selection (acceptance)', () => {
 
     it('returns undefined agents when no agents array and no reviewFocus are set', () => {
       mockConfigFileWith(
-        ProjectConfigFactory.create({ reviewSkill: 'review-front', reviewFocus: undefined }),
+        new ProjectConfigBuilder().withReviewSkill('review-front').withoutReviewFocus().build(),
       );
 
       const agents = getProjectAgentsOrFocusDefaults('/fake/path');
@@ -118,7 +118,10 @@ describe('SPEC-48 — Review Focus Selection (acceptance)', () => {
   describe('Scenario 5: reviewSkill overrides reviewFocus when both present', () => {
     it('keeps reviewSkill and logs a warning when both are set', () => {
       mockConfigFileWith(
-        ProjectConfigFactory.create({ reviewFocus: 'back', reviewSkill: 'my-custom-skill' }),
+        new ProjectConfigBuilder()
+          .withReviewFocus('back')
+          .withReviewSkill('my-custom-skill')
+          .build(),
       );
 
       const config = loadProjectConfig('/fake/path');
@@ -134,7 +137,7 @@ describe('SPEC-48 — Review Focus Selection (acceptance)', () => {
 
   describe('Scenario 6: Invalid reviewFocus value rejected', () => {
     it('throws an error listing the four allowed focus values', () => {
-      mockConfigFileWith(ProjectConfigFactory.create({ reviewFocus: 'mobile' }));
+      mockConfigFileWith(new ProjectConfigBuilder().withReviewFocus('mobile').build());
 
       expect(() => loadProjectConfig('/fake/path')).toThrow(
         /Invalid reviewFocus.*'front'.*'back'.*'fullstack'.*'doc'/,
@@ -157,11 +160,11 @@ describe('SPEC-48 — Review Focus Selection (acceptance)', () => {
     it('returns the explicit agents array, not DEFAULT_BACK_AGENTS', () => {
       const explicitAgents = [{ name: 'security', displayName: 'Security' }];
       mockConfigFileWith(
-        ProjectConfigFactory.create({
-          reviewFocus: 'back',
-          reviewSkill: undefined,
-          agents: explicitAgents,
-        }),
+        new ProjectConfigBuilder()
+          .withReviewFocus('back')
+          .withoutReviewSkill()
+          .withAgents(explicitAgents)
+          .build(),
       );
 
       const agents = getProjectAgentsOrFocusDefaults('/fake/path');

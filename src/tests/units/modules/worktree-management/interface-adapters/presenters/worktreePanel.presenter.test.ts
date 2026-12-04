@@ -7,8 +7,8 @@ import type {
 } from '@/modules/worktree-management/entities/worktree/worktree.schema.js';
 import type { WorktreeHealthReport } from '@/modules/worktree-management/entities/worktree/worktreeHealth.schema.js';
 import { WorktreePanelPresenter } from '@/modules/worktree-management/interface-adapters/presenters/worktreePanel.presenter.js';
-import { LastSweepSummaryFactory } from '@/tests/factories/lastSweepSummary.factory.js';
-import { WorktreeHealthFactory } from '@/tests/factories/worktreeHealth.factory.js';
+import { LastSweepSummaryBuilder } from '@/tests/builders/lastSweepSummary.builder.js';
+import { WorktreeHealthBuilder } from '@/tests/builders/worktreeHealth.builder.js';
 import { StubWorktreeSizeProbeGateway } from '@/tests/stubs/worktreeSizeProbe.stub.js';
 
 const NOW = new Date('2026-05-23T12:00:00.000Z');
@@ -276,12 +276,12 @@ describe('WorktreePanelPresenter', () => {
     });
 
     it('formats lastSweep ranAt as ISO string', async () => {
-      const summary = LastSweepSummaryFactory.create({
-        ranAt: new Date('2026-05-23T03:00:00.000Z'),
-        removed: 2,
-        failures: 0,
-        scanned: 9,
-      });
+      const summary = new LastSweepSummaryBuilder()
+        .withRanAt(new Date('2026-05-23T03:00:00.000Z'))
+        .withRemoved(2)
+        .withFailures(0)
+        .withScanned(9)
+        .build();
 
       const viewModel = await presenter.present({
         worktrees: [],
@@ -389,11 +389,10 @@ describe('WorktreePanelPresenter', () => {
       const entry = buildEntry(identity, mtime, path);
       const report: WorktreeHealthReport = {
         entry,
-        health: WorktreeHealthFactory.stale({
-          ageMs: 26 * ONE_HOUR_MS,
-          thresholdMs: 24 * ONE_HOUR_MS,
-          detectedAt: NOW,
-        }),
+        health: new WorktreeHealthBuilder()
+          .withStaleReason(26 * ONE_HOUR_MS, 24 * ONE_HOUR_MS)
+          .withDetectedAt(NOW)
+          .build(),
       };
 
       const viewModel = await presenter.present({
@@ -431,11 +430,10 @@ describe('WorktreePanelPresenter', () => {
       const entry = buildEntry(identity, new Date(NOW.getTime() - 60_000), path);
       const report: WorktreeHealthReport = {
         entry,
-        health: WorktreeHealthFactory.orphanLock({
-          lockPath: '/main/.git/worktrees/abc/index.lock',
-          lockAgeMs: 2 * ONE_HOUR_MS,
-          detectedAt: NOW,
-        }),
+        health: new WorktreeHealthBuilder()
+          .withOrphanGitLock('/main/.git/worktrees/abc/index.lock', 2 * ONE_HOUR_MS)
+          .withDetectedAt(NOW)
+          .build(),
       };
 
       const viewModel = await presenter.present({
@@ -461,7 +459,7 @@ describe('WorktreePanelPresenter', () => {
       const entry = buildEntry(identity, new Date(NOW.getTime() - 60_000), path);
       const report: WorktreeHealthReport = {
         entry,
-        health: WorktreeHealthFactory.unresolvedConflict({ detectedAt: NOW }),
+        health: new WorktreeHealthBuilder().withUnresolvedConflict().withDetectedAt(NOW).build(),
       };
 
       const viewModel = await presenter.present({
@@ -486,7 +484,7 @@ describe('WorktreePanelPresenter', () => {
       const entry = buildEntry(identity, new Date(NOW.getTime() - 60_000), path);
       const report: WorktreeHealthReport = {
         entry,
-        health: WorktreeHealthFactory.healthy(),
+        health: new WorktreeHealthBuilder().build(),
       };
 
       const viewModel = await presenter.present({
@@ -501,11 +499,10 @@ describe('WorktreePanelPresenter', () => {
     });
 
     it('produces N independent rows for N degraded entries (scenario 10)', async () => {
-      const stale = WorktreeHealthFactory.stale({
-        ageMs: 30 * ONE_HOUR_MS,
-        thresholdMs: 24 * ONE_HOUR_MS,
-        detectedAt: NOW,
-      });
+      const stale = new WorktreeHealthBuilder()
+        .withStaleReason(30 * ONE_HOUR_MS, 24 * ONE_HOUR_MS)
+        .withDetectedAt(NOW)
+        .build();
       const entries: WorktreeEntry[] = [
         buildEntry(
           { platform: 'gitlab', projectPath: 'group/a', mrNumber: 1 },

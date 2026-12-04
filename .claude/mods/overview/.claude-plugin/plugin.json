@@ -1,0 +1,9 @@
+{
+  "name": "overview",
+  "version": "0.1.0",
+  "description": "The Overview docked under every tab, folded by default: the branch, worktree and model, the request that opened the task, the active ReviewFlow skill with its spec, plan and report and the spec status in the feature tracker, and the GitHub issue or pull request the session names. /panes opens every harness tab.",
+  "author": {
+    "name": "ReviewFlow"
+  },
+  "types": "./types/index.d.ts"
+}

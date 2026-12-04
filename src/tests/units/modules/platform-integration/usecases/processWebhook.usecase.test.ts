@@ -8,7 +8,7 @@ import {
 import type { QualityGrade } from '@/modules/shared-kernel/entities/reviewVerdict/reviewVerdict.js';
 import type { HandlePlatformApprovalResult } from '@/modules/tracking/usecases/tracking/handlePlatformApproval.usecase.js';
 import type { TransitionStateResult } from '@/modules/tracking/usecases/tracking/transitionState.usecase.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createStubLogger } from '@/tests/stubs/logger.stub.js';
 
 interface Harness {
@@ -66,7 +66,7 @@ function buildHarness(overrides?: Partial<ProcessWebhookDependencies>): Harness 
           mrNumber: input.mrNumber,
           platform: input.platform,
         });
-        return TrackedMrFactory.create({ mrNumber: input.mrNumber, autoFollowup: true });
+        return new TrackedMrBuilder().withMrNumber(input.mrNumber).withAutoFollowup(true).build();
       },
     },
     checkFollowupNeeded: {
@@ -243,7 +243,7 @@ describe('processWebhook', () => {
     it('skips when auto-followup is disabled on the tracked merge request', async () => {
       const harness = buildHarness({
         recordPush: {
-          execute: () => TrackedMrFactory.create({ mrNumber: 42, autoFollowup: false }),
+          execute: () => new TrackedMrBuilder().withMrNumber(42).withAutoFollowup(false).build(),
         },
       });
 

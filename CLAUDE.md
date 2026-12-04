@@ -60,6 +60,7 @@ Always run `yarn verify` before committing. This runs TypeScript validation, lin
 - **Style**: Clean Architecture (Uncle Bob)
 - **DDD**: Strategic level only (Bounded Contexts, Ubiquitous Language)
 - **Modules**: Organized by layer (`src/entities/`, `src/usecases/`, `src/interface-adapters/`, `src/frameworks/`)
+- **Dashboard**: TypeScript + Vite frontend in `src/frontend/` (pages `index.html`, `setup.html`, `stats.html`, static assets in `src/frontend/public/`), built into `dist/dashboard/` and served at `/dashboard/`. Rules: `src/frontend/CLAUDE.md`
 
 ### Principles
 
@@ -174,17 +175,18 @@ All tests in `/src/tests/` mirroring source code:
 /src/tests/
 ├── acceptance/               # Acceptance tests (outer loop SDD — spec → test)
 ├── units/                    # Unit tests (mirror of /src/)
-├── factories/                # Factories to create test data
+├── builders/                 # Builders to create test data (EntityBuilder)
 ├── helpers/                  # Shared test helpers
 ├── stubs/                    # Stub gateways for external dependencies
 └── mocks/                    # Mock data
 ```
 
-### Factories
+### Builders (test data)
 
-- **Location**: `/src/tests/factories/`
-- **Convention**: `<entity>.factory.ts`
-- **Usage**: Always use factories in tests, never hardcoded data
+- **Location**: `/src/tests/builders/`
+- **Convention**: `<subject>.builder.ts`, class `<Subject>Builder` extending `EntityBuilder` (`src/tests/builders/entityBuilder.ts`)
+- **Usage**: Always build test data with builders, never hardcoded data. Rule: `.claude/rules/test-data-builders.md`
+- **No factories**: lot 256 converted them and lot 254 deleted the last two; never add a `*.factory.ts` or a `createX(overrides)` helper
 
 ## Technology Stack
 
@@ -310,7 +312,7 @@ Bug found → gh issue create --label bug,P{1,2,3},scope
 ## Refactoring
 
 - **Guideline**: https://refactoring.guru/refactoring/smells
-- **Techniques**: Mikado and Strangler Pattern
+- **Techniques**: Mikado and Strangler Pattern (`/refactoring-campaign`), one named move at a time (`/refactoring`)
 - **Focus**: Dead code, unused imports, ubiquitous language, deprecated elements
 
 ## Available Skills
@@ -328,7 +330,7 @@ Bug found → gh issue create --label bug,P{1,2,3},scope
 **Workflow**:
 1. `/anti-overengineering` -> Challenge if the approach is justified
 2. `/architecture` -> Design the component structure
-3. `/tdd` -> Implement with Red-Green-Refactor cycle
+3. `/tdd` -> Implement with RED → SUPER GREEN → REFINING cycle
 
 ### SDD Pipeline (Spec-Driven Development)
 
@@ -339,7 +341,7 @@ Bug found → gh issue create --label bug,P{1,2,3},scope
 ```
 
 - **Outer loop** (SDD): Acceptance test created FIRST, stays RED during implementation, passes GREEN when spec is satisfied
-- **Inner loop** (TDD): RED-GREEN-REFACTOR per file, inside-out (entity → use case → controller)
+- **Inner loop** (TDD): RED → SUPER GREEN → REFINING per file, inside-out (entity → use case → controller)
 - **Feature tracker**: `docs/feature-tracker.md` tracks status (drafted → planned → implementing → implemented)
 - **Plans persisted**: `docs/plans/<feature>.plan.md`
 - **Reports persisted**: `docs/reports/<feature>.report.md`
@@ -350,6 +352,7 @@ Bug found → gh issue create --label bug,P{1,2,3},scope
 |-------|-------------|
 | `/implement-feature` | Autonomous feature implementation (planner + TDD implementer agents) |
 | `/refactor-feature` | Spec-driven refactoring with contract tests + batch execution |
+| `/refactoring-campaign` | Goal-driven refactoring loop without a spec: net first, Mikado / Strangler Fig, one step per `refactoring-craftsman` run, exit gate, digest report |
 | `/product-manager` | Spec tickets, challenge scope, RICE scoring (`/product-manager rice #XX`) |
 | `/agent-creator` | Design new Claude Code agents with patterns and checklist |
 
@@ -357,7 +360,12 @@ Bug found → gh issue create --label bug,P{1,2,3},scope
 
 | Skill | When to use |
 |-------|-------------|
-| `/refactoring` | Migration, library replacement, module splitting |
+| `/frontend-architecture` | Creating or migrating a component of the TypeScript dashboard in `src/frontend/` |
+| `/refactoring` | The refactoring gesture: which named move, on which signal, without breaking green |
+| `/clean-code` | Readability, naming, functions, smells — the writing standard of SUPER GREEN |
+| `/typescript` | Utility types, guards (`createGuard`), narrowing, branded types — instead of `as` |
+| `/naming-audit` | Blind audit of file and symbol names against the glossary and the suffix conventions |
+| `/mutation-testing` | Stryker on a scoped module (`yarn test:mutation --mutate …`): do the tests catch a change? |
 | `/ddd` | Split domain, define ubiquitous language |
 | `/security` | Scan for secrets before commit, detect tokens and API keys |
 | `/solid` | Apply SOLID principles from Clean Architecture |
@@ -374,6 +382,14 @@ These rules ALWAYS apply:
 - [Prompt-structure](rules/prompt-structure.md) -- 4 mandatory blocks
 - [Scope-discipline](rules/scope-discipline.md) -- one change = one scope = one commit
 - [Coding-standards](rules/coding-standards.md) -- naming, imports, architecture layers, testing
+- [Claude-mods](rules/claude-mods.md) -- mods in `.claude/mods/` show a rule, never hold one
+
+Path-scoped rules (`paths:` frontmatter — Claude Code loads them when a matching file is read or edited):
+- [Test-data-builders](.claude/rules/test-data-builders.md) -- `src/tests/**`: builders, never new factories
+- [Frontend-coding-standards](.claude/rules/frontend-coding-standards.md) -- `src/frontend/**` and frontend tests
+- [Frontend-testing-strategy](.claude/rules/frontend-testing-strategy.md) -- `src/frontend/**` and frontend tests
+
+Frontend entry point: `src/frontend/CLAUDE.md` (nested, loads when working in `src/frontend/`). Backend rules are unchanged by it.
 
 ## Roles (.claude/roles/)
 
@@ -386,21 +402,26 @@ These rules ALWAYS apply:
 | Documentalist | `documentalist.md` | Documentation tasks |
 | Specifier | `specifier.md` | Specifications & discovery |
 
+## Persona Robert (.claude/skills/robert/)
+
+Robert is the shared senior-dev voice (named after Robert C. Martin): how he thinks, speaks, refuses, and where he finds the why (git, PRs, `docs/specs`, `docs/plans`, `docs/reports`, `docs/architecture`, bug issues). The reviewer, feature-planner, feature-implementer, refactoring-craftsman, debug, pair-programming and tdd agents load him; their role file still defines the protocol.
+
 ## Agents (.claude/agents/)
 
 | Agent | Role loaded | When |
 |-------|-------------|------|
-| feature-planner | architect | Plan feature implementation (read-only, produces structured plan) |
-| feature-implementer | senior-dev | Implement features via TDD with self-review loop |
+| feature-planner | architect + Robert | Plan feature implementation (read-only, produces structured plan) |
+| feature-implementer | senior-dev + Robert | Implement features via TDD with self-review loop |
+| refactoring-craftsman | Robert | One refactoring step in TDD + self-review, driven by `/refactoring-campaign` |
 | architect | architect | Design & implement features |
-| reviewer | code-reviewer | Pre-PR code review |
+| reviewer | code-reviewer + Robert | Pre-PR code review |
 | product-manager | specifier | Specs & discovery |
 | documentalist | documentalist | Documentation management |
 | open-source | -- | OSS health (README, CHANGELOG) |
-| pair-programming | senior-dev | Implement together |
-| debug | senior-dev | Diagnose a bug |
+| pair-programming | senior-dev + Robert | Implement together |
+| debug | senior-dev + Robert | Diagnose a bug |
 | mentor | mentor | Explain a concept |
-| tdd | senior-dev | Double Loop ATDD/TDD |
+| tdd | senior-dev + Robert | Double Loop ATDD/TDD |
 
 ## Hooks (.claude/settings.json)
 
@@ -415,6 +436,7 @@ Deterministic barriers enforced via PreToolUse hooks:
 | `protect-main-push.sh` | git push | Blocks push to master and force push |
 | `require-spec.sh` | Agent | Blocks feature agents without spec |
 | `session-context.sh` | SessionStart | Injects feature tracker status |
+| `mods-install-check.sh` | SessionStart | Names missing `reviewflow-mods` mods + install commands, never blocks |
 
 Scripts: `scripts/hooks/` — Tests: `scripts/hooks/tests/run-tests.sh`
 

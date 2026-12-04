@@ -24,8 +24,8 @@ import type { QualityGrade } from '@/modules/shared-kernel/entities/reviewVerdic
 import type { TrackedMr } from '@/modules/tracking/entities/tracking/trackedMr.js';
 import { mrTrackingRoutes } from '@/modules/tracking/interface-adapters/controllers/http/mrTracking.routes.js';
 import type { RemoveResult } from '@/modules/worktree-management/entities/worktree/worktree.schema.js';
-import { ReviewEventFactory } from '@/tests/factories/reviewEvent.factory.js';
-import { TrackedMrFactory } from '@/tests/factories/trackedMr.factory.js';
+import { ReviewEventBuilder } from '@/tests/builders/reviewEvent.builder.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 import { createCapturingLogger } from '@/tests/stubs/capturingLogger.stub.js';
 import { StubReviewContextGateway } from '@/tests/stubs/reviewContextGateway.stub.js';
 import { InMemoryReviewRequestTrackingGateway } from '@/tests/stubs/reviewRequestTracking.stub.js';
@@ -55,7 +55,7 @@ function seedMr(
   projectPath: string,
   overrides: Partial<TrackedMr>,
 ): void {
-  gateway.create(projectPath, TrackedMrFactory.create({ id: 'mr-1', ...overrides }));
+  gateway.create(projectPath, { ...new TrackedMrBuilder().withId('mr-1').build(), ...overrides });
 }
 
 describe('Acceptance — SPEC-180 Iteration A: Block approval below quality threshold', () => {
@@ -70,7 +70,7 @@ describe('Acceptance — SPEC-180 Iteration A: Block approval below quality thre
     it('scenario 1 — ready review within the threshold, no open threads → 200 + approved', async () => {
       seedMr(gateway, projectPath, {
         state: 'pending-approval',
-        reviews: [ReviewEventFactory.create({ verdict: 'ready', grade: 'B' })],
+        reviews: [new ReviewEventBuilder().withVerdict('ready').withGrade('B').build()],
         totalBlocking: 0,
         openThreads: 0,
       });
@@ -93,7 +93,7 @@ describe('Acceptance — SPEC-180 Iteration A: Block approval below quality thre
     it('scenario 2 — grade below threshold blocks transition with French message', async () => {
       seedMr(gateway, projectPath, {
         state: 'pending-approval',
-        reviews: [ReviewEventFactory.create({ verdict: 'ready', grade: 'B' })],
+        reviews: [new ReviewEventBuilder().withVerdict('ready').withGrade('B').build()],
         totalBlocking: 0,
         openThreads: 0,
       });
@@ -117,7 +117,7 @@ describe('Acceptance — SPEC-180 Iteration A: Block approval below quality thre
     it('scenario 3 — open blockers block transition with French message', async () => {
       seedMr(gateway, projectPath, {
         state: 'pending-approval',
-        reviews: [ReviewEventFactory.create({ verdict: 'ready', grade: 'A' })],
+        reviews: [new ReviewEventBuilder().withVerdict('ready').withGrade('A').build()],
         totalBlocking: 0,
         openThreads: 2,
       });
@@ -165,7 +165,7 @@ describe('Acceptance — SPEC-180 Iteration A: Block approval below quality thre
     it('scenario 8 — no threshold configured allows approval despite a review to rework', async () => {
       seedMr(gateway, projectPath, {
         state: 'pending-approval',
-        reviews: [ReviewEventFactory.create({ verdict: 'changes', grade: 'C' })],
+        reviews: [new ReviewEventBuilder().withVerdict('changes').withGrade('C').build()],
         totalBlocking: 0,
         openThreads: 0,
       });

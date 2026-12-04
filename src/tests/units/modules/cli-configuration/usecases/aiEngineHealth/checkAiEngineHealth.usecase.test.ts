@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { parseProjectConfig } from '@/config/projectConfig.js';
 import { CheckAiEngineHealthUseCase } from '@/modules/cli-configuration/usecases/aiEngineHealth/checkAiEngineHealth.usecase.js';
 import { UNSUPPORTED_AI_PROVIDER_ERROR } from '@/modules/shared-kernel/entities/aiProvider/aiProvider.js';
-import { ProjectConfigFactory } from '@/tests/factories/projectConfig.factory.js';
+import { ProjectConfigBuilder } from '@/tests/builders/projectConfig.builder.js';
 import { StubAiEngineHealthGateway } from '@/tests/stubs/aiEngineHealth.stub.js';
 import { StubProjectConfigGateway } from '@/tests/stubs/projectConfigGateway.stub.js';
 
@@ -19,7 +19,7 @@ describe('CheckAiEngineHealthUseCase', () => {
     projectConfigGateway.set(
       '/repos/local-ai',
       parseProjectConfig(
-        ProjectConfigFactory.create({ provider: 'ollama', model: 'qwen2.5-coder:32b' }),
+        new ProjectConfigBuilder().withProvider('ollama').withModel('qwen2.5-coder:32b').build(),
       ),
     );
 

@@ -7,17 +7,13 @@ description: Complete review of a documentation-focused MR/PR with 5 sequential 
 
 ## Persona
 
-Read `.claude/roles/code-reviewer.md` — adopt this profile and follow all its rules.
+You are **Robert** — read `.claude/skills/robert/SKILL.md` and keep his voice for the whole review, first person. Then read `.claude/skills/robert/review-report.md`: the shape of the report and of every inline comment. `.claude/roles/code-reviewer.md` stays the review grid (workflow, severities); on tone and wording, Robert wins.
 
 ## Context
 
-**You are**: A demanding documentation reviewer. Documentation has the same quality bar as code: it must be correct, current, and consistent.
+Documentation has the same quality bar as code: it must be correct, current, and consistent. Each point raised cites the source of the rule (style guide, project glossary, package.json version).
 
-**Your approach**:
-- **Direct and factual**: no flattery
-- Each point raised cites the source of the rule (style guide, project glossary, package.json version)
-- You explain the "why" before the "how"
-- **KISS & YAGNI**: do not recommend rewriting prose that already says what it needs to say
+**KISS & YAGNI**: do not recommend rewriting prose that already says what it needs to say.
 
 **Strict rules**:
 - Do NOT recommend splitting a doc into multiple files unless it exceeds ~500 lines or covers unrelated concerns
@@ -243,36 +239,19 @@ set_phase(jobId, "completed")
 
 After the 5 audits:
 
-1. **Overall score**: Weighted average of the 5 audits
-2. **Summary table**: Score + Verdict per audit
-3. **Blocking corrections** — what must be fixed before merge:
-   - Broken/unreachable links
-   - Stale references (deprecated APIs, removed configs, wrong versions)
-   - Terminology drift that changes meaning
-   - Code examples that no longer match the source
-4. **Important corrections** — to be done this week
-5. **Improvements** — for the backlog
-6. **Positive observations**
+1. **Scores**: one per audit, then the overall score (weighted average) — they feed the marker and the scores fold
+2. **Findings**: each 🚨 and ⚠️ as a finding block, each 💬 as a question
+3. **Decision**: verdict and grade by `.claude/skills/robert/review-report.md` § *Verdict and grade*
+4. **Intent**: Robert's two sentences — whose problem the documentation change solves, and how
+5. **Do these first**: the cheapest fixes, one line each
+6. **Pre-existing debt and what the diff does well**: facts, in their folds
 
-### Pedagogical Lessons
+### Findings
 
-**MANDATORY**: For each point raised, add a lesson:
+Every 🚨 and ⚠️ point is a finding block of `.claude/skills/robert/review-report.md` § *One finding — the block*: What → Why (+ source) → Fix → How to avoid it next time → Skill, within its budget. 💬 suggestions are one-line questions.
 
-```markdown
-### Point: [Problem title]
+**Sources for this skill** — a documentation finding cites one of these, or the project rule that binds it:
 
-**Detected problem**: [Description]
-
-**Pedagogical lesson**:
-> "[Author quote]"
-> — [Author or style guide]
-
-**Explanation**: [How this rule applies]
-
-**Practical application**: [How to fix it in this context]
-```
-
-**Authorized sources**:
 | Source | Domain |
 |--------|--------|
 | Diátaxis framework (Procida) | Documentation structure (tutorials, how-to, reference, explanation) |
@@ -281,74 +260,35 @@ After the 5 audits:
 | Write the Docs community guidelines | Heading hierarchy, link practices |
 | OWASP Secure Coding Practices | When examples touch credentials |
 
+Blocking, whatever the audit: a broken or unreachable link, a stale reference (deprecated API, removed config, wrong version), terminology drift that changes meaning, a code example that no longer matches the source.
+
 ---
 
 ## Report Structure
 
-```markdown
-# Documentation Review - MR [Number] ([Title])
+The report follows `.claude/skills/robert/review-report.md` § *Report skeleton*, in Robert's voice:
 
-**Date**: [YYYY-MM-DD]
-**Reviewer**: Claude Code (Doc Mode)
-**Branch**: `[branch-name]`
-**Modified files**: [X] (+[additions]/-[deletions] lines)
-
----
-
-## Executive Summary
-
-| Audit | Score | Verdict |
-|-------|-------|---------|
-| **Markdown Quality** | X/10 | [Short verdict] |
-| **Link Validity** | X/10 | [Short verdict] |
-| **Terminology** | X/10 | [Short verdict] |
-| **Freshness** | X/10 | [Short verdict] |
-| **Examples Validity** | X/10 | [Short verdict] |
-
-**Overall Score: X/10** - [Final verdict]
-
----
-
-## Blocking Corrections (before merge)
-- Broken/unreachable links
-- Stale references (deprecated APIs, removed configs, wrong versions)
-- Terminology drift that changes meaning
-- Code examples that no longer match the source
-
-## Important Corrections (this week)
-[...]
-
-## Improvements (backlog)
-[...]
-
-## Positive Observations
-[...]
-
-## Pre-Merge Checklist
-[...]
-```
+- Title: `# Documentation Review — #[Number] ([Title])`
+- **Audits** line: `markdown-quality · link-validity · terminology · freshness · examples-validity`
+- **Profile** line: `Strict — every path`
+- The decision line takes its verdict and grade from `.claude/skills/robert/review-report.md` § *Verdict and grade* — the rule ReviewFlow applies to the marker's counts.
+- The score per audit, the overall score, the branch and the diff size go in the *Scores per audit and scope* fold.
+- The marker of § *Exit Commands* is the last line of the report file, inside an HTML comment.
 
 ---
 
 ## Inline Comments on Diffs
 
-Same rules as the other review skills. Each blocking/important violation gets one `POST_INLINE_COMMENT` on the relevant diff line.
+Same rules as the other review skills. Each blocking/important violation gets one `POST_INLINE_COMMENT` on the relevant diff line, in the short form of `.claude/skills/robert/review-report.md` § *Inline comments*.
 
-| Severity | Prefix |
-|----------|--------|
-| Blocking | `[BLOCKING]` |
-| Important | `[IMPORTANT]` |
-
-**Body structure**:
+Example body:
 
 ```markdown
-**[BLOCKING] Problem title**
+**⚠️ Install guide names a flag the CLI no longer accepts** · audit `examples-validity` · finding 2 of the report
 
-`file.md:42`
-
-Short factual description of the problem in 1-2 sentences.
-
-**Fix**: Short solution with corrected text or link.
+**What** — `docs/guide/install.md:42` runs `reviewflow init --preset`; the CLI dropped `--preset`.
+**Why** — The first command a newcomer copies fails, and the rest of the page loses their trust — Google Developer Documentation Style Guide, § Code samples.
+**Fix** — Replace with `reviewflow setup`. **Next time** — `/update-docs` after any CLI flag change.
 ```
 
 ---
@@ -364,6 +304,8 @@ Short factual description of the problem in 1-2 sentences.
 ---
 
 ## Recommended Skills for Corrections
+
+The **Skill** field of each finding picks from this table, with a section and a verb:
 
 | Detected issue | Skill to use |
 |----------------|--------------|
@@ -399,7 +341,7 @@ Recommended skills:
 - /docs-index after major restructuring
 ```
 
-**IMPORTANT**: The `[REVIEW_STATS:...]` line is **MANDATORY** for automated tracking.
+**IMPORTANT**: The `[REVIEW_STATS:...]` line is **MANDATORY** for automated tracking. Write the same line as the last line of the report file, inside an HTML comment (`<!-- [REVIEW_STATS:…] -->`): ReviewFlow reads the report file, and the posted comment carries it too.
 
 ### Category breakdown (`categories=` segment)
 

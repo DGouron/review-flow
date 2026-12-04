@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 
 import { TrackAssignmentUseCase } from '@/modules/tracking/usecases/tracking/trackAssignment.usecase.js';
+import { TrackedMrBuilder } from '@/tests/builders/trackedMr.builder.js';
 
-import { TrackedMrFactory } from '../../../factories/trackedMr.factory.js';
 import { InMemoryReviewRequestTrackingGateway } from '../../../stubs/reviewRequestTracking.stub.js';
 
 describe('TrackAssignmentUseCase', () => {
@@ -37,14 +37,14 @@ describe('TrackAssignmentUseCase', () => {
 
   it('should update assignment info on re-assignment without resetting state', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const existing = TrackedMrFactory.create({
-      id: 'gitlab-my/project-42',
-      mrNumber: 42,
-      platform: 'gitlab',
-      project: 'my/project',
-      state: 'pending-fix',
-      assignment: { username: 'bob', assignedAt: '2024-01-01T00:00:00Z' },
-    });
+    const existing = new TrackedMrBuilder()
+      .withId('gitlab-my/project-42')
+      .withMrNumber(42)
+      .withPlatform('gitlab')
+      .withProject('my/project')
+      .withState('pending-fix')
+      .withAssignment({ username: 'bob', assignedAt: '2024-01-01T00:00:00Z' })
+      .build();
     gateway.create('/my/project', existing);
     const useCase = new TrackAssignmentUseCase(gateway);
 
@@ -61,13 +61,13 @@ describe('TrackAssignmentUseCase', () => {
 
   it('should reset state to pending-review if MR was merged', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const merged = TrackedMrFactory.create({
-      id: 'gitlab-my/project-42',
-      mrNumber: 42,
-      platform: 'gitlab',
-      project: 'my/project',
-      state: 'merged',
-    });
+    const merged = new TrackedMrBuilder()
+      .withId('gitlab-my/project-42')
+      .withMrNumber(42)
+      .withPlatform('gitlab')
+      .withProject('my/project')
+      .withState('merged')
+      .build();
     gateway.create('/my/project', merged);
     const useCase = new TrackAssignmentUseCase(gateway);
 
@@ -83,13 +83,13 @@ describe('TrackAssignmentUseCase', () => {
 
   it('should reset state to pending-review if MR was closed', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
-    const closed = TrackedMrFactory.create({
-      id: 'gitlab-my/project-42',
-      mrNumber: 42,
-      platform: 'gitlab',
-      project: 'my/project',
-      state: 'closed',
-    });
+    const closed = new TrackedMrBuilder()
+      .withId('gitlab-my/project-42')
+      .withMrNumber(42)
+      .withPlatform('gitlab')
+      .withProject('my/project')
+      .withState('closed')
+      .build();
     gateway.create('/my/project', closed);
     const useCase = new TrackAssignmentUseCase(gateway);
 
@@ -136,12 +136,12 @@ describe('TrackAssignmentUseCase', () => {
     const gateway = new InMemoryReviewRequestTrackingGateway();
     gateway.create(
       '/my/project',
-      TrackedMrFactory.create({
-        id: 'gitlab-my/project-42',
-        mrNumber: 42,
-        project: 'my/project',
-        author: null,
-      }),
+      new TrackedMrBuilder()
+        .withId('gitlab-my/project-42')
+        .withMrNumber(42)
+        .withProject('my/project')
+        .withAuthor(null)
+        .build(),
     );
     const useCase = new TrackAssignmentUseCase(gateway);
 

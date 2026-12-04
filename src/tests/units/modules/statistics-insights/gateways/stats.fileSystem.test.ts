@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 import { FileSystemStatsGateway } from '@/modules/statistics-insights/interface-adapters/gateways/fileSystem/stats.fileSystem.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 
 function statsPath(projectPath: string): string {
   return join(projectPath, '.claude', 'reviews', 'stats.json');
@@ -36,7 +36,9 @@ describe('FileSystemStatsGateway (integration with real filesystem)', () => {
     });
 
     it('returns the parsed stats when the file is valid', () => {
-      const stats = ProjectStatsFactory.withReviews([ReviewStatsFactory.create()]);
+      const stats = new ProjectStatsBuilder()
+        .withAggregatedReviews([new ReviewStatsBuilder().build()])
+        .build();
       writeStatsFile(projectPath, JSON.stringify(stats));
 
       const loaded = gateway.loadProjectStats(projectPath);
@@ -82,7 +84,7 @@ describe('FileSystemStatsGateway (integration with real filesystem)', () => {
 
   describe('saveProjectStats', () => {
     it('creates the directory and writes the stats with a fresh lastUpdated', () => {
-      const stats = ProjectStatsFactory.create({ lastUpdated: 'stale' });
+      const stats = new ProjectStatsBuilder().withLastUpdated('stale').build();
 
       gateway.saveProjectStats(projectPath, stats);
 
@@ -93,7 +95,9 @@ describe('FileSystemStatsGateway (integration with real filesystem)', () => {
 
     it('writes into an already-existing directory', () => {
       mkdirSync(join(projectPath, '.claude', 'reviews'), { recursive: true });
-      const stats = ProjectStatsFactory.withReviews([ReviewStatsFactory.create()]);
+      const stats = new ProjectStatsBuilder()
+        .withAggregatedReviews([new ReviewStatsBuilder().build()])
+        .build();
 
       gateway.saveProjectStats(projectPath, stats);
 
@@ -108,7 +112,7 @@ describe('FileSystemStatsGateway (integration with real filesystem)', () => {
     });
 
     it('returns true once a stats file has been saved', () => {
-      gateway.saveProjectStats(projectPath, ProjectStatsFactory.create());
+      gateway.saveProjectStats(projectPath, new ProjectStatsBuilder().build());
 
       expect(gateway.statsFileExists(projectPath)).toBe(true);
     });

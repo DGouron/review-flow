@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 
 import type { AiInsightsResult } from '@/modules/statistics-insights/entities/insight/aiInsight.js';
 import { insightsRoutes } from '@/modules/statistics-insights/interface-adapters/controllers/http/insights.routes.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 import { StubAiInsightsSessionGateway } from '@/tests/stubs/aiInsightsSession.stub.js';
 import { StubEnvironmentGateway } from '@/tests/stubs/environment.stub.js';
 import { InMemoryInsightsGateway } from '@/tests/stubs/insights.stub.js';
@@ -87,7 +87,10 @@ describe('insights routes', () => {
   });
 
   it('should return empty insights when project has no reviews', async () => {
-    statsGateway.saveProjectStats('/test/project', ProjectStatsFactory.create({ reviews: [] }));
+    statsGateway.saveProjectStats(
+      '/test/project',
+      new ProjectStatsBuilder().withReviews([]).build(),
+    );
 
     const response = await app.inject({
       method: 'GET',
@@ -101,17 +104,20 @@ describe('insights routes', () => {
 
   it('should return developer insights for eligible developers', async () => {
     const reviews = Array.from({ length: 6 }, (_, index) =>
-      ReviewStatsFactory.create({
-        id: `alice-${index}`,
-        assignedBy: 'alice',
-        mrNumber: index + 1,
-        score: 8,
-        blocking: 0,
-        warnings: 1,
-        duration: 60000,
-      }),
+      new ReviewStatsBuilder()
+        .withId(`alice-${index}`)
+        .withAssignedBy('alice')
+        .withMrNumber(index + 1)
+        .withScore(8)
+        .withBlocking(0)
+        .withWarnings(1)
+        .withDuration(60000)
+        .build(),
     );
-    statsGateway.saveProjectStats('/test/project', ProjectStatsFactory.withReviews(reviews));
+    statsGateway.saveProjectStats(
+      '/test/project',
+      new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
+    );
 
     const response = await app.inject({
       method: 'GET',
@@ -127,24 +133,24 @@ describe('insights routes', () => {
 
   it('should return team insights section', async () => {
     const aliceReviews = Array.from({ length: 5 }, (_, index) =>
-      ReviewStatsFactory.create({
-        id: `alice-${index}`,
-        assignedBy: 'alice',
-        mrNumber: index + 1,
-        score: 8,
-      }),
+      new ReviewStatsBuilder()
+        .withId(`alice-${index}`)
+        .withAssignedBy('alice')
+        .withMrNumber(index + 1)
+        .withScore(8)
+        .build(),
     );
     const bobReviews = Array.from({ length: 5 }, (_, index) =>
-      ReviewStatsFactory.create({
-        id: `bob-${index}`,
-        assignedBy: 'bob',
-        mrNumber: index + 10,
-        score: 6,
-      }),
+      new ReviewStatsBuilder()
+        .withId(`bob-${index}`)
+        .withAssignedBy('bob')
+        .withMrNumber(index + 10)
+        .withScore(6)
+        .build(),
     );
     statsGateway.saveProjectStats(
       '/test/project',
-      ProjectStatsFactory.withReviews([...aliceReviews, ...bobReviews]),
+      new ProjectStatsBuilder().withAggregatedReviews([...aliceReviews, ...bobReviews]).build(),
     );
 
     const response = await app.inject({
@@ -180,17 +186,20 @@ describe('insights routes', () => {
   describe('persistence behavior', () => {
     it('should save persisted insights data after computing', async () => {
       const reviews = Array.from({ length: 6 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `alice-persist-${index}`,
-          assignedBy: 'alice',
-          mrNumber: index + 1,
-          score: 8,
-          blocking: 0,
-          warnings: 1,
-          duration: 60000,
-        }),
+        new ReviewStatsBuilder()
+          .withId(`alice-persist-${index}`)
+          .withAssignedBy('alice')
+          .withMrNumber(index + 1)
+          .withScore(8)
+          .withBlocking(0)
+          .withWarnings(1)
+          .withDuration(60000)
+          .build(),
       );
-      statsGateway.saveProjectStats('/test/project', ProjectStatsFactory.withReviews(reviews));
+      statsGateway.saveProjectStats(
+        '/test/project',
+        new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
+      );
 
       await app.inject({
         method: 'GET',
@@ -205,29 +214,32 @@ describe('insights routes', () => {
 
     it('should use persisted data on subsequent requests', async () => {
       const reviews = Array.from({ length: 6 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `alice-${index}`,
-          assignedBy: 'alice',
-          mrNumber: index + 1,
-          score: 8,
-        }),
+        new ReviewStatsBuilder()
+          .withId(`alice-${index}`)
+          .withAssignedBy('alice')
+          .withMrNumber(index + 1)
+          .withScore(8)
+          .build(),
       );
-      statsGateway.saveProjectStats('/test/project', ProjectStatsFactory.withReviews(reviews));
+      statsGateway.saveProjectStats(
+        '/test/project',
+        new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
+      );
 
       await app.inject({
         method: 'GET',
         url: '/api/insights?path=/test/project',
       });
 
-      const newReview = ReviewStatsFactory.create({
-        id: 'alice-new',
-        assignedBy: 'alice',
-        mrNumber: 100,
-        score: 9,
-      });
+      const newReview = new ReviewStatsBuilder()
+        .withId('alice-new')
+        .withAssignedBy('alice')
+        .withMrNumber(100)
+        .withScore(9)
+        .build();
       statsGateway.saveProjectStats(
         '/test/project',
-        ProjectStatsFactory.withReviews([...reviews, newReview]),
+        new ProjectStatsBuilder().withAggregatedReviews([...reviews, newReview]).build(),
       );
 
       const response = await app.inject({
@@ -287,9 +299,17 @@ describe('insights routes', () => {
 
     it('should return AI insights when project has stats', async () => {
       const reviews = [
-        ReviewStatsFactory.create({ id: 'r1', assignedBy: 'alice', mrNumber: 1, score: 8 }),
+        new ReviewStatsBuilder()
+          .withId('r1')
+          .withAssignedBy('alice')
+          .withMrNumber(1)
+          .withScore(8)
+          .build(),
       ];
-      statsGateway.saveProjectStats('/test/project', ProjectStatsFactory.withReviews(reviews));
+      statsGateway.saveProjectStats(
+        '/test/project',
+        new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
+      );
 
       const response = await app.inject({
         method: 'POST',
@@ -306,9 +326,17 @@ describe('insights routes', () => {
 
     it('should persist AI insights after generation', async () => {
       const reviews = [
-        ReviewStatsFactory.create({ id: 'r1', assignedBy: 'alice', mrNumber: 1, score: 8 }),
+        new ReviewStatsBuilder()
+          .withId('r1')
+          .withAssignedBy('alice')
+          .withMrNumber(1)
+          .withScore(8)
+          .build(),
       ];
-      statsGateway.saveProjectStats('/test/project', ProjectStatsFactory.withReviews(reviews));
+      statsGateway.saveProjectStats(
+        '/test/project',
+        new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
+      );
 
       await app.inject({
         method: 'POST',
@@ -336,17 +364,20 @@ describe('insights routes', () => {
   describe('GET /api/insights with aiInsights', () => {
     it('should return null aiInsights when not generated', async () => {
       const reviews = Array.from({ length: 6 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `alice-${index}`,
-          assignedBy: 'alice',
-          mrNumber: index + 1,
-          score: 8,
-          blocking: 0,
-          warnings: 1,
-          duration: 60000,
-        }),
+        new ReviewStatsBuilder()
+          .withId(`alice-${index}`)
+          .withAssignedBy('alice')
+          .withMrNumber(index + 1)
+          .withScore(8)
+          .withBlocking(0)
+          .withWarnings(1)
+          .withDuration(60000)
+          .build(),
       );
-      statsGateway.saveProjectStats('/test/project', ProjectStatsFactory.withReviews(reviews));
+      statsGateway.saveProjectStats(
+        '/test/project',
+        new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
+      );
 
       const response = await app.inject({
         method: 'GET',
@@ -360,17 +391,20 @@ describe('insights routes', () => {
 
     it('should return aiInsights when previously generated', async () => {
       const reviews = Array.from({ length: 6 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `alice-${index}`,
-          assignedBy: 'alice',
-          mrNumber: index + 1,
-          score: 8,
-          blocking: 0,
-          warnings: 1,
-          duration: 60000,
-        }),
+        new ReviewStatsBuilder()
+          .withId(`alice-${index}`)
+          .withAssignedBy('alice')
+          .withMrNumber(index + 1)
+          .withScore(8)
+          .withBlocking(0)
+          .withWarnings(1)
+          .withDuration(60000)
+          .build(),
       );
-      statsGateway.saveProjectStats('/test/project', ProjectStatsFactory.withReviews(reviews));
+      statsGateway.saveProjectStats(
+        '/test/project',
+        new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
+      );
 
       await app.inject({
         method: 'POST',
@@ -391,17 +425,20 @@ describe('insights routes', () => {
 
     it('should return hasNewReviewsSinceAiGeneration false when no new reviews', async () => {
       const reviews = Array.from({ length: 6 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `alice-${index}`,
-          assignedBy: 'alice',
-          mrNumber: index + 1,
-          score: 8,
-          blocking: 0,
-          warnings: 1,
-          duration: 60000,
-        }),
+        new ReviewStatsBuilder()
+          .withId(`alice-${index}`)
+          .withAssignedBy('alice')
+          .withMrNumber(index + 1)
+          .withScore(8)
+          .withBlocking(0)
+          .withWarnings(1)
+          .withDuration(60000)
+          .build(),
       );
-      statsGateway.saveProjectStats('/test/project', ProjectStatsFactory.withReviews(reviews));
+      statsGateway.saveProjectStats(
+        '/test/project',
+        new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
+      );
 
       await app.inject({
         method: 'POST',
@@ -421,17 +458,20 @@ describe('insights routes', () => {
 
     it('should return hasNewReviewsSinceAiGeneration true when new reviews arrived', async () => {
       const reviews = Array.from({ length: 6 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `alice-${index}`,
-          assignedBy: 'alice',
-          mrNumber: index + 1,
-          score: 8,
-          blocking: 0,
-          warnings: 1,
-          duration: 60000,
-        }),
+        new ReviewStatsBuilder()
+          .withId(`alice-${index}`)
+          .withAssignedBy('alice')
+          .withMrNumber(index + 1)
+          .withScore(8)
+          .withBlocking(0)
+          .withWarnings(1)
+          .withDuration(60000)
+          .build(),
       );
-      statsGateway.saveProjectStats('/test/project', ProjectStatsFactory.withReviews(reviews));
+      statsGateway.saveProjectStats(
+        '/test/project',
+        new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
+      );
 
       await app.inject({
         method: 'POST',
@@ -439,15 +479,15 @@ describe('insights routes', () => {
         payload: { path: '/test/project' },
       });
 
-      const newReview = ReviewStatsFactory.create({
-        id: 'alice-new-after-ai',
-        assignedBy: 'alice',
-        mrNumber: 100,
-        score: 9,
-      });
+      const newReview = new ReviewStatsBuilder()
+        .withId('alice-new-after-ai')
+        .withAssignedBy('alice')
+        .withMrNumber(100)
+        .withScore(9)
+        .build();
       statsGateway.saveProjectStats(
         '/test/project',
-        ProjectStatsFactory.withReviews([...reviews, newReview]),
+        new ProjectStatsBuilder().withAggregatedReviews([...reviews, newReview]).build(),
       );
 
       const response = await app.inject({
@@ -462,17 +502,20 @@ describe('insights routes', () => {
 
     it('should return hasNewReviewsSinceAiGeneration false when no AI insights exist', async () => {
       const reviews = Array.from({ length: 6 }, (_, index) =>
-        ReviewStatsFactory.create({
-          id: `alice-${index}`,
-          assignedBy: 'alice',
-          mrNumber: index + 1,
-          score: 8,
-          blocking: 0,
-          warnings: 1,
-          duration: 60000,
-        }),
+        new ReviewStatsBuilder()
+          .withId(`alice-${index}`)
+          .withAssignedBy('alice')
+          .withMrNumber(index + 1)
+          .withScore(8)
+          .withBlocking(0)
+          .withWarnings(1)
+          .withDuration(60000)
+          .build(),
       );
-      statsGateway.saveProjectStats('/test/project', ProjectStatsFactory.withReviews(reviews));
+      statsGateway.saveProjectStats(
+        '/test/project',
+        new ProjectStatsBuilder().withAggregatedReviews(reviews).build(),
+      );
 
       const response = await app.inject({
         method: 'GET',

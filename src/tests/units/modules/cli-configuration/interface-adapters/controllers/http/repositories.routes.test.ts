@@ -6,7 +6,7 @@ import {
   type RepositoriesRoutesOptions,
 } from '@/modules/cli-configuration/interface-adapters/controllers/http/repositories.routes.js';
 import type { RepositoryConfig } from '@/modules/shared-kernel/entities/repositoryConfig/repositoryConfig.js';
-import { RepositoryConfigFactory } from '@/tests/factories/repositoryConfig.factory.js';
+import { RepositoryConfigBuilder } from '@/tests/builders/repositoryConfig.builder.js';
 
 async function buildApp(repositories: RepositoryConfig[]): Promise<FastifyInstance> {
   const app = Fastify();
@@ -43,12 +43,12 @@ async function buildCustomApp(options: BuildOptions): Promise<FastifyInstance> {
 describe('repositoriesRoutes — GET /api/repositories', () => {
   it('returns the projected list of repositories', async () => {
     const app = await buildApp([
-      RepositoryConfigFactory.create({
-        name: 'frontend',
-        localPath: '/repos/frontend',
-        platform: 'gitlab',
-        enabled: true,
-      }),
+      new RepositoryConfigBuilder()
+        .withName('frontend')
+        .withLocalPath('/repos/frontend')
+        .withPlatform('gitlab')
+        .withEnabled(true)
+        .build(),
     ]);
 
     const response = await app.inject({ method: 'GET', url: '/api/repositories' });
@@ -78,16 +78,16 @@ describe('repositoriesRoutes — GET /api/repositories', () => {
 
   it('returns disabled repositories alongside enabled ones', async () => {
     const app = await buildApp([
-      RepositoryConfigFactory.create({
-        name: 'enabled-repo',
-        localPath: '/repos/enabled',
-        enabled: true,
-      }),
-      RepositoryConfigFactory.create({
-        name: 'disabled-repo',
-        localPath: '/repos/disabled',
-        enabled: false,
-      }),
+      new RepositoryConfigBuilder()
+        .withName('enabled-repo')
+        .withLocalPath('/repos/enabled')
+        .withEnabled(true)
+        .build(),
+      new RepositoryConfigBuilder()
+        .withName('disabled-repo')
+        .withLocalPath('/repos/disabled')
+        .withEnabled(false)
+        .build(),
     ]);
 
     const response = await app.inject({ method: 'GET', url: '/api/repositories' });
@@ -111,8 +111,8 @@ describe('repositoriesRoutes — GET /api/repositories', () => {
 
   it('exposes the repository platform so the dashboard can label tabs', async () => {
     const app = await buildApp([
-      RepositoryConfigFactory.create({ name: 'gh-repo', platform: 'github' }),
-      RepositoryConfigFactory.create({ name: 'gl-repo', platform: 'gitlab' }),
+      new RepositoryConfigBuilder().withName('gh-repo').withPlatform('github').build(),
+      new RepositoryConfigBuilder().withName('gl-repo').withPlatform('gitlab').build(),
     ]);
 
     const response = await app.inject({ method: 'GET', url: '/api/repositories' });
@@ -135,7 +135,10 @@ describe('repositoriesRoutes — POST /api/repositories', () => {
     const app = await buildCustomApp({
       repositories,
       addRepository: ({ localPath }) => {
-        const added = RepositoryConfigFactory.create({ name: 'new-app', localPath });
+        const added = new RepositoryConfigBuilder()
+          .withName('new-app')
+          .withLocalPath(localPath)
+          .build();
         repositories.push(added);
         return { status: 'ok', repositories };
       },
@@ -205,7 +208,7 @@ describe('repositoriesRoutes — POST /api/repositories', () => {
 
   it('rejects with 409 "Projet déjà ajouté" when the adapter reports a duplicate', async () => {
     const app = await buildCustomApp({
-      repositories: [RepositoryConfigFactory.create({ localPath: '/home/dev/main-app-v3' })],
+      repositories: [new RepositoryConfigBuilder().withLocalPath('/home/dev/main-app-v3').build()],
       addRepository: () => ({ status: 'duplicate' }),
     });
 
@@ -259,8 +262,8 @@ describe('repositoriesRoutes — POST /api/repositories', () => {
 describe('repositoriesRoutes — DELETE /api/repositories', () => {
   it('removes a repository and returns the updated list with status 200', async () => {
     const repositories = [
-      RepositoryConfigFactory.create({ name: 'keep', localPath: '/home/dev/keep' }),
-      RepositoryConfigFactory.create({ name: 'drop', localPath: '/home/dev/drop' }),
+      new RepositoryConfigBuilder().withName('keep').withLocalPath('/home/dev/keep').build(),
+      new RepositoryConfigBuilder().withName('drop').withLocalPath('/home/dev/drop').build(),
     ];
     const app = await buildCustomApp({
       repositories,
@@ -318,7 +321,7 @@ describe('repositoriesRoutes — DELETE /api/repositories', () => {
 describe('repositoriesRoutes — PATCH /api/repositories', () => {
   it('disables a repository and returns 200', async () => {
     const repositories = [
-      RepositoryConfigFactory.create({ localPath: '/home/dev/x', enabled: true }),
+      new RepositoryConfigBuilder().withLocalPath('/home/dev/x').withEnabled(true).build(),
     ];
     const app = await buildCustomApp({
       repositories,
@@ -344,7 +347,7 @@ describe('repositoriesRoutes — PATCH /api/repositories', () => {
 
   it('enables a repository and returns 200', async () => {
     const repositories = [
-      RepositoryConfigFactory.create({ localPath: '/home/dev/x', enabled: false }),
+      new RepositoryConfigBuilder().withLocalPath('/home/dev/x').withEnabled(false).build(),
     ];
     const app = await buildCustomApp({
       repositories,
@@ -418,8 +421,8 @@ describe('repositoriesRoutes — SLA summary projection', () => {
   it('attaches isolated per-repository slaSummary when getProjectSlaSummary is provided', async () => {
     const app = Fastify();
     const repositories = [
-      RepositoryConfigFactory.create({ name: 'core', localPath: '/repo/core' }),
-      RepositoryConfigFactory.create({ name: 'tools', localPath: '/repo/tools' }),
+      new RepositoryConfigBuilder().withName('core').withLocalPath('/repo/core').build(),
+      new RepositoryConfigBuilder().withName('tools').withLocalPath('/repo/tools').build(),
     ];
     await app.register(repositoriesRoutes, {
       getRepositories: () => repositories,

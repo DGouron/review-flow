@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 import type { Platform } from '@/modules/setup-wizard/entities/projectContext/projectContext.schema.js';
 import { statsRoutes } from '@/modules/statistics-insights/interface-adapters/controllers/http/stats.routes.js';
-import { ProjectStatsFactory, ReviewStatsFactory } from '@/tests/factories/projectStats.factory.js';
+import { ProjectStatsBuilder, ReviewStatsBuilder } from '@/tests/builders/projectStats.builder.js';
 import { StubDiffStatsFetchGateway } from '@/tests/stubs/diffStatsFetch.stub.js';
 import { InMemoryStatsGateway } from '@/tests/stubs/stats.stub.js';
 
@@ -44,8 +44,11 @@ function createTestOptions(overrides: Record<string, unknown> = {}) {
 describe('POST /api/stats/recalculate', () => {
   it('should return started status when valid path is provided', async () => {
     const options = createTestOptions();
-    const reviews = [ReviewStatsFactory.create({ id: 'r1', mrNumber: 1 })];
-    options.statsGateway.saveProjectStats('/test/project', ProjectStatsFactory.create({ reviews }));
+    const reviews = [new ReviewStatsBuilder().withId('r1').withMrNumber(1).build()];
+    options.statsGateway.saveProjectStats(
+      '/test/project',
+      new ProjectStatsBuilder().withReviews(reviews).build(),
+    );
 
     const fastify = Fastify();
     await fastify.register(statsRoutes, options);
@@ -96,14 +99,12 @@ describe('POST /api/stats/recalculate', () => {
   it('should recalculate stats asynchronously', async () => {
     const options = createTestOptions();
     const reviews = [
-      ReviewStatsFactory.create({ id: 'r1', mrNumber: 1, score: 6 }),
-      ReviewStatsFactory.create({ id: 'r2', mrNumber: 2, score: 8 }),
+      new ReviewStatsBuilder().withId('r1').withMrNumber(1).withScore(6).build(),
+      new ReviewStatsBuilder().withId('r2').withMrNumber(2).withScore(8).build(),
     ];
     options.statsGateway.saveProjectStats(
       '/test/project',
-      ProjectStatsFactory.create({
-        reviews,
-      }),
+      new ProjectStatsBuilder().withReviews(reviews).build(),
     );
 
     const fastify = Fastify();
@@ -130,8 +131,13 @@ describe('POST /api/stats/recalculate', () => {
       diffStatsFetchGateways: { gitlab: diffStatsFetchGateway, github: diffStatsFetchGateway },
       gitRemoteGateway: new StubGitRemoteGateway('git@gitlab.com:group/proj.git', 'gitlab'),
     });
-    const reviews = [ReviewStatsFactory.create({ id: 'r1', mrNumber: 10, diffStats: null })];
-    options.statsGateway.saveProjectStats('/test/project', ProjectStatsFactory.create({ reviews }));
+    const reviews = [
+      new ReviewStatsBuilder().withId('r1').withMrNumber(10).withDiffStats(null).build(),
+    ];
+    options.statsGateway.saveProjectStats(
+      '/test/project',
+      new ProjectStatsBuilder().withReviews(reviews).build(),
+    );
 
     const fastify = Fastify();
     await fastify.register(statsRoutes, options);
@@ -210,8 +216,11 @@ describe('POST /api/stats/recalculate', () => {
     const options = createTestOptions({
       gitRemoteGateway: new StubGitRemoteGateway(null, 'unknown'),
     });
-    const reviews = [ReviewStatsFactory.create({ id: 'r1', mrNumber: 1, score: 7 })];
-    options.statsGateway.saveProjectStats('/test/project', ProjectStatsFactory.create({ reviews }));
+    const reviews = [new ReviewStatsBuilder().withId('r1').withMrNumber(1).withScore(7).build()];
+    options.statsGateway.saveProjectStats(
+      '/test/project',
+      new ProjectStatsBuilder().withReviews(reviews).build(),
+    );
 
     const fastify = Fastify();
     await fastify.register(statsRoutes, options);

@@ -1,29 +1,30 @@
 import { describe, it, expect } from 'vitest';
 
 import { GitLabThreadFetchGateway } from '@/modules/platform-integration/interface-adapters/gateways/threadFetch.gitlab.gateway.js';
-
-import { GitLabApiResponseFactory } from '../../../factories/gitlabApiResponse.factory.js';
+import { GitLabDiscussionsResponseBuilder } from '@/tests/builders/gitLabApiResponse.builder.js';
 
 describe('GitLabThreadFetchGateway', () => {
   describe('fetchThreads', () => {
     it('should fetch threads with full metadata from GitLab API', () => {
       const stubExecutor = () =>
-        GitLabApiResponseFactory.createDiscussionsResponse([
-          {
-            id: 'abc123def',
-            notes: [
-              {
-                resolvable: true,
-                resolved: false,
-                body: 'Missing validation',
-                position: {
-                  new_path: 'src/services/service.ts',
-                  new_line: 42,
+        new GitLabDiscussionsResponseBuilder()
+          .withDiscussions([
+            {
+              id: 'abc123def',
+              notes: [
+                {
+                  resolvable: true,
+                  resolved: false,
+                  body: 'Missing validation',
+                  position: {
+                    new_path: 'src/services/service.ts',
+                    new_line: 42,
+                  },
                 },
-              },
-            ],
-          },
-        ]);
+              ],
+            },
+          ])
+          .build();
 
       const gateway = new GitLabThreadFetchGateway(stubExecutor);
       const threads = gateway.fetchThreads('group/project', 99);
@@ -37,37 +38,39 @@ describe('GitLabThreadFetchGateway', () => {
 
     it('should carry every note of the discussion as a comment, oldest first', () => {
       const stubExecutor = () =>
-        GitLabApiResponseFactory.createDiscussionsResponse([
-          {
-            id: 'conversation1',
-            notes: [
-              {
-                resolvable: true,
-                resolved: false,
-                body: 'Missing validation',
-                position: { new_path: 'src/services/service.ts', new_line: 42 },
-                author: { username: 'maintainer' },
-                created_at: '2026-08-01T10:00:00Z',
-              },
-              {
-                resolvable: true,
-                resolved: false,
-                body: 'Validated upstream by the guard',
-                position: null,
-                author: { username: 'author' },
-                created_at: '2026-08-01T11:00:00Z',
-              },
-              {
-                resolvable: true,
-                resolved: false,
-                body: 'Right, withdrawing it',
-                position: null,
-                author: { username: 'maintainer' },
-                created_at: '2026-08-01T12:00:00Z',
-              },
-            ],
-          },
-        ]);
+        new GitLabDiscussionsResponseBuilder()
+          .withDiscussions([
+            {
+              id: 'conversation1',
+              notes: [
+                {
+                  resolvable: true,
+                  resolved: false,
+                  body: 'Missing validation',
+                  position: { new_path: 'src/services/service.ts', new_line: 42 },
+                  author: { username: 'maintainer' },
+                  created_at: '2026-08-01T10:00:00Z',
+                },
+                {
+                  resolvable: true,
+                  resolved: false,
+                  body: 'Validated upstream by the guard',
+                  position: null,
+                  author: { username: 'author' },
+                  created_at: '2026-08-01T11:00:00Z',
+                },
+                {
+                  resolvable: true,
+                  resolved: false,
+                  body: 'Right, withdrawing it',
+                  position: null,
+                  author: { username: 'maintainer' },
+                  created_at: '2026-08-01T12:00:00Z',
+                },
+              ],
+            },
+          ])
+          .build();
 
       const gateway = new GitLabThreadFetchGateway(stubExecutor);
       const threads = gateway.fetchThreads('group/project', 99);
@@ -86,19 +89,21 @@ describe('GitLabThreadFetchGateway', () => {
 
     it('should skip a discussion whose first note is not resolvable', () => {
       const stubExecutor = () =>
-        GitLabApiResponseFactory.createDiscussionsResponse([
-          {
-            id: 'system1',
-            notes: [
-              {
-                resolvable: false,
-                resolved: false,
-                body: 'changed the description',
-                position: null,
-              },
-            ],
-          },
-        ]);
+        new GitLabDiscussionsResponseBuilder()
+          .withDiscussions([
+            {
+              id: 'system1',
+              notes: [
+                {
+                  resolvable: false,
+                  resolved: false,
+                  body: 'changed the description',
+                  position: null,
+                },
+              ],
+            },
+          ])
+          .build();
 
       const gateway = new GitLabThreadFetchGateway(stubExecutor);
 
@@ -109,7 +114,7 @@ describe('GitLabThreadFetchGateway', () => {
       const calls: Array<{ command: string; args: string[] }> = [];
       const stubExecutor = (command: string, args: string[]) => {
         calls.push({ command, args });
-        return GitLabApiResponseFactory.createDiscussionsResponse([]);
+        return new GitLabDiscussionsResponseBuilder().withDiscussions([]).build();
       };
 
       const gateway = new GitLabThreadFetchGateway(stubExecutor);
