@@ -1,9 +1,12 @@
 import type { z } from 'zod';
 
 import type {
+  lotOutcomeSchema,
   projectStatsSchema,
   reviewStatsSchema,
 } from '@/modules/statistics-insights/entities/stats/projectStats.schema.js';
+
+export type LotOutcome = z.infer<typeof lotOutcomeSchema>;
 
 /**
  * Statistics for a single code review, including score, issue counts,

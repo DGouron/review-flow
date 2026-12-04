@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   recordVerdict,
+  verdictRecordInputSchema,
   type VerdictFinding,
 } from '@/modules/review-execution/entities/verdict/verdictRecord.js';
 import { parseReviewOutput } from '@/modules/statistics-insights/entities/stats/reviewOutput.parser.js';
@@ -12,6 +13,8 @@ function finding(overrides: Partial<VerdictFinding> = {}): VerdictFinding {
     severity: 'important',
     ruling: 'maintained',
     origin: 'introduced',
+    lot: null,
+    severityAsked: null,
     ...overrides,
   };
 }
@@ -116,5 +119,62 @@ describe('recordVerdict', () => {
       grade: 'C',
       levels: record.levels,
     });
+  });
+
+  it('tallies each lot: findings raised, kept, withdrawn, and kept below the severity it asked', () => {
+    const record = recordVerdict({
+      findings: [
+        finding({ lot: 'bugs', severity: 'important', severityAsked: 'blocking' }),
+        finding({ lot: 'bugs', severity: 'blocking', severityAsked: 'blocking' }),
+        finding({ lot: 'bugs', ruling: 'withdrawn' }),
+        finding({ lot: 'tests', severity: 'suggestion', ruling: 'boy-scout' }),
+        finding({ lot: null }),
+      ],
+    });
+
+    expect(record.lots).toEqual([
+      { lot: 'bugs', raised: 3, kept: 2, withdrawn: 1, lowered: 1 },
+      { lot: 'tests', raised: 1, kept: 1, withdrawn: 0, lowered: 0 },
+    ]);
+  });
+
+  it('writes the tally of each lot into the marker', () => {
+    const record = recordVerdict({
+      findings: [
+        finding({ lot: 'bugs', severity: 'important', severityAsked: 'blocking' }),
+        finding({ lot: 'bugs', ruling: 'withdrawn' }),
+        finding({ lot: 'tests', severity: 'suggestion' }),
+      ],
+    });
+
+    expect(record.marker).toMatch(
+      /:lots=bugs\(raised=2,kept=1,withdrawn=1,lowered=1\);tests\(raised=1,kept=1,withdrawn=0,lowered=0\)\]$/,
+    );
+  });
+
+  it('reads a lot given by its role name as the lot id', () => {
+    const record = recordVerdict({ findings: [finding({ lot: 'lot:bugs' })] });
+
+    expect(record.lots.map((outcome) => outcome.lot)).toEqual(['bugs']);
+  });
+
+  it.each(['bugs:extra', 'bugs]', 'two words', 'a(b)', 'a;b', 'a,b'])(
+    'refuses a lot id the marker cannot carry (%j)',
+    (lot) => {
+      const parsed = verdictRecordInputSchema.safeParse({ findings: [finding({ lot })] });
+
+      expect(parsed.success).toBe(false);
+    },
+  );
+
+  it('hands the tally of each lot to the stats through the marker', () => {
+    const record = recordVerdict({
+      findings: [
+        finding({ lot: 'architecture', severity: 'suggestion', severityAsked: 'important' }),
+        finding({ lot: 'lisibilite', ruling: 'withdrawn' }),
+      ],
+    });
+
+    expect(parseReviewOutput(record.marker).lots).toEqual(record.lots);
   });
 });

@@ -9,6 +9,7 @@ import {
 } from '@/modules/shared-kernel/entities/reviewVerdict/reviewVerdict.js';
 import type { CategoryBreakdown } from '@/modules/statistics-insights/entities/stats/bugCategory.js';
 import { normalizeBreakdown } from '@/modules/statistics-insights/entities/stats/categoryBreakdown.guard.js';
+import type { LotOutcome } from '@/modules/statistics-insights/entities/stats/projectStats.js';
 
 /**
  * Parse review output to extract statistics
@@ -33,6 +34,10 @@ import { normalizeBreakdown } from '@/modules/statistics-insights/entities/stats
  *    [REVIEW_STATS:...:verdict=changes:grade=C:levels=fiabilite=C,securite=A]
  * A review written before verdicts gets both rebuilt from its counts. The inline
  * fallback gets neither: an output that says nothing must never read as ready.
+ *
+ * An orchestrated review may also carry the tally of each lot:
+ *    [REVIEW_STATS:...:lots=bugs(raised=4,kept=3,withdrawn=1,lowered=1);tests(...)]
+ * Absent segment yields null lots.
  */
 export interface ParsedReviewOutput {
   score: number | null;
@@ -43,6 +48,7 @@ export interface ParsedReviewOutput {
   verdict: ReviewVerdict | null;
   grade: QualityGrade | null;
   levels: Record<string, QualityGrade> | null;
+  lots: LotOutcome[] | null;
 }
 
 function parseLevelsSegment(statsStr: string): Record<string, QualityGrade> | null {
@@ -58,6 +64,23 @@ function parseLevelsSegment(statsStr: string): Record<string, QualityGrade> | nu
     }
   }
   return levels;
+}
+
+const LOT_TALLY_PATTERN =
+  /([^\s:;,()[\]]+)\(raised=(\d+),kept=(\d+),withdrawn=(\d+),lowered=(\d+)\)/g;
+
+function parseLotsSegment(statsStr: string): LotOutcome[] | null {
+  const lotsValue = segmentValue(statsStr, 'lots');
+  if (lotsValue === null) return null;
+  return [...lotsValue.matchAll(LOT_TALLY_PATTERN)].map(
+    ([, lot, raised, kept, withdrawn, lowered]) => ({
+      lot,
+      raised: Number(raised),
+      kept: Number(kept),
+      withdrawn: Number(withdrawn),
+      lowered: Number(lowered),
+    }),
+  );
 }
 
 function segmentValue(statsStr: string, name: string): string | null {
@@ -118,6 +141,7 @@ export function parseReviewOutput(stdout: string): ParsedReviewOutput {
         worstGrade(Object.values(levels ?? {})) ??
         gradeOfCounts(counts),
       levels,
+      lots: parseLotsSegment(statsStr),
     };
   }
 
@@ -156,6 +180,7 @@ export function parseReviewOutput(stdout: string): ParsedReviewOutput {
       verdict: verdictOfCounts(counts),
       grade: gradeOfCounts(counts),
       levels: null,
+      lots: null,
     };
   }
 
@@ -208,5 +233,6 @@ export function parseReviewOutput(stdout: string): ParsedReviewOutput {
     verdict: null,
     grade: null,
     levels: null,
+    lots: null,
   };
 }

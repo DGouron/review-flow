@@ -47,6 +47,17 @@ describe('projectStats schema validation', () => {
     expect(isValidProjectStats(oldFormat)).toBe(true);
   });
 
+  it('keeps the tally of each lot when it reads a review back', () => {
+    const lots = [{ lot: 'bugs', raised: 3, kept: 2, withdrawn: 1, lowered: 1 }];
+    const stats = new ProjectStatsBuilder()
+      .withAggregatedReviews([new ReviewStatsBuilder().withId('r1').withLots(lots).build()])
+      .build();
+
+    const parsed = safeParseProjectStats(stats);
+
+    expect(parsed.success && parsed.data.reviews[0]?.lots).toEqual(lots);
+  });
+
   it('rejects an object missing required fields', () => {
     const result = safeParseProjectStats({ totalReviews: 'oops' });
 

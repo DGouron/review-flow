@@ -18,11 +18,25 @@ export const VERDICT_DIMENSIONS = [
 ] as const;
 export type VerdictDimension = (typeof VERDICT_DIMENSIONS)[number];
 
+const SEVERITIES = ['blocking', 'important', 'suggestion', 'note'] as const;
+
+/** One word the [REVIEW_STATS] marker can carry: none of its separators. */
+const LOT_ID_PATTERN = /^[^\s:;,()[\]]+$/;
+
 const verdictFindingSchema = z.object({
   dimension: z.enum(VERDICT_DIMENSIONS),
-  severity: z.enum(['blocking', 'important', 'suggestion', 'note']),
+  severity: z.enum(SEVERITIES),
   ruling: z.enum(['maintained', 'withdrawn', 'boy-scout', 'out-of-scope']),
   origin: z.enum(['introduced', 'preexisting']).default('introduced'),
+  /** The lot that raised the finding, in an orchestrated review. */
+  lot: z
+    .string()
+    .transform((lot) => lot.replace(/^lot:/, ''))
+    .pipe(z.string().regex(LOT_ID_PATTERN, 'a lot id is one word, like bugs or tests'))
+    .nullable()
+    .default(null),
+  /** The severity the lot asked, before the arbiter ruled. */
+  severityAsked: z.enum(SEVERITIES).nullable().default(null),
 });
 export type VerdictFinding = z.infer<typeof verdictFindingSchema>;
 
@@ -33,11 +47,20 @@ export const verdictRecordInputSchema = z.object({
 });
 export type VerdictRecordInput = z.input<typeof verdictRecordInputSchema>;
 
+export type LotOutcome = {
+  lot: string;
+  raised: number;
+  kept: number;
+  withdrawn: number;
+  lowered: number;
+};
+
 export interface VerdictRecord {
   verdict: ReviewVerdict;
   grade: QualityGrade;
   levels: Record<VerdictDimension, QualityGrade>;
   counts: { blocking: number; warnings: number; suggestions: number; preexisting: number };
+  lots: LotOutcome[];
   marker: string;
 }
 
@@ -53,6 +76,28 @@ function isRetained(finding: VerdictFinding): boolean {
   return finding.ruling === 'maintained' || finding.ruling === 'boy-scout';
 }
 
+function wasLowered(finding: VerdictFinding): boolean {
+  return (
+    finding.severityAsked !== null &&
+    SEVERITIES.indexOf(finding.severity) > SEVERITIES.indexOf(finding.severityAsked)
+  );
+}
+
+function lotOutcomesOf(findings: readonly VerdictFinding[]): LotOutcome[] {
+  const lots = [...new Set(findings.flatMap((finding) => (finding.lot ? [finding.lot] : [])))];
+  return lots.map((lot) => {
+    const raised = findings.filter((finding) => finding.lot === lot);
+    const kept = raised.filter(isRetained);
+    return {
+      lot,
+      raised: raised.length,
+      kept: kept.length,
+      withdrawn: raised.filter((finding) => finding.ruling === 'withdrawn').length,
+      lowered: kept.filter(wasLowered).length,
+    };
+  });
+}
+
 function levelOf(
   dimension: VerdictDimension,
   retained: readonly VerdictFinding[],
@@ -63,6 +108,26 @@ function levelOf(
     .map((finding) => GRADE_OF_SEVERITY[finding.severity]);
   if (dimension === 'sante' && health) grades.push(health);
   return worstGrade(grades) ?? 'A';
+}
+
+function lotsSegmentOf(lots: readonly LotOutcome[]): string {
+  if (lots.length === 0) return '';
+  const tallies = lots.map(
+    ({ lot, raised, kept, withdrawn, lowered }) =>
+      `${lot}(raised=${raised},kept=${kept},withdrawn=${withdrawn},lowered=${lowered})`,
+  );
+  return `:lots=${tallies.join(';')}`;
+}
+
+function markerOf(record: Omit<VerdictRecord, 'marker'>): string {
+  const { counts, verdict, grade, levels, lots } = record;
+  const levelsSegment = VERDICT_DIMENSIONS.map((dimension) => `${dimension}=${levels[dimension]}`);
+  return (
+    `[REVIEW_STATS:blocking=${counts.blocking}:warnings=${counts.warnings}` +
+    `:suggestions=${counts.suggestions}:preexisting=${counts.preexisting}` +
+    `:verdict=${verdict}:grade=${grade}:levels=${levelsSegment.join(',')}` +
+    `${lotsSegmentOf(lots)}]`
+  );
 }
 
 export function recordVerdict(rawInput: VerdictRecordInput): VerdictRecord {
@@ -90,11 +155,8 @@ export function recordVerdict(rawInput: VerdictRecordInput): VerdictRecord {
   const grade = worstGrade(Object.values(levels)) ?? 'A';
   const verdict = input.outcome === 'completed' ? verdictOfCounts(counts) : input.outcome;
 
-  const levelsSegment = VERDICT_DIMENSIONS.map((dimension) => `${dimension}=${levels[dimension]}`);
-  const marker =
-    `[REVIEW_STATS:blocking=${counts.blocking}:warnings=${counts.warnings}` +
-    `:suggestions=${counts.suggestions}:preexisting=${counts.preexisting}` +
-    `:verdict=${verdict}:grade=${grade}:levels=${levelsSegment.join(',')}]`;
+  const lots = lotOutcomesOf(input.findings);
+  const marker = markerOf({ verdict, grade, levels, counts, lots });
 
-  return { verdict, grade, levels, counts, marker };
+  return { verdict, grade, levels, counts, lots, marker };
 }
