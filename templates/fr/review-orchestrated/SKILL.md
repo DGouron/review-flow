@@ -260,12 +260,12 @@ git diff --numstat origin/<branche cible>...HEAD -- . \
 **Branche orchestrée** — au seuil ou au-dessus :
 
 1. **Écrivez un brief par lot** dans `.claude/reviews/tribunal/<numéro>/lot-<id>.md`, avec le modèle du § *Brief de lot*. **Le diff va dans chaque brief**, en entier. Avant le lancement, relisez le brief : si son bloc de diff est vide, ne le lancez pas — un lot n'est jamais lancé sans le diff.
-2. **Lancez chaque lot** : `<launch> --role lot:<id> --brief <chemin absolu de son brief>`, pour `bugs`, `architecture`, `lisibilite`, `tests`.
+2. **Lancez chaque lot** : `<launch> --role lot:<id> --brief <chemin absolu de son brief> --audits lot-<id>`, pour `bugs`, `architecture`, `lisibilite`, `tests`.
    - `LAUNCHED <session id> <nom>` — le lot tourne. `start_agent({ jobId, agentName: "lot-<id>" })`.
    - `ERROR <raison>` — un raté (voir 4).
 3. **Attendez** : lancez `<await>` (son `--max-wait` reste sous 600 secondes : un appel Bash s'arrête à dix minutes). Chaque ligne se lit `DONE|FAILED|TIMEOUT <rôle> <session id>` ; une session encore active n'imprime rien. Le message d'un lot vous arrive comme message inter-sessions à votre appel d'outil suivant. Relancez `<await>` tant qu'un lot lancé n'a ni envoyé un message complet ni raté. Si un lot est `DONE` sans message, relancez `<await>` une fois avant de compter un raté.
 4. **Un raté**, c'est `FAILED`, `TIMEOUT`, `ERROR`, `DONE` sans message, ou un message sans sa ligne `## Fin`. Relancez le lot une fois, même brief. Second raté : notez le lot absent, `complete_agent({ jobId, agentName: "lot-<id>", status: "failed", error: "missing" })`, et continuez avec les autres.
-5. Pour chaque lot qui a répondu : `complete_agent({ jobId, agentName: "lot-<id>", status: "success" })`.
+5. Pour chaque lot qui a répondu : `complete_agent({ jobId, agentName: "lot-<id>", status: "success" })`. ReviewFlow l'a en général déjà marqué, dès la réponse du lot : l'appel ne change alors rien.
 
 ### Étape 5 — Fusionner les constats
 

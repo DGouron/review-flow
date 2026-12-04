@@ -77,6 +77,7 @@ function recordRoleSessions(ctx: ReturnType<typeof buildDeps>, sessionIds: strin
           sessionId: parseSessionId(sessionId),
           role: 'lot:bugs',
           launchedAt: '2026-05-22T09:50:00Z',
+          audits: [],
         })),
       )
       .build(),

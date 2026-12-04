@@ -52,11 +52,13 @@ describe('EndJobRoleSessionsUseCase', () => {
             sessionId: parseSessionId('greffe01'),
             role: 'greffe',
             launchedAt: '2026-11-27T11:00:00Z',
+            audits: [],
           },
           {
             sessionId: parseSessionId('arbitre1'),
             role: 'arbitre',
             launchedAt: '2026-11-27T11:30:00Z',
+            audits: [],
           },
         ])
         .build(),
@@ -69,6 +71,7 @@ describe('EndJobRoleSessionsUseCase', () => {
             sessionId: parseSessionId('other001'),
             role: 'greffe',
             launchedAt: '2026-11-27T11:00:00Z',
+            audits: [],
           },
         ])
         .build(),

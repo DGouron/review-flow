@@ -22,6 +22,7 @@ function roleSession(id: string, startedAt: Date | null): BackgroundSession {
     name: 'Revue #2111 · lot bugs',
     cwd: `${worktreeRoot}/github-acme-app-2111`,
     startedAt,
+    status: null,
     state: 'working',
   };
 }
@@ -77,6 +78,7 @@ describe('SweepRoleSessionsUseCase', () => {
             sessionId: parseSessionId(sessionId),
             role: 'lot:bugs',
             launchedAt: launchedAt.toISOString(),
+            audits: [],
           },
         ])
         .build(),

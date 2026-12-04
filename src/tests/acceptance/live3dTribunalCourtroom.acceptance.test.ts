@@ -75,18 +75,35 @@ describe('SPEC-242 — Live 3D Tribunal Courtroom', () => {
           startedAt: '2026-11-30T12:00:00Z',
           completedAt: null,
           roleSessions: [
-            { sessionId: sessionGreffe, role: 'greffe', launchedAt: '2026-11-30T12:00:00Z' },
-            { sessionId: sessionBugs, role: 'lot:bugs', launchedAt: '2026-11-30T12:01:00Z' },
+            {
+              sessionId: sessionGreffe,
+              role: 'greffe',
+              launchedAt: '2026-11-30T12:00:00Z',
+              audits: [],
+            },
+            {
+              sessionId: sessionBugs,
+              role: 'lot:bugs',
+              launchedAt: '2026-11-30T12:01:00Z',
+              audits: [],
+            },
             {
               sessionId: sessionArch,
               role: 'lot:architecture',
               launchedAt: '2026-11-30T12:01:00Z',
+              audits: [],
             },
-            { sessionId: sessionTests, role: 'lot:tests', launchedAt: '2026-11-30T12:01:00Z' },
+            {
+              sessionId: sessionTests,
+              role: 'lot:tests',
+              launchedAt: '2026-11-30T12:01:00Z',
+              audits: [],
+            },
             {
               sessionId: sessionContra,
               role: 'contradiction',
               launchedAt: '2026-11-30T12:12:00Z',
+              audits: [],
             },
           ],
         },
@@ -99,6 +116,7 @@ describe('SPEC-242 — Live 3D Tribunal Courtroom', () => {
         name: 'greffe',
         cwd: '/tmp/wt/4918',
         startedAt: new Date('2026-11-30T12:00:00Z'),
+        status: null,
         state: 'done',
       },
       {
@@ -106,6 +124,7 @@ describe('SPEC-242 — Live 3D Tribunal Courtroom', () => {
         name: 'lot:bugs',
         cwd: '/tmp/wt/4918',
         startedAt: new Date('2026-11-30T12:01:00Z'),
+        status: null,
         state: 'done',
       },
       {
@@ -113,6 +132,7 @@ describe('SPEC-242 — Live 3D Tribunal Courtroom', () => {
         name: 'lot:architecture',
         cwd: '/tmp/wt/4918',
         startedAt: new Date('2026-11-30T12:01:00Z'),
+        status: null,
         state: 'done',
       },
       {
@@ -120,6 +140,7 @@ describe('SPEC-242 — Live 3D Tribunal Courtroom', () => {
         name: 'lot:tests',
         cwd: '/tmp/wt/4918',
         startedAt: new Date('2026-11-30T12:01:00Z'),
+        status: null,
         state: 'working',
       },
       {
@@ -127,6 +148,7 @@ describe('SPEC-242 — Live 3D Tribunal Courtroom', () => {
         name: 'contradiction',
         cwd: '/tmp/wt/4918',
         startedAt: new Date('2026-11-30T12:12:00Z'),
+        status: null,
         state: 'working',
       },
     ]);

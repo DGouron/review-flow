@@ -20,11 +20,19 @@ describe('buildOrchestratedReviewDirective', () => {
     expect(directive).toContain('**Your session name**: `Revue #2111 · greffe`');
   });
 
-  it('gives the launch command with the absolute CLI path and the job, leaving role and brief to add', () => {
+  it('gives the launch command with the absolute CLI path and the job, leaving role, brief and audits to add', () => {
     expect(directive).toContain(
       "**Launch command**: `'/usr/local/bin/node' '/opt/reviewflow/dist/main/cli.js' session launch --job github:acme/app:2111`",
     );
-    expect(directive).toContain('`--role lot:<id> --brief <absolute path of the brief>`');
+    expect(directive).toContain(
+      "`--role lot:<id> --brief <absolute path of the brief> --audits <the lot's audit names, comma-separated>`",
+    );
+  });
+
+  it('tells the clerk ReviewFlow completes the audits of a lot that answered', () => {
+    expect(directive).toContain(
+      'ReviewFlow marks the audits of a lot complete on the dashboard as soon as the lot has answered',
+    );
   });
 
   it('gives the await command, bounded under the ten minutes of one Bash call', () => {

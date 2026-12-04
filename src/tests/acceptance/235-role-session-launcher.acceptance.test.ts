@@ -113,7 +113,7 @@ describe('SPEC-235 lot A — launch a role session', () => {
     harness.roleSessions.willLaunch('a1b2c3d4');
 
     await executeSessionLaunch(
-      { role: 'lot:bugs', brief: harness.briefPath, job: 'github:acme/app:2111' },
+      { role: 'lot:bugs', brief: harness.briefPath, job: 'github:acme/app:2111', audits: null },
       harness.dependencies,
     );
 
@@ -128,7 +128,12 @@ describe('SPEC-235 lot A — launch a role session', () => {
       }),
     ]);
     expect(readJobFile(jobFilePath).roleSessions).toEqual([
-      { sessionId: 'a1b2c3d4', role: 'lot:bugs', launchedAt: '2026-11-27T09:00:00.000Z' },
+      {
+        sessionId: 'a1b2c3d4',
+        role: 'lot:bugs',
+        launchedAt: '2026-11-27T09:00:00.000Z',
+        audits: [],
+      },
     ]);
   });
 
@@ -154,7 +159,12 @@ describe('SPEC-235 lot A — launch a role session', () => {
     );
 
     await executeSessionLaunch(
-      { role: 'lot:lisibilite', brief: harness.briefPath, job: 'github:acme/app:2111' },
+      {
+        role: 'lot:lisibilite',
+        brief: harness.briefPath,
+        job: 'github:acme/app:2111',
+        audits: null,
+      },
       harness.dependencies,
     );
 
@@ -173,12 +183,12 @@ describe('SPEC-235 lot A — launch a role session', () => {
 
     harness.roleSessions.willLaunch('first001');
     await executeSessionLaunch(
-      { role: 'lot:bugs', brief: harness.briefPath, job: 'github:acme/app:2111' },
+      { role: 'lot:bugs', brief: harness.briefPath, job: 'github:acme/app:2111', audits: null },
       harness.dependencies,
     );
     harness.roleSessions.willLaunch('second02');
     await executeSessionLaunch(
-      { role: 'lot:bugs', brief: harness.briefPath, job: 'github:acme/app:2111' },
+      { role: 'lot:bugs', brief: harness.briefPath, job: 'github:acme/app:2111', audits: null },
       harness.dependencies,
     );
 
@@ -201,6 +211,7 @@ describe('SPEC-235 lot A — launch a role session', () => {
             sessionId,
             role: 'lot:bugs',
             launchedAt: '2026-11-27T08:50:00.000Z',
+            audits: [],
           })),
         )
         .build(),
@@ -208,7 +219,7 @@ describe('SPEC-235 lot A — launch a role session', () => {
     harness.roleSessions.listSessions(liveIds);
 
     await executeSessionLaunch(
-      { role: 'arbitre', brief: harness.briefPath, job: 'github:acme/app:2111' },
+      { role: 'arbitre', brief: harness.briefPath, job: 'github:acme/app:2111', audits: null },
       harness.dependencies,
     );
 
@@ -220,7 +231,7 @@ describe('SPEC-235 lot A — launch a role session', () => {
 
   it('refuses an unknown job', async () => {
     await executeSessionLaunch(
-      { role: 'greffe', brief: harness.briefPath, job: 'github:acme/app:404' },
+      { role: 'greffe', brief: harness.briefPath, job: 'github:acme/app:404', audits: null },
       harness.dependencies,
     );
 
@@ -239,11 +250,16 @@ describe('SPEC-235 lot A — launch a role session', () => {
     );
 
     await executeSessionLaunch(
-      { role: 'lot:perf', brief: harness.briefPath, job: 'github:acme/app:2111' },
+      { role: 'lot:perf', brief: harness.briefPath, job: 'github:acme/app:2111', audits: null },
       harness.dependencies,
     );
     await executeSessionLaunch(
-      { role: 'greffe', brief: join(harness.root, 'missing.md'), job: 'github:acme/app:2111' },
+      {
+        role: 'greffe',
+        brief: join(harness.root, 'missing.md'),
+        job: 'github:acme/app:2111',
+        audits: null,
+      },
       harness.dependencies,
     );
 

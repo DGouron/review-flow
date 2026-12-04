@@ -35,7 +35,14 @@ function minutesAgo(minutes: number): Date {
 }
 
 function roleSession(id: string, name: string, startedAt: Date): BackgroundSession {
-  return { sessionId: parseSessionId(id), name, cwd: worktree, startedAt, state: 'working' };
+  return {
+    sessionId: parseSessionId(id),
+    name,
+    cwd: worktree,
+    startedAt,
+    status: null,
+    state: 'working',
+  };
 }
 
 describe('SPEC-235 lot B — end and sweep role sessions', () => {
@@ -125,6 +132,7 @@ describe('SPEC-235 lot B — end and sweep role sessions', () => {
         name: null,
         cwd: worktree,
         startedAt: minutesAgo(5),
+        status: null,
         state: 'working',
       },
       {
@@ -132,6 +140,7 @@ describe('SPEC-235 lot B — end and sweep role sessions', () => {
         name: 'Revue #9 · arbitre',
         cwd: '/home/ai/projects/app',
         startedAt: minutesAgo(300),
+        status: null,
         state: 'working',
       },
     ]);

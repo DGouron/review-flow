@@ -54,11 +54,14 @@ function syncProgressToReviewContext(
   const completedAgents = progress.agents
     .filter((a) => a.status === 'completed' || a.status === 'failed')
     .map((a) => a.name);
+  const completedByReviewFlow =
+    reviewContextGateway.read(jobContext.localPath, jobContext.mergeRequestId)?.progress
+      .stepsCompleted ?? [];
 
   reviewContextGateway.updateProgress(jobContext.localPath, jobContext.mergeRequestId, {
     phase: progress.currentPhase,
     currentStep: runningAgent?.name ?? null,
-    stepsCompleted: completedAgents,
+    stepsCompleted: [...new Set([...completedByReviewFlow, ...completedAgents])],
     updatedAt: new Date().toISOString(),
   });
 }

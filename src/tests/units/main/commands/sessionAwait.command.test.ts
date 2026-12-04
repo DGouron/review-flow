@@ -9,13 +9,21 @@ import type { BackgroundSession } from '@/modules/claude-invocation/entities/rol
 import { AwaitRoleSessionsUseCase } from '@/modules/claude-invocation/usecases/awaitRoleSessions.usecase.js';
 import { RoleSessionJobBuilder } from '@/tests/builders/roleSessionJob.builder.js';
 import { StubClaudeSessionGateway } from '@/tests/stubs/claudeSession.stub.js';
+import { InMemoryLotAuditProgressGateway } from '@/tests/stubs/lotAuditProgress.stub.js';
 import { StubRoleSessionGateway } from '@/tests/stubs/roleSession.stub.js';
 import { InMemoryRoleSessionJobGateway } from '@/tests/stubs/roleSessionJob.stub.js';
 
 const jobId = 'github:acme/app:2111';
 
 function listed(sessionId: string, state: string): BackgroundSession {
-  return { sessionId: parseSessionId(sessionId), name: null, cwd: null, startedAt: null, state };
+  return {
+    sessionId: parseSessionId(sessionId),
+    name: null,
+    cwd: null,
+    startedAt: null,
+    status: null,
+    state,
+  };
 }
 
 describe('executeSessionAwait', () => {
@@ -37,9 +45,14 @@ describe('executeSessionAwait', () => {
       new RoleSessionJobBuilder()
         .withJobId(jobId)
         .withRoleSessions([
-          { sessionId: parseSessionId('aaaa0001'), role: 'lot:bugs', launchedAt },
-          { sessionId: parseSessionId('aaaa0002'), role: 'lot:tests', launchedAt },
-          { sessionId: parseSessionId('aaaa0003'), role: 'lot:architecture', launchedAt },
+          { sessionId: parseSessionId('aaaa0001'), role: 'lot:bugs', launchedAt, audits: [] },
+          { sessionId: parseSessionId('aaaa0002'), role: 'lot:tests', launchedAt, audits: [] },
+          {
+            sessionId: parseSessionId('aaaa0003'),
+            role: 'lot:architecture',
+            launchedAt,
+            audits: [],
+          },
         ])
         .build(),
     );
@@ -49,6 +62,7 @@ describe('executeSessionAwait', () => {
         roleSessionGateway,
         roleSessionJobGateway,
         sessionGateway: new StubClaudeSessionGateway(),
+        lotAuditProgressGateway: new InMemoryLotAuditProgressGateway(),
         reviewSettingsOf: () => null,
         now: () => clock,
         wait: async (milliseconds) => {

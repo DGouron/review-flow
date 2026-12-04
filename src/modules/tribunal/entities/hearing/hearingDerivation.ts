@@ -74,6 +74,7 @@ function deriveRoleStatus(
     const launchedAt = new Date(input.sessionRecord.launchedAt);
     const progress = roleSessionProgressOf({
       listed: input.bgSession !== null,
+      status: input.bgSession?.status ?? null,
       state: input.bgSession?.state ?? null,
       launchedAt: Number.isNaN(launchedAt.getTime()) ? input.now : launchedAt,
       now: input.now,

@@ -59,7 +59,8 @@ reviewflow [command] [options]
 | `session launch` | `--role <role>` | `greffe`, `lot:bugs`, `lot:architecture`, `lot:lisibilite`, `lot:tests`, `contradiction` or `arbitre` |
 | | `--brief <file>` | File whose content is the role's prompt |
 | | `--job <jobId>` | Running review job the session belongs to |
+| | `--audits <name,name>` | Dashboard audits the lot runs; ReviewFlow completes them once the lot has answered |
 | `session sweep` | `--dry-run` | Print what would be removed, remove nothing |
 | `session await` | `--job <jobId>` | Job whose role sessions to wait for |
-| | `--max-wait <seconds>` | Return after this long; prints `DONE`, `FAILED` or `TIMEOUT <role> <session id>` per session |
+| | `--max-wait <seconds>` | Return after this long; prints `DONE`, `FAILED` or `TIMEOUT <role> <session id>` per session. A session idle after its answer reads `DONE` |
 | any | `-v, --version` / `-h, --help` | Version / help |

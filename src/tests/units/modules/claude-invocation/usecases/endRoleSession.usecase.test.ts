@@ -29,6 +29,7 @@ describe('EndRoleSessionUseCase', () => {
         name: 'Revue #2111 · lot bugs',
         cwd: `${worktreeRoot}/github-acme-app-2111`,
         startedAt: null,
+        status: null,
         state: 'working',
       },
     ]);
@@ -57,6 +58,7 @@ describe('EndRoleSessionUseCase', () => {
         name: 'Notes',
         cwd: '/home/ai',
         startedAt: null,
+        status: null,
         state: 'working',
       },
     ]);

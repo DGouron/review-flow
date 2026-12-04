@@ -1,6 +1,6 @@
 import { EntityBuilder } from '@/tests/builders/entityBuilder.js';
 
-type RoleSessionEntry = { sessionId: string; role: string; launchedAt: string };
+type RoleSessionEntry = { sessionId: string; role: string; launchedAt: string; audits?: string[] };
 
 type RoleSessionJobFile = {
   jobId: string;

@@ -71,6 +71,7 @@ export interface SessionLaunchArgs {
   role: string | null;
   brief: string | null;
   job: string | null;
+  audits: string | null;
 }
 
 interface UnknownSessionArgs {
@@ -262,6 +263,7 @@ function parseSessionLaunchArgs(args: string[]): SessionLaunchArgs {
     role: getFlagValue(args, '--role') ?? null,
     brief: getFlagValue(args, '--brief') ?? null,
     job: getFlagValue(args, '--job') ?? null,
+    audits: getFlagValue(args, '--audits') ?? null,
   };
 }
 
