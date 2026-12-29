@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+
 import { describe, it, expect } from 'vitest';
 
 import {
@@ -127,7 +129,7 @@ describe('scoped executor environment (AC1/AC2/AC3/AC4)', () => {
       isolatedDir: TEMP_ROOT,
       fileWriter,
     });
-    expect(fileWriter.writes[0]?.path).toBe(`${env.GLAB_CONFIG_DIR}/config.yml`);
+    expect(fileWriter.writes[0]?.path).toBe(join(env.GLAB_CONFIG_DIR ?? '', 'config.yml'));
   });
 
   it('AC4: every written path stays under the isolated temp root', () => {
@@ -150,5 +152,46 @@ describe('scoped executor environment (AC1/AC2/AC3/AC4)', () => {
       fileWriter,
     });
     expect(fileWriter.ensuredDirs).toContain(env.HOME);
+  });
+
+  it('Windows portability: isolates USERPROFILE to the same isolated home directory and never inherits ambient USERPROFILE', () => {
+    const fileWriter = new RecordingFileWriter();
+    const { env } = buildScopedExecutorEnvironment({
+      parentEnv: {
+        REVIEWFLOW_EXECUTOR_TOKEN: TOKEN,
+        PATH: '/usr/bin',
+        USERPROFILE: 'C:\\Users\\ambient-admin',
+      },
+      isolatedDir: TEMP_ROOT,
+      fileWriter,
+    });
+    expect(env.USERPROFILE).toBe(env.HOME);
+    expect(env.USERPROFILE?.startsWith(TEMP_ROOT)).toBe(true);
+    expect(env.USERPROFILE).not.toBe('C:\\Users\\ambient-admin');
+    expect(ENV_ALLOWLIST).toContain('USERPROFILE');
+  });
+
+  it('Windows portability: forwards mixed-case Path and Windows shell/loader vars within ENV_ALLOWLIST', () => {
+    const fileWriter = new RecordingFileWriter();
+    const { env } = buildScopedExecutorEnvironment({
+      parentEnv: {
+        REVIEWFLOW_EXECUTOR_TOKEN: TOKEN,
+        Path: 'C:\\Windows\\System32;C:\\Program Files\\glab',
+        PATHEXT: '.COM;.EXE;.BAT;.CMD',
+        SystemRoot: 'C:\\Windows',
+        ComSpec: 'C:\\Windows\\System32\\cmd.exe',
+        AMBIENT_ADMIN_TOKEN: 'canary',
+      },
+      isolatedDir: TEMP_ROOT,
+      fileWriter,
+    });
+    expect(env.PATH).toBe('C:\\Windows\\System32;C:\\Program Files\\glab');
+    expect(env.PATHEXT).toBe('.COM;.EXE;.BAT;.CMD');
+    expect(env.SystemRoot).toBe('C:\\Windows');
+    expect(env.COMSPEC).toBe('C:\\Windows\\System32\\cmd.exe');
+    expect('AMBIENT_ADMIN_TOKEN' in env).toBe(false);
+    for (const key of Object.keys(env)) {
+      expect(ENV_ALLOWLIST).toContain(key);
+    }
   });
 });
