@@ -1,7 +1,7 @@
 import { execSync, execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import type { ThreadFetchGateway } from '@/modules/platform-integration/entities/threadFetch/threadFetch.gateway.js';
 import {
@@ -43,7 +43,7 @@ const scopedArgvSpawn = (
 let scopedExecutor: CommandExecutor | null = null;
 let scopedArgvExecutor: ArgvCommandExecutor | null = null;
 
-const isolatedExecutorDir = (): string => `${tmpdir()}/reviewflow-executor-${process.pid}`;
+const isolatedExecutorDir = (): string => join(tmpdir(), `reviewflow-executor-${process.pid}`);
 
 /**
  * Fail-closed scoped GitLab executor (SPEC-196 AC1-AC4). Built lazily on first use so the

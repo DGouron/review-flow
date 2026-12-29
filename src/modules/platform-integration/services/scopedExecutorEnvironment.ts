@@ -2,7 +2,16 @@ import { join } from 'node:path';
 
 export const EXECUTOR_TOKEN_ENV_KEY = 'REVIEWFLOW_EXECUTOR_TOKEN';
 
-export const ENV_ALLOWLIST = ['PATH', 'HOME', 'GLAB_CONFIG_DIR', 'LANG'] as const;
+export const ENV_ALLOWLIST = [
+  'PATH',
+  'HOME',
+  'USERPROFILE',
+  'GLAB_CONFIG_DIR',
+  'LANG',
+  'PATHEXT',
+  'SystemRoot',
+  'COMSPEC',
+] as const;
 
 export type AllowlistedEnvKey = (typeof ENV_ALLOWLIST)[number];
 
@@ -52,14 +61,24 @@ export function buildScopedExecutorEnvironment(
 
   const env: ScopedExecutorEnv = {
     HOME: home,
+    USERPROFILE: home,
     GLAB_CONFIG_DIR: glabConfigDir,
   };
 
-  const path = input.parentEnv.PATH;
+  const path = input.parentEnv.PATH ?? input.parentEnv.Path;
   if (path) env.PATH = path;
 
   const lang = input.parentEnv.LANG;
   if (lang) env.LANG = lang;
+
+  const pathExt = input.parentEnv.PATHEXT;
+  if (pathExt) env.PATHEXT = pathExt;
+
+  const systemRoot = input.parentEnv.SystemRoot ?? input.parentEnv.SYSTEMROOT;
+  if (systemRoot) env.SystemRoot = systemRoot;
+
+  const comspec = input.parentEnv.COMSPEC ?? input.parentEnv.ComSpec;
+  if (comspec) env.COMSPEC = comspec;
 
   // cwd at spawn time is HOME and glab reads GLAB_CONFIG_DIR; both directories
   // must exist on disk before the spawn, else execSync fails with ENOENT.
